@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { MapContainer, TileLayer, CircleMarker, Tooltip } from 'react-leaflet'
 import { CATEGORIES, PRICE_LABELS } from '../data/listings.jsx'
 import { supabase } from '../lib/supabase.js'
+import { thumbUrl, avatarUrl } from '../lib/imageOptimizer.js'
 import { SearchRegular, MapRegular, ListRegular, StarRegular, VehicleBusRegular, VehicleSubwayRegular, MyLocationRegular } from '@fluentui/react-icons'
 import TransitLayers from './TransitLayers.jsx'
 
@@ -75,11 +76,13 @@ export default function Explore() {
           throw new Error('Supabase client is not initialized. Please configure your .env file.')
         }
 
-        // Fetch CMS listings
+        // Fetch CMS listings — featured first, then by sort_order, then name
         const { data, error } = await supabase
           .from('cms_listings')
           .select('*')
           .eq('status', 'published')
+          .order('is_featured', { ascending: false, nullsFirst: false })
+          .order('sort_order', { ascending: true, nullsFirst: false })
           .order('name')
 
         if (error) throw error
@@ -148,12 +151,10 @@ export default function Explore() {
             .order('name')
 
           bizMapped = (bizData || []).map(b => {
+            const parsedPhotos = parseStringArray(b.photos)
             const photos = []
             if (b.logo_url) photos.push(b.logo_url)
-            if (Array.isArray(b.photos)) photos.push(...b.photos)
-            else if (typeof b.photos === 'string') {
-              try { photos.push(...JSON.parse(b.photos)) } catch {}
-            }
+            if (parsedPhotos.length > 0) photos.push(...parsedPhotos)
             return {
               ...b,
               _source: 'business',
@@ -255,7 +256,7 @@ export default function Explore() {
 
       {/* Handyman quick link */}
       <Link to="/handymen" className="ex-handyman-link">
-        <span>🔧</span> Find a Handyman / Artisan
+        Find a Handyman / Artisan
       </Link>
 
       {/* Results count */}
@@ -263,7 +264,7 @@ export default function Explore() {
         <span>{filtered.length} {filtered.length === 1 ? 'place' : 'places'}{nearMe ? ' near you' : ''}</span>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           {nearMe && (
-            <button className="ex-clear" onClick={() => setNearMe(false)}>📍 Clear location</button>
+            <button className="ex-clear" onClick={() => setNearMe(false)}>Clear location</button>
           )}
           {category !== 'all' && (
             <button className="ex-clear" onClick={() => setCategory('all')}>Clear filter</button>
@@ -341,7 +342,7 @@ export default function Explore() {
 
       {error ? (
         <div className="ex-empty" style={{ minHeight: '40vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>⚠️</div>
+          <div style={{ marginBottom: '1rem' }}></div>
           <h3 style={{ color: 'var(--text)', marginBottom: '0.5rem', fontSize: '1.2rem', fontFamily: 'var(--font-head)', fontWeight: 800 }}>Failed to load places</h3>
           <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem', maxWidth: '400px', fontSize: '0.85rem', lineHeight: 1.5 }}>{error}</p>
           <button className="btn btn-primary" onClick={() => window.location.reload()}>
@@ -386,8 +387,8 @@ export default function Explore() {
               </div>
               <MapContainer center={LAGOS_CENTER} zoom={11} style={{ width: '100%', height: '100%' }} zoomControl={true} attributionControl={false}>
                 <TileLayer
-                  url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
-                  attribution="&copy; CartoDB &copy; OpenStreetMap"
+                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                  attribution="&copy; OpenStreetMap contributors"
                 />
                 <TransitLayers showBRT={showBRT} showRail={showRail} />
                 {/* Listing markers */}
@@ -398,7 +399,7 @@ export default function Explore() {
                       key={l.id}
                       center={[l.lat, l.lng]}
                       radius={6}
-                      pathOptions={{ color: '#C8963E', weight: 2, fillColor: '#C8963E', fillOpacity: 0.8 }}
+                      pathOptions={{ color: '#0F1419', weight: 2, fillColor: '#0F1419', fillOpacity: 0.8 }}
                     >
                       <Tooltip direction="top" offset={[0, -6]}>
                         <strong>{l.name}</strong><br />{l.subcategory} · <StarRegular fontSize={12} /> {l.rating}
@@ -412,23 +413,24 @@ export default function Explore() {
 
           {/* LIST VIEW */}
           {view === 'list' && (
+            <>
             <div className="ex-grid">
-              {filtered.map(listing => {
+              {filtered.map((listing, idx) => {
                 const detailPath = listing._source === 'business' ? `/business/${listing.id}` : `/explore/${listing.id}`
                 return (
-                <Link key={listing.id} to={detailPath} className="ex-card">
+                <Link key={listing.id} to={detailPath} className="ex-card" style={{ animationDelay: `${Math.min(idx * 0.05, 0.3)}s` }}>
                   <div className="ex-card-img">
                     <img
-                      src={listing.photos?.[0] || '/images/postcards/national-theatre.png'}
+                      src={listing.photos?.[0] || ''}
                       alt={listing.name}
                       loading="lazy"
-                      onError={e => { e.target.src = '/images/postcards/national-theatre.png' }}
+                      onError={e => { e.target.src = '' }}
                     />
                     <span className="ex-card-price">
-                      {listing.price_min ? `From ₦${listing.price_min.toLocaleString()}` : (listing._source === 'business' ? (listing.priceRange || '🏪 Business') : 'Free Entry')}
+                      {listing.price_min ? `From ₦${listing.price_min.toLocaleString()}` : (listing._source === 'business' ? (listing.priceRange || 'Business') : 'Free Entry')}
                     </span>
                     {listing.is_wanda_pick && (
-                      <span className="ex-wanda-pick">✦ Wanda Pick</span>
+ <span className="ex-wanda-pick"> Wanda Pick</span>
                     )}
                     {listing._source === 'business' && listing.logo_url && (
                       <img src={listing.logo_url} alt="" className="ex-card-avatar"
@@ -453,6 +455,7 @@ export default function Explore() {
                 </Link>
               )})}
             </div>
+            </>
           )}
 
           {filtered.length === 0 && (

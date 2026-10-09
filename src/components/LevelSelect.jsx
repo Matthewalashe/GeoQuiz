@@ -60,6 +60,8 @@ export default function LevelSelect({ session, gameSlug, gameName, gameColor, ga
     pinpoint: 'wanda_pinpoint_level',
     flagstack: 'wanda_flagstack_level',
     postcards: 'wanda_postcards_level',
+    crossword: 'wanda_crossword_level',
+    puzzle: 'wanda_puzzle_level',
   }
 
   function getLocalLevel() {
@@ -85,7 +87,7 @@ export default function LevelSelect({ session, gameSlug, gameName, gameColor, ga
           .from('game_config')
           .select('max_levels')
           .eq('slug', gameSlug)
-          .single()
+          .maybeSingle()
         if (gc?.max_levels) setMaxLevels(gc.max_levels)
       }
 
@@ -210,12 +212,12 @@ export default function LevelSelect({ session, gameSlug, gameName, gameColor, ga
           <div className="ls-info-item">
             <span className="ls-info-hearts">
               {Array.from({ length: maxLivesVal }).map((_, i) => (
-                <span key={i} className={i < lives ? 'ls-h-full' : 'ls-h-empty'}>{i < lives ? '❤️' : '🤍'}</span>
+ <span key={i} className={i < lives ? 'ls-h-full' : 'ls-h-empty'}>{i < lives ? '' : ''}</span>
               ))}
             </span>
           </div>
           <div className="ls-info-item">
-            <span>🪙 {wallet?.coins ?? 0}</span>
+ <span> {wallet?.coins ?? 0}</span>
           </div>
           <div className="ls-info-item ls-info-rules">
             <span>{passThreshold}/{questionsPerLevel} to pass</span>
@@ -231,7 +233,7 @@ export default function LevelSelect({ session, gameSlug, gameName, gameColor, ga
               {g.label}
             </div>
             <span className="ls-group-meta">
-              <TimerRegular fontSize={12} /> {g.timeLimit}s · +{baseCoins + g.difficulty * diffMultiplier} 🪙
+ <TimerRegular fontSize={12} /> {g.timeLimit}s · +{baseCoins + g.difficulty * diffMultiplier} 
             </span>
           </div>
 
@@ -252,7 +254,7 @@ export default function LevelSelect({ session, gameSlug, gameName, gameColor, ga
                   <PlayCircleRegular fontSize={16} className="ls-level-play" />
                 ) : null}
                 <span className="ls-level-num">{l.num}</span>
-                {l.isCompleted && <span className="ls-level-star">⭐</span>}
+ {l.isCompleted && <span className="ls-level-star"></span>}
               </button>
             ))}
           </div>
@@ -263,7 +265,7 @@ export default function LevelSelect({ session, gameSlug, gameName, gameColor, ga
       {showOutOfLives && (
         <div className="gj-modal-overlay" onClick={() => setShowOutOfLives(false)}>
           <div className="gj-modal" onClick={e => e.stopPropagation()}>
-            <div className="gj-modal-hearts">🤍 🤍 🤍 🤍 🤍</div>
+ <div className="gj-modal-hearts"> </div>
             <h2 className="gj-modal-title">Out of Lives!</h2>
             <p className="gj-modal-desc">Wait for lives to regenerate or spend coins.</p>
             {livesData?.seconds_until_next > 0 && (
@@ -277,9 +279,9 @@ export default function LevelSelect({ session, gameSlug, gameName, gameColor, ga
             )}
             <div className="gj-modal-actions">
               <button className="gj-modal-btn primary" onClick={handleBuyLives} disabled={buyingLives || (wallet?.coins ?? 0) < getCoinValue('purchase_lives_cost', 20)}>
-                {buyingLives ? 'Refilling...' : `🪙 Refill Lives — ${getCoinValue('purchase_lives_cost', 20)} coins`}
+ {buyingLives ? 'Refilling...' : ` Refill Lives — ${getCoinValue('purchase_lives_cost', 20)} coins`}
               </button>
-              <button className="gj-modal-btn secondary" disabled>📺 Watch Ad (Coming Soon)</button>
+ <button className="gj-modal-btn secondary" disabled> Watch Ad (Coming Soon)</button>
             </div>
             <button className="gj-modal-close" onClick={() => setShowOutOfLives(false)}>Back</button>
           </div>

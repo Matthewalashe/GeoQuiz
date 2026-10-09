@@ -1,5 +1,11 @@
 // Lagos question bank — Pin Drop format
 // Each question: { id, category, categoryLabel, difficulty, question, hint, answer: {lat, lng, name, description}, funFact }
+import { EXPANSION_Q } from './questions-expansion.js'
+import { EXPANSION_Q2 } from './questions-expansion2.js'
+import { LAGOS_STREETS_Q } from './questions-lagos-streets.js'
+import { LAGOS_LANDMARKS_Q } from './questions-lagos-landmarks.js'
+import { LAGOS_CULTURE_Q } from './questions-lagos-culture.js'
+import { NIGERIA_Q } from './questions-nigeria.js'
 
 export const CATEGORIES = [
   { id: 'lgas', label: 'LGAs', icon: '🏛️', color: 'var(--primary)', description: 'Locate all 20 Local Government Areas', accent: 'card-accent-top' },
@@ -14,6 +20,8 @@ export const CATEGORIES = [
   { id: 'nature', label: 'Natural Features', icon: '🌿', color: 'var(--primary)', description: 'Lagoons, rivers, mangroves & ecosystems', accent: 'card-accent-top' },
   { id: 'health', label: 'Health & Infrastructure', icon: '🏥', color: 'var(--red)', description: 'Hospitals, water, waste & utilities', accent: 'card-accent-red' },
   { id: 'history', label: 'Historical Events', icon: '📜', color: 'var(--yellow)', description: 'Where history happened — events, disasters & milestones', accent: 'card-accent-yellow' },
+  { id: 'streets', label: 'Streets & Areas', icon: '🛣️', color: 'var(--blue)', description: 'Roads, neighborhoods, bus stops & junctions across Lagos', accent: 'card-accent-blue' },
+  { id: 'food', label: 'Food & Cuisine', icon: '🍲', color: 'var(--yellow)', description: 'Nigerian dishes, street food & food culture', accent: 'card-accent-yellow' },
 ];
 
 const Q = [
@@ -385,9 +393,20 @@ const HYPERLOCAL_Q = [
 
 Q.push(...CULTURAL_Q, ...HYPERLOCAL_Q)
 
-const ALL_Q = [...Q, ...ABUJA_Q.map(q => ({ ...q, region: 'abuja' }))]
-// Tag Lagos questions
+Q.push(...EXPANSION_Q)
+Q.push(...EXPANSION_Q2)
+
+// ─── New expansions (2,400+ questions) ───
+Q.push(...LAGOS_STREETS_Q)
+Q.push(...LAGOS_LANDMARKS_Q)
+
+// Tag all pin-drop questions as Lagos
 Q.forEach(q => { q.region = 'lagos' })
+
+// Trivia questions (no lat/lng — multiple choice)
+const TRIVIA_Q = [...LAGOS_CULTURE_Q, ...NIGERIA_Q].map(q => ({ ...q, region: q.region || 'lagos' }))
+
+const ALL_Q = [...Q, ...TRIVIA_Q, ...ABUJA_Q.map(q => ({ ...q, region: 'abuja' }))]
 
 export function getQuestionsByRegion(region, categoryIds, difficulty) {
   let pool = region === 'all' ? ALL_Q : ALL_Q.filter(q => q.region === region)

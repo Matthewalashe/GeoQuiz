@@ -25,7 +25,7 @@ function QRCodeSVG({ size = 120 }) {
 
 export default function Flyer() {
   const [copied, setCopied] = useState(false)
-  const shareText = "Experience Nigeria like never before! 🗺️🇳🇬 Pin locations on interactive maps, discover beautiful landmarks, unlock achievements, and climb the global rankings. Download the app at visitnaija.online!"
+ const shareText = "Experience Nigeria like never before! 🇳🇬 Pin locations on interactive maps, discover beautiful landmarks, unlock achievements, and climb the global rankings. Download the app at visitnaija.online!"
 
   function handleCopy() {
     navigator.clipboard.writeText(shareText)
@@ -46,31 +46,26 @@ export default function Flyer() {
   }
 
   const features = [
-    { icon: '🗺️', title: 'Interactive Exploration', desc: 'Discover restaurants, hotels, beaches, resorts & hidden gems across Lagos with rich map experiences.' },
-    { icon: '🎮', title: 'Games & Quizzes', desc: 'Geography quiz, word games, trivia, puzzles, pinpoint, crossword, coloring and more — all in one app.' },
-    { icon: '🎟️', title: 'Events & Passes', desc: 'Create events, RSVP, download your event pass with QR code, and see who else is going.' },
-    { icon: '📍', title: 'List Your Business', desc: 'Free business listings — get your restaurant, hotel, or service discovered by thousands of explorers.' },
-    { icon: '🏆', title: 'Leaderboard & Achievements', desc: 'Earn XP, climb leagues (Bronze → Diamond), unlock 30+ badges, and compete with friends.' },
-    { icon: '💬', title: 'Community Chat', desc: 'Share tips, post scores, connect with fellow Nigerian explorers in real-time.' },
-    { icon: '🎁', title: 'Daily Rewards', desc: 'Daily login bonuses, streak multipliers, and a coin shop for exclusive rewards.' },
-    { icon: '📮', title: 'Digital Postcards', desc: 'Create and share beautiful postcards featuring Nigerian landmarks and culture.' },
+    { icon: '', title: 'Interactive Exploration', desc: 'Discover restaurants, hotels, beaches, resorts and hidden gems across Lagos with rich map experiences.' },
+    { icon: '', title: 'Games & Quizzes', desc: '560+ questions. Geography quiz, word games, trivia, puzzles, pinpoint challenges and more.' },
+    { icon: '', title: 'Events Calendar', desc: 'Browse Lagos happenings, create events, get tickets, and see what is going on near you.' },
+    { icon: '', title: 'List Your Business', desc: 'Free business listings. Get your restaurant, hotel, or service discovered by thousands of explorers.' },
+    { icon: '', title: 'Find Handymen', desc: 'Trusted electricians, plumbers, painters, and professionals in Lagos. Call or WhatsApp directly.' },
+    { icon: '', title: 'Community Updates', desc: 'Share tips, photos, and updates. Like, comment, and connect with fellow Nigerians.' },
+    { icon: '', title: 'Made in Nigeria', desc: 'We promote Nigerian-made products, local crafts, and homegrown businesses over imports.' },
+    { icon: '', title: 'Digital Postcards', desc: 'Create and share beautiful postcards featuring Nigerian landmarks and culture.' },
   ]
 
   const sitemap = [
-    { label: 'Home', path: '/', icon: '🏠' },
-    { label: 'Explore Lagos', path: '/explore', icon: '🗺️' },
-    { label: 'Play Games', path: '/play', icon: '🎮' },
-    { label: 'Events & Passes', path: '/pass', icon: '🎟️' },
-    { label: 'Community', path: '/community', icon: '💬' },
-    { label: 'Leaderboard', path: '/leaderboard', icon: '🏆' },
-    { label: 'Achievements', path: '/achievements', icon: '🏅' },
-    { label: 'Rewards', path: '/rewards', icon: '🎁' },
-    { label: 'Dashboard', path: '/dashboard', icon: '📊' },
-    { label: 'List Business', path: '/list-your-business', icon: '📍' },
-    { label: 'Find Handymen', path: '/handymen', icon: '🔧' },
-    { label: 'Deals & Offers', path: '/deals', icon: '🏷️' },
-    { label: 'Discovery', path: '/discovery', icon: '🔍' },
-    { label: 'Postcards', path: '/postcards', icon: '📮' },
+ { label: 'Home', path: '/', icon: '' },
+ { label: 'Explore', path: '/explore', icon: '' },
+ { label: 'Play Games', path: '/play', icon: '' },
+ { label: 'Events', path: '/pass', icon: '' },
+ { label: 'Leaderboard', path: '/leaderboard', icon: '' },
+ { label: 'Dashboard', path: '/dashboard', icon: '' },
+ { label: 'List Business', path: '/list-your-business', icon: '' },
+ { label: 'Find a Pro', path: '/handymen', icon: '' },
+ { label: 'Discovery', path: '/discovery', icon: '' },
   ]
 
   return (
@@ -82,7 +77,7 @@ export default function Flyer() {
         <p className="flyer-hero-tagline">Experience Nigeria Like Never Before</p>
         <div className="flyer-hero-badges">
           <span className="flyer-badge">🇳🇬 Made in Nigeria</span>
-          <span className="flyer-badge">📱 PWA — Works Offline</span>
+ <span className="flyer-badge"> PWA — Works Offline</span>
           <span className="flyer-badge">🆓 100% Free</span>
         </div>
       </div>
@@ -146,7 +141,7 @@ export default function Flyer() {
 
       {/* Creator */}
       <div className="flyer-creator">
-        <span>Built with ❤️ by</span>
+ <span>Built with by</span>
         <strong>WhiteArts Technologies</strong>
       </div>
       <style>{`
@@ -158,9 +153,9 @@ export default function Flyer() {
         /* Hero */
         .flyer-hero {
           text-align: center; padding: 3rem 1.5rem;
-          background: linear-gradient(135deg, rgba(200,150,62,0.1), rgba(26,26,46,0.95));
+          background: #0F1419, rgba(26,26,46,0.95));
           border-radius: 24px; margin-bottom: 2rem;
-          border: 1px solid rgba(200,150,62,0.15);
+          border: 1px solid rgba(0,0,0,0.06);
         }
         .flyer-hero-logo { height: 64px; margin-bottom: 1rem; }
         .flyer-hero-title {
@@ -173,8 +168,8 @@ export default function Flyer() {
         .flyer-hero-badges { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
         .flyer-badge {
           padding: 0.35rem 0.85rem; border-radius: 100px; font-size: 0.75rem;
-          font-weight: 600; background: rgba(200,150,62,0.12); color: var(--primary);
-          border: 1px solid rgba(200,150,62,0.2);
+          font-weight: 600; background: rgba(0,0,0,0.06); color: var(--primary);
+          border: 1px solid rgba(0,0,0,0.10);
         }
 
         /* Sections */
@@ -254,7 +249,7 @@ export default function Flyer() {
         }
         .flyer-sitemap-item:hover {
           border-color: var(--primary); color: var(--primary);
-          background: rgba(200,150,62,0.06);
+          background: rgba(0,0,0,0.06);
         }
 
         /* Creator */

@@ -54,7 +54,7 @@ export default function TransitLayers({ showBRT = true, showRail = true }) {
           style={() => BRT_STYLE}
           onEachFeature={(feature, layer) => {
             const name = feature.properties?.route_name || 'BRT Route'
-            layer.bindTooltip(`🚌 ${name}`, { sticky: true, className: 'transit-tooltip' })
+ layer.bindTooltip(` ${name}`, { sticky: true, className: 'transit-tooltip' })
           }}
         />
       )}
@@ -72,7 +72,7 @@ export default function TransitLayers({ showBRT = true, showRail = true }) {
             pathOptions={{ color: '#E05A3A', weight: 1.5, fillColor: '#fff', fillOpacity: 1 }}
           >
             <Tooltip direction="top" offset={[0, -5]} className="transit-tooltip">
-              🚏 {name}
+ {name}
             </Tooltip>
           </CircleMarker>
         )
@@ -92,7 +92,7 @@ export default function TransitLayers({ showBRT = true, showRail = true }) {
           }}
           onEachFeature={(feature, layer) => {
             const name = feature.properties?.rail_name || 'Rail Line'
-            layer.bindTooltip(`🚆 ${name}`, { sticky: true, className: 'transit-tooltip' })
+ layer.bindTooltip(` ${name}`, { sticky: true, className: 'transit-tooltip' })
           }}
         />
       )}
@@ -110,7 +110,7 @@ export default function TransitLayers({ showBRT = true, showRail = true }) {
             pathOptions={{ color: '#3D348B', weight: 2, fillColor: '#fff', fillOpacity: 1 }}
           >
             <Tooltip direction="top" offset={[0, -6]} className="transit-tooltip">
-              🚉 {name}
+ {name}
             </Tooltip>
           </CircleMarker>
         )

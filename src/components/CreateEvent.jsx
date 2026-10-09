@@ -9,9 +9,9 @@ import {
 } from '@fluentui/react-icons'
 
 const VENUE_TYPES = [
-  { id: 'physical', label: '📍 Physical Location', desc: 'In-person venue' },
-  { id: 'virtual', label: '💻 Virtual / Online', desc: 'Google Meet, Zoom, WhatsApp' },
-  { id: 'both', label: '🌐 Hybrid (Both)', desc: 'Physical + virtual link' },
+ { id: 'physical', label: ' Physical Location', desc: 'In-person venue' },
+ { id: 'virtual', label: ' Virtual / Online', desc: 'Google Meet, Zoom, WhatsApp' },
+ { id: 'both', label: ' Hybrid (Both)', desc: 'Physical + virtual link' },
 ]
 
 function generateSlug(title) {
@@ -167,20 +167,15 @@ export default function CreateEvent() {
             <h2 className="ce-title">What are you planning?</h2>
             <p className="ce-subtitle">Pick a category and name your event</p>
 
-            <div className="ce-cat-grid">
+            <select className="ce-input"
+              value={form.category}
+              onChange={e => update('category', e.target.value)}>
+              <option value="">Select a category</option>
               {categories.map(cat => (
-                <button key={cat.name}
-                  className={`ce-cat-chip ${form.category === cat.name ? 'selected' : ''}`}
-                  onClick={() => update('category', cat.name)}>
-                  {cat.emoji} {cat.name}
-                </button>
+                <option key={cat.name} value={cat.name}>{cat.name}</option>
               ))}
-              <button
-                className={`ce-cat-chip ${form.category === '_custom' ? 'selected' : ''}`}
-                onClick={() => update('category', '_custom')}>
-                ✏️ Other
-              </button>
-            </div>
+              <option value="_custom">Other (type your own)</option>
+            </select>
 
             {form.category === '_custom' && (
               <input className="ce-input" placeholder="Type category, e.g. Brunch, Pool Party..."
@@ -322,7 +317,7 @@ export default function CreateEvent() {
 
             <div style={{ marginTop: '1.25rem', padding: '1rem', background: 'rgba(156,39,176,0.06)', borderRadius: '12px', border: '1px solid rgba(156,39,176,0.15)' }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600, fontSize: '0.9rem', color: '#ce93d8', marginBottom: '0.75rem' }}>
-                👗 Aso-Ebi / Souvenir Sales (Optional)
+ Aso-Ebi / Souvenir Sales (Optional)
               </label>
               <textarea className="ce-input" placeholder="Describe the Aso-Ebi, souvenir package, or dress code details..."
                 value={form.asoEbiDetails} onChange={e => update('asoEbiDetails', e.target.value)}
@@ -341,9 +336,9 @@ export default function CreateEvent() {
             <p className="ce-subtitle">Brand your event with organizer details, sponsors, and co-admins</p>
 
             {/* Organizer Branding */}
-            <div style={{ padding: '1rem', background: 'rgba(200,150,62,0.06)', borderRadius: '12px', border: '1px solid rgba(200,150,62,0.15)', marginBottom: '1.25rem' }}>
+            <div style={{ padding: '1rem', background: 'rgba(0,0,0,0.06)', borderRadius: '12px', border: '1px solid rgba(0,0,0,0.06)', marginBottom: '1.25rem' }}>
               <label style={{ display: 'block', fontWeight: 600, fontSize: '0.9rem', color: 'var(--primary)', marginBottom: '0.75rem' }}>
-                🏢 Organized By (Optional)
+ Organized By (Optional)
               </label>
               <input className="ce-input" placeholder="Company or organizer name, e.g. WhiteArts Events"
                 value={form.organizerName} onChange={e => update('organizerName', e.target.value)} />
@@ -360,7 +355,7 @@ export default function CreateEvent() {
             {/* Sponsors */}
             <div style={{ padding: '1rem', background: 'rgba(59,130,246,0.06)', borderRadius: '12px', border: '1px solid rgba(59,130,246,0.15)', marginBottom: '1.25rem' }}>
               <label style={{ display: 'block', fontWeight: 600, fontSize: '0.9rem', color: '#60a5fa', marginBottom: '0.75rem' }}>
-                🤝 Event Sponsors (Optional)
+ Event Sponsors (Optional)
               </label>
               {form.sponsors.map((s, i) => (
                 <div key={i} style={{ display: 'flex', gap: '0.4rem', marginBottom: '0.5rem', alignItems: 'center' }}>
@@ -375,7 +370,7 @@ export default function CreateEvent() {
                   {form.sponsors.length > 1 && (
                     <button type="button" onClick={() => {
                       update('sponsors', form.sponsors.filter((_, j) => j !== i))
-                    }} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '1.2rem', padding: '0.25rem' }}>✕</button>
+ }} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '1.2rem', padding: '0.25rem' }}></button>
                   )}
                 </div>
               ))}
@@ -388,7 +383,7 @@ export default function CreateEvent() {
             {/* Co-Admin Invites */}
             <div style={{ padding: '1rem', background: 'rgba(168,85,247,0.06)', borderRadius: '12px', border: '1px solid rgba(168,85,247,0.15)' }}>
               <label style={{ display: 'block', fontWeight: 600, fontSize: '0.9rem', color: '#c084fc', marginBottom: '0.75rem' }}>
-                👥 Invite Co-Admins (Optional)
+ Invite Co-Admins (Optional)
               </label>
               <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
                 Co-admins can manage RSVPs and event details. Enter their email addresses.
@@ -402,7 +397,7 @@ export default function CreateEvent() {
                   {form.coAdminEmails.length > 1 && (
                     <button type="button" onClick={() => {
                       update('coAdminEmails', form.coAdminEmails.filter((_, j) => j !== i))
-                    }} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '1.2rem', padding: '0.25rem' }}>✕</button>
+ }} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '1.2rem', padding: '0.25rem' }}></button>
                   )}
                 </div>
               ))}
@@ -423,13 +418,13 @@ export default function CreateEvent() {
             <div className="ce-visibility">
               <button className={`ce-vis-card ${form.visibility === 'public' ? 'selected' : ''}`}
                 onClick={() => update('visibility', 'public')}>
-                <span className="ce-vis-icon">🌍</span>
+ <span className="ce-vis-icon"></span>
                 <strong>Public</strong>
                 <span>Visible on Wanda — hero, events, pass pages</span>
               </button>
               <button className={`ce-vis-card ${form.visibility === 'private' ? 'selected' : ''}`}
                 onClick={() => update('visibility', 'private')}>
-                <span className="ce-vis-icon">🔒</span>
+ <span className="ce-vis-icon"></span>
                 <strong>Private</strong>
                 <span>Invite only — accessible via shareable link</span>
               </button>
@@ -444,9 +439,9 @@ export default function CreateEvent() {
               <div className="ce-summary-row"><strong>Venue:</strong> {form.venueType === 'virtual' ? 'Online' : form.venueName || 'TBD'}</div>
               <div className="ce-summary-row"><strong>Date:</strong> {form.startDate}{form.endDate ? ` — ${form.endDate}` : ''}</div>
               {form.startTime && <div className="ce-summary-row"><strong>Time:</strong> {form.startTime}{form.endTime ? ` — ${form.endTime}` : ''}</div>}
-              <div className="ce-summary-row"><strong>Price:</strong> {form.isFree ? 'Free 🎉' : `${form.currency === 'NGN' ? '₦' : form.currency === 'USD' ? '$' : form.currency === 'GBP' ? '£' : '€'}${Number(form.price || 0).toLocaleString()}`}</div>
+ <div className="ce-summary-row"><strong>Price:</strong> {form.isFree ? 'Free ' : `${form.currency === 'NGN' ? '₦' : form.currency === 'USD' ? '$' : form.currency === 'GBP' ? '£' : '€'}${Number(form.price || 0).toLocaleString()}`}</div>
               <div className="ce-summary-row"><strong>Capacity:</strong> {form.maxCapacity || 'Unlimited'}</div>
-              <div className="ce-summary-row"><strong>Visibility:</strong> {form.visibility === 'public' ? '🌍 Public' : '🔒 Private'}</div>
+ <div className="ce-summary-row"><strong>Visibility:</strong> {form.visibility === 'public' ? ' Public' : ' Private'}</div>
               {form.organizerName && <div className="ce-summary-row"><strong>Organized by:</strong> {form.organizerName}</div>}
               {form.sponsors.filter(s => s.name.trim()).length > 0 && (
                 <div className="ce-summary-row"><strong>Sponsors:</strong> {form.sponsors.filter(s => s.name.trim()).map(s => s.name).join(', ')}</div>
@@ -473,7 +468,7 @@ export default function CreateEvent() {
           ) : (
             <button className="btn btn-primary ce-publish-btn" disabled={submitting} onClick={handleSubmit}>
               <CheckmarkCircleRegular fontSize={18} />
-              {submitting ? 'Publishing...' : 'Publish Event 🎉'}
+ {submitting ? 'Publishing...' : 'Publish Event '}
             </button>
           )}
         </div>

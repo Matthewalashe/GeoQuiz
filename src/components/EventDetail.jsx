@@ -2,10 +2,11 @@ import { useState, useEffect, useRef } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { uploadFile } from '../lib/cms.js'
+import { getOrCreateConversation } from '../lib/messaging.js'
 import {
   CalendarRegular, LocationRegular, PeopleRegular, ShareRegular,
   CopyRegular, CheckmarkCircleRegular, ArrowLeftRegular,
-  VideoRegular, MoneyRegular, PersonRegular, ImageRegular
+  VideoRegular, MoneyRegular, PersonRegular, ImageRegular, ChatRegular
 } from '@fluentui/react-icons'
 
 function currencySymbol(c) {
@@ -107,7 +108,7 @@ export default function EventDetail() {
         }, { onConflict: 'event_id,user_id' }).select().single()
         if (error) throw error
         setRsvp(data)
-        setToast(status === 'interested' ? "You're in! 🎉" : status === 'maybe' ? 'Saved as maybe' : 'RSVP updated')
+ setToast(status === 'interested' ? "You're in! " : status === 'maybe' ? 'Saved as maybe' : 'RSVP updated')
       } else {
         // Guest RSVP — need name
         if (!guestForm.name.trim()) {
@@ -155,12 +156,12 @@ export default function EventDetail() {
     const target = (event.max_capacity || confirmed) * (event.price || 0)
     const countdown = timeUntil(event.start_date)
     const url = `https://visitnaija.online/pass/${event.slug}`
-    const emoji = event.category === 'Hangout' ? '🏖️' : event.category === 'Party' ? '🎉' : event.category === 'Concert' ? '🎵' : '🔥'
+ const emoji = event.category === 'Hangout' ? '' : event.category === 'Party' ? '' : event.category === 'Concert' ? '' : ''
     const spotsLeft = event.max_capacity ? event.max_capacity - confirmed : null
-    let msg = `${emoji} ${event.title}\n⏰ ${countdown}\n👥 ${confirmed}/${total} spots filled`
-    if (spotsLeft !== null && spotsLeft <= 10 && spotsLeft > 0) msg += ` — Only ${spotsLeft} left! 🔥`
-    if (!event.is_free) msg += `\n💰 ${formatPrice(event)} per person`
-    msg += `\n\n🚀 Don't miss out! RSVP now:\n${url}`
+ let msg = `${emoji} ${event.title}\n ${countdown}\n ${confirmed}/${total} spots filled`
+ if (spotsLeft !== null && spotsLeft <= 10 && spotsLeft > 0) msg += ` — Only ${spotsLeft} left! `
+ if (!event.is_free) msg += `\n ${formatPrice(event)} per person`
+ msg += `\n\n Don't miss out! RSVP now:\n${url}`
     navigator.clipboard?.writeText(msg)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
@@ -170,9 +171,9 @@ export default function EventDetail() {
     const url = `https://visitnaija.online/pass/${event.slug}`
     const dateStr = event.start_date ? new Date(event.start_date).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' }) : ''
     const venueStr = event.venue_name || (event.venue_type === 'virtual' ? 'Online' : '')
-    const priceStr = event.is_free ? 'FREE 🎉' : formatPrice(event)
-    const emoji = event.category === 'Hangout' ? '🏖️' : event.category === 'Party' ? '🎉' : event.category === 'Concert' ? '🎵' : event.category === 'Workshop' ? '📚' : '🔥'
-    const text = `${emoji} You're invited!\n\n${event.title}\n📅 ${dateStr}${venueStr ? ` • 📍 ${venueStr}` : ''}\n💰 ${priceStr}\n👥 ${interested.length} already going\n\nRSVP now 👇`
+ const priceStr = event.is_free ? 'FREE ' : formatPrice(event)
+ const emoji = event.category === 'Hangout' ? '' : event.category === 'Party' ? '' : event.category === 'Concert' ? '' : event.category === 'Workshop' ? '' : ''
+ const text = `${emoji} You're invited!\n\n${event.title}\n ${dateStr}${venueStr ? ` • ${venueStr}` : ''}\n ${priceStr}\n ${interested.length} already going\n\nRSVP now `
     if (navigator.share) {
       navigator.share({ title: event.title, text, url })
     } else {
@@ -272,7 +273,7 @@ export default function EventDetail() {
                     href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.venue_address + (event.venue_name ? ', ' + event.venue_name : ''))}`}
                     target="_blank" rel="noopener noreferrer" className="ed-map-link"
                   >
-                    📍 {event.venue_address} → Open Map
+ {event.venue_address} → Open Map
                   </a>
                 )}
               </div>
@@ -310,21 +311,55 @@ export default function EventDetail() {
 
         {/* Organizer Info */}
         {(organizer || event.organizer_name) && (
-          <div className="ed-organizer-card">
-            <div className="ed-org-avatar">
-              {event.organizer_logo_url
-                ? <img src={event.organizer_logo_url} alt="" style={{ width: 44, height: 44, borderRadius: '12px', objectFit: 'contain', background: '#fff', padding: 2 }} />
-                : organizer?.avatar_url
-                  ? <img src={organizer.avatar_url} alt="" style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover' }} />
-                  : <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', color: 'var(--primary)', fontWeight: 700 }}>{(event.organizer_name || organizer?.full_name || organizer?.username || 'O')[0].toUpperCase()}</div>
-              }
-            </div>
-            <div className="ed-org-info">
-              <span className="ed-org-label">Organized by</span>
-              <strong className="ed-org-name">{event.organizer_name || organizer?.full_name || organizer?.username || 'Event Organizer'}</strong>
-            </div>
-            <PersonRegular fontSize={18} style={{ color: 'var(--text-secondary)', marginLeft: 'auto' }} />
-          </div>
+          <>
+            {(() => {
+              const content = (
+                <>
+                  <div className="ed-org-avatar">
+                    {event.organizer_logo_url
+                      ? <img src={event.organizer_logo_url} alt="" style={{ width: 44, height: 44, borderRadius: '12px', objectFit: 'contain', background: '#fff', padding: 2 }} />
+                      : organizer?.avatar_url
+                        ? <img src={organizer.avatar_url} alt="" style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover' }} />
+                        : <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', color: 'var(--primary)', fontWeight: 700 }}>{(event.organizer_name || organizer?.full_name || organizer?.username || 'O')[0].toUpperCase()}</div>
+                    }
+                  </div>
+                  <div className="ed-org-info">
+                    <span className="ed-org-label">Organized by</span>
+                    <strong className="ed-org-name">{event.organizer_name || organizer?.full_name || organizer?.username || 'Event Organizer'}</strong>
+                  </div>
+                  <PersonRegular fontSize={18} style={{ color: 'var(--text-secondary)', marginLeft: 'auto' }} />
+                </>
+              )
+              const id = organizer?.id || event.organizer_id
+              return id ? (
+                <Link to={`/profile/${id}`} className="ed-organizer-card" style={{ textDecoration: 'none', color: 'inherit' }}>
+                  {content}
+                </Link>
+              ) : (
+                <div className="ed-organizer-card">
+                  {content}
+                </div>
+              )
+            })()}
+            {organizer && !isOrganizer && (
+              <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.25rem' }}>
+                <button onClick={async () => {
+                  const uid = session?.user?.id
+                  if (!uid) { navigate('/auth?redirect=' + encodeURIComponent(window.location.pathname)); return }
+                  try {
+                    const { conversation } = await getOrCreateConversation(uid, organizer.id)
+                    if (conversation) navigate(`/messages/${conversation.id}`)
+                  } catch(e) { console.error(e) }
+                }} style={{
+                  flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                  background: '#0F1419', border: 'none', borderRadius: '12px',
+                  padding: '10px', color: '#fff', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer'
+                }}>
+                  <ChatRegular fontSize={16} /> Message Organizer
+                </button>
+              </div>
+            )}
+          </>
         )}
 
         {/* Pricing Details */}
@@ -338,7 +373,7 @@ export default function EventDetail() {
             <p className="ed-pricing-note">per person</p>
             {event.payment_link && (
               <a href={event.payment_link} target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ marginTop: '0.75rem', width: '100%', textAlign: 'center' }}>
-                💳 Payment Details / Bank Transfer
+ Payment Details / Bank Transfer
               </a>
             )}
           </div>
@@ -347,7 +382,7 @@ export default function EventDetail() {
         {/* Sponsors */}
         {event.sponsors && Array.isArray(event.sponsors) && event.sponsors.length > 0 && (
           <div className="ed-sponsors-card">
-            <h3 style={{ fontSize: '0.9rem', fontFamily: 'var(--font-head)', margin: '0 0 0.75rem', color: 'var(--text)' }}>🤝 Sponsored By</h3>
+ <h3 style={{ fontSize: '0.9rem', fontFamily: 'var(--font-head)', margin: '0 0 0.75rem', color: 'var(--text)' }}> Sponsored By</h3>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
               {event.sponsors.map((s, i) => (
                 <div key={i} style={{
@@ -356,7 +391,7 @@ export default function EventDetail() {
                   border: '1px solid rgba(59,130,246,0.15)', borderRadius: '10px',
                   fontSize: '0.82rem', fontWeight: 500, color: 'var(--text)'
                 }}>
-                  <span>🏢</span>
+ <span></span>
                   {s.link ? (
                     <a href={s.link.startsWith('http') ? s.link : `https://${s.link}`} target="_blank" rel="noopener noreferrer"
                       style={{ color: '#60a5fa', textDecoration: 'none', fontWeight: 600 }}>{s.name}</a>
@@ -370,11 +405,11 @@ export default function EventDetail() {
         {/* Aso-Ebi / Souvenir Section */}
         {(event.aso_ebi_details || event.aso_ebi_link) && (
           <div className="ed-asoebi-card">
-            <div className="ed-asoebi-header">👗 Aso-Ebi / Souvenir</div>
+ <div className="ed-asoebi-header"> Aso-Ebi / Souvenir</div>
             {event.aso_ebi_details && <p className="ed-asoebi-details">{event.aso_ebi_details}</p>}
             {event.aso_ebi_link && (
               <a href={event.aso_ebi_link} target="_blank" rel="noopener noreferrer" className="btn btn-outline ed-asoebi-btn">
-                🛍️ Purchase / Contact
+ Purchase / Contact
               </a>
             )}
           </div>
@@ -388,23 +423,23 @@ export default function EventDetail() {
                 <>
                   <div className="ed-going-badge">
                     <CheckmarkCircleRegular fontSize={24} />
-                    <span>You're going! 🎉</span>
+ <span>You're going! </span>
                   </div>
                   {/* Download Pass - primary CTA */}
                   <Link to={`/pass/${slug}/ticket`} className="ed-download-pass-btn">
-                    🎟️ Download Your Event Pass
+ Download Your Event Pass
                   </Link>
                   {/* Payment button for paid events */}
                   {!event.is_free && !rsvp.has_paid && (
                     <button className="btn btn-outline ed-pay-btn" onClick={markPaid} disabled={submitting}>
-                      💳 I've Paid — {formatPrice(event)}
+ I've Paid — {formatPrice(event)}
                     </button>
                   )}
                   {rsvp.has_paid && !rsvp.organizer_confirmed && (
-                    <div className="ed-paid-badge">✅ Payment submitted — awaiting confirmation</div>
+ <div className="ed-paid-badge"> Payment submitted — awaiting confirmation</div>
                   )}
                   {rsvp.has_paid && rsvp.organizer_confirmed && (
-                    <div className="ed-confirmed-badge">💰 Payment Confirmed!</div>
+ <div className="ed-confirmed-badge"> Payment Confirmed!</div>
                   )}
                   {/* Change RSVP - intentionally subtle */}
                   <button className="ed-change-rsvp-toggle" onClick={(e) => { const el = e.currentTarget.nextSibling; el.style.display = el.style.display === 'flex' ? 'none' : 'flex' }}>
@@ -418,9 +453,9 @@ export default function EventDetail() {
               ) : (
                 <>
                   <CheckmarkCircleRegular fontSize={22} />
-                  <span>You're {rsvp.status === 'maybe' ? 'a maybe 🤔' : 'not going'}</span>
+ <span>You're {rsvp.status === 'maybe' ? 'a maybe ' : 'not going'}</span>
                   <div className="ed-rsvp-change">
-                    <button className="btn btn-sm btn-primary" onClick={() => handleRsvp('interested')} disabled={submitting || isFull}>I'm In! 🎉</button>
+ <button className="btn btn-sm btn-primary" onClick={() => handleRsvp('interested')} disabled={submitting || isFull}>I'm In! </button>
                     {rsvp.status !== 'maybe' && <button className="btn btn-sm btn-outline" onClick={() => handleRsvp('maybe')} disabled={submitting}>Maybe</button>}
                   </div>
                 </>
@@ -429,7 +464,7 @@ export default function EventDetail() {
           ) : (
             <>
               {isFull ? (
-                <div className="ed-full-badge">🚫 This event is full ({event.max_capacity} spots taken)</div>
+ <div className="ed-full-badge"> This event is full ({event.max_capacity} spots taken)</div>
               ) : (
                 <>
                   {!session && (
@@ -442,10 +477,10 @@ export default function EventDetail() {
                   )}
                   <div className="ed-rsvp-buttons">
                     <button className="btn btn-primary btn-lg ed-rsvp-in" onClick={() => handleRsvp('interested')} disabled={submitting}>
-                      🙋 I'm In!
+ I'm In!
                     </button>
                     <button className="btn btn-outline btn-lg" onClick={() => handleRsvp('maybe')} disabled={submitting}>
-                      🤔 Maybe
+ Maybe
                     </button>
                     <button className="btn btn-outline btn-lg ed-rsvp-no" onClick={() => handleRsvp('not_interested')} disabled={submitting}>
                       Not Interested
@@ -493,7 +528,7 @@ export default function EventDetail() {
               )}
             </div>
             {maybes.length > 0 && (
-              <p className="ed-maybe-count">🤔 {maybes.length} {maybes.length === 1 ? 'person' : 'people'} said maybe</p>
+ <p className="ed-maybe-count"> {maybes.length} {maybes.length === 1 ? 'person' : 'people'} said maybe</p>
             )}
           </div>
         )}
@@ -522,10 +557,10 @@ export default function EventDetail() {
         {/* Organizer Tools */}
         {isOrganizer && (
           <div className="ed-organizer-section">
-            <h3>🛠️ Organizer Tools</h3>
+ <h3> Organizer Tools</h3>
 
             {/* Change Event Image */}
-            <div style={{ marginBottom: '1rem', padding: '0.75rem', background: 'rgba(200,150,62,0.06)', borderRadius: '10px', border: '1px solid rgba(200,150,62,0.15)' }}>
+            <div style={{ marginBottom: '1rem', padding: '0.75rem', background: 'rgba(0,0,0,0.06)', borderRadius: '10px', border: '1px solid rgba(0,0,0,0.06)' }}>
               <input type="file" accept="image/*" ref={imageInputRef} hidden onChange={async (e) => {
                 const file = e.target.files[0]
                 if (!file) return
@@ -534,7 +569,7 @@ export default function EventDetail() {
                   const url = await uploadFile(file, 'events')
                   await supabase.from('events').update({ image_url: url }).eq('id', event.id)
                   setEvent(prev => ({ ...prev, image_url: url }))
-                  setToast('Image updated! ✅')
+ setToast('Image updated! ')
                 } catch (err) { setToast('Upload failed: ' + err.message) }
               }} />
               <button className="btn btn-outline btn-sm" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}
@@ -554,10 +589,10 @@ export default function EventDetail() {
                       <span className="ed-p-name">{name}</span>
                       {email && <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', marginLeft: '0.5rem' }}>{email}</span>}
                     </div>
-                    <span className={`ed-p-status ${r.status}`}>{r.status === 'interested' ? '✅ Going' : '🤔 Maybe'}</span>
+ <span className={`ed-p-status ${r.status}`}>{r.status === 'interested' ? ' Going' : ' Maybe'}</span>
                     {!event.is_free && (
                       <span className={`ed-p-paid ${r.has_paid ? 'yes' : ''}`}>
-                        {r.has_paid ? (r.organizer_confirmed ? '💰 Confirmed' : '💳 Claims paid') : '⏳ Unpaid'}
+ {r.has_paid ? (r.organizer_confirmed ? ' Confirmed' : ' Claims paid') : ' Unpaid'}
                       </span>
                     )}
                   </div>
@@ -575,7 +610,7 @@ export default function EventDetail() {
         {/* Image Overlay Lightbox */}
         {showImageOverlay && event.image_url && (
           <div className="ed-image-overlay" onClick={() => setShowImageOverlay(false)}>
-            <button className="ed-overlay-close" onClick={() => setShowImageOverlay(false)}>✕</button>
+ <button className="ed-overlay-close" onClick={() => setShowImageOverlay(false)}></button>
             <img src={event.image_url} alt={event.title} className="ed-overlay-img" />
           </div>
         )}
@@ -603,7 +638,7 @@ export default function EventDetail() {
 
         .ed-hero {
           position: relative; height: 320px;
-          background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+          background: #0F1419;
           background-size: cover; background-position: center; overflow: hidden;
         }
         .ed-hero-overlay {
@@ -620,10 +655,10 @@ export default function EventDetail() {
         .ed-back:hover { background: rgba(255,255,255,0.2); transform: scale(1.05); }
         .ed-hero-content { display: flex; flex-direction: column; gap: 0.5rem; }
         .ed-category-badge {
-          display: inline-block; background: rgba(200,150,62,0.2); color: #C8963E;
+          display: inline-block; background: rgba(0,0,0,0.10); color: #0F1419;
           padding: 0.25rem 0.85rem; border-radius: 100px; font-size: 0.75rem; font-weight: 600;
           font-family: var(--font-head); letter-spacing: 0.04em; width: fit-content;
-          border: 1px solid rgba(200,150,62,0.3);
+          border: 1px solid rgba(0,0,0,0.15);
         }
         .ed-title {
           font-family: var(--font-head); font-size: clamp(1.5rem, 5vw, 2rem); font-weight: 700;
@@ -635,9 +670,9 @@ export default function EventDetail() {
 
         .ed-stats-bar {
           display: flex; gap: 1px;
-          background: linear-gradient(135deg, rgba(26,26,46,0.95), rgba(22,33,62,0.95));
+          background: #0F1419, rgba(22,33,62,0.95));
           backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-          border-radius: 16px; border: 1px solid rgba(200,150,62,0.15);
+          border-radius: 16px; border: 1px solid rgba(0,0,0,0.06);
           overflow: hidden; margin-bottom: 1.5rem;
           box-shadow: 0 4px 20px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.05);
         }
@@ -659,12 +694,12 @@ export default function EventDetail() {
           border-radius: 100px; overflow: hidden; margin-bottom: 0.5rem;
         }
         .ed-progress-fill {
-          height: 100%; background: linear-gradient(90deg, var(--primary), #d4a84b);
+          height: 100%; background: #0F1419, #d4a84b);
           border-radius: 100px; transition: width 1s cubic-bezier(0.4,0,0.2,1); position: relative;
         }
         .ed-progress-fill::after {
           content: ''; position: absolute; inset: 0;
-          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+          background: #0F1419, transparent);
           animation: ed-shimmer 2s ease infinite;
         }
         @keyframes ed-shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
@@ -716,8 +751,8 @@ export default function EventDetail() {
         .ed-org-name { font-size: 0.95rem; display: block; margin-top: 0.1rem; }
 
         .ed-pricing-card {
-          background: linear-gradient(135deg, rgba(200,150,62,0.08), rgba(200,150,62,0.03));
-          border: 1px solid rgba(200,150,62,0.2); border-radius: 16px;
+          background: #0F1419, rgba(0,0,0,0.03));
+          border: 1px solid rgba(0,0,0,0.10); border-radius: 16px;
           padding: 1.5rem; text-align: center; margin-bottom: 1.25rem;
         }
         .ed-pricing-header {
@@ -730,7 +765,7 @@ export default function EventDetail() {
         .ed-pricing-note { font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.15rem; }
 
         .ed-asoebi-card {
-          background: linear-gradient(135deg, rgba(156,39,176,0.08), rgba(156,39,176,0.02));
+          background: #0F1419, rgba(156,39,176,0.02));
           border: 1px solid rgba(156,39,176,0.2); border-radius: 16px;
           padding: 1.25rem; margin-bottom: 1.25rem;
         }
@@ -749,7 +784,7 @@ export default function EventDetail() {
         .ed-asoebi-btn:hover { background: rgba(156,39,176,0.1); }
 
         .ed-sponsors-card {
-          background: linear-gradient(135deg, rgba(59,130,246,0.06), rgba(59,130,246,0.02));
+          background: #0F1419, rgba(59,130,246,0.02));
           border: 1px solid rgba(59,130,246,0.15); border-radius: 16px;
           padding: 1.25rem; margin-bottom: 1.25rem;
         }
@@ -804,21 +839,21 @@ export default function EventDetail() {
         .ed-download-pass-btn {
           display: flex; align-items: center; justify-content: center; gap: 0.5rem;
           width: 100%; padding: 1rem 1.5rem;
-          background: linear-gradient(135deg, var(--primary), #e8c86a, var(--primary));
+          background: #0F1419, #e8c86a, var(--primary));
           background-size: 200% 200%; color: #fff;
           border: none; border-radius: 14px; font-size: 1.1rem; font-weight: 700;
           font-family: var(--font-head); text-decoration: none; cursor: pointer;
           transition: all 0.3s ease;
-          box-shadow: 0 4px 20px rgba(200,150,62,0.35);
+          box-shadow: 0 4px 20px rgba(15,20,25,0.35);
           animation: ed-passGlow 2s ease-in-out infinite alternate, ed-passShine 3s linear infinite;
         }
         .ed-download-pass-btn:hover {
-          transform: translateY(-3px); box-shadow: 0 8px 30px rgba(200,150,62,0.5);
+          transform: translateY(-3px); box-shadow: 0 8px 30px rgba(15,20,25,0.5);
           color: #fff;
         }
         @keyframes ed-passGlow {
-          from { box-shadow: 0 4px 20px rgba(200,150,62,0.3); }
-          to { box-shadow: 0 6px 30px rgba(200,150,62,0.5); }
+          from { box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
+          to { box-shadow: 0 6px 30px rgba(15,20,25,0.5); }
         }
         @keyframes ed-passShine {
           0% { background-position: 200% 50%; }
@@ -852,8 +887,8 @@ export default function EventDetail() {
         .ed-rsvp-buttons { display: flex; flex-direction: column; gap: 0.6rem; }
         .ed-rsvp-in { animation: ed-pulse 2.5s ease-in-out infinite; }
         @keyframes ed-pulse {
-          0%, 100% { box-shadow: 0 4px 15px rgba(200,150,62,0.2); }
-          50% { box-shadow: 0 4px 30px rgba(200,150,62,0.45); }
+          0%, 100% { box-shadow: 0 4px 15px rgba(0,0,0,0.10); }
+          50% { box-shadow: 0 4px 30px rgba(15,20,25,0.45); }
         }
         .ed-rsvp-no { opacity: 0.7; }
 
@@ -912,7 +947,7 @@ export default function EventDetail() {
         }
         .ed-attendee-initial {
           display: flex; align-items: center; justify-content: center;
-          background: rgba(200,150,62,0.15); color: var(--primary);
+          background: rgba(0,0,0,0.06); color: var(--primary);
           font-weight: 700; font-size: 0.9rem; font-family: var(--font-head);
         }
         .ed-attendee-name {
@@ -937,7 +972,7 @@ export default function EventDetail() {
         }
         .ed-stack-initial {
           display: flex; align-items: center; justify-content: center;
-          background: rgba(200,150,62,0.15); color: var(--primary);
+          background: rgba(0,0,0,0.06); color: var(--primary);
           font-weight: 700; font-size: 0.75rem; font-family: var(--font-head);
         }
         .ed-attendees-count {

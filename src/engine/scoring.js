@@ -30,10 +30,10 @@ export function getScoreClass(score) {
 
 export function getGrade(totalScore, maxScore) {
   const pct = (totalScore / maxScore) * 100;
-  if (pct >= 80) return { label: 'GIS Expert 🏆', cls: 'grade-expert' };
-  if (pct >= 60) return { label: 'Solid Navigator 🧭', cls: 'grade-good' };
-  if (pct >= 40) return { label: 'Getting There 📍', cls: 'grade-ok' };
-  return { label: 'Keep Exploring 🗺️', cls: 'grade-poor' };
+ if (pct >= 80) return { label: 'GIS Expert ', cls: 'grade-expert' };
+ if (pct >= 60) return { label: 'Solid Navigator ', cls: 'grade-good' };
+ if (pct >= 40) return { label: 'Getting There ', cls: 'grade-ok' };
+ return { label: 'Keep Exploring ', cls: 'grade-poor' };
 }
 
 export function formatDistance(km) {

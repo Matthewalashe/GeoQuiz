@@ -1,21 +1,30 @@
-const CACHE = 'wanda-v15'
+const CACHE = 'wanda-v25'
 
 self.addEventListener('install', e => {
   self.skipWaiting()
-  // Pre-cache index.html so SPA routing never fails
-  e.waitUntil(
-    caches.open(CACHE).then(cache =>
-      cache.add('/index.html').catch(() => {})
-    )
-  )
 })
 
 self.addEventListener('activate', e => {
   e.waitUntil(
+    // Delete ALL caches (not just old ones) to guarantee fresh assets
     caches.keys().then(keys => Promise.all(
-      keys.filter(k => k !== CACHE).map(k => caches.delete(k))
+      keys.map(k => caches.delete(k))
     ))
     .then(() => self.clients.claim())
+    .then(() => {
+      // Pre-cache fresh index.html AFTER clearing
+      return caches.open(CACHE).then(cache =>
+        cache.add('/index.html?_=' + Date.now()).catch(() => {})
+      )
+    })
+    .then(() => {
+      // Force-reload ALL open tabs so they get the new version
+      return self.clients.matchAll({ type: 'window' }).then(clients => {
+        clients.forEach(client => {
+          client.postMessage({ type: 'SW_UPDATED' })
+        })
+      })
+    })
   )
 })
 
@@ -29,6 +38,8 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return
 
   const url = e.request.url
+  // Skip non-HTTP(S) schemes (chrome-extension://, etc.)
+  if (!url.startsWith('http')) return
   if (url.includes('supabase')) return
   if (url.includes('accounts.google.com')) return
   if (url.includes('googleapis.com')) return
@@ -52,7 +63,7 @@ self.addEventListener('fetch', e => {
         .catch(() =>
           caches.match('/index.html').then(cached =>
             cached || new Response(
-              '<html><body style="background:#1a1a2e;color:#fff;font-family:sans-serif;text-align:center;padding:4rem"><h2 style="color:#C8963E">You are offline</h2><p>Please check your connection and try again.</p><button onclick="location.reload()" style="padding:12px 32px;border-radius:25px;background:#C8963E;color:#fff;border:none;font-size:16px;cursor:pointer;margin-top:1rem">Retry</button></body></html>',
+              '<html><body style="background:#FFFFFF;color:#0F1419;font-family:sans-serif;text-align:center;padding:4rem"><h2 style="color:#0F1419">You are offline</h2><p style="color:#536471">Please check your connection and try again.</p><button onclick="location.reload()" style="padding:12px 32px;border-radius:25px;background:#0F1419;color:#fff;border:none;font-size:16px;cursor:pointer;margin-top:1rem">Retry</button></body></html>',
               { status: 503, headers: { 'Content-Type': 'text/html' } }
             )
           )

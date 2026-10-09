@@ -14,13 +14,11 @@ function formatXP(n) {
 
 // ── GAME FILTERS ──
 const GAME_FILTERS = [
-  { id: 'all', label: 'Overall', emoji: '🏆' },
-  { id: 'quiz', label: 'Map Quiz', emoji: '📍' },
-  { id: 'trivia', label: 'Trivia', emoji: '🧠' },
-  { id: 'postcards', label: 'PostCards', emoji: '📷' },
-  { id: 'pinpoint', label: 'PinPoint', emoji: '🎯' },
-  { id: 'flagstack', label: 'FlagStack', emoji: '🏁' },
-  { id: 'wordgame', label: 'Guess Word', emoji: '🔤' },
+  { id: 'all', label: 'Overall' },
+  { id: 'quiz', label: 'Map Quiz' },
+  { id: 'trivia', label: 'Trivia' },
+  { id: 'postcards', label: 'PostCards' },
+  { id: 'pinpoint', label: 'PinPoint' },
 ]
 
 const TIME_FILTERS = [
@@ -97,7 +95,7 @@ export default function Leaderboard({ isEmbedded = false }) {
     <section className="lb-page">
       {/* Header */}
       <div className="lb-header">
-        <h2>🏆 Leaderboard</h2>
+        <h2>Leaderboard</h2>
         <p className="lb-subtitle">Top explorers ranked by XP</p>
       </div>
 
@@ -113,7 +111,7 @@ export default function Leaderboard({ isEmbedded = false }) {
             <div>
               <div className="lb2-my-name">{myEntry.player_name}</div>
               <div className="lb2-my-stats">
-                {formatXP(myEntry.score)} XP · Lv.{myEntry.level} · 🔥{myEntry.streak || 0}
+                {formatXP(myEntry.score)} XP · Lv.{myEntry.level} · {myEntry.streak || 0}d streak
               </div>
             </div>
           </div>
@@ -128,7 +126,6 @@ export default function Leaderboard({ isEmbedded = false }) {
             className={`lb2-game-chip ${gameFilter === g.id ? 'active' : ''}`}
             onClick={() => setGameFilter(g.id)}
           >
-            <span>{g.emoji}</span>
             <span>{g.label}</span>
           </button>
         ))}
@@ -162,13 +159,13 @@ export default function Leaderboard({ isEmbedded = false }) {
         </div>
       ) : fetchError ? (
         <div className="lb-empty" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
-          <div style={{ fontSize: '2rem' }}>⚠️</div>
+ <div style={{ fontSize: '2rem' }}></div>
           <p style={{ color: '#ef4444', fontSize: '0.9rem' }}>{fetchError}</p>
-          <button onClick={loadLeaderboard} style={{ padding: '0.5rem 1.2rem', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer' }}>Try Again</button>
+          <button onClick={loadLeaderboard} style={{ padding: '0.5rem 1.2rem', background: '#0F1419', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer' }}>Try Again</button>
         </div>
       ) : filtered.length === 0 ? (
         <div className="lb-empty">
-          <div style={{ fontSize: '3rem', marginBottom: '0.5rem' }}>🏆</div>
+          <div style={{ fontSize: '3rem', marginBottom: '0.5rem' }}></div>
           <p>{timeFilter === 'all' ? 'No scores yet. Be the first!' : `No scores for ${timeFilter === 'week' ? 'this week' : 'this season'}.`}</p>
           <Link to="/play" className="btn btn-primary" style={{ marginTop: '1rem' }}>Play Now</Link>
         </div>
@@ -181,17 +178,17 @@ export default function Leaderboard({ isEmbedded = false }) {
                 const e = podium[idx]
                 if (!e) return null
                 const isMe = e.id === currentUserId
-                const podiumEmoji = idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉'
+                const podiumEmoji = idx === 0 ? '1st' : idx === 1 ? '2nd' : '3rd'
                 const league = getCurrentLeague(e.score)
                 return (
-                  <div key={e.id || idx} className={`lb-podium-item lb-pos-${idx + 1} ${isMe ? 'lb-is-me' : ''}`}>
+                  <div key={e.id || idx} className={`lb-podium-item lb-pos-${idx + 1} ${isMe ? 'lb-is-me' : ''}`} onClick={() => navigate(`/profile/${e.id}`)} style={{ cursor: 'pointer' }}>
                     <div className="lb-podium-avatar">
                       <ProfileImg profile={{ avatar_url: e.avatar, username: e.player_name }} size={idx === 0 ? 52 : 42} />
                     </div>
                     <div className="lb-podium-medal">{podiumEmoji}</div>
                     <div className="lb-podium-name">{e.player_name}{isMe ? ' (You)' : ''}</div>
                     <div className="lb-podium-score">{formatXP(e.score)}</div>
-                    <div className="lb-podium-pct">{league.emoji} Lv.{e.level}</div>
+                    <div className="lb-podium-pct">Lv.{e.level}</div>
                   </div>
                 )
               })}
@@ -211,7 +208,7 @@ export default function Leaderboard({ isEmbedded = false }) {
               const isMe = entry.id === currentUserId
               const league = getCurrentLeague(entry.score)
               return (
-                <div key={entry.id || rank} className={`lb-table-row ${isMe ? 'lb-row-me' : ''}`}>
+                <div key={entry.id || rank} className={`lb-table-row ${isMe ? 'lb-row-me' : ''}`} onClick={() => navigate(`/profile/${entry.id}`)} style={{ cursor: 'pointer' }}>
                   <span className="lb-col-rank">{rank}</span>
                   <span className="lb-col-player">
                     <span className="lb-row-avatar">
@@ -219,7 +216,7 @@ export default function Leaderboard({ isEmbedded = false }) {
                     </span>
                     <span>
                       <span className="lb-row-name">{entry.player_name}{isMe ? ' (You)' : ''}</span>
-                      <span className="lb-row-meta">{league.emoji} · 🔥 {entry.streak || 0}d</span>
+                      <span className="lb-row-meta">Lv.{entry.level} · {entry.streak || 0}d streak</span>
                     </span>
                   </span>
                   <span className="lb-col-score">{formatXP(entry.score)}</span>
@@ -232,7 +229,7 @@ export default function Leaderboard({ isEmbedded = false }) {
           {/* If user not in top 30, show their rank */}
           {!myEntry && currentUserId && (
             <div className="lb2-not-ranked glass-subtle">
-              <span>🎯</span> Play more games to climb the leaderboard!
+              <span></span> Play more games to climb the leaderboard!
             </div>
           )}
         </div>
@@ -241,7 +238,6 @@ export default function Leaderboard({ isEmbedded = false }) {
       {!isEmbedded && (
         <div className="lb-cta-row">
           <Link to="/play" className="btn btn-primary">Play Now</Link>
-          <Link to="/rewards" className="btn btn-outline">Rewards & Store</Link>
         </div>
       )}
     </section>

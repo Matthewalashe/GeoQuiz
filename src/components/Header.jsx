@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { getXPData, getLevel, getLevelProgress, getLevelTitle, getCurrentLeague } from '../engine/xp.js'
 import { signOut, isAdmin } from '../lib/supabase.js'
 import { getUnreadCount, subscribeToNotifications } from '../lib/push.js'
+import { getUnreadCount as getUnreadMsgCount } from '../lib/messaging.js'
 
 import {
   HomeRegular, CompassNorthwestRegular, PlayCircleRegular,
@@ -12,6 +12,7 @@ import {
   GiftRegular, PersonRegular, TrophyRegular, SignOutRegular,
   PeopleRegular, NavigationRegular, DismissRegular,
   WrenchRegular, StarRegular, DataBarVerticalRegular, ShareRegular,
+  ChatRegular
 } from '@fluentui/react-icons'
 
 /** Generate a consistent gradient from a string (username) */
@@ -45,17 +46,14 @@ function ProfileImg({ profile, size = 36, className = '' }) {
 
 const MENU_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: <DataBarVerticalRegular />, section: 'main' },
-  { to: '/dashboard', label: 'Profile & Settings', icon: <PersonRegular />, hash: 'profile', section: 'main' },
-  { to: '/dashboard', label: 'Game Journey', icon: <MapRegular />, hash: 'journey', section: 'main' },
+  { to: '/dashboard', label: 'Profile & Settings', icon: <PersonRegular />, hash: 'account', section: 'main' },
   { to: '/dashboard', label: 'Saved Places', icon: <HeartRegular />, hash: 'saved', section: 'main' },
-  { to: '/list-your-business', label: 'Become a Seller', icon: <StoreMicrosoftRegular />, section: 'discover' },
+  { to: '/notifications', label: 'Alerts', icon: <AlertRegular />, section: 'main' },
+  { to: '/list-your-business', label: 'Open a Shop', icon: <StoreMicrosoftRegular />, section: 'discover' },
   { to: '/discovery', label: 'Discovery', icon: <CompassNorthwestRegular />, section: 'discover' },
-  { to: '/deals', label: 'Deals', icon: <GiftRegular />, section: 'discover' },
   { to: '/handymen', label: 'Handymen & Artisans', icon: <WrenchRegular />, section: 'discover' },
-  { to: '/community', label: 'Community', icon: <PeopleRegular />, section: 'discover' },
-  { to: '/leaderboard', label: 'Leaderboard', icon: <TrophyRegular />, section: 'discover' },
-  { to: '/rewards', label: 'Rewards', icon: <StarRegular />, section: 'discover' },
-  { to: '/flyer', label: 'Share Flyer', icon: <ShareRegular />, section: 'discover' },
+  { to: '/messages', label: 'Messages', icon: <ChatRegular />, section: 'discover' },
+  { to: '/flyer', label: 'Share Wanda', icon: <ShareRegular />, section: 'discover' },
 ]
 
 export default function Header({ theme, toggleTheme, session, profile, unreadNotifs = 0 }) {
@@ -63,20 +61,16 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const [localUnread, setLocalUnread] = useState(unreadNotifs)
+  const [unreadMsgs, setUnreadMsgs] = useState(0)
   const drawerRef = useRef(null)
 
-  const xp = getXPData()
-  const displayXP = profile ? profile.total_xp : xp.totalXP
-  const level = getLevel(displayXP)
-  const progress = getLevelProgress(displayXP)
-  const title = getLevelTitle(level)
   const admin = isAdmin(profile)
-  const streak = profile?.streak_days || xp.streakDays || 0
 
   // Fetch unread count on mount
   useEffect(() => {
     if (session?.user?.id) {
       getUnreadCount().then(c => setLocalUnread(c))
+      getUnreadMsgCount().then(c => setUnreadMsgs(c))
     }
   }, [session?.user?.id, pathname])
 
@@ -138,18 +132,28 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
           <Link to="/" className={pathname === '/' ? 'active' : ''}>Home</Link>
           <Link to="/explore" className={pathname.startsWith('/explore') ? 'active' : ''}>Explore</Link>
           <Link to="/play" className={pathname === '/play' ? 'active' : ''}>Games</Link>
-          <Link to="/pass" className={pathname === '/pass' ? 'active' : ''}>Pass</Link>
-          <Link to="/deals" className={pathname === '/deals' ? 'active' : ''}>Deals</Link>
+          <Link to="/pass" className={pathname === '/pass' ? 'active' : ''}>Events</Link>
+          <Link to="/handymen" className={pathname === '/handymen' ? 'active' : ''}>Services</Link>
           <Link to="/list-your-business" className={pathname === '/list-your-business' ? 'active' : ''}>List Business</Link>
           {admin && <Link to="/admin" className={pathname === '/admin' ? 'active' : ''} style={{ color: '#a78bfa', display: 'flex', alignItems: 'center', gap: '0.2rem' }}><SettingsRegular fontSize={16} /> CMS</Link>}
         </nav>
 
-        {/* Right: Profile picture (opens drawer) or Sign In */}
+        {/* Right: Notifications + Profile (opens drawer) or Sign In */}
         <div className="header-right">
           {session ? (
-            <button className="header-menu-btn header-profile-btn" onClick={() => setMenuOpen(true)} aria-label="Profile menu">
-              <ProfileImg profile={profile} size={34} />
-            </button>
+            <>
+              <Link to="/messages" className="header-icon-btn" aria-label="Messages" style={{ position: 'relative' }}>
+                <ChatRegular fontSize={22} />
+                {unreadMsgs > 0 && <span className="header-badge">{unreadMsgs > 9 ? '9+' : unreadMsgs}</span>}
+              </Link>
+              <Link to="/notifications" className="header-icon-btn" aria-label="Notifications" style={{ position: 'relative' }}>
+                <AlertRegular fontSize={22} />
+                {localUnread > 0 && <span className="header-badge">{localUnread > 9 ? '9+' : localUnread}</span>}
+              </Link>
+              <button className="header-menu-btn header-profile-btn" onClick={() => setMenuOpen(true)} aria-label="Profile menu">
+                <ProfileImg profile={profile} size={34} />
+              </button>
+            </>
           ) : (
             <Link to="/auth" className="header-signin">Sign In</Link>
           )}
@@ -166,27 +170,12 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
           <ProfileImg profile={profile} size={48} className="menu-avatar" />
           <div className="menu-profile-info">
             <div className="menu-name">{displayName}</div>
-            <div className="menu-meta">
-              Level {level} · {streak > 0 ? `🔥 ${streak}-day streak` : title.title}
-            </div>
-            <div className="menu-xp-bar">
-              <div className="menu-xp-fill" style={{ width: `${progress * 100}%` }} />
-            </div>
+            <div className="menu-meta">View your dashboard</div>
           </div>
         </div>
 
-        {/* Level + Theme row */}
-        <div className="menu-extras">
-          <Link to="/dashboard" className="menu-level-badge" onClick={() => setMenuOpen(false)}>
-            <span className="menu-level-num">Lv.{level}</span>
-            <div className="menu-level-bar"><div className="menu-level-fill" style={{ width: `${progress * 100}%` }} /></div>
-            <span className="menu-level-title">{title.emoji} {title.title}</span>
-          </Link>
-          <button className="menu-theme-btn" onClick={toggleTheme} aria-label="Toggle theme">
-            {theme === 'dark' ? <WeatherSunnyRegular fontSize={22} /> : <WeatherMoonRegular fontSize={22} />}
-            <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
-          </button>
-        </div>
+
+
 
         <div className="menu-divider" />
 
@@ -225,39 +214,16 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
 
         <div className="menu-divider" />
         <div className="menu-section">
+          <button className="menu-item" onClick={() => { toggleTheme(); }}>
+            <span className="menu-item-icon">{theme === 'dark' ? <WeatherSunnyRegular /> : <WeatherMoonRegular />}</span>
+            {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+          </button>
           <button className="menu-item menu-signout" onClick={handleSignOut}>
             <span className="menu-item-icon"><SignOutRegular /></span>
             Sign Out
           </button>
         </div>
       </div>
-
-      {/* ═══ MOBILE BOTTOM TAB BAR — 5 flat tabs ═══ */}
-      <nav className="mobile-tab-bar">
-        <Link to="/" className={`tab-item ${pathname === '/' ? 'active' : ''}`}>
-          <span className="tab-icon"><HomeRegular fontSize={26} /></span>
-          <span className="tab-label">Home</span>
-        </Link>
-        <Link to="/explore" className={`tab-item ${pathname.startsWith('/explore') ? 'active' : ''}`}>
-          <span className="tab-icon"><CompassNorthwestRegular fontSize={26} /></span>
-          <span className="tab-label">Explore</span>
-        </Link>
-        <Link to="/play" className={`tab-item ${pathname === '/play' ? 'active' : ''}`}>
-          <span className="tab-icon"><PlayCircleRegular fontSize={26} /></span>
-          <span className="tab-label">Games</span>
-        </Link>
-        <Link to="/pass" className={`tab-item ${pathname === '/pass' ? 'active' : ''}`}>
-          <span className="tab-icon"><TicketDiagonalRegular fontSize={26} /></span>
-          <span className="tab-label">Pass</span>
-        </Link>
-        <Link to="/notifications" className={`tab-item ${pathname === '/notifications' ? 'active' : ''}`}>
-          <span className="tab-icon tab-notif-wrap">
-            <AlertRegular fontSize={26} />
-            {localUnread > 0 && <span className="tab-notif-badge">{localUnread > 9 ? '9+' : localUnread}</span>}
-          </span>
-          <span className="tab-label">Alerts</span>
-        </Link>
-      </nav>
     </>
   )
 }

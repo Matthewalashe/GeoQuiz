@@ -9,6 +9,8 @@ import { SponsoredBanner } from './SponsoredBanner.jsx'
 import { trackAchievement } from './Achievements.jsx'
 import MapView from './MapView.jsx'
 import { markExplored, getExplored } from '../engine/exploration.js'
+import AudioControls from './AudioControls.jsx'
+import { useGameMusic } from '../engine/useGameMusic.js'
 
 const LABELED_DOTS = [
   { lat: 6.4541, lng: 3.3947, name: 'Lagos Island' },
@@ -57,6 +59,7 @@ export default function GameScreen() {
   const location = useLocation()
   const navigate = useNavigate()
   const config = location.state
+  useGameMusic('adventure', true)
 
   useEffect(() => {
     if (!config) navigate('/play', { replace: true })
@@ -334,10 +337,10 @@ export default function GameScreen() {
   if (fetchError) {
     return (
       <div className="game-screen" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem', padding: '2rem', textAlign: 'center' }}>
-        <div style={{ fontSize: '3rem' }}>⚠️</div>
+ <div style={{ fontSize: '3rem' }}></div>
         <h2 style={{ fontFamily: 'var(--font-head)', fontSize: '1.2rem', color: 'var(--text)' }}>Could Not Load Questions</h2>
-        <p style={{ color: '#ef4444', fontSize: '0.9rem', maxWidth: '300px' }}>{fetchError}</p>
-        <button onClick={loadQuestions} style={{ padding: '0.7rem 2rem', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer', fontSize: '1rem' }}>Try Again</button>
+        <p style={{ color: 'var(--text-secondary, #71767B)', fontSize: '0.9rem', maxWidth: '300px' }}>{fetchError}</p>
+        <button onClick={loadQuestions} style={{ padding: '0.7rem 2rem', background: '#0F1419', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer', fontSize: '1rem' }}>Try Again</button>
         <button onClick={() => navigate('/play')} style={{ padding: '0.5rem 1.5rem', background: 'transparent', color: 'var(--text-secondary)', border: '1px solid var(--border)', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.85rem' }}>Back to Menu</button>
       </div>
     )
@@ -373,6 +376,7 @@ export default function GameScreen() {
   // ─── RENDER ───
   return (
     <div className="game-screen">
+      <AudioControls />
       {/* Loading overlay */}
       {(phase === 'loading' || phase === 'finishing') && (
         <div className="game-loading-overlay">
@@ -412,7 +416,7 @@ export default function GameScreen() {
           <button className="sidebar-nav-btn" onClick={() => handleQuit('/play')}>New Quiz</button>
           <button className="sidebar-nav-btn" onClick={() => setShowFog(f => !f)}
             style={{ color: showFog ? 'var(--primary)' : undefined }}>
-            {showFog ? '🌫️ Fog On' : '🌫️ Fog Off'}
+            {showFog ? ' Hide Fog' : ' Show Fog'}
           </button>
           <button className="sidebar-nav-btn sidebar-quit" onClick={() => handleQuit('/')}>Quit</button>
         </div>
@@ -427,7 +431,7 @@ export default function GameScreen() {
         </div>
       </div>
       <button className={`legend-toggle ${legendOpen ? 'shifted' : ''}`} onClick={() => setLegendOpen(!legendOpen)}>
-        {legendOpen ? '◀' : '☰'}
+ {legendOpen ? '' : ''}
       </button>
 
       {/* Full-screen map */}
@@ -461,7 +465,7 @@ export default function GameScreen() {
             </div>
             <div className="hud-right">
               <span className="hud-score" key={totalScore}>{totalScore}</span>
-              {streak >= 3 && <span className="hud-streak" key={`s${streak}`}>🔥{streak}</span>}
+ {streak >= 3 && <span className="hud-streak" key={`s${streak}`}>{streak}</span>}
             </div>
           </div>
         )
@@ -471,17 +475,16 @@ export default function GameScreen() {
       {rewardPopup && (
         <div className={`game-reward-popup ${rewardPopup.good ? 'reward-good' : 'reward-bad'}`} key={Date.now()}>
           <div className="reward-score">{rewardPopup.good ? '+' : ''}{rewardPopup.score}</div>
-          {rewardPopup.xp > 0 && <div className="reward-xp">⭐ +{rewardPopup.xp} XP</div>}
-          {rewardPopup.streak >= 3 && <div className="reward-streak">🔥 {rewardPopup.streak}x Streak!</div>}
-          {rewardPopup.good && <div className="reward-coins">🪙 +{Math.round(rewardPopup.score * 0.3)}</div>}
+ {rewardPopup.xp > 0 && <div className="reward-xp"> +{rewardPopup.xp} XP</div>}
+ {rewardPopup.streak >= 3 && <div className="reward-streak"> {rewardPopup.streak}x Streak!</div>}
         </div>
       )}
 
       {/* Timer ring */}
       {timerEnabled && phase === 'placing' && (
         <div className="game-timer-float">
-          <div className="timer-ring" style={{
-            background: `conic-gradient(${timeLeft <= 10 ? '#ef4444' : '#00ff88'} ${(timeLeft / config.timer) * 360}deg, rgba(0,0,0,0.3) 0deg)`
+           <div className="timer-ring" style={{
+            background: `conic-gradient(${timeLeft <= 10 ? '#71767B' : 'var(--primary, #0F1419)'} ${(timeLeft / config.timer) * 360}deg, rgba(0,0,0,0.15) 0deg)`
           }}>
             <span className="timer-num">{timeLeft}</span>
           </div>
@@ -496,7 +499,7 @@ export default function GameScreen() {
             <div className="gqf-text">{currentQ.question}</div>
             {userPin ? (
               <button className="gqf-confirm" onClick={confirmPin}>
-                Confirm Pin ✓
+ Confirm Pin 
               </button>
             ) : (
               <div className="gqf-hint">Tap the map to place your pin</div>
@@ -513,12 +516,12 @@ export default function GameScreen() {
               fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.3rem',
               color: lastResult.score >= 80 ? 'var(--green)' : lastResult.score >= 40 ? 'var(--primary)' : 'var(--secondary)'
             }}>
-              {lastResult.score >= 100 ? 'Perfect! Right on target! 🎯'
-                : lastResult.score >= 80 ? `Only ${formatDistance(lastResult.distance)} away — almost perfect! ⭐`
-                : lastResult.score >= 60 ? `${formatDistance(lastResult.distance)} away — close! 🧭`
-                : lastResult.score >= 40 ? `${formatDistance(lastResult.distance)} away — getting there! 💪`
-                : lastResult.score >= 20 ? `${formatDistance(lastResult.distance)} away — keep exploring! 🗺️`
-                : `${formatDistance(lastResult.distance)} away — try again next time! 📍`}
+ {lastResult.score >= 100 ? 'Perfect! Right on target! '
+ : lastResult.score >= 80 ? `Only ${formatDistance(lastResult.distance)} away — almost perfect! `
+ : lastResult.score >= 60 ? `${formatDistance(lastResult.distance)} away — close! `
+ : lastResult.score >= 40 ? `${formatDistance(lastResult.distance)} away — getting there! `
+ : lastResult.score >= 20 ? `${formatDistance(lastResult.distance)} away — keep exploring! `
+ : `${formatDistance(lastResult.distance)} away — try again next time! `}
             </div>
             <div className="gqf-fb-name">{currentQ.answer.name}</div>
             <div className="gqf-fb-desc">{currentQ.answer.description}</div>

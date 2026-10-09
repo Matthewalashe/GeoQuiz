@@ -27,3 +27,14 @@ dist-ssr
 .vercel
 
 deploy.ps1
+
+# Android / Capacitor
+android/.jdk21/
+android/app/build/
+android/.gradle/
+android/build/
+*.apk
+*.aab
+*.keystore
+
+Wanda3D/

@@ -64,7 +64,7 @@ export default function InstallPrompt() {
     return (
       <div className="install-banner">
         <div className="install-content">
-          <span className="install-icon">📱</span>
+ <span className="install-icon"></span>
           <div>
             <strong>Install GeoQuiz</strong>
             <p>Add to home screen for the best experience</p>
@@ -83,7 +83,7 @@ export default function InstallPrompt() {
     return (
       <div className="install-banner install-banner-ios">
         <div className="install-content">
-          <span className="install-icon">📱</span>
+ <span className="install-icon"></span>
           <div>
             <strong>Install GeoQuiz</strong>
             <p className="ios-steps">

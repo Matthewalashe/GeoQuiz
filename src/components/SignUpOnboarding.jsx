@@ -121,7 +121,7 @@ export default function SignUpOnboarding({ username: initialUsername, session, o
                 maxLength={20}
                 autoFocus
               />
-              <span className="onboard-name-hint">{username.trim().length < 2 ? 'At least 2 characters' : '✓ Looks good!'}</span>
+ <span className="onboard-name-hint">{username.trim().length < 2 ? 'At least 2 characters' : ' Looks good!'}</span>
               <p className="onboard-photo-hint">You can add a profile photo later in your profile settings.</p>
             </div>
           )}
@@ -147,7 +147,7 @@ export default function SignUpOnboarding({ username: initialUsername, session, o
           {/* Step 3: Ready */}
           {step === 3 && (
             <div className="onboard-ready">
-              <div className="onboard-ready-avatar">🎉</div>
+ <div className="onboard-ready-avatar"></div>
               <div className="onboard-ready-name">{username || 'Explorer'}</div>
               <div className="onboard-ready-msg">Welcome aboard, {username || 'Explorer'}!</div>
             </div>

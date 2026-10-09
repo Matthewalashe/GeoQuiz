@@ -18,7 +18,27 @@ const TX_KEY = 'wanda_coin_tx'
 // ── Wallet ──
 
 export function getBalance() {
-  return parseInt(localStorage.getItem(STORAGE_KEY) || '100', 10) // Start with 100 coins
+  // Sync balance is from localStorage, but we also check server
+  return parseInt(localStorage.getItem(STORAGE_KEY) || '100', 10)
+}
+
+// Async version that checks server wallet first
+export async function getServerBalance() {
+  try {
+    const { supabase } = await import('../lib/supabase.js')
+    if (!supabase) return getBalance()
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session?.user?.id) return getBalance()
+    const { data } = await supabase.from('wallets').select('balance').eq('user_id', session.user.id).single()
+    if (data?.balance !== undefined) {
+      // Sync localStorage with server
+      localStorage.setItem(STORAGE_KEY, String(data.balance))
+      return data.balance
+    }
+  } catch (e) {
+    console.warn('Server balance check failed, using local:', e.message)
+  }
+  return getBalance()
 }
 
 function setBalance(amount) {
@@ -30,7 +50,28 @@ export function addCoins(amount, reason = 'earned') {
   const newBal = bal + amount
   setBalance(newBal)
   logTransaction(amount, reason, newBal)
+  window.dispatchEvent(new CustomEvent('wanda:wallet-changed', { detail: { coins: newBal, delta: amount, reason } }))
+
+  // Also sync to server if authenticated
+  syncToServer(amount, reason).catch(() => {})
+
   return newBal
+}
+
+async function syncToServer(amount, reason) {
+  try {
+    const { supabase } = await import('../lib/supabase.js')
+    if (!supabase) return
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session?.user?.id) return
+    await supabase.rpc('award_coins', {
+      p_user_id: session.user.id,
+      p_source: reason,
+      p_desc: reason
+    })
+  } catch (e) {
+    console.warn('Server coin sync failed:', e.message)
+  }
 }
 
 export function spendCoins(amount, reason = 'purchase') {
@@ -39,6 +80,7 @@ export function spendCoins(amount, reason = 'purchase') {
   const newBal = bal - amount
   setBalance(newBal)
   logTransaction(-amount, reason, newBal)
+  window.dispatchEvent(new CustomEvent('wanda:wallet-changed', { detail: { coins: newBal, delta: -amount, reason } }))
   return { success: true, balance: newBal }
 }
 
@@ -127,7 +169,13 @@ export function getActiveItem(slot) {
 // ── Game Reward Calculator ──
 
 export function calculateGameReward(score, maxScore) {
-  const pct = maxScore > 0 ? score / maxScore : 0
+  let pct = 0
+  if (maxScore !== undefined && maxScore > 0) {
+    pct = score / maxScore
+  } else if (typeof score === 'number') {
+    // Single-argument: treat as percentage (e.g. 85 = 85%)
+    pct = score > 1 ? score / 100 : score
+  }
   if (pct >= 0.9) return 50
   if (pct >= 0.7) return 30
   if (pct >= 0.5) return 15
@@ -145,7 +193,7 @@ export const STORE_ITEMS = [
     description: 'Cool blues and teals for a calming vibe',
     category: 'theme',
     price: 150,
-    emoji: '🌊',
+ emoji: '',
     preview: 'linear-gradient(135deg, #0077b6, #00b4d8, #90e0ef)',
   },
   {
@@ -154,7 +202,7 @@ export const STORE_ITEMS = [
     description: 'Warm oranges and pinks inspired by Lagos sunsets',
     category: 'theme',
     price: 150,
-    emoji: '🌅',
+ emoji: '',
     preview: 'linear-gradient(135deg, #ff6b35, #f7931e, #ffcd3c)',
   },
   {
@@ -163,7 +211,7 @@ export const STORE_ITEMS = [
     description: 'Deep greens for nature lovers',
     category: 'theme',
     price: 150,
-    emoji: '🌿',
+ emoji: '',
     preview: 'linear-gradient(135deg, #1b4332, #2d6a4f, #52b788)',
   },
   {
@@ -172,7 +220,7 @@ export const STORE_ITEMS = [
     description: 'Premium purple and gold aesthetic',
     category: 'theme',
     price: 250,
-    emoji: '👑',
+ emoji: '',
     preview: 'linear-gradient(135deg, #7b2cbf, #9d4edd, #c77dff)',
   },
   {
@@ -181,7 +229,7 @@ export const STORE_ITEMS = [
     description: 'Cyberpunk-inspired neon glow',
     category: 'theme',
     price: 300,
-    emoji: '💜',
+ emoji: '',
     preview: 'linear-gradient(135deg, #ff006e, #8338ec, #3a86ff)',
   },
 
@@ -192,7 +240,7 @@ export const STORE_ITEMS = [
     description: '+10 seconds per question (5 uses)',
     category: 'powerup',
     price: 75,
-    emoji: '⏰',
+ emoji: '',
     uses: 5,
     consumable: true,
   },
@@ -202,7 +250,7 @@ export const STORE_ITEMS = [
     description: 'Remove 2 wrong answers (5 uses)',
     category: 'powerup',
     price: 100,
-    emoji: '✂️',
+ emoji: '',
     uses: 5,
     consumable: true,
   },
@@ -212,7 +260,7 @@ export const STORE_ITEMS = [
     description: '2x XP for your next 3 games',
     category: 'powerup',
     price: 120,
-    emoji: '⚡',
+ emoji: '',
     uses: 3,
     consumable: true,
   },
@@ -222,7 +270,7 @@ export const STORE_ITEMS = [
     description: 'Protect your streak from 1 wrong answer',
     category: 'powerup',
     price: 80,
-    emoji: '🛡️',
+ emoji: '',
     uses: 3,
     consumable: true,
   },
@@ -232,7 +280,7 @@ export const STORE_ITEMS = [
     description: '+1 life in FlagStack (3 uses)',
     category: 'powerup',
     price: 90,
-    emoji: '❤️‍🩹',
+ emoji: '',
     uses: 3,
     consumable: true,
   },
@@ -244,7 +292,7 @@ export const STORE_ITEMS = [
     description: 'Show off your adventurous spirit',
     category: 'badge',
     price: 50,
-    emoji: '🧭',
+ emoji: '',
   },
   {
     id: 'badge-champion',
@@ -252,7 +300,7 @@ export const STORE_ITEMS = [
     description: 'For the competitive players',
     category: 'badge',
     price: 100,
-    emoji: '🏆',
+ emoji: '',
   },
   {
     id: 'badge-scholar',
@@ -260,7 +308,7 @@ export const STORE_ITEMS = [
     description: 'Knowledge is your superpower',
     category: 'badge',
     price: 75,
-    emoji: '📚',
+ emoji: '',
   },
   {
     id: 'badge-flame',
@@ -268,7 +316,7 @@ export const STORE_ITEMS = [
     description: 'You\'re on fire!',
     category: 'badge',
     price: 125,
-    emoji: '🔥',
+ emoji: '',
   },
   {
     id: 'badge-crown',
@@ -276,7 +324,7 @@ export const STORE_ITEMS = [
     description: 'Royalty status unlocked',
     category: 'badge',
     price: 200,
-    emoji: '👑',
+ emoji: '',
   },
   {
     id: 'badge-star',
@@ -284,7 +332,7 @@ export const STORE_ITEMS = [
     description: 'The cream of the crop',
     category: 'badge',
     price: 300,
-    emoji: '⭐',
+ emoji: '',
   },
 ]
 

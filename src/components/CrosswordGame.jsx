@@ -1,16 +1,31 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { CheckmarkCircleRegular } from '@fluentui/react-icons'
 import { addXP } from '../engine/xp.js'
 import { calculateGameReward, addCoins } from '../engine/coinEconomy.js'
 import { autoSubmitScore } from '../engine/leaderboard.js'
 import { RewardsOverlay, useRewardSystem } from '../engine/rewards.jsx'
 import ResultCard from './ResultCard.jsx'
+import GameContinueModal from './GameContinueModal.jsx'
+import { completeLevel } from '../lib/gameService.js'
+import { supabase } from '../lib/supabase.js'
 import { getCrosswords } from '../lib/cms.js'
+import { useGameMusic } from '../engine/useGameMusic.js'
+
+// ── Level config ──
+const LEVEL_KEY = 'wanda_crossword_level'
+function getStoredLevel() { return parseInt(localStorage.getItem(LEVEL_KEY) || '1', 10) }
+function setStoredLevel(level) { localStorage.setItem(LEVEL_KEY, String(level)) }
 
 export default function CrosswordGame() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { showStarBurst, openChest, rewardProps } = useRewardSystem()
+
+  // Level progression
+  const [level, setLevel] = useState(() => getStoredLevel())
+  const [earnedXP, setEarnedXP] = useState(0)
+  const [earnedCoins, setEarnedCoins] = useState(0)
 
   // CMS data
   const [PUZZLES, setPUZZLES] = useState([])
@@ -29,6 +44,7 @@ export default function CrosswordGame() {
 
   const [selectedPuzzle, setSelectedPuzzle] = useState(null)
   const [started, setStarted] = useState(false)
+  useGameMusic('crossword', started)
   const [grid, setGrid] = useState([])
   const [activeClue, setActiveClue] = useState({ dir: 'across', num: 1 })
   const [won, setWon] = useState(false)
@@ -122,14 +138,16 @@ export default function CrosswordGame() {
     })
     if (isWin) {
       setWon(true)
-      addXP('GAME_WIN')
+      try {
+        const xpResult = addXP('GAME_WIN')
+        setEarnedXP(prev => prev + (xpResult?.xpAdded || 100))
+      } catch {}
       try {
         const coins = calculateGameReward(100)
-        if (coins > 0) addCoins(coins, 'Crossword game reward')
+        if (coins > 0) { addCoins(coins, 'Crossword game reward'); setEarnedCoins(coins) }
       } catch {}
       showStarBurst(3)
       setTimeout(() => openChest(100), 800)
-      // Submit to leaderboard
       autoSubmitScore({ gameType: 'crossword', score: 100, maxScore: 100, questionCount: 1 })
     }
   }
@@ -152,9 +170,9 @@ export default function CrosswordGame() {
     <div className="game-lobby">
       <button className="gh-back" onClick={() => navigate('/play')}>← Back</button>
       <div className="lb-empty" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
-        <div style={{ fontSize: '2rem' }}>⚠️</div>
+ <div style={{ fontSize: '2rem' }}></div>
         <p style={{ color: '#ef4444', fontSize: '0.9rem' }}>{cmsError}</p>
-        <button onClick={loadPuzzles} style={{ padding: '0.5rem 1.2rem', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer' }}>Try Again</button>
+        <button onClick={loadPuzzles} style={{ padding: '0.5rem 1.2rem', background: '#0F1419', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer' }}>Try Again</button>
       </div>
     </div>
   )
@@ -164,8 +182,8 @@ export default function CrosswordGame() {
     return (
       <div className="game-lobby">
         <button className="gh-back" onClick={() => navigate('/play')}>← Back</button>
-        <h2 className="lobby-title">✏️ Mini Crossword</h2>
-        <p className="lobby-sub">Choose a theme to get started</p>
+ <h2 className="lobby-title"> Mini Crossword</h2>
+        <p className="lobby-sub">Level {level} · Choose a theme to get started</p>
         <div className="lobby-packs">
           {PUZZLES.map(p => (
             <button
@@ -218,28 +236,53 @@ export default function CrosswordGame() {
         </div>
       </div>
       <button className={`legend-toggle ${menuOpen ? 'shifted' : ''}`} onClick={() => setMenuOpen(!menuOpen)}>
-        {menuOpen ? '◀' : '☰'}
+ {menuOpen ? '' : ''}
       </button>
 
       <div className="game-hud" style={{ borderImage: 'none', borderColor: 'var(--border)' }}>
         <div className="hud-left">
-          <span className="hud-counter">✏️ {puzzle.label}</span>
+ <span className="hud-counter"> {puzzle.label}</span>
         </div>
         <div className="hud-right">
-          <span className="hud-score">{won ? '✅' : '🧩'}</span>
+ <span className="hud-score">{won ? '' : ''}</span>
         </div>
       </div>
 
       <div className="cw-body">
         {won ? (
-          <ResultCard
+          <GameContinueModal
+            passed={true}
+            level={level}
             score={100}
             maxScore={100}
-            pointsEarned={100}
+            correctCount={1}
+            totalQuestions={1}
+            passThreshold={1}
             gameTitle="Crossword"
-            gameEmoji="✏️"
-            gameType="crossword"
-            onPlayAgain={() => { setWon(false); setStarted(false); setSelectedPuzzle(null) }}
+ gameEmoji=""
+            xpEarned={earnedXP}
+            coinsEarned={earnedCoins}
+            onContinue={() => {
+              const nextLvl = level + 1
+              setStoredLevel(nextLvl)
+              setLevel(nextLvl)
+              // Sync to DB
+              try {
+                (async () => {
+                  if (!supabase) return
+                  const { data: { session } } = await supabase.auth.getSession()
+                  if (!session?.user?.id) return
+                  await completeLevel(session.user.id, 'crossword', level, 1, 1, [])
+                })();
+              } catch {}
+              setWon(false); setStarted(false); setSelectedPuzzle(null)
+              setEarnedXP(0); setEarnedCoins(0)
+            }}
+            onReplay={() => {
+              setWon(false); startPuzzle()
+              setEarnedXP(0); setEarnedCoins(0)
+            }}
+            onCancel={() => navigate('/play')}
           />
         ) : (
           <>
@@ -298,7 +341,7 @@ export default function CrosswordGame() {
                     <button key={key}
                       className={`cw-key ${key === 'BACKSPACE' ? 'cw-key-wide' : ''}`}
                       onClick={() => handleKeyPress(key)}>
-                      {key === 'BACKSPACE' ? '⌫' : key}
+ {key === 'BACKSPACE' ? '' : key}
                     </button>
                   ))}
                 </div>

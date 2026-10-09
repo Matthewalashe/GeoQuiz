@@ -10,7 +10,7 @@ import {
 } from '@fluentui/react-icons'
 
 // App version — visible on auth page so we can verify PWA received the update
-const APP_VERSION = 'v4.0'
+const APP_VERSION = 'v5.6'
 
 // Google Client ID for in-app sign-in (no browser redirect)
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
@@ -18,6 +18,7 @@ const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
 export default function Auth() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+  const refCode = searchParams.get('ref')
   const initialMode = searchParams.get('mode') || 'login'
   const [mode, setMode] = useState(initialMode)
   const [loading, setLoading] = useState(false)
@@ -35,6 +36,10 @@ export default function Auth() {
     newPassword: '',
     username: localStorage.getItem('geoquiz_player') || '',
   })
+
+  useEffect(() => {
+    if (refCode) localStorage.setItem('wanda_ref_code', refCode)
+  }, [refCode])
 
   useEffect(() => {
     if (searchParams.get('mode') === 'reset') setMode('reset')
@@ -166,18 +171,46 @@ export default function Auth() {
     setError(null)
     try {
       // signInWithIdToken: verifies Google token server-side, creates user
-      // ALL happens in-app, zero browser involvement
-      const { data, error: authError } = await supabase.auth.signInWithIdToken({
+      let data, authError
+      const result = await supabase.auth.signInWithIdToken({
         provider: 'google',
         token: response.credential,
       })
+      data = result.data
+      authError = result.error
+
+      // If database trigger failed, the auth user may still have been created.
+      // Retry signInWithIdToken — on second call Supabase won't re-trigger creation.
+      if (authError && authError.message?.toLowerCase().includes('database error')) {
+        console.warn('[Auth] Google DB trigger failed, retrying...')
+        await new Promise(r => setTimeout(r, 2000))
+        const retry = await supabase.auth.signInWithIdToken({
+          provider: 'google',
+          token: response.credential,
+        })
+        data = retry.data
+        authError = retry.error
+      }
+
       if (authError) throw authError
 
       if (data?.user) {
         // Profile creation is non-blocking — never let it stop Google login
         try { await ensureProfile(data.user) } catch (e) { console.warn('[Auth] ensureProfile:', e.message) }
-        // Welcome email (fire-and-forget)
-        fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'welcome', to: data.user.email, data: { username: data.user.user_metadata?.name || data.user.user_metadata?.username || data.user.email?.split('@')[0] } }) }).catch(() => {})
+        // Welcome email ONLY for brand-new users (created < 60s ago)
+        const createdAt = new Date(data.user.created_at || 0)
+        const isNewUser = (Date.now() - createdAt.getTime()) < 60000
+        
+        // Process referral
+        const storedRef = localStorage.getItem('wanda_ref_code')
+        if (storedRef && isNewUser) {
+          processReferral(storedRef, data.user.id).catch(() => {})
+          localStorage.removeItem('wanda_ref_code')
+        }
+
+        if (isNewUser) {
+          fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'welcome', to: data.user.email, data: { username: data.user.user_metadata?.name || data.user.user_metadata?.username || data.user.email?.split('@')[0], referralLink: `${window.location.origin}/auth?ref=${data.user.id.slice(0, 8)}` } }) }).catch(() => {})
+        }
         playStepComplete()
         vibrateTap()
         const wasOnboarded = localStorage.getItem('wanda_onboarded')
@@ -193,7 +226,12 @@ export default function Auth() {
       }
     } catch (err) {
       console.error('[Auth] Google error:', err)
-      setError('Google sign-in failed. Please use email/password instead.')
+      const msg = err.message?.toLowerCase() || ''
+      if (msg.includes('database error')) {
+        setError('Google sign-in created your account but setup hit a snag. Please tap "Continue with Google" again to complete sign-in.')
+      } else {
+        setError('Google sign-in failed. Please use email/password instead.')
+      }
       setLoading(false)
     }
   }
@@ -229,6 +267,7 @@ export default function Auth() {
     if (m.includes('user not found')) return 'No account found with this email. Try signing up instead.'
     if (m.includes('network') || m.includes('fetch') || m.includes('failed to fetch')) return 'Network error. Check your connection.'
     if (m.includes('duplicate')) return 'This email is already registered. Try signing in instead.'
+    if (m.includes('database error')) return 'Account setup encountered an issue. Please try signing in — your account may already be created.'
     return msg
   }
 
@@ -250,6 +289,34 @@ export default function Auth() {
       })
 
       if (signUpError) {
+        // Database trigger failure — user was created in auth but trigger failed
+        // Try to sign in directly, the user may actually exist
+        if (signUpError.message?.toLowerCase().includes('database error')) {
+          try {
+            // Wait for auth to settle, then try signing in
+            await new Promise(r => setTimeout(r, 1500))
+            const result = await signIn({ email, password })
+            if (result?.user) {
+              await ensureProfile(result.user)
+              // Process referral for new user
+              const storedRef = localStorage.getItem('wanda_ref_code')
+              if (storedRef) { processReferral(storedRef, result.user.id).catch(() => {}); localStorage.removeItem('wanda_ref_code') }
+              playStepComplete(); vibrateTap()
+              const wasOnboarded = localStorage.getItem('wanda_onboarded')
+              if (!wasOnboarded) { setAuthSession({ user: result.user }); setShowOnboarding(true); setLoading(false) }
+              else navigate('/dashboard', { replace: true })
+              return
+            }
+          } catch {
+            // Second attempt with longer delay
+            try {
+              await new Promise(r => setTimeout(r, 2000))
+              const result = await signIn({ email, password })
+              if (result?.user) { await ensureProfile(result.user); playStepComplete(); vibrateTap(); navigate('/dashboard', { replace: true }); return }
+            } catch { /* fall through to error */ }
+          }
+          throw new Error('Account setup is taking longer than usual. Please try signing in with your credentials, or try again in a moment.')
+        }
         if (signUpError.message?.toLowerCase().includes('already') || signUpError.message?.toLowerCase().includes('exists')) {
           try {
             const result = await signIn({ email, password })
@@ -263,8 +330,21 @@ export default function Auth() {
       }
 
       playStepComplete(); vibrateTap()
-      // Welcome email (fire-and-forget)
-      fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'welcome', to: email, data: { username: username || email.split('@')[0] } }) }).catch(() => {})
+      // Welcome email ONLY for genuinely new signups
+      const signupUser = data?.session?.user || data?.user
+      const signupCreatedAt = new Date(signupUser?.created_at || 0)
+      const isNewSignup = (Date.now() - signupCreatedAt.getTime()) < 60000
+      
+      // Process referral
+      const storedRef = localStorage.getItem('wanda_ref_code')
+      if (storedRef && isNewSignup && signupUser) {
+        processReferral(storedRef, signupUser.id).catch(() => {})
+        localStorage.removeItem('wanda_ref_code')
+      }
+
+      if (isNewSignup) {
+        fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'welcome', to: email, data: { username: username || email.split('@')[0], referralLink: `${window.location.origin}/auth?ref=${signupUser.id.slice(0, 8)}` } }) }).catch(() => {})
+      }
 
       if (data?.session?.user) {
         await ensureProfile(data.session.user)
@@ -350,6 +430,27 @@ export default function Auth() {
       setTimeout(() => { setMode('login'); setSuccess(null) }, 2000)
     } catch (err) { setError(friendlyError(err.message)) }
     finally { setLoading(false) }
+  }
+
+  async function processReferral(refCode, newUserId) {
+    try {
+      // Find the referrer by their referral code
+      const { data: referrer } = await supabase
+        .from('profiles')
+        .select('id, referral_count')
+        .eq('referral_code', refCode)
+        .maybeSingle()
+      if (!referrer || referrer.id === newUserId) return
+      // Create referral record
+      await supabase.from('referrals').insert({ referrer_id: referrer.id, referred_id: newUserId })
+      // Update referrer's count
+      await supabase.rpc('increment_referral_count', { user_id: referrer.id }).catch(() => {
+        // Fallback if RPC doesn't exist
+        supabase.from('profiles').update({ referral_count: (referrer.referral_count || 0) + 1 }).eq('id', referrer.id).catch(() => {})
+      })
+      // Update the new user's referred_by
+      await supabase.from('profiles').update({ referred_by: refCode }).eq('id', newUserId)
+    } catch (e) { console.warn('Referral processing failed:', e.message) }
   }
 
   function handleSubmit(e) {
@@ -495,9 +596,9 @@ export default function Auth() {
           <div className="auth-quote">"The world is a book and those who do not travel read only one page."</div>
           <div className="auth-quote-author">— Augustine of Hippo</div>
           <div style={{ marginTop: '2rem', display: 'flex', gap: '1.5rem', fontSize: '0.85rem', opacity: 0.8 }}>
-            <span>🗺️ Explore Nigeria</span>
-            <span>🏆 Earn Rewards</span>
-            <span>🤝 Community</span>
+ <span> Explore Nigeria</span>
+ <span> Earn Rewards</span>
+ <span> Community</span>
           </div>
         </div>
       </div>

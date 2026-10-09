@@ -19,7 +19,7 @@ export default function GameContinueModal({
   totalQuestions,
   passThreshold,
   gameTitle = 'Game',
-  gameEmoji = '🎮',
+ gameEmoji = '',
   xpEarned = 0,
   coinsEarned = 0,
   onReplay,
@@ -68,27 +68,27 @@ export default function GameContinueModal({
   return (
     <div className={`gcm-overlay ${animPhase}`}>
       {/* Decorative tropical elements */}
-      <div className="gcm-palm gcm-palm-l" aria-hidden="true">🌴</div>
-      <div className="gcm-palm gcm-palm-r" aria-hidden="true">🌴</div>
-      <div className="gcm-hibiscus gcm-hib-1" aria-hidden="true">🌺</div>
-      <div className="gcm-hibiscus gcm-hib-2" aria-hidden="true">🌺</div>
-      <div className="gcm-hibiscus gcm-hib-3" aria-hidden="true">🌿</div>
+ <div className="gcm-palm gcm-palm-l" aria-hidden="true"></div>
+ <div className="gcm-palm gcm-palm-r" aria-hidden="true"></div>
+ <div className="gcm-hibiscus gcm-hib-1" aria-hidden="true"></div>
+ <div className="gcm-hibiscus gcm-hib-2" aria-hidden="true"></div>
+ <div className="gcm-hibiscus gcm-hib-3" aria-hidden="true"></div>
 
       {/* Close button */}
-      <button className="gcm-close" onClick={handleCancel} aria-label="Close">✕</button>
+ <button className="gcm-close" onClick={handleCancel} aria-label="Close"></button>
 
       <div className="gcm-card">
         {/* Status icon */}
         <div className={`gcm-status-ring ${passed ? 'gcm-pass' : 'gcm-fail'}`}>
           <span className="gcm-status-icon">
-            {passed ? '🏆' : '💪'}
+ {passed ? '' : ''}
           </span>
         </div>
 
         {/* Level badge */}
         <div className={`gcm-level-badge ${showUnlock ? 'gcm-unlocked' : ''}`}>
           <span className="gcm-level-num">Level {level}</span>
-          {showUnlock && <span className="gcm-unlock-spark">✨</span>}
+ {showUnlock && <span className="gcm-unlock-spark"></span>}
         </div>
 
         {/* Heading */}
@@ -119,13 +119,13 @@ export default function GameContinueModal({
           <div className="gcm-rewards-row">
             {xpEarned > 0 && (
               <div className="gcm-reward-chip gcm-reward-xp">
-                <span className="gcm-reward-icon">⚡</span>
+ <span className="gcm-reward-icon"></span>
                 <span className="gcm-reward-val">+{xpEarned} XP</span>
               </div>
             )}
             {coinsEarned > 0 && (
               <div className="gcm-reward-chip gcm-reward-coin">
-                <span className="gcm-reward-icon">🪙</span>
+ <span className="gcm-reward-icon"></span>
                 <span className="gcm-reward-val">+{coinsEarned} coins</span>
               </div>
             )}
@@ -160,12 +160,12 @@ export default function GameContinueModal({
         <div className={`gcm-actions ${animPhase === 'ready' ? 'gcm-actions-visible' : ''}`}>
           {passed ? (
             <button className="gcm-btn gcm-btn-primary gcm-btn-continue" onClick={onContinue}>
-              <span className="gcm-btn-icon">🔓</span>
+ <span className="gcm-btn-icon"></span>
               Continue to Level {level + 1} →
             </button>
           ) : (
             <button className="gcm-btn gcm-btn-primary gcm-btn-replay" onClick={onReplay}>
-              <span className="gcm-btn-icon">🔄</span>
+ <span className="gcm-btn-icon"></span>
               Replay Level {level}
             </button>
           )}

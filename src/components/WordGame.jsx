@@ -10,6 +10,7 @@ import { completeLevel } from '../lib/gameService.js'
 import { supabase } from '../lib/supabase.js'
 import ResultCard from './ResultCard.jsx'
 import GameContinueModal from './GameContinueModal.jsx'
+import { useGameMusic } from '../engine/useGameMusic.js'
 
 function shuffle(arr) {
   const a = [...arr]
@@ -64,6 +65,7 @@ export default function WordGame() {
   // Level progression
   const [level, setLevel] = useState(() => getStoredLevel())
   const levelConfig = getLevelConfig(level)
+  useGameMusic('wordgame', true)
 
   // Build the word pool for current level: local bank + CMS, deduped
   function pickWordsForLevel(lvl, cmsPool = []) {
@@ -341,9 +343,9 @@ export default function WordGame() {
     <div className="game-lobby">
       <button className="gh-back" onClick={() => navigate('/play')}>← Back</button>
       <div className="lb-empty" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
-        <div style={{ fontSize: '2rem' }}>⚠️</div>
+ <div style={{ fontSize: '2rem' }}></div>
         <p style={{ color: '#ef4444', fontSize: '0.9rem' }}>{cmsError}</p>
-        <button onClick={loadWords} style={{ padding: '0.5rem 1.2rem', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer' }}>Try Again</button>
+        <button onClick={loadWords} style={{ padding: '0.5rem 1.2rem', background: '#0F1419', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer' }}>Try Again</button>
       </div>
     </div>
   )
@@ -361,7 +363,7 @@ export default function WordGame() {
         totalQuestions={words.length}
         passThreshold={levelConfig.passThreshold}
         gameTitle="Guess the Word"
-        gameEmoji="🔤"
+ gameEmoji=""
         xpEarned={earnedXP}
         coinsEarned={earnedCoins}
         onContinue={handleContinue}
@@ -382,7 +384,7 @@ export default function WordGame() {
           totalQuestions={words.length}
           pointsEarned={score}
           gameTitle="Guess the Word"
-          gameEmoji="🔤"
+ gameEmoji=""
           gameType="word"
           onPlayAgain={() => {
             const picked = pickWordsForLevel(level, cmsWords)
@@ -479,13 +481,13 @@ export default function WordGame() {
         </div>
       </div>
       <button className={`legend-toggle ${menuOpen ? 'shifted' : ''}`} onClick={() => setMenuOpen(!menuOpen)}>
-        {menuOpen ? '◀' : '☰'}
+ {menuOpen ? '' : ''}
       </button>
 
       {/* Floating HUD */}
       <div className="game-hud" style={{ borderImage: 'none', borderColor: 'var(--border)' }}>
         <div className="hud-left">
-          <span className="hud-counter">🔤 {idx + 1}/{words.length}</span>
+ <span className="hud-counter"> {idx + 1}/{words.length}</span>
           <span className="wg-level-pill">Lv.{level}</span>
         </div>
         <div className="hud-right">
@@ -532,7 +534,7 @@ export default function WordGame() {
       {/* Controls */}
       <div className="wg-controls">
         <button className="wg-hint-btn" onClick={useHint} disabled={hints <= 0 || phase !== 'playing'}>
-          💡 Hint ({hints})
+ Hint ({hints})
         </button>
         {attempts >= 3 && phase === 'playing' && (
           <button className="wg-reveal-btn" onClick={() => {
@@ -562,13 +564,13 @@ export default function WordGame() {
       {phase === 'solved' && (
         <div className="wg-solved-bar">
           <div className="wg-solved-text">
-            <span className="wg-solved-check">✓</span> Correct!
+ <span className="wg-solved-check"></span> Correct!
           </div>
           <div style={{ display: 'flex', gap: '0.5rem' }}>
             <button className="wg-details-btn" onClick={showDetails} style={{ background: 'transparent', border: '2px solid var(--primary)', color: 'var(--primary)' }}>
               Learn More →
             </button>
-            <button className="wg-details-btn" onClick={next} style={{ background: 'var(--primary)', color: '#fff' }}>
+            <button className="wg-details-btn" onClick={next} style={{ background: '#0F1419', color: '#fff' }}>
               {idx + 1 >= words.length ? 'Results' : 'Next'} →
             </button>
           </div>
@@ -579,14 +581,14 @@ export default function WordGame() {
       {(phase === 'skipped' || phase === 'revealed') && (
         <div className="wg-solved-bar" style={{ background: 'rgba(239, 68, 68, 0.1)', borderColor: 'rgba(239, 68, 68, 0.3)' }}>
           <div className="wg-solved-text" style={{ color: '#ef4444' }}>
-            <span className="wg-solved-check" style={{ background: 'rgba(239, 68, 68, 0.15)', color: '#ef4444' }}>✗</span>
+ <span className="wg-solved-check" style={{ background: 'rgba(239, 68, 68, 0.15)', color: '#ef4444' }}></span>
             Answer: <strong style={{ marginLeft: '0.3rem' }}>{w.word}</strong>
           </div>
           <div style={{ display: 'flex', gap: '0.5rem' }}>
             <button className="wg-details-btn" onClick={showDetails}>
               Learn More →
             </button>
-            <button className="wg-details-btn" onClick={next} style={{ background: 'var(--primary)', color: '#fff' }}>
+            <button className="wg-details-btn" onClick={next} style={{ background: '#0F1419', color: '#fff' }}>
               {idx + 1 >= words.length ? 'Results' : 'Next'} →
             </button>
           </div>

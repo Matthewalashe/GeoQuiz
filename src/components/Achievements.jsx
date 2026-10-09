@@ -4,22 +4,22 @@ import { Link } from 'react-router-dom'
 
 // Achievement definitions
 const BADGES = [
-  { id: 'first_steps', icon: '🎯', name: 'First Steps', desc: 'Complete your first quiz', check: s => s.totalGames >= 1 },
-  { id: 'getting_warmed', icon: '🔥', name: 'Getting Warmed Up', desc: 'Play 5 games', check: s => s.totalGames >= 5 },
-  { id: 'centurion', icon: '💯', name: 'Centurion', desc: 'Play 100 games', check: s => s.totalGames >= 100 },
-  { id: 'perfect_game', icon: '⭐', name: 'Perfect Game', desc: 'Score 100% in any game', check: s => s.perfectGames >= 1 },
-  { id: 'triple_perfect', icon: '🧠', name: 'You Sabi!', desc: 'Get 3 perfect scores', check: s => s.perfectGames >= 3 },
-  { id: 'streak_3', icon: '🔥', name: 'On Fire', desc: 'Reach a 3-question streak', check: s => s.bestStreak >= 3 },
-  { id: 'streak_10', icon: '🌋', name: 'Streak Master', desc: 'Reach a 10-question streak', check: s => s.bestStreak >= 10 },
-  { id: 'explorer_5', icon: '🧭', name: 'Explorer', desc: 'Play 5 different categories', check: s => s.catCount >= 5 },
-  { id: 'explorer_all', icon: '🗺️', name: 'Full Map', desc: 'Play all categories', check: s => s.catCount >= 12 },
-  { id: 'scorer_500', icon: '🏅', name: 'High Scorer', desc: 'Accumulate 500 total points', check: s => s.totalPoints >= 500 },
-  { id: 'scorer_5000', icon: '🏆', name: 'Legend', desc: 'Accumulate 5,000 total points', check: s => s.totalPoints >= 5000 },
-  { id: 'night_owl', icon: '🦉', name: 'Night Owl', desc: 'Play after midnight', check: s => s.nightGames >= 1 },
-  { id: 'early_bird', icon: '🐦', name: 'Early Bird', desc: 'Play before 7am', check: s => s.earlyGames >= 1 },
-  { id: 'social', icon: '🦋', name: 'Social Butterfly', desc: 'Share a challenge', check: s => s.shares >= 1 },
-  { id: 'speed_demon', icon: '⚡', name: 'Speed Demon', desc: 'Score 80%+ in Blitz mode', check: s => s.blitzHighPct >= 80 },
-  { id: 'abuja_start', icon: '🏛️', name: 'FCT Explorer', desc: 'Play an Abuja quiz', check: s => s.abujaGames >= 1 },
+ { id: 'first_steps', icon: '', name: 'First Steps', desc: 'Complete your first quiz', check: s => s.totalGames >= 1 },
+ { id: 'getting_warmed', icon: '', name: 'Getting Warmed Up', desc: 'Play 5 games', check: s => s.totalGames >= 5 },
+ { id: 'centurion', icon: '', name: 'Centurion', desc: 'Play 100 games', check: s => s.totalGames >= 100 },
+ { id: 'perfect_game', icon: '', name: 'Perfect Game', desc: 'Score 100% in any game', check: s => s.perfectGames >= 1 },
+ { id: 'triple_perfect', icon: '', name: 'You Sabi!', desc: 'Get 3 perfect scores', check: s => s.perfectGames >= 3 },
+ { id: 'streak_3', icon: '', name: 'On Fire', desc: 'Reach a 3-question streak', check: s => s.bestStreak >= 3 },
+ { id: 'streak_10', icon: '', name: 'Streak Master', desc: 'Reach a 10-question streak', check: s => s.bestStreak >= 10 },
+ { id: 'explorer_5', icon: '', name: 'Explorer', desc: 'Play 5 different categories', check: s => s.catCount >= 5 },
+ { id: 'explorer_all', icon: '', name: 'Full Map', desc: 'Play all categories', check: s => s.catCount >= 12 },
+ { id: 'scorer_500', icon: '', name: 'High Scorer', desc: 'Accumulate 500 total points', check: s => s.totalPoints >= 500 },
+ { id: 'scorer_5000', icon: '', name: 'Legend', desc: 'Accumulate 5,000 total points', check: s => s.totalPoints >= 5000 },
+ { id: 'night_owl', icon: '', name: 'Night Owl', desc: 'Play after midnight', check: s => s.nightGames >= 1 },
+ { id: 'early_bird', icon: '', name: 'Early Bird', desc: 'Play before 7am', check: s => s.earlyGames >= 1 },
+ { id: 'social', icon: '', name: 'Social Butterfly', desc: 'Share a challenge', check: s => s.shares >= 1 },
+ { id: 'speed_demon', icon: '', name: 'Speed Demon', desc: 'Score 80%+ in Blitz mode', check: s => s.blitzHighPct >= 80 },
+ { id: 'abuja_start', icon: '', name: 'FCT Explorer', desc: 'Play an Abuja quiz', check: s => s.abujaGames >= 1 },
 ]
 
 function getStats() {
@@ -79,7 +79,7 @@ export default function Achievements() {
 
   return (
     <section className="achievements">
-      <h2>🏆 Achievements</h2>
+ <h2> Achievements</h2>
       <p className="subtitle">Collect badges by mastering Nigerian geography</p>
 
       {/* Progress ring */}
@@ -101,14 +101,14 @@ export default function Achievements() {
         <div className="ach-summary">
           <div className="stat-item"><div className="stat-value">{stats.totalGames}</div><div className="stat-label">Games</div></div>
           <div className="stat-item"><div className="stat-value">{stats.totalPoints}</div><div className="stat-label">Points</div></div>
-          <div className="stat-item"><div className="stat-value">🔥 {stats.bestStreak}</div><div className="stat-label">Best Streak</div></div>
+ <div className="stat-item"><div className="stat-value"> {stats.bestStreak}</div><div className="stat-label">Best Streak</div></div>
         </div>
       </div>
 
       {/* Unlocked badges */}
       {unlocked.length > 0 && (
         <>
-          <h3 style={{ marginTop: '1.5rem', marginBottom: '0.75rem' }}>✅ Unlocked</h3>
+ <h3 style={{ marginTop: '1.5rem', marginBottom: '0.75rem' }}> Unlocked</h3>
           <div className="badge-grid">
             {unlocked.map(b => (
               <div key={b.id} className="badge-card unlocked">
@@ -124,11 +124,11 @@ export default function Achievements() {
       {/* Locked badges */}
       {locked.length > 0 && (
         <>
-          <h3 style={{ marginTop: '1.5rem', marginBottom: '0.75rem' }}>🔒 Locked</h3>
+ <h3 style={{ marginTop: '1.5rem', marginBottom: '0.75rem' }}> Locked</h3>
           <div className="badge-grid">
             {locked.map(b => (
               <div key={b.id} className="badge-card locked">
-                <div className="badge-icon">🔒</div>
+ <div className="badge-icon"></div>
                 <div className="badge-name">{b.name}</div>
                 <div className="badge-desc">{b.desc}</div>
               </div>
@@ -138,7 +138,7 @@ export default function Achievements() {
       )}
 
       <div style={{ textAlign: 'center', marginTop: '2rem' }}>
-        <Link to="/play" className="btn btn-primary">Keep Playing 🎮</Link>
+ <Link to="/play" className="btn btn-primary">Keep Playing </Link>
       </div>
     </section>
   )

@@ -16,7 +16,7 @@ export async function autoSubmitScore({ gameType, score, maxScore, questionCount
       questionCount,
       categories: [gameType],
       difficulty: 'all',
-      avatar: localStorage.getItem('geoquiz_avatar') || '🎭',
+ avatar: localStorage.getItem('geoquiz_avatar') || '',
       gameType,
     })
   } catch (err) {

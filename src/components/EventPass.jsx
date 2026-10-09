@@ -112,16 +112,12 @@ export default function EventPass() {
     canvas.height = H * 2
     ctx.scale(2, 2)
 
-    // Background gradient
-    const bg = ctx.createLinearGradient(0, 0, W, H)
-    bg.addColorStop(0, '#1a1a2e')
-    bg.addColorStop(0.4, '#16213e')
-    bg.addColorStop(1, '#0f3460')
-    ctx.fillStyle = bg
+    // Background - solid monochrome
+    ctx.fillStyle = '#0F1419'
     ctx.fillRect(0, 0, W, H)
 
     // Subtle dot pattern overlay
-    ctx.fillStyle = 'rgba(200,150,62,0.03)'
+    ctx.fillStyle = 'rgba(0,0,0,0.03)'
     for (let px = 0; px < W; px += 20) {
       for (let py = 0; py < H; py += 20) {
         ctx.beginPath()
@@ -132,11 +128,11 @@ export default function EventPass() {
 
     // Top holographic stripe
     const holo = ctx.createLinearGradient(0, 0, W, 0)
-    holo.addColorStop(0, '#C8963E')
+    holo.addColorStop(0, '#0F1419')
     holo.addColorStop(0.3, '#e8c86a')
-    holo.addColorStop(0.5, '#C8963E')
+    holo.addColorStop(0.5, '#0F1419')
     holo.addColorStop(0.7, '#e8c86a')
-    holo.addColorStop(1, '#C8963E')
+    holo.addColorStop(1, '#0F1419')
     ctx.fillStyle = holo
     ctx.fillRect(0, 0, W, 6)
 
@@ -152,9 +148,9 @@ export default function EventPass() {
     if (event.image_url) {
       // Shimmer placeholder while image loads
       const shimmer = ctx.createLinearGradient(20, 20, W - 20, 20)
-      shimmer.addColorStop(0, 'rgba(200,150,62,0.08)')
-      shimmer.addColorStop(0.5, 'rgba(200,150,62,0.15)')
-      shimmer.addColorStop(1, 'rgba(200,150,62,0.08)')
+      shimmer.addColorStop(0, 'rgba(0,0,0,0.06)')
+      shimmer.addColorStop(0.5, 'rgba(0,0,0,0.06)')
+      shimmer.addColorStop(1, 'rgba(0,0,0,0.06)')
       ctx.fillStyle = shimmer
       ctx.beginPath()
       ctx.roundRect(20, 20, W - 40, imgH, 10)
@@ -164,13 +160,13 @@ export default function EventPass() {
     const yStart = event.image_url ? 20 + imgH + 20 : 40
 
     // "WANDA PASS" header
-    ctx.fillStyle = '#C8963E'
+    ctx.fillStyle = '#0F1419'
     ctx.font = '700 11px "Space Grotesk", Inter, sans-serif'
     ctx.textAlign = 'center'
     ctx.fillText('\u2726  W A N D A   P A S S  \u2726', W / 2, yStart)
 
     // "ADMIT ONE" decorative text
-    ctx.fillStyle = 'rgba(200,150,62,0.12)'
+    ctx.fillStyle = 'rgba(0,0,0,0.06)'
     ctx.font = '700 9px "Space Grotesk", Inter, sans-serif'
     ctx.fillText('A D M I T   O N E', W / 2, yStart + 16)
 
@@ -181,7 +177,7 @@ export default function EventPass() {
     const titleH = wrapText(ctx, event.title, W / 2, yStart + 40, W - 60, 28, 2)
 
     // Category badge
-    ctx.fillStyle = 'rgba(200,150,62,0.2)'
+    ctx.fillStyle = 'rgba(0,0,0,0.10)'
     const catText = event.category || 'Event'
     ctx.font = '600 11px Inter, sans-serif'
     const catW = ctx.measureText(catText).width + 24
@@ -189,7 +185,7 @@ export default function EventPass() {
     ctx.beginPath()
     ctx.roundRect((W - catW) / 2, catY, catW, 24, 12)
     ctx.fill()
-    ctx.fillStyle = '#C8963E'
+    ctx.fillStyle = '#0F1419'
     ctx.fillText(catText, W / 2, catY + 16)
 
     // Dashed separator with notches

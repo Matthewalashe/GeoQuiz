@@ -93,6 +93,8 @@ export async function getListings() {
       .from('cms_listings')
       .select('*')
       .eq('status', 'published')
+      .order('is_featured', { ascending: false, nullsFirst: false })
+      .order('sort_order', { ascending: true, nullsFirst: false })
       .order('name')
     if (error) throw error
     const mapped = (data || []).map(d => {
@@ -246,7 +248,7 @@ export async function getQuestions() {
 export async function getConfig(key) {
   if (!supabase) return null
   try {
-    const { data } = await supabase.from('cms_config').select('value').eq('key', key).single()
+    const { data } = await supabase.from('cms_config').select('value').eq('key', key).maybeSingle()
     return data?.value ?? null
   } catch { return null }
 }
@@ -364,16 +366,21 @@ export async function getPostcards() {
       .select('*')
       .order('sort_order')
     if (error) throw error
-    const mapped = (data || []).map(p => ({
-      id: p.postcard_id,
-      image: p.image,
-      question: p.question,
-      options: p.options,
-      correct: p.correct_index,
-      category: p.category,
-      fact: p.fact,
-      pack: p.pack,
-    }))
+    const mapped = (data || []).map(p => {
+      let opts = p.options
+      if (typeof opts === 'string') { try { opts = JSON.parse(opts) } catch { opts = [] } }
+      if (!Array.isArray(opts)) opts = []
+      return {
+        id: p.postcard_id,
+        image: p.image,
+        question: p.question,
+        options: opts,
+        correct: typeof p.correct_index === 'number' ? p.correct_index : 0,
+        category: p.category,
+        fact: p.fact,
+        pack: p.pack,
+      }
+    })
     const result = { data: mapped, error: null }
     setCache('postcards', result)
     return result
@@ -397,7 +404,8 @@ export async function getPuzzleImages() {
     const mapped = (data || []).map(p => ({
       id: p.puzzle_id,
       label: p.label,
-      src: p.image,
+      image: p.image,
+      description: p.description || '',
       difficulty: p.difficulty,
     }))
     const result = { data: mapped, error: null }
@@ -506,6 +514,26 @@ export async function getColoringScenes() {
   }
 }
 
+// ---- Game Cards (dashboard card overrides) ----
+export async function getGameCards() {
+  const c = cached('game_cards')
+  if (c) return c
+  if (!supabase) return { data: [], error: 'Database connection unavailable.' }
+  try {
+    const { data, error } = await supabase
+      .from('cms_game_cards')
+      .select('*')
+      .order('sort_order')
+    if (error) throw error
+    const result = { data: data || [], error: null }
+    setCache('game_cards', result)
+    return result
+  } catch (e) {
+    console.warn('CMS game_cards fetch error:', e.message)
+    return { data: [], error: friendlyError(e) || 'Failed to load game cards.' }
+  }
+}
+
 // ---- Admin: CRUD operations ----
 export async function adminFetch(table, filters = {}) {
   if (!supabase) {
@@ -546,8 +574,11 @@ export async function adminFetch(table, filters = {}) {
 
 export async function adminUpsert(table, record) {
   if (!supabase) throw new Error('No Supabase connection')
-  const { data, error } = await supabase.from(table).upsert(record).select().single()
-  if (error) throw error
+  const { data, error } = await supabase.from(table).upsert(record, { onConflict: 'id' }).select().maybeSingle()
+  if (error) {
+    console.error(`adminUpsert ${table}:`, error)
+    throw new Error(error.message || 'Database save failed')
+  }
   clearCache()
   const mapped = { ...data }
   if ('photos' in mapped) mapped.photos = parseStringArray(mapped.photos)
@@ -566,7 +597,7 @@ export async function adminUpdateConfig(key, value, userId) {
   if (!supabase) throw new Error('No Supabase connection')
   const { error } = await supabase.from('cms_config').upsert({
     key, value, updated_by: userId, updated_at: new Date().toISOString()
-  })
+  }, { onConflict: 'key' })
   if (error) throw error
   clearCache()
 }

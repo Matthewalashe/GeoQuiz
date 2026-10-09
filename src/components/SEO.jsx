@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 
 const BASE_URL = 'https://visitnaija.online'
-const SITE_NAME = 'Wanda — Experience Nigeria'
+const SITE_NAME = 'Wanda'
 const DEFAULT_IMAGE = `${BASE_URL}/og/og-home.png`
 
 /**
@@ -28,7 +28,8 @@ export default function SEO({
   const { pathname } = useLocation()
   const displayTitle = fullTitle || (title ? `${title} | ${SITE_NAME}` : SITE_NAME)
   const fullUrl = `${BASE_URL}${pathname}`
-  const desc = description || "Nigeria's all-in-one city experience platform. Discover attractions, restaurants, handymen, events. Play games, earn rewards, explore."
+  const desc = description || "Wanda is Nigeria's all-in-one city experience app. Explore Lagos attractions, restaurants, hotels. Find artisans, sabilists, helpmeet services. Play Wanda games, earn coins. Your sabi guide to Lagos. Your detty december companion."
+  const keywords = 'Wanda, Wanda app, Wanda Nigeria, Wanda Travels, Wanda Visit, Wanda artisans, Wanda art, Wanda game, Wanda Pass, Wanda Lagos, visitnaija, visit naija, visit nigeria, Visit Naija, Visit Nigeria, detty december, detty december Lagos, sabilists, sabi, helpmeet, Lagos, Nigeria, restaurants, hotels, attractions, events, handymen, artisans, geography quiz, explore Lagos, things to do Lagos, Lagos nightlife, Nigerian travel, Nigeria discovery app'
   const ogImage = image || DEFAULT_IMAGE
 
   useEffect(() => {
@@ -66,6 +67,9 @@ export default function SEO({
     // ── Description ──
     setMeta('name', 'description', desc)
 
+    // ── Keywords ──
+    setMeta('name', 'keywords', keywords)
+
     // ── Robots (noindex for admin/auth pages) ──
     if (noIndex) {
       setMeta('name', 'robots', 'noindex, nofollow')
@@ -87,28 +91,29 @@ export default function SEO({
     setMeta('name', 'twitter:description', desc)
     setMeta('name', 'twitter:image', ogImage)
 
-    // ── JSON-LD Structured Data ──
-    let jsonLdEl = null
+    // ── JSON-LD Structured Data (supports single object or array) ──
+    const jsonLdEls = []
     if (jsonLd) {
       // Remove any existing SEO-managed JSON-LD
-      const existing = document.querySelector('script[data-seo-jsonld]')
-      if (existing) existing.remove()
+      document.querySelectorAll('script[data-seo-jsonld]').forEach(el => el.remove())
 
-      jsonLdEl = document.createElement('script')
-      jsonLdEl.type = 'application/ld+json'
-      jsonLdEl.setAttribute('data-seo-jsonld', 'true')
-      jsonLdEl.textContent = JSON.stringify(jsonLd)
-      document.head.appendChild(jsonLdEl)
+      const items = Array.isArray(jsonLd) ? jsonLd : [jsonLd]
+      items.forEach(item => {
+        const el = document.createElement('script')
+        el.type = 'application/ld+json'
+        el.setAttribute('data-seo-jsonld', 'true')
+        el.textContent = JSON.stringify(item)
+        document.head.appendChild(el)
+        jsonLdEls.push(el)
+      })
     }
 
     // ── Cleanup on unmount (restore defaults) ──
     return () => {
       document.title = prevTitle
-      if (jsonLdEl && jsonLdEl.parentNode) {
-        jsonLdEl.remove()
-      }
+      jsonLdEls.forEach(el => { if (el.parentNode) el.remove() })
     }
-  }, [displayTitle, fullUrl, desc, ogImage, type, noIndex, jsonLd])
+  }, [displayTitle, fullUrl, desc, ogImage, type, noIndex, jsonLd, keywords])
 
   return null // This component renders nothing
 }
@@ -122,24 +127,36 @@ export default function SEO({
  */
 export const SEO_PAGES = {
   home: {
-    // No title override — uses default SITE_NAME
-    description: "Discover the best of Nigeria — attractions, restaurants, hotels, events, handymen, and experiences. Play geography games, earn rewards, and explore Lagos with the Wanda Pass.",
+    fullTitle: "Wanda — Nigeria's #1 City Experience App | Explore Lagos, Play Games, Find Services",
+    description: "Wanda is Nigeria's all-in-one city experience app. Explore Lagos attractions, restaurants, hotels and nightlife. Find trusted artisans, sabilists, and helpmeet services. Play Wanda games, earn coins, discover events. Wanda Nigeria — your sabi guide to everything Lagos.",
     image: `${BASE_URL}/og/og-home.png`,
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'WebApplication',
-      name: 'Wanda',
-      alternateName: 'Visit Naija',
-      url: BASE_URL,
-      description: "Nigeria's all-in-one city experience platform. Discover attractions, restaurants, hotels, handymen, events, and experiences. Play geography games and earn rewards.",
-      applicationCategory: 'TravelApplication',
-      operatingSystem: 'Web',
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'NGN' },
-      author: { '@type': 'Organization', name: 'WhiteArts Technologies', url: BASE_URL },
-      areaServed: { '@type': 'Country', name: 'Nigeria' },
-      inLanguage: 'en',
-      potentialAction: [{ '@type': 'SearchAction', target: `${BASE_URL}/explore?q={search_term_string}`, 'query-input': 'required name=search_term_string' }],
-    },
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'WebApplication',
+        name: 'Wanda',
+        alternateName: ['Visit Naija', 'Visit Nigeria', 'visitnaija', 'Wanda Nigeria', 'Wanda App', 'Wanda Travels', 'Wanda Visit', 'Wanda Lagos', 'Wanda Art', 'Wanda Game', 'detty december'],
+        url: BASE_URL,
+        description: "Wanda is Nigeria's all-in-one city experience app. Explore Lagos attractions, find artisans, sabilists, helpmeet services. Play Wanda geography games. Your sabi guide to Lagos and Nigeria.",
+        applicationCategory: 'TravelApplication',
+        operatingSystem: 'Web',
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'NGN' },
+        author: { '@type': 'Organization', name: 'WhiteArts Technologies', url: BASE_URL },
+        areaServed: { '@type': 'Country', name: 'Nigeria' },
+        inLanguage: 'en',
+        keywords: 'Wanda, Wanda Nigeria, Wanda Travels, Wanda artisans, sabilists, helpmeet, sabi, Wanda art, Wanda game, Wanda Pass, Visit Naija, Visit Nigeria, visitnaija, visit naija, detty december, detty december Lagos, Lagos restaurants, Nigeria hotels, Lagos events, Lagos attractions, explore Lagos, things to do in Lagos, artisans Lagos, handymen Lagos',
+        potentialAction: [{ '@type': 'SearchAction', target: `${BASE_URL}/search?q={search_term_string}`, 'query-input': 'required name=search_term_string' }],
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'SiteNavigationElement',
+        name: ['Explore Lagos', 'Wanda Games', 'Wanda Pass Events', 'List Business', 'Find Artisans & Sabilists', 'Search Wanda', 'Wanda Rewards', 'Wanda Community'],
+        url: [
+          `${BASE_URL}/explore`, `${BASE_URL}/play`, `${BASE_URL}/pass`, `${BASE_URL}/list-your-business`,
+          `${BASE_URL}/handymen`, `${BASE_URL}/search`, `${BASE_URL}/rewards`, `${BASE_URL}/community`,
+        ],
+      },
+    ],
   },
   explore: {
     fullTitle: 'Explore Lagos — Attractions, Restaurants, Hotels | Wanda',

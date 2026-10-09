@@ -1,7 +1,7 @@
 {
   "name": "gamegis",
   "private": true,
-  "version": "4.0.0",
+  "version": "5.0.0",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -13,6 +13,12 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@capacitor/android": "^8.5.2",
+    "@capacitor/app": "^8.1.1",
+    "@capacitor/cli": "^8.5.2",
+    "@capacitor/core": "^8.5.2",
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capacitor/status-bar": "^8.0.3",
     "@fluentui/react-icons": "^2.0.325",
     "@supabase/supabase-js": "^2.104.1",
     "leaflet": "^1.9.4",

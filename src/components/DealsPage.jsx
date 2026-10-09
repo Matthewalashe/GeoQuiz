@@ -13,12 +13,12 @@ function daysUntil(dateStr) {
 function ExpiryBadge({ dateStr, mechanic }) {
   const days = daysUntil(dateStr)
   if (mechanic === 'flash' || days <= 0) {
-    return <span className="deal-tag deal-tag-flash">⚡ Today only!</span>
+ return <span className="deal-tag deal-tag-flash"> Today only!</span>
   }
   if (days <= 7) {
-    return <span className="deal-tag deal-tag-urgent">⏳ {days}d left</span>
+ return <span className="deal-tag deal-tag-urgent"> {days}d left</span>
   }
-  return <span className="deal-tag deal-tag-active">✅ Active</span>
+ return <span className="deal-tag deal-tag-active"> Active</span>
 }
 
 // ── DealCard ──────────────────────────────────────────────────────────────────
@@ -31,7 +31,7 @@ function DealCard({ deal, onClaim }) {
       className={`deal-card ${deal.featured ? 'deal-card-featured' : ''} ${expired ? 'deal-card-expired' : ''}`}
       style={{ '--deal-color': deal.color }}
     >
-      {deal.featured && <div className="deal-featured-banner">⭐ Featured Deal</div>}
+ {deal.featured && <div className="deal-featured-banner"> Featured Deal</div>}
       <div className="deal-card-img" style={{ backgroundImage: `url(${deal.image})` }}>
         <span className="deal-badge-emoji">{deal.badge}</span>
         <div className="deal-img-overlay" />
@@ -43,11 +43,11 @@ function DealCard({ deal, onClaim }) {
         </div>
         <h3 className="deal-business">{deal.business}</h3>
         <p className="deal-offer">{deal.offer}</p>
-        <div className="deal-location">📍 {deal.location}</div>
+ <div className="deal-location"> {deal.location}</div>
 
         {deal.questUnlock && (
           <div className="deal-quest-unlock">
-            🔒 Unlock: <em>{deal.questUnlock}</em>
+ Unlock: <em>{deal.questUnlock}</em>
           </div>
         )}
 
@@ -57,7 +57,7 @@ function DealCard({ deal, onClaim }) {
           disabled={expired}
           onClick={() => !expired && onClaim(deal)}
         >
-          {expired ? 'Offer Expired' : deal.mechanic === 'quest_complete' ? '🔓 Unlock This Deal' : '🎁 Claim Offer'}
+ {expired ? 'Offer Expired' : deal.mechanic === 'quest_complete' ? ' Unlock This Deal' : ' Claim Offer'}
         </button>
       </div>
     </div>
@@ -75,13 +75,13 @@ function ClaimModal({ deal, onClose }) {
   return (
     <div className="deal-modal-overlay" onClick={onClose}>
       <div className="deal-modal" onClick={e => e.stopPropagation()}>
-        <button className="deal-modal-close" onClick={onClose}>✕</button>
+ <button className="deal-modal-close" onClick={onClose}></button>
 
         <div className="deal-modal-header" style={{ background: deal.color }}>
           <span className="deal-modal-emoji">{deal.badge}</span>
           <div>
             <div className="deal-modal-business">{deal.business}</div>
-            <div className="deal-modal-location">📍 {deal.location}</div>
+ <div className="deal-modal-location"> {deal.location}</div>
           </div>
         </div>
 
@@ -107,12 +107,12 @@ function ClaimModal({ deal, onClose }) {
               <div className="deal-modal-expiry">
                 <ExpiryBadge dateStr={deal.expiry} mechanic={deal.mechanic} />
               </div>
-              <p className="deal-modal-tip">💡 Keep this screen visible — staff will scan or note your voucher code.</p>
+ <p className="deal-modal-tip"> Keep this screen visible — staff will scan or note your voucher code.</p>
             </>
           ) : deal.mechanic === 'quest_complete' ? (
             <>
               <div className="deal-locked-info">
-                <span className="deal-locked-icon">🔒</span>
+ <span className="deal-locked-icon"></span>
                 <p>This deal unlocks when you: <strong>{deal.questUnlock}</strong></p>
               </div>
               <p className="deal-modal-desc">{deal.description}</p>
@@ -126,7 +126,7 @@ function ClaimModal({ deal, onClose }) {
               <p className="deal-modal-desc">{deal.description}</p>
               <button className="deal-action-btn" style={{ background: deal.color }}
                 onClick={() => setClaimed(true)}>
-                🎁 Tap to reveal voucher
+ Tap to reveal voucher
               </button>
             </>
           )}
@@ -187,7 +187,7 @@ export default function DealsPage() {
       {/* Hero header */}
       <div className="deals-hero">
         <div className="deals-hero-inner">
-          <div className="deals-hero-badge">🎁 GeoQuiz Deals</div>
+ <div className="deals-hero-badge"> GeoQuiz Deals</div>
           <h1 className="deals-hero-title">Exclusive Offers</h1>
           <p className="deals-hero-sub">Real discounts at Lagos businesses — just for GeoQuiz players</p>
           <div className="deals-stats">
@@ -214,7 +214,7 @@ export default function DealsPage() {
         <input
           className="deals-search-input"
           type="search"
-          placeholder="🔍 Search businesses, areas…"
+ placeholder=" Search businesses, areas…"
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
         />
@@ -227,14 +227,14 @@ export default function DealsPage() {
           onClick={() => { setFlashOnly(f => !f); setQuestOnly(false) }}
           style={{ '--pill-color': '#ef4444' }}
         >
-          ⚡ Flash Deals
+ Flash Deals
         </button>
         <button
           className={`deal-filter-pill ${questOnly ? 'active' : ''}`}
           onClick={() => { setQuestOnly(q => !q); setFlashOnly(false) }}
           style={{ '--pill-color': '#8b5cf6' }}
         >
-          🔓 Quest Unlocks
+ Quest Unlocks
         </button>
       </div>
 
@@ -254,7 +254,7 @@ export default function DealsPage() {
       {/* Flash deals banner if any today */}
       {dealsList.filter(d => d.mechanic === 'flash').length > 0 && !flashOnly && !questOnly && activeCategory === 'all' && (
         <div className="deals-flash-banner">
-          <span className="flash-pulse">⚡</span>
+ <span className="flash-pulse"></span>
           <strong> Flash deals available today!</strong>
           <button onClick={() => setFlashOnly(true)}>See all →</button>
         </div>
@@ -262,21 +262,21 @@ export default function DealsPage() {
 
       {loading ? (
         <div className="ex-empty" style={{ minHeight: '40vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-          <div className="loading-icon" style={{ animation: 'float 2s ease-in-out infinite', fontSize: '3rem' }}>🧭</div>
+ <div className="loading-icon" style={{ animation: 'float 2s ease-in-out infinite', fontSize: '3rem' }}></div>
           <p style={{ marginTop: '1rem', color: 'var(--text-secondary)' }}>Loading deals...</p>
         </div>
       ) : fetchError ? (
         <div className="ex-empty" style={{ minHeight: '40vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem' }}>
-          <div style={{ fontSize: '2.5rem' }}>⚠️</div>
+ <div style={{ fontSize: '2.5rem' }}></div>
           <p style={{ color: '#ef4444', fontSize: '0.95rem', textAlign: 'center' }}>{fetchError}</p>
-          <button onClick={loadDeals} style={{ padding: '0.6rem 1.5rem', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer' }}>Try Again</button>
+          <button onClick={loadDeals} style={{ padding: '0.6rem 1.5rem', background: '#0F1419', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer' }}>Try Again</button>
         </div>
       ) : (
         <div className="deals-content">
           {/* Featured grid */}
           {featuredDeals.length > 0 && (
             <section className="deals-section">
-              <h2 className="deals-section-title">⭐ Featured Deals</h2>
+ <h2 className="deals-section-title"> Featured Deals</h2>
               <div className="deals-grid deals-grid-featured">
                 {featuredDeals.map(deal => (
                   <DealCard key={deal.id} deal={deal} onClaim={setClaimingDeal} />
@@ -299,7 +299,7 @@ export default function DealsPage() {
 
           {filtered.length === 0 && (
             <div className="deals-empty">
-              <span className="deals-empty-icon">🔍</span>
+ <span className="deals-empty-icon"></span>
               <p>No deals found for that search.</p>
               <button className="btn btn-outline" onClick={() => { setSearchQuery(''); setActiveCategory('all'); setFlashOnly(false); setQuestOnly(false) }}>
                 Clear filters
@@ -310,7 +310,7 @@ export default function DealsPage() {
           {/* List your business CTA */}
           <div className="deals-list-cta">
             <div className="deals-list-cta-inner">
-              <span className="deals-list-icon">🏪</span>
+ <span className="deals-list-icon"></span>
               <div>
                 <strong>Own a business?</strong>
                 <p>Reach GeoQuiz players near your location. From ₦5,000/month.</p>

@@ -116,7 +116,7 @@ export default function Notifications({ session }) {
         </div>
       ) : items.length === 0 ? (
         <div className="notif-empty">
-          <div className="notif-empty-icon">🎉</div>
+ <div className="notif-empty-icon"></div>
           <h3>You're all caught up!</h3>
           <p>No new notifications. Go explore Lagos!</p>
           <Link to="/explore" className="notif-explore-btn">Explore →</Link>
@@ -156,7 +156,7 @@ export default function Notifications({ session }) {
 function NotifItem({ n, onTap, onDelete }) {
   return (
     <div className={`notif-item ${n.read ? '' : 'notif-unread'}`} onClick={() => onTap(n)}>
-      <div className="notif-icon">{n.icon || '🔔'}</div>
+ <div className="notif-icon">{n.icon || ''}</div>
       <div className="notif-content">
         <div className="notif-item-title">{n.title}</div>
         <div className="notif-item-body">{n.body}</div>

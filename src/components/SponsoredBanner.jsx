@@ -99,7 +99,7 @@ export function JourneyCard({ results }) {
   return (
     <div className="journey-card">
       <div className="journey-header">
-        <h4>🗺️ Your Quiz Journey</h4>
+ <h4> Your Quiz Journey</h4>
         <div className="journey-route">{route}</div>
       </div>
       <div className="journey-sponsors">
@@ -118,7 +118,7 @@ export function JourneyCard({ results }) {
           </div>
         ))}
       </div>
-      <div className="journey-footer">📍 Powered by visitnaija.online</div>
+ <div className="journey-footer"> Powered by visitnaija.online</div>
     </div>
   )
 }

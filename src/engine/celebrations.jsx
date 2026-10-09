@@ -17,15 +17,15 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 // ── Celebration configs ──
 const CELEBRATIONS = {
   levelup: {
-    emoji: '🎉',
+ emoji: '',
     title: (d) => `Level ${d.level}!`,
-    subtitle: (d) => `${d.title?.emoji || '⭐'} ${d.title?.title || 'Explorer'}`,
+ subtitle: (d) => `${d.title?.emoji || ''} ${d.title?.title || 'Explorer'}`,
     message: () => 'You leveled up! Keep going!',
     color: '#8b5cf6',
     confetti: true,
   },
   streak: {
-    emoji: '🔥',
+ emoji: '',
     title: (d) => `${d.days}-Day Streak!`,
     subtitle: () => 'You\'re on fire!',
     message: (d) => d.days >= 30 ? 'Legendary dedication!' : d.days >= 14 ? 'Two weeks strong!' : d.days >= 7 ? 'A full week! Amazing!' : 'Keep the streak alive!',
@@ -33,7 +33,7 @@ const CELEBRATIONS = {
     confetti: true,
   },
   coins: {
-    emoji: '🪙',
+ emoji: '',
     title: (d) => `${d.amount.toLocaleString()} Coins!`,
     subtitle: () => 'Coin milestone reached',
     message: () => 'Visit the store to spend your coins!',
@@ -41,15 +41,15 @@ const CELEBRATIONS = {
     confetti: false,
   },
   league: {
-    emoji: '🏆',
+ emoji: '',
     title: (d) => `${d.league?.name || 'New'} League!`,
-    subtitle: (d) => d.league?.emoji || '🏆',
+ subtitle: (d) => d.league?.emoji || '',
     message: () => 'You\'ve been promoted!',
     color: '#00c853',
     confetti: true,
   },
   perfect: {
-    emoji: '💯',
+ emoji: '',
     title: () => 'Perfect Game!',
     subtitle: () => 'Flawless victory',
     message: () => 'Every answer was correct!',
@@ -57,7 +57,7 @@ const CELEBRATIONS = {
     confetti: true,
   },
   achievement: {
-    emoji: '🏅',
+ emoji: '',
     title: (d) => d.name || 'Achievement Unlocked!',
     subtitle: (d) => d.description || '',
     message: () => 'Nice work!',
@@ -134,7 +134,7 @@ export function CelebrationOverlay({ active, onDismiss }) {
         <h2 className="cel-title">{config.title(data)}</h2>
         <div className="cel-subtitle">{config.subtitle(data)}</div>
         <p className="cel-message">{config.message(data)}</p>
-        <button className="cel-btn" onClick={onDismiss}>Awesome! 🎉</button>
+ <button className="cel-btn" onClick={onDismiss}>Awesome! </button>
       </div>
     </div>
   )

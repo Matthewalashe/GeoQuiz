@@ -170,19 +170,19 @@ export default function SpinWheel({ onClose }) {
     <div className="spin-overlay" onClick={onClose}>
       <div className="spin-modal" onClick={e => e.stopPropagation()}>
         <div className="spin-modal-header">
-          <h2 className="spin-title">🎡 Spin the Wheel</h2>
-          <button className="spin-close" onClick={onClose}>✕</button>
+ <h2 className="spin-title"> Spin the Wheel</h2>
+ <button className="spin-close" onClick={onClose}></button>
         </div>
         <p className="spin-subtitle">Can't decide? Let fate choose your next Lagos adventure!</p>
 
         {/* Category filter */}
         <div className="spin-cats">
-          {[{ id: 'all', icon: '🗺️', label: 'All' },
-            { id: 'food', icon: '🍽️', label: 'Food' },
-            { id: 'nightlife', icon: '🎉', label: 'Night' },
-            { id: 'beaches', icon: '🏖️', label: 'Beach' },
-            { id: 'parks', icon: '🌳', label: 'Parks' },
-            { id: 'art', icon: '🎭', label: 'Art' },
+ {[{ id: 'all', icon: '', label: 'All' },
+ { id: 'food', icon: '', label: 'Food' },
+ { id: 'nightlife', icon: '', label: 'Night' },
+ { id: 'beaches', icon: '', label: 'Beach' },
+ { id: 'parks', icon: '', label: 'Parks' },
+ { id: 'art', icon: '', label: 'Art' },
           ].map(c => (
             <button
               key={c.id}
@@ -198,18 +198,18 @@ export default function SpinWheel({ onClose }) {
         <div className="spin-pointer-wrap">
           {loading ? (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '320px', width: '320px' }}>
-              <div className="loading-icon" style={{ animation: 'float 2s ease-in-out infinite', fontSize: '3rem' }}>🎡</div>
+ <div className="loading-icon" style={{ animation: 'float 2s ease-in-out infinite', fontSize: '3rem' }}></div>
               <p style={{ marginTop: '1rem', color: 'var(--text-secondary)' }}>Loading spots...</p>
             </div>
           ) : fetchError ? (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '320px', width: '320px', gap: '0.75rem' }}>
-              <div style={{ fontSize: '2.5rem' }}>⚠️</div>
+ <div style={{ fontSize: '2.5rem' }}></div>
               <p style={{ color: '#ef4444', fontSize: '0.85rem', textAlign: 'center' }}>{fetchError}</p>
-              <button onClick={loadPOIs} style={{ padding: '0.5rem 1.2rem', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer', fontSize: '0.85rem' }}>Try Again</button>
+              <button onClick={loadPOIs} style={{ padding: '0.5rem 1.2rem', background: '#0F1419', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer', fontSize: '0.85rem' }}>Try Again</button>
             </div>
           ) : (
             <>
-              <div className="spin-pointer">▼</div>
+ <div className="spin-pointer"></div>
               <canvas
                 ref={canvasRef}
                 width={320}
@@ -226,7 +226,7 @@ export default function SpinWheel({ onClose }) {
           onClick={spin}
           disabled={spinning || loading}
         >
-          {spinning ? 'Spinning…' : '🎡 SPIN!'}
+ {spinning ? 'Spinning…' : ' SPIN!'}
         </button>
 
         {/* Result card */}
@@ -234,12 +234,12 @@ export default function SpinWheel({ onClose }) {
           <div className="spin-result">
             <div className="spin-result-label">You got:</div>
             <div className="spin-result-name">{result.name}</div>
-            <div className="spin-result-area">📍 {result.area}</div>
-            {result.sponsored && <span className="spin-sponsored-tag">⭐ Featured Spot</span>}
+ <div className="spin-result-area"> {result.area}</div>
+ {result.sponsored && <span className="spin-sponsored-tag"> Featured Spot</span>}
             <p className="spin-result-desc">{result.description}</p>
             <div className="spin-result-actions">
               <a href={result.mapUrl} target="_blank" rel="noopener noreferrer" className="spin-nav-btn">
-                🧭 Navigate There
+ Navigate There
               </a>
               <button className="spin-again-btn" onClick={spin}>Spin Again</button>
             </div>

@@ -71,7 +71,7 @@ function PostItem({ post, username, userId, profile, isAuthenticated, onLike, on
         content: sanitize(replyText),
         parentId: post.id,
         level: getLevel(displayXP),
-        avatar: profile?.avatar_url || '🧭',
+ avatar: profile?.avatar_url || '',
       })
       setReplies(prev => [...prev, newReply])
       setReplyText('')
@@ -95,7 +95,7 @@ function PostItem({ post, username, userId, profile, isAuthenticated, onLike, on
     }
   }
 
-  const displayAvatar = profile?.avatar_url || '🧭'
+ const displayAvatar = profile?.avatar_url || ''
 
   return (
     <article className="x-post">
@@ -243,7 +243,7 @@ export default function Community({ session, profile }) {
 
   const isAuthenticated = !!checkedSession
   const username = checkedProfile?.username || checkedProfile?.full_name || checkedSession?.user?.email?.split('@')[0] || ''
-  const displayAvatar = checkedProfile?.avatar_url || '🧭'
+ const displayAvatar = checkedProfile?.avatar_url || ''
 
   const loadPosts = useCallback(async () => {
     try {
@@ -339,7 +339,7 @@ export default function Community({ session, profile }) {
         </div>
       ) : (
         <div className="x-name-gate">
-          <div className="x-avatar" style={{ fontSize: '2rem' }}>🎭</div>
+ <div className="x-avatar" style={{ fontSize: '2rem' }}></div>
           <h3>Join the Conversation</h3>
           <p>Sign in to post, react, and reply to the community feed.</p>
           <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', marginTop: '0.75rem' }}>
@@ -356,7 +356,7 @@ export default function Community({ session, profile }) {
         <div className="x-empty">Loading feed...</div>
       ) : posts.length === 0 ? (
         <div className="x-empty">
-          <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>🎭</div>
+ <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}></div>
           <p>No posts yet — be the first to start the conversation!</p>
         </div>
       ) : (

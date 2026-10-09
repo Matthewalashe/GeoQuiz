@@ -6,7 +6,7 @@ import {
   DAILY_REWARDS, getRewardsData, claimDailyReward, canClaimToday,
 } from '../engine/xp.js'
 import {
-  signOut, updateProfile, uploadProfileImage, getFavorites,
+  signOut, updateProfile, uploadProfileImage, uploadCoverImage, getFavorites,
   toggleFavorite, supabase
 } from '../lib/supabase.js'
 import { getExplorationPercent, getCheckIns } from '../engine/exploration.js'
@@ -20,8 +20,11 @@ import {
   SignOutRegular, ChevronRightRegular, CameraRegular, DismissRegular,
   NavigationRegular, SaveRegular, ImageRegular, ArrowLeftRegular,
   ShieldCheckmarkRegular, StarRegular, DeleteRegular, CalendarRegular,
-  ShareRegular, CopyRegular, PeopleRegular
+  ShareRegular, CopyRegular, PeopleRegular, GlobeRegular
 } from '@fluentui/react-icons'
+
+import { DashboardPosts } from './SellerPosts.jsx'
+import { getGalleryPosts, uploadGalleryFile, deleteGalleryPost, validateGalleryFile, getFileCounts } from '../lib/gallery.js'
 
 
 
@@ -52,12 +55,11 @@ const JOURNEY_STOPS = [
 
 const SIDEBAR_SECTIONS = [
   { id: 'overview', label: 'Overview', icon: <EarthRegular /> },
-  { id: 'profile', label: 'Profile & Settings', icon: <PersonRegular /> },
+  { id: 'posts', label: 'Updates', icon: <ShareRegular /> },
   { id: 'events', label: 'My Events', icon: <CalendarRegular /> },
-  { id: 'listings', label: 'My Listings', icon: <StoreMicrosoftRegular /> },
-  { id: 'journey', label: 'Game Journey', icon: <MapRegular /> },
+  { id: 'listings', label: 'My Shop', icon: <StoreMicrosoftRegular /> },
   { id: 'saved', label: 'Saved Places', icon: <HeartRegular /> },
-  { id: 'seller', label: 'Add New Listing', icon: <EditRegular /> },
+  { id: 'seller', label: 'Open a Shop', icon: <EditRegular /> },
   { id: 'account', label: 'Account', icon: <SettingsRegular /> },
 ]
 
@@ -152,7 +154,7 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
     return (
       <div className="user-layout" style={{ display: 'grid', placeItems: 'center', minHeight: '100vh' }}>
         <div style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>🧭</div>
+          <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}><CompassNorthwestRegular fontSize={24} /></div>
           <p style={{ color: 'var(--text-secondary)' }}>Loading your dashboard...</p>
         </div>
       </div>
@@ -195,14 +197,14 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
       {/* Sidebar */}
       <aside className={`user-sidebar ${drawerOpen ? 'open' : ''}`}>
         {/* Profile mini card */}
-        <div className="user-sidebar-profile" onClick={() => handleNav('profile')}>
+        <div className="user-sidebar-profile" onClick={() => handleNav('account')}>
           <div className="user-sidebar-avatar">
             <ProfileImg profile={profile} size={40} />
           </div>
           <div className="user-sidebar-info">
             <div className="user-sidebar-name">{displayPlayerName}</div>
-            <div className="user-sidebar-level" style={{ color: league.color }}>
-              {league.emoji} Lv.{displayLevel} · {displayTitle.title}
+            <div className="user-sidebar-level" style={{ color: 'var(--text-secondary)' }}>
+              Your dashboard
             </div>
           </div>
         </div>
@@ -245,8 +247,10 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
         </div>
 
         <div className="user-content">
-          {active === 'overview' && <OverviewSection profile={profile} session={session} xp={xp} onNav={handleNav} />}
-          {active === 'profile' && <ProfileSection profile={profile} session={session} onRefresh={refreshProfile} />}
+          {active === 'overview' && <OverviewSection profile={profile} session={session} xp={xp} onNav={handleNav} onRefresh={refreshProfile} />}
+          {active === 'posts' && (
+            <PostsTab session={session} />
+          )}
           {active === 'listings' && <MyListingsSection session={session} />}
           {active === 'events' && <MyEventsSection session={session} />}
           {active === 'journey' && <JourneySection profile={profile} xp={xp} />}
@@ -259,90 +263,47 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
   )
 }
 
-// ─── OVERVIEW ─────────────────────────────────────────────
-function OverviewSection({ profile, session, xp, onNav }) {
+// ─── OVERVIEW (merged with Profile) ──────────────────────
+function OverviewSection({ profile, session, xp, onNav, onRefresh }) {
+  const navigate = useNavigate()
   const displayXP = profile ? (profile.total_xp || 0) : xp.totalXP
   const displayLevel = getLevel(displayXP)
   const displayStreak = profile ? (profile.streak_days || 0) : (xp.streakDays || 0)
   const progress = getLevelProgress(displayXP)
   const xpToNext = getXPToNextLevel(displayXP)
   const league = getCurrentLeague(displayXP)
-  const exploredPct = getExplorationPercent()
-  const checkIns = getCheckIns()
-  const [sessions] = useState(() => JSON.parse(localStorage.getItem('geoquiz_sessions') || '[]'))
-  const totalGames = sessions.length
-  const totalScore = sessions.reduce((s, g) => s + g.score, 0)
-  const totalMax = sessions.reduce((s, g) => s + g.max, 0)
-  const avgPct = totalMax > 0 ? Math.round((totalScore / totalMax) * 100) : 0
+  const displayName = profile?.username || profile?.full_name || session?.user?.email?.split('@')[0] || 'Explorer'
+  const referralLink = `${window.location.origin}/auth?ref=${profile?.referral_code || session?.user?.id?.slice(0, 8) || ''}`
+  const [copied, setCopied] = useState(false)
 
-  return (
-    <div className="user-section">
-      {/* XP Progress */}
-      <div className="db-xp-card">
-        <div className="db-xp-header">
-          <span className="db-xp-label">Level {displayLevel} → {displayLevel + 1}</span>
-          <span className="db-xp-value">{displayXP.toLocaleString()} XP</span>
-        </div>
-        <div className="db-xp-track">
-          <div className="db-xp-fill" style={{ width: `${progress * 100}%` }} />
-        </div>
-        <div className="db-xp-footer">
-          <span>{Math.round(progress * 100)}% complete</span>
-          <span>{xpToNext} XP to next level</span>
-        </div>
-      </div>
-
-      {/* Stats Grid */}
-      <div className="db-stats-grid">
-        <div className="db-stat-card"><span className="db-stat-icon"><FireRegular /></span><span className="db-stat-val">{displayStreak}</span><span className="db-stat-lbl">Day Streak</span></div>
-        <div className="db-stat-card"><span className="db-stat-icon"><GamesRegular /></span><span className="db-stat-val">{totalGames}</span><span className="db-stat-lbl">Games Played</span></div>
-        <div className="db-stat-card"><span className="db-stat-icon"><TargetRegular /></span><span className="db-stat-val">{avgPct}%</span><span className="db-stat-lbl">Avg Score</span></div>
-        <div className="db-stat-card"><span className="db-stat-icon"><LocationRegular /></span><span className="db-stat-val">{checkIns.length}</span><span className="db-stat-lbl">Check-ins</span></div>
-        <div className="db-stat-card"><span className="db-stat-icon"><MapRegular /></span><span className="db-stat-val">{exploredPct}%</span><span className="db-stat-lbl">Explored</span></div>
-        <div className="db-stat-card"><span className="db-stat-icon"><TrophyRegular /></span><span className="db-stat-val">{league.emoji}</span><span className="db-stat-lbl">{league.name}</span></div>
-      </div>
-
-      {/* Quick Actions */}
-      <div className="user-quick-actions">
-        <h3>Quick Actions</h3>
-        <div className="user-actions-grid">
-          <Link to="/play" className="user-action-card"><GamesRegular fontSize={24} /><span>Play Now</span></Link>
-          <Link to="/explore" className="user-action-card"><CompassNorthwestRegular fontSize={24} /><span>Explore</span></Link>
-          <Link to="/deals" className="user-action-card"><GiftRegular fontSize={24} /><span>Deals</span></Link>
-          <Link to="/discovery" className="user-action-card"><MapRegular fontSize={24} /><span>Discovery</span></Link>
-          <button onClick={() => onNav('saved')} className="user-action-card"><HeartRegular fontSize={24} /><span>Saved</span></button>
-          <button onClick={() => onNav('journey')} className="user-action-card"><TrophyRegular fontSize={24} /><span>Journey</span></button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ─── PROFILE & SETTINGS ──────────────────────────────────
-function ProfileSection({ profile, session, onRefresh }) {
+  // ── Profile edit state ──
   const [editing, setEditing] = useState(false)
   const [formData, setFormData] = useState({
-    username: profile?.username || '',
-    full_name: profile?.full_name || '',
-    first_name: profile?.first_name || '',
-    last_name: profile?.last_name || '',
-    phone: profile?.phone || '',
-    bio: profile?.bio || '',
-    location: profile?.location || '',
+    username: '', full_name: '', first_name: '', last_name: '',
+    phone: '', bio: '', location: '', website: '',
   })
+  const [socialLinks, setSocialLinks] = useState({})
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState(null)
   const [showAvatarPicker, setShowAvatarPicker] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [uploadingCover, setUploadingCover] = useState(false)
   const fileInputRef = useRef(null)
+  const coverInputRef = useRef(null)
 
-  const [selectedCats, setSelectedCats] = useState(() => {
-    try { return JSON.parse(profile?.preferences || '{}').categories || [] } catch { return [] }
-  })
-  const [selectedAreas, setSelectedAreas] = useState(() => {
-    try { return JSON.parse(profile?.preferences || '{}').areas || [] } catch { return [] }
-  })
-  const [savingPrefs, setSavingPrefs] = useState(false)
+  const set = (key) => (e) => setFormData(p => ({ ...p, [key]: e.target.value }))
+  const setSoc = (key) => (e) => setSocialLinks(p => ({ ...p, [key]: e.target.value }))
+
+  function startEdit() {
+    setFormData({
+      username: profile?.username || '', full_name: profile?.full_name || '',
+      first_name: profile?.first_name || '', last_name: profile?.last_name || '',
+      phone: profile?.phone || '', bio: profile?.bio || '',
+      location: profile?.location || '', website: profile?.website || '',
+    })
+    try { setSocialLinks(typeof profile?.social_links === 'string' ? JSON.parse(profile.social_links) : (profile?.social_links || {})) } catch { setSocialLinks({}) }
+    setEditing(true)
+  }
 
   async function handleSaveProfile() {
     setSaving(true)
@@ -350,163 +311,221 @@ function ProfileSection({ profile, session, onRefresh }) {
       await updateProfile(session.user.id, {
         username: formData.username,
         full_name: formData.first_name && formData.last_name ? `${formData.first_name} ${formData.last_name}`.trim() : formData.full_name,
-        first_name: formData.first_name,
-        last_name: formData.last_name,
-        phone: formData.phone,
-        bio: formData.bio,
-        location: formData.location,
+        first_name: formData.first_name, last_name: formData.last_name,
+        phone: formData.phone, bio: formData.bio,
+        location: formData.location, website: formData.website,
+        social_links: JSON.stringify(socialLinks),
       })
       setToast({ msg: 'Profile updated!', type: 'success' })
       setEditing(false)
       onRefresh()
-    } catch (e) {
-      setToast({ msg: e.message, type: 'error' })
-    }
+    } catch (e) { setToast({ msg: e.message, type: 'error' }) }
     setSaving(false)
   }
 
   async function handleImageUpload(e) {
     const file = e.target.files?.[0]
     if (!file) return
-    if (file.size > 5 * 1024 * 1024) {
-      setToast({ msg: 'Image must be under 5MB', type: 'error' })
-      return
-    }
+    if (file.size > 25 * 1024 * 1024) { setToast({ msg: 'Image must be under 25MB', type: 'error' }); return }
     setUploading(true)
-    try {
-      await uploadProfileImage(session.user.id, file)
-      setToast({ msg: 'Profile picture updated!', type: 'success' })
-      setShowAvatarPicker(false)
-      onRefresh()
-    } catch (e) {
-      setToast({ msg: 'Upload failed: ' + e.message, type: 'error' })
-    }
+    try { await uploadProfileImage(session.user.id, file); setToast({ msg: 'Photo updated!', type: 'success' }); setShowAvatarPicker(false); onRefresh() }
+    catch (e) { setToast({ msg: 'Upload failed: ' + e.message, type: 'error' }) }
     setUploading(false)
   }
 
-  async function pickEmoji() { /* removed — emoji avatars killed */ }
-
-  async function savePreferences() {
-    setSavingPrefs(true)
-    try {
-      const preferences = JSON.stringify({ categories: selectedCats, areas: selectedAreas })
-      await updateProfile(session.user.id, { preferences })
-      setToast({ msg: 'Preferences saved!', type: 'success' })
-      onRefresh()
-    } catch (e) {
-      setToast({ msg: e.message, type: 'error' })
-    }
-    setSavingPrefs(false)
+  async function handleCoverUpload(e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    if (file.size > 25 * 1024 * 1024) { setToast({ msg: 'Banner must be under 25MB', type: 'error' }); return }
+    setUploadingCover(true)
+    try { await uploadCoverImage(session.user.id, file); setToast({ msg: 'Banner updated!', type: 'success' }); onRefresh() }
+    catch (e) { setToast({ msg: 'Banner upload failed: ' + e.message, type: 'error' }) }
+    setUploadingCover(false)
   }
+
+  function copyReferral() {
+    if (navigator.share) {
+      navigator.share({ title: 'Join me on Wanda!', text: 'Explore Nigeria, play games & earn rewards!', url: referralLink })
+    } else {
+      navigator.clipboard.writeText(referralLink)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    }
+  }
+
+  const fGap = { marginBottom: '0.75rem' }
 
   return (
     <div className="user-section">
-      <div className="user-profile-card">
-        <div className="user-avatar-large" onClick={() => setShowAvatarPicker(!showAvatarPicker)}>
-          <ProfileImg profile={profile} size={90} />
-          <div className="user-avatar-edit-badge"><CameraRegular fontSize={16} /></div>
-        </div>
-        <div className="user-profile-name-area">
-          {editing ? (
-            <div className="user-edit-form">
-              <div className="user-edit-field">
-                <label>Username</label>
-                <input value={formData.username} onChange={e => setFormData(p => ({ ...p, username: e.target.value }))} maxLength={20} placeholder="Your display name" />
-              </div>
-              <div className="user-edit-row">
-                <div className="user-edit-field">
-                  <label>First Name</label>
-                  <input value={formData.first_name} onChange={e => setFormData(p => ({ ...p, first_name: e.target.value }))} placeholder="First name" />
-                </div>
-                <div className="user-edit-field">
-                  <label>Last Name</label>
-                  <input value={formData.last_name} onChange={e => setFormData(p => ({ ...p, last_name: e.target.value }))} placeholder="Last name" />
-                </div>
-              </div>
-              <div className="user-edit-field">
-                <label>Phone</label>
-                <input type="tel" value={formData.phone} onChange={e => setFormData(p => ({ ...p, phone: e.target.value }))} placeholder="+234..." />
-              </div>
-              <div className="user-edit-field">
-                <label>Location</label>
-                <input value={formData.location} onChange={e => setFormData(p => ({ ...p, location: e.target.value }))} placeholder="City, State" />
-              </div>
-              <div className="user-edit-field">
-                <label>Bio</label>
-                <textarea value={formData.bio} onChange={e => setFormData(p => ({ ...p, bio: e.target.value }))} placeholder="Tell us about yourself..." rows={3} maxLength={200} />
-              </div>
-              <div className="user-edit-actions">
-                <button className="btn btn-primary btn-sm" onClick={handleSaveProfile} disabled={saving}>
-                  {saving ? 'Saving...' : 'Save'}
-                </button>
-                <button className="btn btn-outline btn-sm" onClick={() => setEditing(false)}>Cancel</button>
-              </div>
+
+      {/* ══ Profile Banner ══ */}
+      <div style={{
+        position: 'relative', height: '140px', borderRadius: '16px 16px 0 0', overflow: 'hidden',
+        background: profile?.cover_image ? `url(${profile.cover_image}) center/cover no-repeat` : `#0F1419`,
+      }}>
+        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, transparent 40%, rgba(0,0,0,0.7))' }} />
+        <button onClick={() => coverInputRef.current?.click()} disabled={uploadingCover}
+          style={{ position: 'absolute', bottom: 8, right: 8, background: 'rgba(0,0,0,0.45)', border: '1px solid rgba(0,0,0,0.15)', color: '#fff', padding: '5px 10px', borderRadius: '8px', cursor: 'pointer', fontSize: '0.7rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, backdropFilter: 'blur(4px)', zIndex: 2 }}>
+          <CameraRegular fontSize={12} /> {uploadingCover ? '...' : 'Banner'}
+        </button>
+        <input ref={coverInputRef} type="file" accept="image/*" onChange={handleCoverUpload} style={{ display: 'none' }} />
+      </div>
+
+      {/* ══ Profile Card (overlaps banner) ══ */}
+      <div className="db-overview-card" style={{ borderRadius: '0 0 16px 16px', marginTop: 0, paddingTop: '48px', textAlign: 'center', position: 'relative', borderTop: 'none' }}>
+        {/* Avatar */}
+        <div onClick={() => setShowAvatarPicker(!showAvatarPicker)} style={{ cursor: 'pointer', position: 'absolute', top: '-36px', left: '50%', transform: 'translateX(-50%)' }}>
+          <div style={{ position: 'relative', display: 'inline-block' }}>
+            <ProfileImg profile={profile} size={72} />
+            <div style={{ position: 'absolute', bottom: -2, right: -2, background: '#0F1419', borderRadius: '50%', width: 22, height: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--bg, #0f1923)' }}>
+              <CameraRegular fontSize={10} style={{ color: '#fff' }} />
             </div>
-          ) : (
-            <>
-              <h2>{profile?.username || session.user?.email?.split('@')[0] || 'Explorer'}</h2>
-              {profile?.full_name && <p className="user-profile-fullname">{profile.full_name}</p>}
-              <p className="user-profile-email">{session.user.email}</p>
-              <button className="btn btn-outline btn-sm" onClick={() => { setEditing(true); setFormData({ username: profile?.username || '', full_name: profile?.full_name || '', first_name: profile?.first_name || '', last_name: profile?.last_name || '', phone: profile?.phone || '', bio: profile?.bio || '', location: profile?.location || '' }) }}>
-                <EditRegular fontSize={14} /> Edit Profile
-              </button>
-            </>
-          )}
+          </div>
+        </div>
+        <h2 style={{ fontSize: '1.15rem', fontWeight: 700, margin: '0 0 2px' }}>{displayName}</h2>
+        {profile?.full_name && profile?.username && <p style={{ fontSize: '0.82rem', color: 'var(--text-sub)', margin: '0 0 2px' }}>{profile.full_name}</p>}
+        <p style={{ fontSize: '0.75rem', color: 'rgba(15,20,25,0.5)', margin: '0 0 4px' }}>{session.user.email}</p>
+        {/* XP bar inside card */}
+        <div style={{ margin: '10px auto 4px', maxWidth: '280px' }}>
+          <div style={{ background: 'rgba(0,0,0,0.06)', borderRadius: '6px', height: '6px' }}>
+            <div style={{ background: '#0F1419', borderRadius: '6px', height: '100%', width: `${progress * 100}%`, transition: 'width 0.5s' }} />
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem', color: 'var(--text-sub)', marginTop: 3 }}>
+            <span> Lv.{displayLevel} · </span>
+            <span>{displayXP.toLocaleString()} XP</span>
+          </div>
+        </div>
+        {/* Action buttons */}
+        <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', marginTop: '10px' }}>
+          <button onClick={startEdit}
+            style={{ background: '#0F1419', color: '#fff', border: 'none', padding: '7px 18px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 5 }}>
+            <EditRegular fontSize={13} /> Edit Profile
+          </button>
+          <button onClick={() => navigate(`/profile/${session?.user?.id}`)}
+            style={{ background: 'rgba(255,255,255,0.06)', color: 'var(--text)', border: '1px solid rgba(0,0,0,0.10)', padding: '7px 18px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600 }}>
+            View Profile
+          </button>
         </div>
       </div>
 
+      {/* ══ Avatar Upload ══ */}
       {showAvatarPicker && (
-        <div className="user-avatar-picker-card">
-          <div className="user-avatar-picker-header">
-            <h3>Update Profile Photo</h3>
-            <button onClick={() => setShowAvatarPicker(false)}><DismissRegular /></button>
+        <div className="db-overview-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 5 }}><CameraRegular fontSize={15} style={{ color: '#0F1419' }} /> Update Photo</h3>
+            <button onClick={() => setShowAvatarPicker(false)} style={{ background: 'none', border: 'none', color: 'var(--text-sub)', cursor: 'pointer' }}><DismissRegular /></button>
           </div>
-          <div className="user-avatar-upload-section">
-            <div style={{ display: 'flex', justifyContent: 'center', margin: '0.5rem 0 1rem' }}>
-              <ProfileImg profile={profile} size={80} />
-            </div>
-            <button className="user-upload-photo-btn" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
-              <ImageRegular fontSize={20} />
-              {uploading ? 'Uploading...' : 'Upload New Photo'}
+          <div style={{ textAlign: 'center', marginBottom: 12 }}><ProfileImg profile={profile} size={72} /></div>
+          <button onClick={() => fileInputRef.current?.click()} disabled={uploading}
+            style={{ width: '100%', background: '#0F1419', color: '#fff', border: 'none', padding: '10px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            <ImageRegular fontSize={16} /> {uploading ? 'Uploading...' : 'Upload New Photo'}
+          </button>
+          <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} style={{ display: 'none' }} />
+          <p style={{ fontSize: '0.7rem', color: 'var(--text-sub)', textAlign: 'center', marginTop: 6, marginBottom: 0 }}>JPG, PNG or WebP, max 5MB</p>
+        </div>
+      )}
+
+      {/* ══ Edit Profile Form ══ */}
+      {editing && (
+        <div className="db-overview-card">
+          <h3 style={{ fontSize: '0.95rem', fontWeight: 700, margin: '0 0 14px', display: 'flex', alignItems: 'center', gap: 5 }}><EditRegular fontSize={15} style={{ color: '#0F1419' }} /> Edit Profile</h3>
+          <div style={fGap}><label className="db-overview-label">Username</label><input className="db-overview-input" value={formData.username} onChange={set('username')} maxLength={20} placeholder="@yourname" /></div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', ...fGap }}>
+            <div><label className="db-overview-label">First Name</label><input className="db-overview-input" value={formData.first_name} onChange={set('first_name')} placeholder="First" /></div>
+            <div><label className="db-overview-label">Last Name</label><input className="db-overview-input" value={formData.last_name} onChange={set('last_name')} placeholder="Last" /></div>
+          </div>
+          <div style={fGap}><label className="db-overview-label">Phone</label><input className="db-overview-input" type="tel" value={formData.phone} onChange={set('phone')} placeholder="+234..." /></div>
+          <div style={fGap}><label className="db-overview-label">Address / Location</label><input className="db-overview-input" value={formData.location} onChange={set('location')} placeholder="Lagos, Nigeria" /></div>
+          <div style={fGap}><label className="db-overview-label">Bio</label><textarea className="db-overview-input" style={{ resize: 'vertical', minHeight: '60px' }} value={formData.bio} onChange={set('bio')} placeholder="Tell us about yourself..." maxLength={200} /></div>
+          <div style={fGap}><label className="db-overview-label">Website</label><input className="db-overview-input" value={formData.website} onChange={set('website')} placeholder="https://yoursite.com" /></div>
+          <div style={{ borderTop: '1px solid rgba(0,0,0,0.06)', paddingTop: '10px', marginTop: '4px' }}>
+            <h4 style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0F1419', margin: '0 0 8px', display: 'flex', alignItems: 'center', gap: 5 }}><GlobeRegular fontSize={13} /> Social Links</h4>
+            <div style={fGap}><label className="db-overview-label">Instagram</label><input className="db-overview-input" value={socialLinks.instagram || ''} onChange={setSoc('instagram')} placeholder="@username" /></div>
+            <div style={fGap}><label className="db-overview-label">Twitter / X</label><input className="db-overview-input" value={socialLinks.twitter || ''} onChange={setSoc('twitter')} placeholder="@handle" /></div>
+            <div style={fGap}><label className="db-overview-label">TikTok</label><input className="db-overview-input" value={socialLinks.tiktok || ''} onChange={setSoc('tiktok')} placeholder="@username" /></div>
+          </div>
+          <div style={{ display: 'flex', gap: '8px', marginTop: '14px' }}>
+            <button onClick={handleSaveProfile} disabled={saving}
+              style={{ flex: 1, background: '#0F1419', color: '#fff', border: 'none', padding: '10px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 700 }}>
+              {saving ? 'Saving...' : 'Save Changes'}
             </button>
-            <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} style={{ display: 'none' }} />
-            <p className="user-upload-hint">JPG, PNG or WebP, max 5MB</p>
+            <button onClick={() => setEditing(false)}
+              style={{ background: 'rgba(255,255,255,0.06)', color: 'var(--text)', border: '1px solid rgba(0,0,0,0.10)', padding: '10px 18px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}>
+              Cancel
+            </button>
           </div>
         </div>
       )}
 
-      <div className="user-prefs-card">
-        <h3><StarRegular fontSize={18} /> Your Preferences</h3>
-        <p className="user-prefs-subtitle">Help us personalize your experience</p>
-        <div className="user-prefs-section">
-          <h4>Favorite Categories</h4>
-          <div className="user-prefs-chips">
-            {CATEGORIES.map(cat => (
-              <button key={cat} className={`user-pref-chip ${selectedCats.includes(cat) ? 'active' : ''}`} onClick={() => setSelectedCats(prev => prev.includes(cat) ? prev.filter(c => c !== cat) : [...prev, cat])}>
-                {cat}
-              </button>
-            ))}
-          </div>
+      {/* ── Quick Stats ── */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem', marginBottom: '1rem' }}>
+        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '12px', padding: '0.75rem', textAlign: 'center' }}>
+          <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{displayStreak}</div>
+          <div style={{ fontSize: '0.72rem', color: 'var(--text-sub)' }}>Day Streak</div>
         </div>
-        <div className="user-prefs-section">
-          <h4>Preferred Areas</h4>
-          <div className="user-prefs-chips">
-            {AREAS.map(area => (
-              <button key={area} className={`user-pref-chip ${selectedAreas.includes(area) ? 'active' : ''}`} onClick={() => setSelectedAreas(prev => prev.includes(area) ? prev.filter(a => a !== area) : [...prev, area])}>
-                {area}
-              </button>
-            ))}
-          </div>
+        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '12px', padding: '0.75rem', textAlign: 'center' }}>
+          <div style={{ fontSize: '1.25rem', fontWeight: 700 }}></div>
+          <div style={{ fontSize: '0.72rem', color: 'var(--text-sub)' }}></div>
         </div>
-        <button className="btn btn-primary" onClick={savePreferences} disabled={savingPrefs} style={{ marginTop: '1rem' }}>
-          <SaveRegular fontSize={16} /> {savingPrefs ? 'Saving...' : 'Save Preferences'}
+        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '12px', padding: '0.75rem', textAlign: 'center' }}>
+          <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{displayXP.toLocaleString()}</div>
+          <div style={{ fontSize: '0.72rem', color: 'var(--text-sub)' }}>Total XP</div>
+        </div>
+      </div>
+
+      {/* ── Main Actions ── */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem' }}>
+        <Link to="/play" style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '14px', padding: '1.25rem 1rem', textAlign: 'center', textDecoration: 'none', color: 'var(--text)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
+          <GamesRegular fontSize={28} style={{ color: 'var(--primary)' }} />
+          <strong style={{ fontSize: '0.9rem' }}>Play Now</strong>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-sub)' }}>Earn XP & rewards</span>
+        </Link>
+        <Link to="/explore" style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '14px', padding: '1.25rem 1rem', textAlign: 'center', textDecoration: 'none', color: 'var(--text)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
+          <CompassNorthwestRegular fontSize={28} style={{ color: '#0ea5e9' }} />
+          <strong style={{ fontSize: '0.9rem' }}>Explore</strong>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-sub)' }}>Discover Lagos</span>
+        </Link>
+        <button onClick={() => onNav('seller')} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '14px', padding: '1.25rem 1rem', textAlign: 'center', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', color: 'var(--text)' }}>
+          <StoreMicrosoftRegular fontSize={28} style={{ color: '#22c55e' }} />
+          <strong style={{ fontSize: '0.9rem' }}>Open a Shop</strong>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-sub)' }}>List for free</span>
         </button>
+        <Link to="/messages" style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '14px', padding: '1.25rem 1rem', textAlign: 'center', textDecoration: 'none', color: 'var(--text)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
+          <PeopleRegular fontSize={28} style={{ color: '#8b5cf6' }} />
+          <strong style={{ fontSize: '0.9rem' }}>Messages</strong>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-sub)' }}>Chat with people</span>
+        </Link>
+      </div>
+
+      {/* ── Referral Card ── */}
+      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '14px', padding: '1rem 1.25rem', marginBottom: '1rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
+          <ShareRegular fontSize={18} style={{ color: 'var(--primary)' }} />
+          <strong style={{ fontSize: '0.9rem' }}>Invite Friends</strong>
+          {profile?.referral_count > 0 && <span style={{ background: 'var(--primary)', color: '#fff', borderRadius: '10px', padding: '1px 8px', fontSize: '0.72rem', fontWeight: 700 }}>{profile.referral_count} invited</span>}
+        </div>
+        <p style={{ fontSize: '0.82rem', color: 'var(--text-sub)', marginBottom: '0.75rem', lineHeight: 1.4 }}>Share your link with friends</p>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <input readOnly value={referralLink} onClick={e => e.target.select()} style={{ flex: 1, padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: '0.8rem', minWidth: 0 }} />
+          <button onClick={copyReferral} style={{ padding: '8px 14px', borderRadius: '8px', background: '#0F1419', color: '#fff', border: 'none', cursor: 'pointer', fontWeight: 600, fontSize: '0.82rem', whiteSpace: 'nowrap' }}>
+            {copied ? 'Copied!' : 'Copy'}
+          </button>
+        </div>
+      </div>
+
+      {/* ── More Actions Row ── */}
+      <div style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', paddingBottom: '0.5rem' }}>
+        <button onClick={() => onNav('saved')} style={{ flex: '0 0 auto', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '10px', padding: '0.6rem 1rem', cursor: 'pointer', color: 'var(--text)', fontSize: '0.82rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.4rem', whiteSpace: 'nowrap' }}>Saved</button>
+        <button onClick={() => onNav('journey')} style={{ flex: '0 0 auto', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '10px', padding: '0.6rem 1rem', cursor: 'pointer', color: 'var(--text)', fontSize: '0.82rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.4rem', whiteSpace: 'nowrap' }}>Journey</button>
+        <Link to="/leaderboard" style={{ flex: '0 0 auto', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '10px', padding: '0.6rem 1rem', textDecoration: 'none', color: 'var(--text)', fontSize: '0.82rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.4rem', whiteSpace: 'nowrap' }}>Leaderboard</Link>
+        <Link to="/handymen" style={{ flex: '0 0 auto', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '10px', padding: '0.6rem 1rem', textDecoration: 'none', color: 'var(--text)', fontSize: '0.82rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.4rem', whiteSpace: 'nowrap' }}>Find a Pro</Link>
       </div>
 
       {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
     </div>
   )
 }
+
 
 // ─── GAME JOURNEY ─────────────────────────────────────────
 function JourneySection({ profile, xp }) {
@@ -558,7 +577,7 @@ function JourneySection({ profile, xp }) {
                 <div className="rw-day-num">Day {dayNum}</div>
                 <div className="rw-day-emoji">{r.emoji}</div>
                 <div className="rw-day-label">{r.label}</div>
-                {claimed && <div className="rw-day-check">✓</div>}
+ {claimed && <div className="rw-day-check"></div>}
               </div>
             )
           })}
@@ -607,7 +626,7 @@ function JourneySection({ profile, xp }) {
                 <div className="db-path-content">
                   <div className="db-path-name">{stop.name}</div>
                   <div className="db-path-meta">
-                    {reached ? <span style={{ color: 'var(--green)' }}>✓ Explored</span> : <span>🔒 Locked</span>}
+ {reached ? <span style={{ color: 'var(--green)' }}> Explored</span> : <span>Locked</span>}
                     {isCurrent && <span className="db-path-xp-tag">Next: {nextStop ? nextStop.name : 'Max!'}</span>}
                   </div>
                 </div>
@@ -633,9 +652,8 @@ function JourneySection({ profile, xp }) {
       )}
 
       <div className="user-journey-actions">
-        <Link to="/achievements" className="btn btn-outline">🏆 Achievements</Link>
-        <Link to="/leaderboard" className="btn btn-outline">📊 Leaderboard</Link>
-        <Link to="/rewards" className="btn btn-outline">🎁 Full Rewards</Link>
+        <Link to="/achievements" className="btn btn-outline">Achievements</Link>
+        <Link to="/leaderboard" className="btn btn-outline">Leaderboard</Link>
       </div>
     </div>
   )
@@ -674,9 +692,9 @@ function SavedSection({ session }) {
         <div className="user-empty-state"><p>Loading...</p></div>
       ) : favorites.length === 0 ? (
         <div className="user-empty-state">
-          <div className="user-empty-icon">💫</div>
+          <div className="user-empty-icon"></div>
           <h3>No saved places yet</h3>
-          <p>Browse listings and tap the ❤️ to save your favorites here.</p>
+          <p>Browse listings and tap the heart icon to save your favorites here.</p>
           <Link to="/explore" className="btn btn-primary">Explore Lagos</Link>
         </div>
       ) : (
@@ -686,12 +704,12 @@ function SavedSection({ session }) {
               <div className="user-saved-img">
                 {fav.listing_photo
                   ? <img src={fav.listing_photo} alt={fav.listing_name} onError={e => { e.target.style.display = 'none' }} />
-                  : <div className="user-saved-placeholder">📍</div>
+                  : <div className="user-saved-placeholder"></div>
                 }
               </div>
               <div className="user-saved-info">
                 <h4>{fav.listing_name || fav.listing_id}</h4>
-                <p>{fav.listing_area && `📍 ${fav.listing_area}`} {fav.listing_category && `· ${fav.listing_category}`}</p>
+                <p>{fav.listing_area && `${fav.listing_area}`} {fav.listing_category && `· ${fav.listing_category}`}</p>
               </div>
               <div className="user-saved-actions">
                 <Link to={`/explore/${fav.listing_id}`} className="btn btn-sm btn-primary">View</Link>
@@ -705,7 +723,7 @@ function SavedSection({ session }) {
   )
 }
 
-// ─── BECOME A SELLER ─────────────────────────────────────
+// ─── OPEN A SHOP ─────────────────────────────────────
 function SellerSection() {
   return (
     <div className="user-section">
@@ -737,7 +755,35 @@ function AccountSection({ session, profile }) {
   )
 }
 
-// ─── MY LISTINGS ─────────────────────────────────────────
+// ─── MY UPDATES ──────────────────────────────────────
+function PostsTab({ session }) {
+  const [listings, setListings] = useState([])
+
+  useEffect(() => {
+    if (!supabase || !session?.user?.id) return
+    supabase
+      .from('business_listings')
+      .select('id, name')
+      .eq('submitted_by', session.user.id)
+      .order('created_at', { ascending: false })
+      .then(({ data }) => setListings(data || []))
+      .catch(() => {})
+  }, [session?.user?.id])
+
+  return (
+    <div className="db-panel">
+      <div className="user-section">
+        <div className="user-saved-header">
+          <h3>My Updates</h3>
+          <p className="user-saved-subtitle">Post updates for everyone to see. Pin any post to keep it in your portfolio.</p>
+        </div>
+        <DashboardPosts listings={listings} userId={session?.user?.id} />
+      </div>
+    </div>
+  )
+}
+
+// ─── MY SHOP ─────────────────────────────────────────
 function MyListingsSection({ session }) {
   const [listings, setListings] = useState([])
   const [loading, setLoading] = useState(true)
@@ -822,7 +868,7 @@ function MyListingsSection({ session }) {
   }
 
   const statusColors = { pending: '#f59e0b', approved: '#22c55e', rejected: '#ef4444' }
-  const statusEmoji = { pending: '⏳', approved: '✅', rejected: '❌' }
+  const statusEmoji = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' }
 
   return (
     <div className="user-section">
@@ -835,9 +881,9 @@ function MyListingsSection({ session }) {
         <div className="user-empty-state"><p>Loading your listings...</p></div>
       ) : listings.length === 0 ? (
         <div className="user-empty-state">
-          <div className="user-empty-icon">🏪</div>
+          <div className="user-empty-icon"></div>
           <h3>No listings yet</h3>
-          <p>Submit your business or trade to get discovered by thousands.</p>
+          <p>Add your business or trade so people can find you.</p>
           <Link to="/list-your-business/form" className="btn btn-primary">List Your Business</Link>
         </div>
       ) : (
@@ -853,12 +899,12 @@ function MyListingsSection({ session }) {
                     <img src={photo} alt={listing.name} className="my-listing-img"
                       onError={e => { e.target.style.display = 'none' }} />
                   )}
-                  {!photo && <div className="my-listing-img-placeholder">{isHandyman ? '🔧' : '🏪'}</div>}
+                  {!photo && <div className="my-listing-img-placeholder"></div>}
                   <div className="my-listing-meta">
                     <span className="my-listing-status" style={{ color: statusColors[listing.status] || '#888' }}>
-                      {statusEmoji[listing.status] || '❓'} {listing.status?.charAt(0).toUpperCase() + listing.status?.slice(1)}
+                      {listing.status?.charAt(0).toUpperCase() + listing.status?.slice(1)}
                     </span>
-                    <span className="my-listing-type">{isHandyman ? '🔧 Handyman' : '🏪 Business'}</span>
+                    <span className="my-listing-type">{isHandyman ? 'Handyman' : 'Business'}</span>
                   </div>
                 </div>
 
@@ -894,7 +940,7 @@ function MyListingsSection({ session }) {
                         </div>
                         <div className="user-edit-field">
                           <label>Price Range</label>
-                          <input value={editForm.price_range} onChange={e => setEditForm(p => ({ ...p, price_range: e.target.value }))} placeholder="e.g. ₦₦, ₦₦₦" />
+                          <input value={editForm.price_range} onChange={e => setEditForm(p => ({ ...p, price_range: e.target.value }))} placeholder="e.g. ₦5,000, ₦15,000" />
                         </div>
                       </div>
                     )}
@@ -944,13 +990,21 @@ function MyListingsSection({ session }) {
                       </button>
                       <button className="btn btn-outline btn-sm" onClick={() => setEditingId(null)}>Cancel</button>
                     </div>
+
+                    {/* Portfolio Gallery */}
+                    <div className="my-listing-gallery">
+                      <div className="my-listing-gallery-header">
+                        <span>Portfolio</span>
+                        <Link to={`/business/${listing.id}`} className="my-listing-gallery-link">View full gallery →</Link>
+                      </div>
+                    </div>
                   </div>
                 ) : (
                   <div className="my-listing-info">
                     <h4 className="my-listing-name">{listing.name}</h4>
-                    <p className="my-listing-area">📍 {listing.area}{listing.address ? ` · ${listing.address}` : ''}</p>
-                    {listing.trade && <p className="my-listing-trade">🔧 {listing.trade}{listing.experience_years ? ` · ${listing.experience_years}yrs exp` : ''}</p>}
-                    {listing.category && <p className="my-listing-trade">📂 {listing.category}</p>}
+                    <p className="my-listing-area">{listing.area}{listing.address ? ` · ${listing.address}` : ''}</p>
+                    {listing.trade && <p className="my-listing-trade">{listing.trade}{listing.experience_years ? ` · ${listing.experience_years}yrs exp` : ''}</p>}
+                    {listing.category && <p className="my-listing-trade">{listing.category}</p>}
                     {listing.description && <p className="my-listing-desc">{listing.description}</p>}
                     <div className="my-listing-actions">
                       <button className="btn btn-outline btn-sm" onClick={() => startEdit(listing)}>
@@ -967,7 +1021,7 @@ function MyListingsSection({ session }) {
       )}
 
       <div style={{ marginTop: '1.5rem', textAlign: 'center' }}>
-        <Link to="/list-your-business/form" className="btn btn-primary">+ Add New Listing</Link>
+        <Link to="/list-your-business/form" className="btn btn-primary">+ Open a Shop</Link>
       </div>
 
       {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
@@ -1087,10 +1141,10 @@ function MyEventsSection({ session }) {
   }
 
   function copyReminder(ev) {
-    const url = `visitnaija.online/pass/${ev.slug}`
+    const url = `${window.location.origin}/pass/${ev.slug}`
     const diff = new Date(ev.start_date) - new Date()
     const days = Math.max(0, Math.floor(diff / 86400000))
-    const msg = `🎉 ${ev.title} — ${days > 0 ? days + ' days to go!' : 'Happening now!'}\n📅 ${formatDate(ev.start_date)}\n📍 ${ev.venue_name || 'TBA'}\nRSVP: ${url}`
+    const msg = `${ev.title}, ${days > 0 ? days + ' days to go!' : 'Happening now!'}\n${formatDate(ev.start_date)}\n${ev.venue_name || 'TBA'}\nRSVP: ${url}`
     navigator.clipboard?.writeText(msg)
     setToast({ msg: 'Reminder copied!', type: 'success' })
   }
@@ -1134,10 +1188,10 @@ function MyEventsSection({ session }) {
                 <div>
                   <div className="de-event-title">{ev.title}</div>
                   <div className="de-event-meta">
-                    <span>📅 {formatDate(ev.start_date)}</span>
+                    <span>{formatDate(ev.start_date)}</span>
                     <span>{ev.category}</span>
-                    <span>{ev.visibility === 'public' ? '🌍 Public' : '🔒 Private'}</span>
-                    <span>{ev.is_free ? '🆓 Free' : `₦${Number(ev.price).toLocaleString()}`}</span>
+                    <span>{ev.visibility === 'public' ? 'Public' : 'Private'}</span>
+                    <span>{ev.is_free ? 'Free' : `₦${Number(ev.price).toLocaleString()}`}</span>
                   </div>
                 </div>
                 <span className={`de-event-status ${ev.status}`}>{ev.status}</span>
@@ -1257,8 +1311,8 @@ function MyEventsSection({ session }) {
                   <div className="user-edit-field">
                     <label>Visibility</label>
                     <select value={editForm.visibility} onChange={e => setEditForm(p => ({ ...p, visibility: e.target.value }))} className="ce-select">
-                      <option value="public">Public — visible on Wanda</option>
-                      <option value="private">Private — invite link only</option>
+                      <option value="public">Public (visible on Wanda)</option>
+                      <option value="private">Private (invite link only)</option>
                     </select>
                   </div>
                   <div className="user-edit-actions">
@@ -1280,7 +1334,7 @@ function MyEventsSection({ session }) {
                   ) : (
                     <div style={{ background: 'var(--bg)', borderRadius: '0.5rem', padding: '0.5rem', maxHeight: 300, overflowY: 'auto' }}>
                       <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>
-                        {rsvpList.length} total — {rsvpList.filter(r => r.status === 'interested').length} going, {rsvpList.filter(r => r.status === 'maybe').length} maybe
+                        {rsvpList.length} total, {rsvpList.filter(r => r.status === 'interested').length} going, {rsvpList.filter(r => r.status === 'maybe').length} maybe
                       </div>
                       {rsvpList.map(r => {
                         const name = r.guest_name || r.profiles?.full_name || r.profiles?.username || 'Anonymous'
@@ -1308,7 +1362,7 @@ function MyEventsSection({ session }) {
                       })}
                       <div style={{ textAlign: 'center', marginTop: '0.5rem' }}>
                         <Link to={`/pass/${ev.slug}/ticket`} className="btn btn-outline btn-sm" style={{ fontSize: '0.75rem' }}>
-                          🎟️ View / Download Ticket
+                          View / Download Ticket
                         </Link>
                       </div>
                     </div>
@@ -1331,15 +1385,15 @@ function MyEventsSection({ session }) {
               <div>
                 <div className="de-event-title">{r.events.title}</div>
                 <div className="de-event-meta">
-                  <span>📅 {formatDate(r.events.start_date)}</span>
+                  <span>{formatDate(r.events.start_date)}</span>
                   <span>{r.events.category}</span>
                 </div>
               </div>
               <div>
                 <span className={`de-rsvp-badge ${r.status === 'interested' ? 'going' : 'maybe'}`}>
-                  {r.status === 'interested' ? '✅ Going' : '🤔 Maybe'}
+                  {r.status === 'interested' ? 'Going' : 'Maybe'}
                 </span>
-                {r.has_paid && <span className="de-rsvp-badge paid" style={{ marginLeft: 4 }}>💰 Paid</span>}
+                {r.has_paid && <span className="de-rsvp-badge paid" style={{ marginLeft: 4 }}>Paid</span>}
               </div>
             </div>
           </Link>
@@ -1356,7 +1410,7 @@ function Toast({ msg, type, onClose }) {
   useEffect(() => { const t = setTimeout(onClose, 3000); return () => clearTimeout(t) }, [onClose])
   return (
     <div className={`user-toast user-toast-${type}`}>
-      {type === 'success' ? <CheckmarkCircleRegular style={{ verticalAlign: 'middle' }} /> : '⚠️'} {msg}
+      {type === 'success' ? <CheckmarkCircleRegular style={{ verticalAlign: 'middle' }} /> : ''} {msg}
     </div>
   )
 }

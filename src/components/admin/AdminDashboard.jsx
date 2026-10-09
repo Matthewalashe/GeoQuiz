@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react'
 import '../../admin.css'
 import { adminFetch, adminUpsert, adminDelete, uploadFile, clearCache } from '../../lib/cms.js'
 import { supabase, signOut } from '../../lib/supabase.js'
+import { broadcastNotification, notifyListingApproved } from '../../lib/push.js'
+import { searchUsers, sendOfficialMessage, broadcastOfficialMessage } from '../../lib/messaging.js'
 import AdminGuard from './AdminGuard.jsx'
 import {
   DataBarVerticalRegular, LocationRegular, GiftRegular, DiamondRegular,
@@ -10,7 +12,7 @@ import {
   PersonRegular, ShieldCheckmarkRegular, EditRegular,
   CoinMultipleRegular, StoreMicrosoftRegular, PlayCircleRegular,
   ArrowSortRegular, BookQuestionMarkRegular, CalendarRegular,
-  ImageRegular, TextFontRegular, GlobeRegular
+  ImageRegular, TextFontRegular, GlobeRegular, ChatRegular
 } from '@fluentui/react-icons'
 
 // Section configs
@@ -22,20 +24,31 @@ const SECTIONS = [
   { id: 'discovery', label: 'Discovery', icon: <MapRegular />, table: 'cms_discovery' },
   { id: 'questions', label: 'Questions', icon: <QuestionRegular />, table: 'cms_questions' },
   { id: 'wordgame', label: 'Word Game', icon: <TextFontRegular />, table: 'cms_wordgame' },
+  // ─── Game Content CMS ───
+  { id: '_divider_content', label: '── Game Content ──', divider: true },
+  { id: 'postcards', label: 'PostCards', icon: <ImageRegular />, table: 'cms_postcards' },
+  { id: 'trivia_packs', label: 'Trivia Packs', icon: <BookQuestionMarkRegular />, table: 'cms_trivia_packs' },
+  { id: 'crosswords', label: 'Crosswords', icon: <TextFontRegular />, table: 'cms_crosswords' },
+  { id: 'puzzles', label: 'Puzzles', icon: <ImageRegular />, table: 'cms_puzzles' },
+  { id: 'pinpoint', label: 'PinPoint Places', icon: <LocationRegular />, table: 'cms_pinpoint' },
+  { id: 'flagstack', label: 'Flag Stack', icon: <GlobeRegular />, table: 'cms_flagstack' },
+  { id: 'adventure', label: 'Adventure', icon: <MapRegular />, table: 'cms_adventure' },
+  { id: 'storymode', label: 'Story Mode', icon: <BookQuestionMarkRegular />, table: 'cms_storymode' },
+  { id: 'game_cards', label: 'Game Cards', icon: <DataBarVerticalRegular />, table: 'cms_game_cards' },
+  // ─── Other ───
+  { id: '_divider_other', label: '── Other ──', divider: true },
   { id: 'submissions', label: 'Submissions', icon: <MailInboxRegular />, },
   { id: 'handymen', label: 'Handymen', icon: <WrenchRegular />, },
   { id: 'hero_page', label: 'Hero Page', icon: <ImageRegular /> },
   { id: 'seo_og', label: 'SEO / OG Images', icon: <GlobeRegular /> },
   { id: 'users', label: 'Users', icon: <PeopleRegular /> },
+  { id: 'referrals', label: 'Referrals', icon: <PeopleRegular /> },
+  { id: 'admin_messages', label: 'Messages', icon: <ChatRegular /> },
   { id: 'settings', label: 'Settings', icon: <SettingsRegular /> },
   // ─── Game Engine Config ───
   { id: '_divider_game', label: '── Game Engine ──', divider: true },
-  { id: 'coin_config', label: 'Coin Config', icon: <CoinMultipleRegular />, gameTable: 'coin_config' },
-  { id: 'store_items', label: 'Store Items', icon: <StoreMicrosoftRegular />, gameTable: 'store_items' },
   { id: 'game_config', label: 'Games', icon: <PlayCircleRegular />, gameTable: 'game_config' },
-  { id: 'level_config', label: 'Level Config', icon: <ArrowSortRegular />, gameTable: 'level_config' },
   { id: 'question_bank', label: 'Question Bank', icon: <BookQuestionMarkRegular />, gameTable: 'questions' },
-  { id: 'seasons', label: 'Seasons', icon: <CalendarRegular />, gameTable: 'seasons' },
 ]
 
 const FIELD_DEFS = {
@@ -57,6 +70,8 @@ const FIELD_DEFS = {
     { key: 'lng', label: 'Longitude', type: 'number', step: '0.000001' },
     { key: 'description', label: 'Description', type: 'textarea', full: true },
     { key: 'tags', label: 'Tags (comma-separated)', type: 'text', full: true, placeholder: 'fine dining, african, date night' },
+ { key: 'is_featured', label: ' Featured (promoted to top)', type: 'checkbox' },
+    { key: 'sort_order', label: 'Sort Order (lower = higher)', type: 'number', placeholder: '0 = top' },
     { key: 'status', label: 'Status', type: 'select', options: ['draft','published','archived'] },
   ],
   cms_deals: [
@@ -110,12 +125,15 @@ const FIELD_DEFS = {
     { key: 'difficulty', label: 'Difficulty', type: 'select', options: ['beginner','intermediate','expert'] },
     { key: 'region', label: 'Region', type: 'select', options: ['lagos','abuja'] },
     { key: 'question', label: 'Question', type: 'textarea', required: true, full: true },
+    { key: 'options', label: 'Answer Options (JSON array)', type: 'textarea', full: true, placeholder: '["Option A","Option B","Option C","Option D"]' },
+    { key: 'correct_answer', label: 'Correct Answer', type: 'text', full: true, placeholder: 'The exact correct answer text' },
     { key: 'hint', label: 'Hint', type: 'text', full: true },
     { key: 'answer_lat', label: 'Answer Lat', type: 'number', step: '0.000001' },
     { key: 'answer_lng', label: 'Answer Lng', type: 'number', step: '0.000001' },
     { key: 'answer_name', label: 'Answer Name', type: 'text' },
     { key: 'answer_description', label: 'Answer Desc', type: 'textarea', full: true },
     { key: 'fun_fact', label: 'Fun Fact', type: 'textarea', full: true },
+    { key: 'image', label: 'Question Image', type: 'image', full: true },
     { key: 'status', label: 'Status', type: 'select', options: ['draft','published','archived'] },
   ],
   cms_wordgame: [
@@ -123,21 +141,129 @@ const FIELD_DEFS = {
     { key: 'word', label: 'Word', type: 'text', required: true, placeholder: 'e.g. LAGOS' },
     { key: 'clue', label: 'Clue', type: 'text', required: true, full: true, placeholder: 'A hint to help players guess' },
     { key: 'category', label: 'Category', type: 'select', options: ['Place','Person','Culture','Food','Nature','History','Language','Sport','Music','Art'] },
-    { key: 'image', label: 'Image URL', type: 'text', full: true },
+    { key: 'image', label: 'Image', type: 'image', full: true },
     { key: 'description', label: 'Description', type: 'textarea', required: true, full: true },
     { key: 'history', label: 'History Notes (JSON array)', type: 'textarea', full: true, placeholder: '["Fact 1", "Fact 2", "Fact 3"]' },
     { key: 'footnotes', label: 'Footnotes (JSON array)', type: 'textarea', full: true, placeholder: '["Source 1", "Source 2"]' },
     { key: 'sort_order', label: 'Sort Order', type: 'number' },
   ],
+  cms_postcards: [
+    { key: 'postcard_id', label: 'Postcard ID', type: 'text', required: true, placeholder: 'e.g. pc-001' },
+    { key: 'pack', label: 'Pack', type: 'select', options: ['lagos','abuja','nigeria','africa','world'] },
+    { key: 'image', label: 'Postcard Image', type: 'image', full: true, placeholder: 'Upload or paste image URL' },
+    { key: 'question', label: 'Question', type: 'textarea', required: true, full: true, placeholder: 'Which famous Nigerian landmark is this?' },
+    { key: 'options', label: 'Options (JSON array)', type: 'textarea', required: true, full: true, placeholder: '["Option A","Option B","Option C","Option D"]' },
+    { key: 'correct_index', label: 'Correct Answer Index (0-3)', type: 'number', required: true, min: 0, max: 3 },
+    { key: 'fact', label: 'Fun Fact', type: 'textarea', full: true, placeholder: 'An interesting fact shown after answering' },
+    { key: 'category', label: 'Category', type: 'select', options: ['visual','cultural','hyperlocal','landmarks','nature','architecture','food','festivals'] },
+    { key: 'difficulty', label: 'Difficulty (1-5)', type: 'number', min: 1, max: 5 },
+    { key: 'sort_order', label: 'Sort Order', type: 'number' },
+  ],
+  cms_trivia_packs: [
+    { key: 'pack_id', label: 'Pack ID', type: 'text', required: true, placeholder: 'e.g. lagos, nigeria, africa' },
+    { key: 'label', label: 'Pack Label', type: 'text', placeholder: 'e.g. Lagos Knowledge' },
+    { key: 'description', label: 'Pack Description', type: 'text', full: true },
+    { key: 'color', label: 'Pack Color', type: 'color' },
+    { key: 'question', label: 'Question', type: 'textarea', required: true, full: true },
+    { key: 'options', label: 'Options (JSON array)', type: 'textarea', required: true, full: true, placeholder: '["Option A","Option B","Option C","Option D"]' },
+    { key: 'answer_index', label: 'Correct Answer Index (0-3)', type: 'number', required: true, min: 0, max: 3 },
+    { key: 'fact', label: 'Fun Fact', type: 'textarea', full: true },
+    { key: 'difficulty', label: 'Difficulty (1-5)', type: 'number', min: 1, max: 5 },
+    { key: 'sort_order', label: 'Sort Order', type: 'number' },
+  ],
+  cms_crosswords: [
+    { key: 'puzzle_id', label: 'Puzzle ID', type: 'text', required: true, placeholder: 'e.g. cw-001' },
+    { key: 'label', label: 'Puzzle Name', type: 'text', required: true },
+    { key: 'description', label: 'Description', type: 'text', full: true },
+    { key: 'color', label: 'Theme Color', type: 'color' },
+    { key: 'grid_size', label: 'Grid Size', type: 'number', required: true, placeholder: '10' },
+    { key: 'across', label: 'Across Clues (JSON)', type: 'textarea', required: true, full: true, placeholder: '[{"num":1,"clue":"...","answer":"...","row":0,"col":0}]' },
+    { key: 'down', label: 'Down Clues (JSON)', type: 'textarea', required: true, full: true, placeholder: '[{"num":1,"clue":"...","answer":"...","row":0,"col":0}]' },
+    { key: 'difficulty', label: 'Difficulty (1-5)', type: 'number', min: 1, max: 5 },
+    { key: 'sort_order', label: 'Sort Order', type: 'number' },
+  ],
+  cms_puzzles: [
+    { key: 'puzzle_id', label: 'Puzzle ID', type: 'text', required: true, placeholder: 'e.g. pz-001' },
+    { key: 'label', label: 'Puzzle Name', type: 'text', required: true },
+    { key: 'description', label: 'Story / Description', type: 'textarea', full: true, placeholder: 'Tell players about this landmark after they solve the puzzle' },
+    { key: 'image', label: 'Puzzle Image', type: 'image', full: true, placeholder: 'Upload or paste image URL' },
+    { key: 'difficulty', label: 'Difficulty (1-5)', type: 'number', required: true, min: 1, max: 5 },
+    { key: 'sort_order', label: 'Sort Order', type: 'number' },
+  ],
+  cms_game_cards: [
+    { key: 'game_id', label: 'Game ID', type: 'text', required: true, placeholder: 'e.g. quiz, trivia, postcards' },
+    { key: 'name', label: 'Display Name', type: 'text', required: true, placeholder: 'e.g. Map Quiz' },
+    { key: 'tagline', label: 'Tagline', type: 'text', required: true, full: true, placeholder: 'Short description shown on card' },
+    { key: 'image', label: 'Card Image', type: 'image', full: true, placeholder: 'Upload or paste card image URL' },
+    { key: 'color', label: 'Theme Color', type: 'color' },
+    { key: 'difficulty', label: 'Difficulty Label', type: 'select', options: ['easy','medium','hard'] },
+    { key: 'status', label: 'Status', type: 'select', options: ['live','coming_soon','hidden'], required: true },
+    { key: 'sort_order', label: 'Sort Order', type: 'number' },
+  ],
+  cms_pinpoint: [
+    { key: 'place_id', label: 'Place ID', type: 'text', required: true, placeholder: 'e.g. pp-001' },
+    { key: 'name', label: 'Place Name', type: 'text', required: true, placeholder: 'e.g. Olumo Rock' },
+    { key: 'description', label: 'Description', type: 'textarea', full: true },
+    { key: 'lat', label: 'Latitude', type: 'number', required: true, step: '0.000001' },
+    { key: 'lng', label: 'Longitude', type: 'number', required: true, step: '0.000001' },
+    { key: 'image', label: 'Place Image', type: 'image', full: true },
+    { key: 'hint', label: 'Hint', type: 'text', full: true, placeholder: 'A clue for the player' },
+    { key: 'difficulty', label: 'Difficulty (1-5)', type: 'number', min: 1, max: 5 },
+    { key: 'region', label: 'Region', type: 'select', options: ['lagos','abuja','southwest','southeast','northcentral','northwest','northeast','southsouth'] },
+    { key: 'sort_order', label: 'Sort Order', type: 'number' },
+  ],
+  cms_flagstack: [
+    { key: 'flag_id', label: 'Flag ID', type: 'text', required: true, placeholder: 'e.g. ng, gh, ke' },
+    { key: 'country', label: 'Country Name', type: 'text', required: true, placeholder: 'e.g. Nigeria' },
+    { key: 'code', label: 'Country Code (ISO)', type: 'text', required: true, placeholder: 'e.g. ng' },
+    { key: 'continent', label: 'Continent', type: 'select', options: ['Africa','Europe','Asia','North America','South America','Oceania','Antarctica'] },
+    { key: 'capital', label: 'Capital City', type: 'text', placeholder: 'e.g. Abuja' },
+    { key: 'fun_fact', label: 'Fun Fact', type: 'text', full: true },
+    { key: 'difficulty', label: 'Difficulty (1-5)', type: 'number', min: 1, max: 5 },
+    { key: 'sort_order', label: 'Sort Order', type: 'number' },
+  ],
+  cms_adventure: [
+    { key: 'scene_id', label: 'Scene ID', type: 'text', required: true, placeholder: 'e.g. adv-001' },
+    { key: 'title', label: 'Scene Title', type: 'text', required: true },
+    { key: 'description', label: 'Scene Description', type: 'textarea', required: true, full: true },
+    { key: 'image', label: 'Scene Image', type: 'image', full: true },
+    { key: 'location', label: 'Location Name', type: 'text' },
+    { key: 'choices', label: 'Choices (JSON array)', type: 'textarea', full: true, placeholder: '[{"text":"Go left","next":"adv-002"},{"text":"Go right","next":"adv-003"}]' },
+    { key: 'reward_xp', label: 'XP Reward', type: 'number' },
+    { key: 'reward_coins', label: 'Coin Reward', type: 'number' },
+    { key: 'sort_order', label: 'Sort Order', type: 'number' },
+  ],
+  cms_storymode: [
+    { key: 'chapter_id', label: 'Chapter ID', type: 'text', required: true, placeholder: 'e.g. ch-001' },
+    { key: 'title', label: 'Chapter Title', type: 'text', required: true },
+    { key: 'era', label: 'Historical Era', type: 'text', placeholder: 'e.g. Pre-Colonial, Colonial, Independence' },
+    { key: 'narrative', label: 'Story Text', type: 'textarea', required: true, full: true },
+    { key: 'image', label: 'Chapter Image', type: 'image', full: true },
+    { key: 'question', label: 'Comprehension Question', type: 'textarea', full: true },
+    { key: 'options', label: 'Answer Options (JSON)', type: 'textarea', full: true, placeholder: '["Option A","Option B","Option C","Option D"]' },
+    { key: 'correct_index', label: 'Correct Answer (0-3)', type: 'number', min: 0, max: 3 },
+    { key: 'fun_fact', label: 'Fun Fact', type: 'textarea', full: true },
+    { key: 'reward_xp', label: 'XP Reward', type: 'number' },
+    { key: 'sort_order', label: 'Sort Order', type: 'number' },
+  ],
 }
 
 const TABLE_COLS = {
-  cms_listings: ['name','category','area','rating','status'],
+  cms_listings: ['name','category','area','rating','is_featured','sort_order','status'],
   cms_deals: ['business','offer','category','expiry','featured','status'],
   cms_sponsors: ['brand','tier','active','status'],
   cms_discovery: ['name','category','area','rating','sponsored','status'],
   cms_questions: ['question','category','difficulty','region','status'],
   cms_wordgame: ['word','clue','category','sort_order'],
+  cms_postcards: ['question','category','correct_index','pack','difficulty','sort_order'],
+  cms_trivia_packs: ['pack_id','question','answer_index','difficulty','sort_order'],
+  cms_crosswords: ['puzzle_id','label','grid_size','difficulty','sort_order'],
+  cms_puzzles: ['puzzle_id','label','difficulty','sort_order'],
+  cms_game_cards: ['game_id','name','tagline','image','color','difficulty','status','sort_order'],
+  cms_pinpoint: ['place_id','name','lat','lng','difficulty','region','sort_order'],
+  cms_flagstack: ['flag_id','country','code','continent','capital','difficulty','sort_order'],
+  cms_adventure: ['scene_id','title','location','reward_xp','sort_order'],
+  cms_storymode: ['chapter_id','title','era','correct_index','reward_xp','sort_order'],
 }
 
 function Toast({ msg, type, onClose }) {
@@ -203,10 +329,6 @@ function CrudSection({ table, session, profile }) {
     setSaving(true)
     try {
       const record = { ...form }
-      if (modal === 'create') {
-        record.created_by = session.user.id
-      }
-      record.updated_by = session.user.id
       record.updated_at = new Date().toISOString()
       
       // Convert tags from comma-separated string to array
@@ -226,11 +348,18 @@ function CrudSection({ table, session, profile }) {
         record.images = record.photos
       }
 
-      // Strip fields not defined in FIELD_DEFS for this table to avoid
-      // "column not found in schema cache" errors from unknown fields.
+      // ONLY send fields that exist in the FIELD_DEFS schema for this table.
+      // This prevents "column not found" errors on tables with different schemas.
       const knownKeys = new Set((FIELD_DEFS[table] || []).map(f => f.key))
-      // Always allow these system fields
-      ;['created_by','updated_by','created_at','updated_at','photos','images','tags'].forEach(k => knownKeys.add(k))
+      // Always include id and updated_at
+      knownKeys.add('id')
+      knownKeys.add('updated_at')
+      // Include photos/images/tags/created_by/updated_by ONLY if this table's
+      // form definition actually has those fields or it's a content table
+      const hasPhotos = (FIELD_DEFS[table] || []).some(f => f.key === 'photos' || f.key === 'images')
+      if (hasPhotos || table === 'cms_listings' || table === 'cms_deals' || table === 'cms_discovery') {
+        ;['photos','images','tags','created_by','updated_by','created_at'].forEach(k => knownKeys.add(k))
+      }
       const cleanRecord = {}
       for (const [k, v] of Object.entries(record)) {
         if (knownKeys.has(k)) cleanRecord[k] = v
@@ -241,12 +370,16 @@ function CrudSection({ table, session, profile }) {
       setModal(null)
       load()
     } catch (e) {
-      if (e.message?.includes('row-level security') || e.code === '42501' || e.message?.includes('relation') || e.code === '42P01') {
-        setToast({ msg: 'Database not ready: Please run fix-cms-schema-alignment.sql in your Supabase SQL Editor.', type: 'error' })
-      } else if (e.message?.includes('schema cache') || e.message?.includes('column')) {
-        setToast({ msg: 'Schema mismatch: Please run fix-cms-schema-alignment.sql in Supabase.', type: 'error' })
+      console.error('CMS save error:', e)
+      const msg = e.message || 'Unknown error'
+      if (msg.includes('row-level security') || e.code === '42501') {
+        setToast({ msg: 'Permission denied. Check RLS policies for ' + table, type: 'error' })
+      } else if (msg.includes('relation') || e.code === '42P01') {
+        setToast({ msg: `Table "${table}" does not exist. Run the migration SQL.`, type: 'error' })
+      } else if (msg.includes('schema cache') || msg.includes('column')) {
+        setToast({ msg: `Column error: ${msg}`, type: 'error' })
       } else {
-        setToast({ msg: e.message, type: 'error' })
+        setToast({ msg: msg, type: 'error' })
       }
     }
     setSaving(false)
@@ -331,6 +464,13 @@ function CrudSection({ table, session, profile }) {
                         <span className={`admin-badge admin-badge-${row[c]}`}>{row[c]}</span>
                       ) : c === 'tier' ? (
                         <span className={`admin-badge admin-badge-${row[c]}`}>{row[c]}</span>
+                      ) : c === 'image' && row[c] ? (
+                        <img src={row[c]} alt="" style={{ width: 48, height: 32, objectFit: 'cover', borderRadius: 4, border: '1px solid var(--border)' }} onError={e => { e.target.style.display = 'none' }} />
+                      ) : c === 'color' && row[c] ? (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <span style={{ width: 18, height: 18, borderRadius: 4, background: row[c], border: '1px solid var(--border)', display: 'inline-block' }} />
+                          <span style={{ fontSize: '0.75rem', opacity: 0.7 }}>{row[c]}</span>
+                        </span>
                       ) : typeof row[c] === 'boolean' ? (
                         row[c] ? <CheckmarkCircleRegular style={{ color: 'var(--green)' }} /> : '—'
                       ) : (
@@ -356,7 +496,7 @@ function CrudSection({ table, session, profile }) {
           <div className="admin-modal" onClick={e => e.stopPropagation()}>
             <div className="admin-modal-header">
               <h2>{modal === 'create' ? 'Create New' : `Edit: ${form.name || form.id}`}</h2>
-              <button className="admin-modal-close" onClick={() => setModal(null)}>✕</button>
+ <button className="admin-modal-close" onClick={() => setModal(null)}></button>
             </div>
             <div className="admin-modal-body">
               <div className="admin-form-grid">
@@ -381,6 +521,41 @@ function CrudSection({ table, session, profile }) {
                       </label>
                     ) : f.type === 'color' ? (
                       <input type="color" value={form[f.key] || '#0ea5e9'} onChange={e => setForm(prev => ({ ...prev, [f.key]: e.target.value }))} />
+                    ) : f.type === 'image' ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                        {form[f.key] && (
+                          <div style={{ position: 'relative', width: 160, height: 100, borderRadius: 8, overflow: 'hidden', border: '1px solid var(--border)', background: '#1e293b' }}>
+                            <img src={form[f.key]} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={e => { e.target.style.display = 'none' }} />
+ <button type="button" onClick={() => setForm(prev => ({ ...prev, [f.key]: '' }))} style={{ position: 'absolute', top: 4, right: 4, background: 'rgba(239,68,68,0.9)', color: '#fff', border: 'none', borderRadius: '50%', width: 20, height: 20, cursor: 'pointer', fontSize: 11, lineHeight: 1, display: 'grid', placeItems: 'center' }}></button>
+                          </div>
+                        )}
+                        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                          <label style={{ padding: '0.4rem 0.8rem', background: 'rgba(14,165,233,0.15)', color: '#0ea5e9', border: '1px dashed #0ea5e9', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+ Upload
+                            <input type="file" accept="image/*" style={{ display: 'none' }} onChange={async (ev) => {
+                              const file = ev.target.files?.[0]
+                              if (!file) return
+                              setUploading(true)
+                              try {
+                                const url = await uploadFile(file)
+                                setForm(prev => ({ ...prev, [f.key]: url }))
+                                setToast({ msg: 'Image uploaded', type: 'success' })
+                              } catch (err) {
+                                setToast({ msg: 'Upload failed: ' + err.message, type: 'error' })
+                              }
+                              setUploading(false)
+                            }} />
+                          </label>
+                          {uploading && <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>Uploading...</span>}
+                          <input
+                            type="text"
+                            value={form[f.key] || ''}
+                            onChange={e => setForm(prev => ({ ...prev, [f.key]: e.target.value }))}
+                            placeholder={f.placeholder || 'Or paste image URL...'}
+                            style={{ flex: 1, minWidth: 180 }}
+                          />
+                        </div>
+                      </div>
                     ) : (
                       <input
                         type={f.type}
@@ -412,7 +587,7 @@ function CrudSection({ table, session, profile }) {
                               type="button"
                               onClick={() => removePhoto(i)}
                               style={{ position: 'absolute', top: '4px', right: '4px', background: 'rgba(239,68,68,0.9)', color: '#fff', border: 'none', borderRadius: '50%', width: '22px', height: '22px', cursor: 'pointer', fontSize: '12px', lineHeight: 1, display: 'grid', placeItems: 'center' }}
-                            >✕</button>
+ ></button>
                             {i === 0 && <span style={{ position: 'absolute', bottom: '4px', left: '4px', background: 'rgba(0,0,0,0.7)', color: '#fff', fontSize: '0.6rem', padding: '0.1rem 0.4rem', borderRadius: '0.25rem' }}>Cover</span>}
                           </div>
                         ))}
@@ -422,7 +597,7 @@ function CrudSection({ table, session, profile }) {
                     {/* Upload button */}
                     <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
                       <label style={{ padding: '0.5rem 1rem', background: 'rgba(14,165,233,0.15)', color: '#0ea5e9', border: '1px dashed #0ea5e9', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.85rem' }}>
-                        📷 Upload Image
+ Upload Image
                         <input type="file" accept="image/*" onChange={handleImageUpload} style={{ display: 'none' }} />
                       </label>
                       {uploading && <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>Uploading...</span>}
@@ -456,7 +631,7 @@ function CrudSection({ table, session, profile }) {
           <div className="admin-modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 400 }}>
             <div className="admin-modal-header">
               <h2>Confirm Delete</h2>
-              <button className="admin-modal-close" onClick={() => setConfirm(null)}>✕</button>
+ <button className="admin-modal-close" onClick={() => setConfirm(null)}></button>
             </div>
             <div className="admin-modal-body">
               <p className="admin-confirm-msg">Are you sure you want to delete this record?</p>
@@ -536,12 +711,12 @@ const SETTINGS_DEFAULTS = {
   contact_email: '',
   features: '{"deals":true,"discovery":true,"community":true,"explore":true}',
   hero_slides: JSON.stringify([
-    { title: 'Explore Places', subtitle: 'Attractions, restaurants, hotels & hidden gems', cta: 'Explore Now', link: '/explore', img: '/images/sites/nike-art_image_1.jpg', emoji: '🗺️' },
-    { title: 'Events & Experiences', subtitle: 'Tours, concerts, cultural experiences near you', cta: 'Browse Events', link: '/explore?category=experience', img: '/images/sites/freedom-park_image_1.jpg', emoji: '🎉' },
-    { title: 'Join Wanda App', subtitle: 'Save places, earn points & compete — for free', cta: 'Join Free', link: '/auth', img: '/images/sites/lekki-conservation_image_1.jpg', emoji: '🚀' },
-    { title: 'List Your Business', subtitle: 'Get discovered by thousands of users', cta: 'Get Started', link: '/list-your-business', img: '/images/sites/bungalow-ikoyi_image_1.jpg', emoji: '🏪' },
-    { title: 'Play & Win', subtitle: 'Quizzes, trivia games & daily rewards', cta: 'Play Now', link: '/play', img: '/images/sites/new-afrika-shrine_image_1.jpg', emoji: '🎮' },
-    { title: 'Find a Service', subtitle: 'Artisans, plumbers, electricians & more', cta: 'Find Now', link: '/handymen', img: '/images/sites/craft-gourmet_image_1.jpg', emoji: '🔧' },
+ { title: 'Explore Places', subtitle: 'Attractions, restaurants, hotels & hidden gems', cta: 'Explore Now', link: '/explore', img: '/images/sites/nike-art_image_1.jpg', emoji: '' },
+ { title: 'Events & Experiences', subtitle: 'Tours, concerts, cultural experiences near you', cta: 'Browse Events', link: '/explore?category=experience', img: '/images/sites/freedom-park_image_1.jpg', emoji: '' },
+ { title: 'Join Wanda App', subtitle: 'Save places, earn points & compete — for free', cta: 'Join Free', link: '/auth', img: '/images/sites/lekki-conservation_image_1.jpg', emoji: '' },
+ { title: 'List Your Business', subtitle: 'Get discovered by thousands of users', cta: 'Get Started', link: '/list-your-business', img: '/images/sites/bungalow-ikoyi_image_1.jpg', emoji: '' },
+ { title: 'Play & Win', subtitle: 'Quizzes, trivia games & daily rewards', cta: 'Play Now', link: '/play', img: '/images/sites/new-afrika-shrine_image_1.jpg', emoji: '' },
+ { title: 'Find a Service', subtitle: 'Artisans, plumbers, electricians & more', cta: 'Find Now', link: '/handymen', img: '/images/sites/craft-gourmet_image_1.jpg', emoji: '' },
   ], null, 2),
 }
 
@@ -598,7 +773,7 @@ function SettingsSection({ session }) {
     <>
       <div className="admin-table-wrap" style={{ padding: '1.5rem' }}>
         <div style={{ marginBottom: '1.5rem', padding: '1rem', background: 'rgba(14,165,233,0.06)', borderRadius: '0.75rem', border: '1px solid rgba(14,165,233,0.15)' }}>
-          <h3 style={{ color: '#fff', fontSize: '0.95rem', marginBottom: '0.5rem' }}>⚙️ Platform Settings</h3>
+ <h3 style={{ color: '#fff', fontSize: '0.95rem', marginBottom: '0.5rem' }}> Platform Settings</h3>
           <p style={{ color: '#94a3b8', fontSize: '0.8rem', margin: 0, lineHeight: 1.6 }}>
             Configure core platform settings below. Changes are saved directly to the database
             and take effect immediately. Use the <strong style={{ color: '#fff' }}>features</strong> field
@@ -633,12 +808,12 @@ function SettingsSection({ session }) {
 
 // ─── HERO PAGE SECTION (visual carousel editor) ─────────────
 const HERO_DEFAULT_SLIDES = [
-  { title: 'Explore Places', subtitle: 'Attractions, restaurants, hotels & hidden gems', cta: 'Explore Now', link: '/explore', img: '/images/sites/nike-art_image_1.jpg', emoji: '🗺️' },
-  { title: 'Events & Experiences', subtitle: 'Tours, concerts, cultural experiences near you', cta: 'Browse Events', link: '/explore?category=experience', img: '/images/sites/freedom-park_image_1.jpg', emoji: '🎉' },
-  { title: 'Join Wanda App', subtitle: 'Save places, earn points & compete — for free', cta: 'Join Free', link: '/auth', img: '/images/sites/lekki-conservation_image_1.jpg', emoji: '🚀' },
-  { title: 'List Your Business', subtitle: 'Get discovered by thousands of users', cta: 'Get Started', link: '/list-your-business', img: '/images/sites/bungalow-ikoyi_image_1.jpg', emoji: '🏪' },
-  { title: 'Play & Win', subtitle: 'Quizzes, trivia games & daily rewards', cta: 'Play Now', link: '/play', img: '/images/sites/new-afrika-shrine_image_1.jpg', emoji: '🎮' },
-  { title: 'Find a Service', subtitle: 'Artisans, plumbers, electricians & more', cta: 'Find Now', link: '/handymen', img: '/images/sites/craft-gourmet_image_1.jpg', emoji: '🔧' },
+ { title: 'Explore Places', subtitle: 'Attractions, restaurants, hotels & hidden gems', cta: 'Explore Now', link: '/explore', img: '/images/sites/nike-art_image_1.jpg', emoji: '' },
+ { title: 'Events & Experiences', subtitle: 'Tours, concerts, cultural experiences near you', cta: 'Browse Events', link: '/explore?category=experience', img: '/images/sites/freedom-park_image_1.jpg', emoji: '' },
+ { title: 'Join Wanda App', subtitle: 'Save places, earn points & compete — for free', cta: 'Join Free', link: '/auth', img: '/images/sites/lekki-conservation_image_1.jpg', emoji: '' },
+ { title: 'List Your Business', subtitle: 'Get discovered by thousands of users', cta: 'Get Started', link: '/list-your-business', img: '/images/sites/bungalow-ikoyi_image_1.jpg', emoji: '' },
+ { title: 'Play & Win', subtitle: 'Quizzes, trivia games & daily rewards', cta: 'Play Now', link: '/play', img: '/images/sites/new-afrika-shrine_image_1.jpg', emoji: '' },
+ { title: 'Find a Service', subtitle: 'Artisans, plumbers, electricians & more', cta: 'Find Now', link: '/handymen', img: '/images/sites/craft-gourmet_image_1.jpg', emoji: '' },
 ]
 
 function HeroPageSection({ session }) {
@@ -682,7 +857,7 @@ function HeroPageSection({ session }) {
   }
 
   function openEdit(idx) { setForm({ ...slides[idx] }); setEditing(idx) }
-  function openNew() { setForm({ title: '', subtitle: '', cta: 'Learn More', link: '/', img: '', emoji: '✨' }); setEditing('new') }
+ function openNew() { setForm({ title: '', subtitle: '', cta: 'Learn More', link: '/', img: '', emoji: '' }); setEditing('new') }
   function handleSave() {
     if (!form.title.trim()) return
     const updated = [...slides]
@@ -707,7 +882,7 @@ function HeroPageSection({ session }) {
     <>
       <div className="admin-table-wrap" style={{ padding: '1.5rem' }}>
         <div style={{ marginBottom: '1.5rem', padding: '1rem', background: 'rgba(200,150,62,0.08)', borderRadius: '0.75rem', border: '1px solid rgba(200,150,62,0.2)' }}>
-          <h3 style={{ color: '#fff', fontSize: '0.95rem', marginBottom: '0.5rem' }}>🖼️ Hero Carousel</h3>
+ <h3 style={{ color: '#fff', fontSize: '0.95rem', marginBottom: '0.5rem' }}> Hero Carousel</h3>
           <p style={{ color: '#94a3b8', fontSize: '0.8rem', margin: 0, lineHeight: 1.6 }}>
             Manage the homepage hero carousel slides. Each slide has a title, subtitle, CTA button, link, background image, and emoji.
             Changes take effect immediately on the homepage.
@@ -716,15 +891,15 @@ function HeroPageSection({ session }) {
 
         {slides.map((slide, i) => (
           <div key={i} style={cs}>
-            {slide.img ? <img src={slide.img} alt="" style={is} /> : <div style={{ ...is, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem' }}>{slide.emoji || '🖼️'}</div>}
+ {slide.img ? <img src={slide.img} alt="" style={is} /> : <div style={{ ...is, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem' }}>{slide.emoji || ''}</div>}
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 600, color: '#fff', fontSize: '0.85rem' }}>{slide.emoji} {slide.title}</div>
               <div style={{ color: '#94a3b8', fontSize: '0.75rem', marginTop: '0.2rem' }}>{slide.subtitle}</div>
               <div style={{ color: '#64748b', fontSize: '0.7rem', marginTop: '0.2rem' }}>CTA: &quot;{slide.cta}&quot; → {slide.link}</div>
             </div>
             <div style={{ display: 'flex', gap: '0.3rem', flexShrink: 0 }}>
-              <button onClick={() => moveSlide(i, -1)} disabled={i === 0} style={{ background: 'none', border: 'none', color: i === 0 ? '#334155' : '#94a3b8', cursor: 'pointer', fontSize: '1rem' }} title="Move up">▲</button>
-              <button onClick={() => moveSlide(i, 1)} disabled={i === slides.length - 1} style={{ background: 'none', border: 'none', color: i === slides.length - 1 ? '#334155' : '#94a3b8', cursor: 'pointer', fontSize: '1rem' }} title="Move down">▼</button>
+ <button onClick={() => moveSlide(i, -1)} disabled={i === 0} style={{ background: 'none', border: 'none', color: i === 0 ? '#334155' : '#94a3b8', cursor: 'pointer', fontSize: '1rem' }} title="Move up"></button>
+ <button onClick={() => moveSlide(i, 1)} disabled={i === slides.length - 1} style={{ background: 'none', border: 'none', color: i === slides.length - 1 ? '#334155' : '#94a3b8', cursor: 'pointer', fontSize: '1rem' }} title="Move down"></button>
               <button onClick={() => openEdit(i)} style={{ background: 'rgba(14,165,233,0.1)', border: '1px solid rgba(14,165,233,0.3)', color: '#38bdf8', borderRadius: '0.4rem', padding: '0.3rem 0.6rem', cursor: 'pointer', fontSize: '0.7rem' }}>Edit</button>
               <button onClick={() => handleDelete(i)} style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#f87171', borderRadius: '0.4rem', padding: '0.3rem 0.6rem', cursor: 'pointer', fontSize: '0.7rem' }}>Delete</button>
             </div>
@@ -736,7 +911,7 @@ function HeroPageSection({ session }) {
         {editing !== null && (
           <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.7)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setEditing(null)}>
             <div style={{ background: '#1e293b', borderRadius: '1rem', padding: '1.5rem', width: '90%', maxWidth: 480, maxHeight: '80vh', overflow: 'auto' }} onClick={e => e.stopPropagation()}>
-              <h3 style={{ color: '#fff', marginBottom: '1rem' }}>{editing === 'new' ? '➕ New Slide' : '✏️ Edit Slide'}</h3>
+ <h3 style={{ color: '#fff', marginBottom: '1rem' }}>{editing === 'new' ? ' New Slide' : ' Edit Slide'}</h3>
               {['title', 'subtitle', 'cta', 'link', 'emoji'].map(field => (
                 <div key={field} style={{ marginBottom: '0.75rem' }}>
                   <label style={{ display: 'block', color: '#94a3b8', fontSize: '0.75rem', marginBottom: '0.3rem', textTransform: 'capitalize' }}>{field === 'cta' ? 'CTA Button Text' : field}</label>
@@ -761,7 +936,7 @@ function HeroPageSection({ session }) {
                     placeholder="/images/sites/my-image.jpg or paste URL"
                   />
                   <label style={{ padding: '0.5rem 0.75rem', background: 'rgba(200,150,62,0.15)', border: '1px solid rgba(200,150,62,0.3)', borderRadius: '0.5rem', color: '#C8963E', cursor: 'pointer', fontSize: '0.8rem', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                    📷 Upload
+ Upload
                     <input type="file" accept="image/*" hidden onChange={async e => {
                       const file = e.target.files?.[0]
                       if (!file) return
@@ -1068,7 +1243,7 @@ function UsersSection({ session, profile }) {
                 const isSelf = u.id === session?.user?.id
                 return (
                   <tr key={u.id}>
-                    <td>{u.avatar_url && u.avatar_url.startsWith('http') ? <img src={u.avatar_url} alt="" style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.1)' }} onError={e => { e.target.style.display = 'none'; e.target.insertAdjacentText('afterend', '🧭') }} /> : <span style={{ fontSize: '1.3rem' }}>{u.avatar_url || '🧭'}</span>}</td>
+ <td>{u.avatar_url && u.avatar_url.startsWith('http') ? <img src={u.avatar_url} alt="" style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.1)' }} onError={e => { e.target.style.display = 'none'; e.target.insertAdjacentText('afterend', '') }} /> : <span style={{ fontSize: '1.3rem' }}>{u.avatar_url || ''}</span>}</td>
                     <td>
                       <strong>{u.username || 'Unnamed'}</strong>
                       {u.full_name && <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{u.full_name}</div>}
@@ -1176,6 +1351,16 @@ function SubmissionsSection({ session }) {
         if (updateError) throw updateError
         clearCache()
         setToast({ msg: `Handyman "${sub.name}" approved!`, type: 'success' })
+        // Notify the submitter
+        if (sub.submitted_by) notifyListingApproved(sub.submitted_by, sub.name)
+        // Broadcast to all users
+        broadcastNotification({
+          type: 'new_listing',
+ title: ' New handyman on Wanda!',
+          body: `${sub.name} (${sub.trade || 'Handyman'}) in ${sub.area} is now available`,
+ icon: '',
+          link: `/business/${sub.id}`,
+        })
         // Approval email (fire-and-forget)
         if (sub.email || sub.whatsapp) {
           fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'listing_approved', to: sub.email || '', data: { name: sub.name, listingType: 'handyman', listingId: sub.id } }) }).catch(() => {})
@@ -1246,6 +1431,16 @@ function SubmissionsSection({ session }) {
       clearCache()
 
       setToast({ msg: 'Listing approved and published successfully!', type: 'success' })
+      // Notify the submitter
+      if (sub.submitted_by) notifyListingApproved(sub.submitted_by, sub.name)
+      // Broadcast to all users
+      broadcastNotification({
+        type: 'new_listing',
+ title: ' New business on Wanda!',
+        body: `${sub.name} in ${sub.area} just joined — check it out!`,
+ icon: '',
+        link: `/explore`,
+      })
       // Approval email (fire-and-forget)
       if (sub.email || sub.whatsapp) {
         fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'listing_approved', to: sub.email || '', data: { name: sub.name, listingType: sub.listing_type || 'business', listingId: slug } }) }).catch(() => {})
@@ -1338,7 +1533,7 @@ function SubmissionsSection({ session }) {
                   <td>
                     {sub.listing_type === 'handyman' ? (
                       <>
-                        <span className="admin-badge" style={{ background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.3)' }}>🔧 Handyman</span>
+ <span className="admin-badge" style={{ background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.3)' }}> Handyman</span>
                         {sub.trade && <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>{sub.trade}</div>}
                         {sub.experience_years && <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{sub.experience_years}+ yrs</div>}
                       </>
@@ -1350,16 +1545,16 @@ function SubmissionsSection({ session }) {
                     )}
                   </td>
                   <td>
-                    <div>📍 <strong>{sub.area}</strong></div>
+ <div> <strong>{sub.area}</strong></div>
                     {sub.address && <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{sub.address}</div>}
-                    {sub.hours && <div style={{ fontSize: '0.75rem', color: '#a78bfa' }}>🕒 {sub.hours}</div>}
+ {sub.hours && <div style={{ fontSize: '0.75rem', color: '#a78bfa' }}> {sub.hours}</div>}
                   </td>
                   <td>
                     <div style={{ fontSize: '0.8rem', lineHeight: '1.4' }}>
-                      {sub.phone && <div>📞 {sub.phone}</div>}
-                      {sub.whatsapp && <div>💬 {sub.whatsapp}</div>}
-                      {sub.website && <div>🌐 <a href={sub.website} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)' }}>Website</a></div>}
-                      {sub.instagram && <div>📸 <a href={`https://instagram.com/${sub.instagram.replace('@', '')}`} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)' }}>{sub.instagram}</a></div>}
+ {sub.phone && <div> {sub.phone}</div>}
+                      {sub.whatsapp && <div><svg width="14" height="14" viewBox="0 0 24 24" fill="#25D366" style={{verticalAlign:'middle',marginRight:'4px'}}><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg> {sub.whatsapp}</div>}
+ {sub.website && <div> <a href={sub.website} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)' }}>Website</a></div>}
+ {sub.instagram && <div> <a href={`https://instagram.com/${sub.instagram.replace('@', '')}`} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)' }}>{sub.instagram}</a></div>}
                     </div>
                     {sub.photos && sub.photos.length > 0 && (
                       <div style={{ display: 'flex', gap: '0.3rem', marginTop: '0.4rem', flexWrap: 'wrap' }}>
@@ -1477,6 +1672,16 @@ function HandymenCMSSection({ session }) {
       if (error) throw error
       clearCache()
       setToast({ msg: `"${item.name}" approved!`, type: 'success' })
+      // Notify the submitter
+      if (item.submitted_by) notifyListingApproved(item.submitted_by, item.name)
+      // Broadcast to all users
+      broadcastNotification({
+        type: 'new_listing',
+ title: ' New handyman on Wanda!',
+        body: `${item.name} (${item.trade || 'Handyman'}) in ${item.area} is now available`,
+ icon: '',
+        link: `/business/${item.id}`,
+      })
       // Approval email
       if (item.email) {
         fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'listing_approved', to: item.email, data: { name: item.name, listingType: 'handyman', listingId: item.id } }) }).catch(() => {})
@@ -1632,7 +1837,7 @@ function HandymenCMSSection({ session }) {
                         </select>
                       ) : (
                         <span className="admin-badge" style={{ background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.3)' }}>
-                          🔧 {h.trade || 'N/A'}
+ {h.trade || 'N/A'}
                         </span>
                       )}
                     </td>
@@ -1646,7 +1851,7 @@ function HandymenCMSSection({ session }) {
                         </div>
                       ) : (
                         <div>
-                          <div>📍 <strong>{h.area}</strong></div>
+ <div> <strong>{h.area}</strong></div>
                           {h.address && <div style={{ fontSize: '0.72rem', color: '#64748b' }}>{h.address}</div>}
                         </div>
                       )}
@@ -1663,9 +1868,9 @@ function HandymenCMSSection({ session }) {
                         </div>
                       ) : (
                         <div style={{ fontSize: '0.8rem', lineHeight: '1.4' }}>
-                          {h.phone && <div>📞 {h.phone}</div>}
-                          {h.whatsapp && <div>💬 {h.whatsapp}</div>}
-                          {h.email && <div>✉️ {h.email}</div>}
+ {h.phone && <div> {h.phone}</div>}
+                          {h.whatsapp && <div><svg width="14" height="14" viewBox="0 0 24 24" fill="#25D366" style={{verticalAlign:'middle',marginRight:'4px'}}><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg> {h.whatsapp}</div>}
+ {h.email && <div> {h.email}</div>}
                         </div>
                       )}
                     </td>
@@ -1843,7 +2048,7 @@ function SEOSection({ session }) {
     <>
       <div className="admin-table-wrap" style={{ padding: '1.5rem' }}>
         <div style={{ marginBottom: '1.5rem', padding: '1rem', background: 'rgba(14,165,233,0.06)', borderRadius: '0.75rem', border: '1px solid rgba(14,165,233,0.15)' }}>
-          <h3 style={{ color: '#fff', fontSize: '0.95rem', marginBottom: '0.5rem' }}>🌐 SEO / Open Graph Images</h3>
+ <h3 style={{ color: '#fff', fontSize: '0.95rem', marginBottom: '0.5rem' }}> SEO / Open Graph Images</h3>
           <p style={{ color: '#94a3b8', fontSize: '0.8rem', margin: 0, lineHeight: 1.6 }}>
             Manage the OG (Open Graph) images shown when links are shared on WhatsApp, Facebook, Twitter, and other social platforms.
             Recommended size: <strong style={{ color: '#fff' }}>1200×630 pixels</strong>. Upload or paste a URL for each route.
@@ -1880,7 +2085,7 @@ function SEOSection({ session }) {
                     style={{ flex: 1, minWidth: 180, padding: '0.45rem 0.6rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '0.5rem', color: '#fff', fontSize: '0.8rem', boxSizing: 'border-box' }}
                   />
                   <label style={{ padding: '0.45rem 0.75rem', background: 'rgba(200,150,62,0.15)', border: '1px solid rgba(200,150,62,0.3)', borderRadius: '0.5rem', color: '#C8963E', cursor: 'pointer', fontSize: '0.8rem', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                    📷 Upload
+ Upload
                     <input type="file" accept="image/*" hidden onChange={e => handleUpload(route.key, e)} />
                   </label>
                   {uploading === route.key && <span style={{ color: '#94a3b8', fontSize: '0.75rem', alignSelf: 'center' }}>Uploading...</span>}
@@ -1905,9 +2110,107 @@ function SEOSection({ session }) {
   )
 }
 
+function ReferralsSection({ session }) {
+  const [referrals, setReferrals] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [toast, setToast] = useState(null)
+
+  useEffect(() => {
+    async function load() {
+      setLoading(true)
+      try {
+        const { data: refData, error: refError } = await supabase
+          .from('referrals')
+          .select('id, referrer_id, referred_id, created_at')
+          .order('created_at', { ascending: false })
+        if (refError) throw refError
+
+        // Fetch all profiles to map
+        const { data: profData, error: profError } = await supabase
+          .from('profiles')
+          .select('id, username, full_name')
+        if (profError) throw profError
+
+        const profileMap = {}
+        if (profData) {
+          profData.forEach(p => { profileMap[p.id] = p })
+        }
+
+        const mapped = (refData || []).map(r => ({
+          ...r,
+          referrer: profileMap[r.referrer_id] || { username: 'Unknown' },
+          referred: profileMap[r.referred_id] || { username: 'Unknown' }
+        }))
+
+        setReferrals(mapped)
+      } catch (e) {
+        setToast({ msg: e.message, type: 'error' })
+      }
+      setLoading(false)
+    }
+    load()
+  }, [])
+
+  return (
+    <>
+      <div className="admin-toolbar">
+        <span style={{ color: '#64748b', fontSize: '0.85rem' }}>{referrals.length} total referrals</span>
+      </div>
+
+      <div className="admin-table-wrap">
+        {loading ? (
+          <div className="admin-empty"><p>Loading...</p></div>
+        ) : referrals.length === 0 ? (
+          <div className="admin-empty">
+            <p>No referrals found.</p>
+          </div>
+        ) : (
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>Referrer</th>
+                <th>Referred User</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              {referrals.map(r => (
+                <tr key={r.id}>
+                  <td>
+                    <strong>{r.referrer.username || 'Unnamed'}</strong>
+                    {r.referrer.full_name && <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{r.referrer.full_name}</div>}
+                  </td>
+                  <td>
+                    <strong>{r.referred.username || 'Unnamed'}</strong>
+                    {r.referred.full_name && <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{r.referred.full_name}</div>}
+                  </td>
+                  <td style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                    {new Date(r.created_at).toLocaleString()}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+      {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
+    </>
+  )
+}
+
 export default function AdminDashboard({ session, profile }) {
   const [active, setActive] = useState('overview')
+  const [refCount, setRefCount] = useState(0)
   const userRole = profile?.role || 'user'
+
+  useEffect(() => {
+    if (userRole === 'admin' || userRole === 'editor' || userRole === 'moderator') {
+      supabase.from('referrals').select('id', { count: 'exact', head: true })
+        .then(({ count, error }) => {
+          if (!error && count) setRefCount(count)
+        })
+    }
+  }, [userRole])
 
   // Filter sidebar tabs by role
   const visibleSections = SECTIONS.filter(s => {
@@ -1940,6 +2243,7 @@ export default function AdminDashboard({ session, profile }) {
                 >
                   <span className="nav-icon">{s.icon}</span>
                   {s.label}
+                  {s.id === 'referrals' && refCount > 0 && <span style={{ marginLeft: 'auto', background: '#C8963E', color: '#fff', borderRadius: '10px', padding: '2px 6px', fontSize: '0.7rem' }}>{refCount}</span>}
                 </button>
                 )}
               </div>
@@ -1955,11 +2259,13 @@ export default function AdminDashboard({ session, profile }) {
           </div>
           {active === 'overview' && <Overview />}
           {active === 'users' && <UsersSection session={session} profile={profile} />}
+          {active === 'referrals' && <ReferralsSection session={session} />}
           {active === 'settings' && <SettingsSection session={session} />}
           {active === 'hero_page' && <HeroPageSection session={session} />}
           {active === 'submissions' && <SubmissionsSection session={session} />}
           {active === 'handymen' && <HandymenCMSSection session={session} />}
           {active === 'seo_og' && <SEOSection session={session} />}
+          {active === 'admin_messages' && <AdminMessagesSection session={session} />}
           {section?.table && <CrudSection table={section.table} session={session} profile={profile} />}
           {section?.gameTable && <GameConfigSection table={section.gameTable} session={session} />}
         </main>
@@ -1995,6 +2301,8 @@ const GAME_TABLE_FIELDS = {
     { key: 'name', label: 'Display Name', type: 'text', required: true },
     { key: 'description', label: 'Description', type: 'text', full: true },
     { key: 'icon', label: 'Icon (emoji)', type: 'text' },
+    { key: 'image_url', label: 'Card Image URL', type: 'text', full: true },
+    { key: 'og_image_url', label: 'OG/Feature Image URL', type: 'text', full: true },
     { key: 'max_levels', label: 'Max Levels', type: 'number' },
     { key: 'is_enabled', label: 'Enabled', type: 'checkbox' },
     { key: 'sort_order', label: 'Sort Order', type: 'number' },
@@ -2199,7 +2507,7 @@ function GameConfigSection({ table, session }) {
                 <tr key={row[pk] || i}>
                   {cols.map(c => {
                     let val = row[c]
-                    if (typeof val === 'boolean') val = val ? '✅' : '—'
+ if (typeof val === 'boolean') val = val ? '' : '—'
                     if (c === 'question_text' && typeof val === 'string') val = val.slice(0, 60) + (val.length > 60 ? '…' : '')
                     return <td key={c}>{val != null ? String(val) : '—'}</td>
                   })}
@@ -2275,5 +2583,126 @@ function GameConfigSection({ table, session }) {
 
       {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
     </>
+  )
+}
+
+// ─── ADMIN MESSAGES SECTION ─────────────────────────────────────
+function AdminMessagesSection({ session }) {
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState([])
+  const [searching, setSearching] = useState(false)
+  const [selectedUser, setSelectedUser] = useState(null)
+  const [msgText, setMsgText] = useState('')
+  const [sending, setSending] = useState(false)
+  const [status, setStatus] = useState(null)
+  const [broadcastText, setBroadcastText] = useState('')
+  const [broadcasting, setBroadcasting] = useState(false)
+  const [broadcastStatus, setBroadcastStatus] = useState(null)
+
+  async function handleSearch() {
+    if (query.trim().length < 2) return
+    setSearching(true)
+    setResults([])
+    const data = await searchUsers(query.trim(), session?.user?.id)
+    setResults(data)
+    setSearching(false)
+  }
+
+  async function handleSendDM() {
+    if (!selectedUser || !msgText.trim() || !session?.user?.id) return
+    setSending(true)
+    setStatus(null)
+    try {
+      const result = await sendOfficialMessage(session.user.id, selectedUser.id, msgText.trim())
+      if (result) {
+ setStatus({ type: 'success', msg: ` Official message sent to @${selectedUser.username || selectedUser.full_name}` })
+        setMsgText('')
+      } else {
+        setStatus({ type: 'error', msg: 'Failed to send message.' })
+      }
+    } catch (e) {
+      setStatus({ type: 'error', msg: e.message })
+    }
+    setSending(false)
+  }
+
+  async function handleBroadcast() {
+    if (!broadcastText.trim() || !session?.user?.id) return
+    if (!window.confirm('Send this official message to ALL users? This cannot be undone.')) return
+    setBroadcasting(true)
+    setBroadcastStatus(null)
+    try {
+      const count = await broadcastOfficialMessage(session.user.id, broadcastText.trim())
+ setBroadcastStatus({ type: 'success', msg: ` Broadcast sent to ${count} users` })
+      setBroadcastText('')
+    } catch (e) {
+      setBroadcastStatus({ type: 'error', msg: e.message })
+    }
+    setBroadcasting(false)
+  }
+
+  return (
+    <div style={{ padding: '1rem' }}>
+      {/* Direct Message */}
+      <div className="admin-card" style={{ marginBottom: '1.5rem' }}>
+ <h3 style={{ marginBottom: '0.75rem' }}> Send Official DM</h3>
+        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.75rem' }}>
+          <input type="text" placeholder="Search by username..." value={query}
+            onChange={e => setQuery(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && handleSearch()}
+            style={{ flex: 1, padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--admin-border)', background: 'var(--admin-input-bg)', color: 'var(--admin-text)', fontSize: '0.88rem' }} />
+          <button className="admin-btn admin-btn-primary" onClick={handleSearch} disabled={searching || query.trim().length < 2}>
+            {searching ? '...' : 'Search'}
+          </button>
+        </div>
+
+        {results.length > 0 && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
+            {results.map(u => (
+              <button key={u.id} onClick={() => setSelectedUser(u)}
+                style={{ padding: '6px 12px', borderRadius: '20px', border: selectedUser?.id === u.id ? '2px solid var(--admin-accent)' : '1px solid var(--admin-border)', background: selectedUser?.id === u.id ? 'rgba(200,150,62,0.15)' : 'var(--admin-card)', cursor: 'pointer', fontSize: '0.82rem', color: 'var(--admin-text)' }}>
+                @{u.username || u.full_name || u.id.slice(0,8)}
+ {u.role === 'admin' && ' '}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {selectedUser && (
+          <>
+            <p style={{ fontSize: '0.85rem', color: 'var(--admin-text-sub)', marginBottom: '0.5rem' }}>
+ To: <strong>@{selectedUser.username || selectedUser.full_name}</strong> — This will appear as an official message
+            </p>
+            <textarea value={msgText} onChange={e => setMsgText(e.target.value)} placeholder="Type your official message..."
+              rows={3} style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--admin-border)', background: 'var(--admin-input-bg)', color: 'var(--admin-text)', fontSize: '0.88rem', resize: 'vertical', fontFamily: 'inherit', boxSizing: 'border-box' }} />
+            <button className="admin-btn admin-btn-primary" onClick={handleSendDM} disabled={sending || !msgText.trim()}
+              style={{ marginTop: '0.5rem' }}>
+ {sending ? 'Sending...' : ' Send Official DM'}
+            </button>
+          </>
+        )}
+
+        {status && (
+          <p style={{ marginTop: '0.5rem', fontSize: '0.85rem', color: status.type === 'success' ? '#22c55e' : '#dc2626' }}>{status.msg}</p>
+        )}
+      </div>
+
+      {/* Broadcast */}
+      <div className="admin-card">
+ <h3 style={{ marginBottom: '0.75rem' }}> Broadcast to All Users</h3>
+        <p style={{ fontSize: '0.82rem', color: 'var(--admin-text-sub)', marginBottom: '0.75rem' }}>
+          Send an official message to every registered user. Use sparingly.
+        </p>
+        <textarea value={broadcastText} onChange={e => setBroadcastText(e.target.value)} placeholder="Type your broadcast message..."
+          rows={3} style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--admin-border)', background: 'var(--admin-input-bg)', color: 'var(--admin-text)', fontSize: '0.88rem', resize: 'vertical', fontFamily: 'inherit', boxSizing: 'border-box' }} />
+        <button className="admin-btn admin-btn-danger" onClick={handleBroadcast} disabled={broadcasting || !broadcastText.trim()}
+          style={{ marginTop: '0.5rem' }}>
+ {broadcasting ? 'Broadcasting...' : ' Broadcast to All'}
+        </button>
+        {broadcastStatus && (
+          <p style={{ marginTop: '0.5rem', fontSize: '0.85rem', color: broadcastStatus.type === 'success' ? '#22c55e' : '#dc2626' }}>{broadcastStatus.msg}</p>
+        )}
+      </div>
+    </div>
   )
 }

@@ -38,9 +38,9 @@ export default function StoryMode() {
     <div className="game-lobby">
       <button className="gh-back" onClick={() => navigate('/play')}>← Back</button>
       <div className="lb-empty" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
-        <div style={{ fontSize: '2rem' }}>⚠️</div>
+ <div style={{ fontSize: '2rem' }}></div>
         <p style={{ color: '#ef4444', fontSize: '0.9rem' }}>{cmsError}</p>
-        <button onClick={loadCampaign} style={{ padding: '0.5rem 1.2rem', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer' }}>Try Again</button>
+        <button onClick={loadCampaign} style={{ padding: '0.5rem 1.2rem', background: '#0F1419', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer' }}>Try Again</button>
       </div>
     </div>
   )
@@ -61,7 +61,7 @@ export default function StoryMode() {
           <span className="sm-ch-icon">{ch.icon}</span>
           <h2 className="sm-ch-title" style={{ color: ch.color }}>{ch.title}</h2>
           <p className="sm-ch-sub">{ch.subtitle}</p>
-          <div className="sm-ch-stars">{totalStars}/{maxStars} ⭐</div>
+ <div className="sm-ch-stars">{totalStars}/{maxStars} </div>
         </div>
 
         {/* Intro */}
@@ -97,12 +97,12 @@ export default function StoryMode() {
                   }}
                   disabled={isLocked}
                 >
-                  {isLocked ? '🔒' : sp.completed ? '✓' : stage.id}
+ {isLocked ? '' : sp.completed ? '' : stage.id}
                 </button>
                 <div className="sm-stage-name">{stage.name}</div>
                 <div className="sm-stage-stars">
                   {[1, 2, 3].map(s => (
-                    <span key={s} className={sp.stars >= s ? 'star-filled' : 'star-empty'}>★</span>
+ <span key={s} className={sp.stars >= s ? 'star-filled' : 'star-empty'}></span>
                   ))}
                 </div>
               </div>
@@ -112,7 +112,7 @@ export default function StoryMode() {
 
         {/* Fun Facts */}
         <div className="sm-facts">
-          <h4 className="sm-facts-title">📚 Did You Know?</h4>
+ <h4 className="sm-facts-title"> Did You Know?</h4>
           {ch.facts.map((f, i) => (
             <div key={i} className="sm-fact">{f}</div>
           ))}
@@ -133,8 +133,8 @@ export default function StoryMode() {
     <section className="story-page">
       {/* Tabs */}
       <div className="rw-tabs">
-        <button className={`rw-tab ${tab === 'campaign' ? 'active' : ''}`} onClick={() => setTab('campaign')}>📖 Story Mode</button>
-        <button className={`rw-tab ${tab === 'skins' ? 'active' : ''}`} onClick={() => setTab('skins')}>🗺️ Map Skins</button>
+ <button className={`rw-tab ${tab === 'campaign' ? 'active' : ''}`} onClick={() => setTab('campaign')}> Story Mode</button>
+ <button className={`rw-tab ${tab === 'skins' ? 'active' : ''}`} onClick={() => setTab('skins')}> Map Skins</button>
       </div>
 
       {/* ═══ CAMPAIGN TAB ═══ */}
@@ -143,7 +143,7 @@ export default function StoryMode() {
           <div className="sm-header">
             <h2 className="sm-main-title">Story Mode</h2>
             <p className="sm-main-sub">Complete chapters to earn badges and unlock map skins</p>
-            <div className="sm-total-stars">⭐ {progress.totalStars} total stars</div>
+ <div className="sm-total-stars"> {progress.totalStars} total stars</div>
           </div>
 
           <div className="sm-chapters">
@@ -162,13 +162,13 @@ export default function StoryMode() {
                   disabled={isLocked}
                 >
                   <div className="sm-ch-card-icon" style={{ background: isLocked ? 'var(--border)' : ch.color }}>
-                    {isLocked ? '🔒' : ch.icon}
+ {isLocked ? '' : ch.icon}
                   </div>
                   <div className="sm-ch-card-body">
                     <div className="sm-ch-card-week">Week {ch.week}</div>
                     <div className="sm-ch-card-name">{ch.title}</div>
                     <div className="sm-ch-card-progress">
-                      {isLocked ? 'Locked' : prog_ch.completed ? '✓ Completed' : `${stagesDone}/${ch.stages.length} stages · ${stars}⭐`}
+ {isLocked ? 'Locked' : prog_ch.completed ? ' Completed' : `${stagesDone}/${ch.stages.length} stages · ${stars}`}
                     </div>
                   </div>
                   {prog_ch.badgeEarned && <span className="sm-ch-badge">{ch.badgeEmoji}</span>}
@@ -205,7 +205,7 @@ export default function StoryMode() {
                   </div>
                   <div className="sm-skin-name">{skin.name}</div>
                   <div className="sm-skin-unlock">
-                    {unlocked ? (isActive ? '✓ Active' : 'Tap to use') : `🔒 ${skin.unlockLabel}`}
+ {unlocked ? (isActive ? ' Active' : 'Tap to use') : ` ${skin.unlockLabel}`}
                   </div>
                 </button>
               )

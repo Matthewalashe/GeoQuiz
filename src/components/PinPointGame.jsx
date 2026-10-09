@@ -7,6 +7,10 @@ import { playCorrect, playWrong, playCelebration, vibrateTap, vibrateSuccess } f
 import { addXP, XP_REWARDS } from '../engine/xp.js'
 import { calculateGameReward, addCoins } from '../engine/coinEconomy.js'
 import { autoSubmitScore } from '../engine/leaderboard.js'
+import GameContinueModal from './GameContinueModal.jsx'
+import { completeLevel } from '../lib/gameService.js'
+import { supabase } from '../lib/supabase.js'
+import { useGameMusic } from '../engine/useGameMusic.js'
 
 // ── PLACES ──
 const PLACES = [
@@ -42,6 +46,32 @@ const PLACES = [
   { name: 'Lekki-Ikoyi Link Bridge', lat: 6.4471, lng: 3.4485 },
 ]
 
+// ── LEVEL CONFIG ──
+const LEVEL_KEY = 'wanda_pinpoint_level'
+const USED_KEY = 'wanda_pinpoint_used'
+const PLACES_PER_ROUND = 8
+
+function getStoredLevel() {
+  return parseInt(localStorage.getItem(LEVEL_KEY) || '1', 10)
+}
+function setStoredLevel(level) {
+  localStorage.setItem(LEVEL_KEY, String(level))
+}
+function getUsedIndices() {
+  try { return JSON.parse(localStorage.getItem(USED_KEY) || '[]') } catch { return [] }
+}
+function addUsedIndices(indices) {
+  const merged = [...new Set([...getUsedIndices(), ...indices])]
+  localStorage.setItem(USED_KEY, JSON.stringify(merged))
+}
+
+function getPinLevelConfig(level) {
+  // Pass threshold = number of places scoring >= 400 (close enough)
+  if (level <= 5) return { passThreshold: 4, timeLimit: 30, placesPerRound: PLACES_PER_ROUND }
+  if (level <= 15) return { passThreshold: 5, timeLimit: 25, placesPerRound: PLACES_PER_ROUND }
+  return { passThreshold: 6, timeLimit: 20, placesPerRound: PLACES_PER_ROUND }
+}
+
 // ── HELPERS ──
 function haversine(lat1, lon1, lat2, lon2) {
   const R = 6371
@@ -62,7 +92,7 @@ function scoreFromDistance(km) {
 
 function gradeFromTotal(score, max) {
   const pct = (score / max) * 100
-  if (pct >= 90) return { label: 'S — Master Navigator', color: '#ffd700' }
+  if (pct >= 90) return { label: 'S — Master Navigator', color: '#0F1419' }
   if (pct >= 75) return { label: 'A — Expert', color: '#00c853' }
   if (pct >= 60) return { label: 'B — Skilled', color: '#0ea5e9' }
   if (pct >= 40) return { label: 'C — Learning', color: '#f59e0b' }
@@ -75,8 +105,8 @@ function formatDist(km) {
 }
 
 // ── ICONS ──
-const playerIcon = L.divIcon({ className: 'pp-marker pp-marker-player', html: '📍', iconSize: [28, 28], iconAnchor: [14, 28] })
-const targetIcon = L.divIcon({ className: 'pp-marker pp-marker-target', html: '✅', iconSize: [28, 28], iconAnchor: [14, 28] })
+const playerIcon = L.divIcon({ className: 'pp-marker pp-marker-player', html: '', iconSize: [28, 28], iconAnchor: [14, 28] })
+const targetIcon = L.divIcon({ className: 'pp-marker pp-marker-target', html: '', iconSize: [28, 28], iconAnchor: [14, 28] })
 
 // ── MAP CLICK HANDLER ──
 function MapClickHandler({ onMapClick, disabled }) {
@@ -98,22 +128,30 @@ function FitBounds({ bounds }) {
 export default function PinPointGame() {
   const navigate = useNavigate()
   const location = useLocation()
-  const levelConfig = location.state?.levelConfig
 
-  const TOTAL = levelConfig?.questionCount || 10
-  const TIME_LIMIT = levelConfig?.timeLimit || 30
+  // Level progression
+  const [level, setLevel] = useState(() => getStoredLevel())
+  const levelCfg = getPinLevelConfig(level)
 
+  const TOTAL = levelCfg.placesPerRound
+  const TIME_LIMIT = levelCfg.timeLimit
+
+  // Pick places for this level, avoiding recently used
   const questions = useMemo(() => {
-    const shuffled = [...PLACES].sort(() => Math.random() - 0.5)
+    const usedIndices = getUsedIndices()
+    const fresh = PLACES.map((p, i) => ({ ...p, _idx: i })).filter(p => !usedIndices.includes(p._idx))
+    const pool = fresh.length >= TOTAL ? fresh : PLACES.map((p, i) => ({ ...p, _idx: i }))
+    const shuffled = [...pool].sort(() => Math.random() - 0.5)
     return shuffled.slice(0, TOTAL)
-  }, [TOTAL])
+  }, [TOTAL, level]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const [qIndex, setQIndex] = useState(0)
   const [playerPin, setPlayerPin] = useState(null)
   const [revealed, setRevealed] = useState(false)
   const [results, setResults] = useState([])
   const [timeLeft, setTimeLeft] = useState(TIME_LIMIT)
-  const [phase, setPhase] = useState('playing') // playing | end
+  const [phase, setPhase] = useState('playing') // playing | continue | end
+  useGameMusic('pinpoint', phase === 'playing')
   const [feedback, setFeedback] = useState(null) // null | 'perfect' | 'close' | 'far'
   const [xpEarned, setXpEarned] = useState(0)
   const [coinsEarned, setCoinsEarned] = useState(0)
@@ -172,6 +210,14 @@ export default function PinPointGame() {
     const result = { place: current, distance: dist, score, playerLat: usedPin.lat, playerLng: usedPin.lng }
     setResults(prev => [...prev, result])
 
+    // Award XP per correct pin
+    if (score >= 400) {
+      try {
+        const xpResult = addXP('CORRECT_ANSWER')
+        setXpEarned(prev => prev + (xpResult?.xpAdded || 10))
+      } catch {}
+    }
+
     if (score >= 800) {
       setFeedback('perfect')
       try { playCorrect(); vibrateSuccess() } catch {}
@@ -186,18 +232,23 @@ export default function PinPointGame() {
 
   function handleNext() {
     if (qIndex + 1 >= TOTAL) {
-      setPhase('end')
-      // Award XP + coins + leaderboard
-      const finalResults = [...results] // results already includes last answer
+      // Round complete — show continue modal
+      const finalResults = [...results]
       const finalTotal = finalResults.reduce((s, r) => s + r.score, 0)
       const pctForReward = Math.round((finalTotal / maxScore) * 100)
       try {
         const xp = addXP('GAME_WIN')
-        setXpEarned(XP_REWARDS.GAME_WIN)
+        setXpEarned(prev => prev + (XP_REWARDS?.GAME_WIN || 100))
+      } catch {}
+      try {
         const coins = calculateGameReward(pctForReward)
         if (coins > 0) { addCoins(coins, 'PinPoint game reward'); setCoinsEarned(coins) }
-        autoSubmitScore({ gameType: 'pinpoint', score: finalTotal, maxScore })
       } catch {}
+      autoSubmitScore({ gameType: 'pinpoint', score: finalTotal, maxScore })
+      // Track used place indices
+      addUsedIndices(questions.map(q => q._idx))
+      // Show continue modal
+      setPhase('continue')
       try { if (finalTotal / maxScore >= 0.7) playCelebration() } catch {}
       return
     }
@@ -207,6 +258,50 @@ export default function PinPointGame() {
     setFeedback(null)
   }
 
+  // ── Continue modal handlers ──
+  // A place counts as "correct" if score >= 400 (within 100km)
+  const correctCount = results.filter(r => r.score >= 400).length
+  const passed = correctCount >= levelCfg.passThreshold
+
+  async function syncLevelToDb(lvl) {
+    try {
+      if (!supabase) return
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session?.user?.id) return
+      await completeLevel(
+        session.user.id,
+        'pinpoint',
+        lvl,
+        correctCount,
+        TOTAL,
+        results.map((r, i) => ({
+          question_id: r.place?.name || String(i),
+          was_correct: r.score >= 400
+        }))
+      )
+    } catch (e) {
+      console.warn('Level sync failed (non-fatal):', e.message)
+    }
+  }
+
+  function handleContinue() {
+    const nextLevel = level + 1
+    setStoredLevel(nextLevel)
+    setLevel(nextLevel)
+    syncLevelToDb(level)
+    // Reset for next level
+    setQIndex(0); setPlayerPin(null); setRevealed(false)
+    setResults([]); setFeedback(null); setPhase('playing')
+    setXpEarned(0); setCoinsEarned(0)
+  }
+
+  function handleReplay() {
+    syncLevelToDb(level)
+    setQIndex(0); setPlayerPin(null); setRevealed(false)
+    setResults([]); setFeedback(null); setPhase('playing')
+    setXpEarned(0); setCoinsEarned(0)
+  }
+
   const bounds = revealed && playerPin
     ? L.latLngBounds([
         [playerPin.lat, playerPin.lng],
@@ -214,7 +309,29 @@ export default function PinPointGame() {
       ])
     : null
 
-  // ── END SCREEN ──
+  // ── Continue Modal ──
+  if (phase === 'continue') {
+    return (
+      <GameContinueModal
+        passed={passed}
+        level={level}
+        score={totalScore}
+        maxScore={maxScore}
+        correctCount={correctCount}
+        totalQuestions={TOTAL}
+        passThreshold={levelCfg.passThreshold}
+        gameTitle="PinPoint"
+ gameEmoji=""
+        xpEarned={xpEarned}
+        coinsEarned={coinsEarned}
+        onContinue={handleContinue}
+        onReplay={handleReplay}
+        onCancel={() => navigate('/play')}
+      />
+    )
+  }
+
+  // ── END SCREEN (kept as fallback) ──
   if (phase === 'end') {
     const grade = gradeFromTotal(totalScore, maxScore)
     const pct = Math.round((totalScore / maxScore) * 100)
@@ -229,7 +346,7 @@ export default function PinPointGame() {
           {(xpEarned > 0 || coinsEarned > 0) && (
             <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', marginTop: '0.75rem' }}>
               {xpEarned > 0 && <span style={{ color: '#8b5cf6', fontWeight: 700 }}><FlashRegular /> +{xpEarned} XP</span>}
-              {coinsEarned > 0 && <span style={{ color: '#eab308', fontWeight: 700 }}>🪙 +{coinsEarned}</span>}
+ {coinsEarned > 0 && <span style={{ color: '#eab308', fontWeight: 700 }}> +{coinsEarned}</span>}
             </div>
           )}
         </div>
@@ -266,7 +383,8 @@ export default function PinPointGame() {
       <div className="pp-header glass">
         <div className="pp-header-left">
           <span className="pp-q-count">{qIndex + 1}/{TOTAL}</span>
-          <span className="pp-total-score">🪙 {totalScore}</span>
+          <span style={{ color: '#a78bfa', fontSize: '0.75rem', fontWeight: 600 }}>Lv.{level}</span>
+ <span className="pp-total-score"> {totalScore}</span>
         </div>
         <div className={`pp-timer ${timeLeft <= 5 ? 'pp-timer-danger' : ''}`}>
           <TimerRegular /> {timeLeft}s

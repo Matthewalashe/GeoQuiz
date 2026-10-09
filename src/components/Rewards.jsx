@@ -32,7 +32,7 @@ export default function Rewards({ session, profile }) {
     return (
       <section className="rewards-page" style={{ display: 'grid', placeItems: 'center', minHeight: '70vh' }}>
         <div style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>🎁</div>
+ <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}></div>
           <p style={{ color: 'var(--text-secondary)' }}>Loading rewards...</p>
         </div>
       </section>
@@ -43,7 +43,7 @@ export default function Rewards({ session, profile }) {
     return (
       <section className="rewards-page" style={{ display: 'grid', placeItems: 'center', minHeight: '70vh' }}>
         <div style={{ textAlign: 'center', maxWidth: 400, padding: '2rem' }}>
-          <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🎁</div>
+ <div style={{ fontSize: '3rem', marginBottom: '1rem' }}></div>
           <h2 style={{ marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Sign In to Earn Rewards</h2>
           <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem', lineHeight: 1.6 }}>
             Create an account or sign in to claim daily rewards, track your streak, compete in leagues, and save your scores across devices.
@@ -53,9 +53,9 @@ export default function Rewards({ session, profile }) {
             <Link to="/auth?mode=signup" className="btn btn-outline" style={{ minWidth: 140 }}>Create Account</Link>
           </div>
           <div style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-            <div>🔥 Daily streak rewards — up to 7 days</div>
-            <div>🏆 Compete in league leaderboards</div>
-            <div>📊 Track your XP and level progress</div>
+ <div> Daily streak rewards — up to 7 days</div>
+ <div> Compete in league leaderboards</div>
+ <div> Track your XP and level progress</div>
           </div>
         </div>
       </section>
@@ -86,7 +86,7 @@ function RewardsContent({ session, profile, navigate, tab, setTab }) {
   const nextLeague = getNextLeague(displayXP)
   const xpToNext = getXPToNextLeague(displayXP)
   const playerName = profile?.username || profile?.full_name || session?.user?.email?.split('@')[0] || 'Explorer'
-  const displayAvatar = profile?.avatar_url || '🧭'
+ const displayAvatar = profile?.avatar_url || ''
   const [peers, setPeers] = useState([])
 
   // Fetch real league peers from Supabase
@@ -138,13 +138,13 @@ function RewardsContent({ session, profile, navigate, tab, setTab }) {
       {/* Tabs */}
       <div className="rw-tabs">
         <button className={`rw-tab ${tab === 'rewards' ? 'active' : ''}`} onClick={() => setTab('rewards')}>
-          🎁 Rewards
+ Rewards
         </button>
         <button className={`rw-tab ${tab === 'store' ? 'active' : ''}`} onClick={() => setTab('store')}>
-          🪙 Store
+ Store
         </button>
         <button className={`rw-tab ${tab === 'league' ? 'active' : ''}`} onClick={() => setTab('league')}>
-          {league.emoji} Leagues
+           Leagues
         </button>
       </div>
 
@@ -152,11 +152,11 @@ function RewardsContent({ session, profile, navigate, tab, setTab }) {
       {tab === 'rewards' && (
         <div className="rw-rewards">
           <div className="rw-streak-banner">
-            <span className="rw-streak-fire">🔥</span>
+ <span className="rw-streak-fire"></span>
             <div>
               <div className="rw-streak-count">{xp.streakDays || 0} Day Streak</div>
               <div className="rw-streak-sub">
-                {xp.streakFreezes > 0 && <span>❄️ {xp.streakFreezes} freeze{xp.streakFreezes > 1 ? 's' : ''}</span>}
+ {xp.streakFreezes > 0 && <span> {xp.streakFreezes} freeze{xp.streakFreezes > 1 ? 's' : ''}</span>}
               </div>
             </div>
           </div>
@@ -173,7 +173,7 @@ function RewardsContent({ session, profile, navigate, tab, setTab }) {
                   <div className="rw-day-num">Day {dayNum}</div>
                   <div className="rw-day-emoji">{r.emoji}</div>
                   <div className="rw-day-label">{r.label}</div>
-                  {claimed && <div className="rw-day-check">✓</div>}
+ {claimed && <div className="rw-day-check"></div>}
                 </div>
               )
             })}
@@ -182,7 +182,7 @@ function RewardsContent({ session, profile, navigate, tab, setTab }) {
           {/* Claim button */}
           {canClaim ? (
             <button className="rw-claim-btn" onClick={handleClaim}>
-              Claim Today's Reward 🎁
+ Claim Today's Reward 
             </button>
           ) : (
             <div className="rw-claimed-msg">
@@ -193,7 +193,7 @@ function RewardsContent({ session, profile, navigate, tab, setTab }) {
                   {claimResult.xpAwarded > 0 && <span className="rw-claim-xp">+{claimResult.xpAwarded} XP</span>}
                 </div>
               ) : (
-                <p>✅ Today's reward claimed! Come back tomorrow.</p>
+ <p> Today's reward claimed! Come back tomorrow.</p>
               )}
             </div>
           )}
@@ -214,15 +214,15 @@ function RewardsContent({ session, profile, navigate, tab, setTab }) {
       {tab === 'league' && (
         <div className="rw-league">
           {/* Current league badge */}
-          <div className="rw-league-badge" style={{ borderColor: league.color, boxShadow: `0 0 20px ${league.color}30` }}>
-            <span className="rw-lb-emoji">{league.emoji}</span>
-            <h3 className="rw-lb-name" style={{ color: league.color }}>{league.name} League</h3>
+          <div className="rw-league-badge" style={{ borderColor: '#0F1419', boxShadow: `0 0 20px ${'#0F1419'}30` }}>
+            <span className="rw-lb-emoji"></span>
+            <h3 className="rw-lb-name" style={{ color: '#0F1419' }}> League</h3>
             {nextLeague && (
               <p className="rw-lb-progress">
-                {xpToNext} XP to {nextLeague.emoji} {nextLeague.name}
+                {xpToNext} XP to next level
               </p>
             )}
-            {!nextLeague && <p className="rw-lb-progress">🏆 You've reached the top!</p>}
+ {!nextLeague && <p className="rw-lb-progress"> You've reached the top!</p>}
           </div>
 
           {/* League tiers */}
@@ -247,10 +247,10 @@ function RewardsContent({ session, profile, navigate, tab, setTab }) {
             {peers.slice(0, 15).map((p, i) => (
               <div key={i} className={`rw-lb-row ${p.isPlayer ? 'is-you' : ''} ${i < 10 ? 'promote' : ''}`}>
                 <span className="rw-lb-rank">{i + 1}</span>
-                <span className="rw-lb-avatar">{p.avatar && p.avatar.startsWith('http') ? <img src={p.avatar} alt="" style={{ width: 24, height: 24, borderRadius: '50%', objectFit: 'cover' }} onError={e => { e.target.outerHTML = '🧭' }} /> : (p.avatar || '🧭')}</span>
+ <span className="rw-lb-avatar">{p.avatar && p.avatar.startsWith('http') ? <img src={p.avatar} alt="" style={{ width: 24, height: 24, borderRadius: '50%', objectFit: 'cover' }} onError={e => { e.target.outerHTML = '' }} /> : (p.avatar || '')}</span>
                 <span className="rw-lb-pname">{p.name}{p.isPlayer ? ' (You)' : ''}</span>
                 <span className="rw-lb-pxp">{p.xp} XP</span>
-                {i < 10 && <span className="rw-lb-badge">▲</span>}
+ {i < 10 && <span className="rw-lb-badge"></span>}
               </div>
             ))}
           </div>
@@ -259,7 +259,7 @@ function RewardsContent({ session, profile, navigate, tab, setTab }) {
           {/* Motivational nudge */}
           {nextLeague && (
             <div className="rw-nudge">
-              <span>🎯</span> Play {Math.ceil(xpToNext / 150)} more games to reach {nextLeague.emoji} {nextLeague.name}!
+ <span></span> Play {Math.ceil(xpToNext / 150)} more games to reach the next level!
             </div>
           )}
         </div>
@@ -287,10 +287,10 @@ function StoreTab() {
   const catalog = getStoreByCategory()
 
   const categories = [
-    { id: 'all', label: 'All', emoji: '🏪' },
-    { id: 'theme', label: 'Themes', emoji: '🎨' },
-    { id: 'powerup', label: 'Power-ups', emoji: '⚡' },
-    { id: 'badge', label: 'Badges', emoji: '🏅' },
+ { id: 'all', label: 'All', emoji: '' },
+ { id: 'theme', label: 'Themes', emoji: '' },
+ { id: 'powerup', label: 'Power-ups', emoji: '' },
+ { id: 'badge', label: 'Badges', emoji: '' },
   ]
 
   const items = filter === 'all'
@@ -324,7 +324,7 @@ function StoreTab() {
     <div className="st-store">
       {/* Balance bar */}
       <div className="st-balance glass">
-        <span className="st-balance-icon">🪙</span>
+ <span className="st-balance-icon"></span>
         <span className="st-balance-amount">{balance.toLocaleString()}</span>
         <span className="st-balance-label">coins</span>
       </div>
@@ -332,9 +332,9 @@ function StoreTab() {
       {/* How to earn */}
       <div className="st-earn-tips">
         <span>Earn coins: </span>
-        <span className="st-tip">🎮 Play games</span>
-        <span className="st-tip">🔥 Daily streaks</span>
-        <span className="st-tip">🏆 Achievements</span>
+ <span className="st-tip"> Play games</span>
+ <span className="st-tip"> Daily streaks</span>
+ <span className="st-tip"> Achievements</span>
       </div>
 
       {/* Category filter */}
@@ -377,11 +377,11 @@ function StoreTab() {
                       className={`st-btn ${active ? 'st-btn-equipped' : 'st-btn-equip'}`}
                       onClick={() => handleEquip(item)}
                     >
-                      {active ? '✓ Equipped' : 'Equip'}
+ {active ? ' Equipped' : 'Equip'}
                     </button>
                   )}
                   {item.category === 'powerup' && (
-                    <span className="st-owned-label">✓ Owned</span>
+ <span className="st-owned-label"> Owned</span>
                   )}
                 </div>
               ) : (
@@ -390,7 +390,7 @@ function StoreTab() {
                   onClick={() => handlePurchase(item)}
                   disabled={!affordable}
                 >
-                  🪙 {item.price}
+ {item.price}
                 </button>
               )}
             </div>
@@ -406,7 +406,7 @@ function StoreTab() {
             <h3 className="st-modal-title">Buy {purchasing.name}?</h3>
             <p className="st-modal-desc">{purchasing.description}</p>
             <div className="st-modal-price">
-              <span>🪙 {purchasing.price} coins</span>
+ <span> {purchasing.price} coins</span>
               <span className="st-modal-after">Balance after: {balance - purchasing.price}</span>
             </div>
             <div className="st-modal-actions">
@@ -420,7 +420,7 @@ function StoreTab() {
       {/* Purchase success toast */}
       {lastPurchase && (
         <div className="st-toast">
-          ✅ {lastPurchase.emoji} {lastPurchase.name} purchased!
+ {lastPurchase.emoji} {lastPurchase.name} purchased!
         </div>
       )}
     </div>

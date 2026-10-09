@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Wanda</string>
+    <string name="title_activity_main">Wanda</string>
+    <string name="package_name">online.visitnaija.wanda</string>
+    <string name="custom_url_scheme">online.visitnaija.wanda</string>
+</resources>

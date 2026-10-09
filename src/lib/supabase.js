@@ -33,7 +33,7 @@ export async function submitWaitlist({ name, email, role, message }) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify({
-        _subject: '🗺️ New GeoQuiz Waitlist Signup!',
+ _subject: ' New GeoQuiz Waitlist Signup!',
         Name: name,
         Email: email,
         Role: role || 'Not specified',
@@ -195,7 +195,7 @@ export async function fetchReplies(parentId) {
   return data || []
 }
 
-export async function createPost({ author, content, parentId = null, level = 1, avatar = '🎭' }) {
+export async function createPost({ author, content, parentId = null, level = 1, avatar = '' }) {
   const post = {
     author, content: content.trim().slice(0, 500),
     parent_id: parentId, level, avatar, reported: false,
@@ -266,6 +266,7 @@ export async function reportPost(postId) {
 // ---- Auth & Profiles ----
 
 export async function signUp({ email, password, username, fullName, avatar }) {
+  if (!supabase) throw new Error('Supabase not configured')
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -282,6 +283,7 @@ export async function signUp({ email, password, username, fullName, avatar }) {
 }
 
 export async function signIn({ email, password }) {
+  if (!supabase) throw new Error('Supabase not configured')
   const { data, error } = await supabase.auth.signInWithPassword({ email, password })
   if (error) throw error
   return data
@@ -336,7 +338,7 @@ export async function getProfile(userId) {
     .from('profiles')
     .select('*')
     .eq('id', userId)
-    .single()
+    .maybeSingle()
   if (error) throw error
   return data
 }
@@ -350,46 +352,119 @@ export async function getProfile(userId) {
 export async function ensureProfile(user) {
   if (!supabase || !user) return null
 
-  // First, try to get the existing profile
-  const { data: existing, error: fetchErr } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', user.id)
-    .maybeSingle()  // won't throw if no row found
+  try {
+    // First, try to get the existing profile
+    const { data: existing, error: fetchErr } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', user.id)
+      .maybeSingle()  // won't throw if no row found
 
-  if (existing) return existing  // Profile exists, we're good
+    if (existing) {
+      // Profile exists — try to update missing core fields
+      const updates = {}
+      if (!existing.email && user.email) updates.email = user.email
+      if (!existing.username || existing.username === 'Explorer') {
+        const newUsername = user.user_metadata?.username || user.user_metadata?.name || user.email?.split('@')[0]
+        if (newUsername && newUsername !== 'Explorer') updates.username = newUsername
+      }
+      if (!existing.full_name) {
+        const name = user.user_metadata?.full_name || user.user_metadata?.name
+        if (name) updates.full_name = name
+      }
+      if (!existing.avatar_url) {
+        const avatar = user.user_metadata?.avatar_url || user.user_metadata?.picture
+        if (avatar) updates.avatar_url = avatar
+      }
 
-  // Profile doesn't exist — create it now
-  const profileData = {
-    id: user.id,
-    email: user.email || '',
-    username: user.user_metadata?.username || user.user_metadata?.name || user.email?.split('@')[0] || 'Explorer',
-    full_name: user.user_metadata?.full_name || user.user_metadata?.name || '',
-    avatar_url: user.user_metadata?.avatar_url || user.user_metadata?.picture || '',
-    role: 'user',
-    total_xp: 0,
-    streak_days: 0,
-    level: 1,
-    achievements: [],
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
+      // Only update if there are actual core changes
+      if (Object.keys(updates).length > 0) {
+        updates.updated_at = new Date().toISOString()
+        try {
+          const { data: updated, error: updateErr } = await supabase
+            .from('profiles')
+            .update(updates)
+            .eq('id', user.id)
+            .select()
+            .single()
+          if (!updateErr && updated) return updated
+        } catch { /* update is non-critical */ }
+      }
+
+      // Try to sync extended fields (bio, phone, etc.) separately
+      // These columns may not exist yet if the migration hasn't run
+      try {
+        const extUpdates = {}
+        if (existing.bio === undefined || existing.bio === null) extUpdates.bio = ''
+        if (existing.phone === undefined || existing.phone === null) extUpdates.phone = ''
+        if (existing.location === undefined || existing.location === null) extUpdates.location = ''
+        if (existing.website === undefined || existing.website === null) extUpdates.website = ''
+        if (existing.social_links === undefined || existing.social_links === null) extUpdates.social_links = {}
+        if (existing.portfolio_images === undefined || existing.portfolio_images === null) extUpdates.portfolio_images = []
+        if (existing.cover_image === undefined || existing.cover_image === null) extUpdates.cover_image = ''
+        if (existing.preferences === undefined || existing.preferences === null) extUpdates.preferences = {}
+
+        if (Object.keys(extUpdates).length > 0) {
+          extUpdates.updated_at = new Date().toISOString()
+          const { data: extUpdated } = await supabase
+            .from('profiles')
+            .update(extUpdates)
+            .eq('id', user.id)
+            .select()
+            .single()
+          if (extUpdated) return extUpdated
+        }
+      } catch {
+        // Extended columns don't exist yet — that's OK, skip silently
+      }
+
+      return existing
+    }
+
+    // Profile doesn't exist — create with core fields only (safe for all schemas)
+    const coreProfile = {
+      id: user.id,
+      email: user.email || '',
+      username: user.user_metadata?.username || user.user_metadata?.name || user.email?.split('@')[0] || 'Explorer',
+      full_name: user.user_metadata?.full_name || user.user_metadata?.name || '',
+      avatar_url: user.user_metadata?.avatar_url || user.user_metadata?.picture || '',
+      role: 'user',
+      total_xp: 0,
+      streak_days: 0,
+      level: 1,
+      achievements: [],
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }
+
+    const { data: created, error: insertErr } = await supabase
+      .from('profiles')
+      .upsert(coreProfile, { onConflict: 'id' })
+      .select()
+      .single()
+
+    if (insertErr) {
+      console.warn('ensureProfile upsert failed:', insertErr.message)
+      return coreProfile  // Return client-side fallback
+    }
+
+    return created
+  } catch (err) {
+    console.warn('ensureProfile failed:', err.message)
+    // Absolute fallback — return a minimal profile so the UI works
+    return {
+      id: user.id,
+      email: user.email || '',
+      username: user.user_metadata?.username || user.email?.split('@')[0] || 'Explorer',
+      full_name: user.user_metadata?.full_name || '',
+      avatar_url: user.user_metadata?.avatar_url || '',
+      role: 'user',
+      total_xp: 0,
+      streak_days: 0,
+      level: 1,
+    }
   }
-
-  const { data: created, error: insertErr } = await supabase
-    .from('profiles')
-    .upsert(profileData, { onConflict: 'id' })
-    .select()
-    .single()
-
-  if (insertErr) {
-    console.warn('ensureProfile upsert failed:', insertErr.message)
-    // Return a client-side fallback so the UI still works
-    return profileData
-  }
-
-  return created
 }
-
 
 export function isAdmin(profile) {
   return ['admin', 'moderator', 'editor'].includes(profile?.role)
@@ -411,27 +486,48 @@ export async function syncLocalProgress(userId) {
   const localXP = JSON.parse(localStorage.getItem('geoquiz_xp') || '{}')
   const localPlayer = localStorage.getItem('geoquiz_player')
 
-  if (!localXP.totalXP && !localPlayer) return // Nothing to sync
+  // Nothing meaningful locally — skip entirely
+  if (!localXP.totalXP && !localPlayer) return
 
-  const updates = {
-    total_xp: localXP.totalXP || 0,
-    streak_days: localXP.streakDays || 0,
-    level: Math.floor((localXP.totalXP || 0) / 500) + 1,
-    username: localPlayer || undefined,
-    achievements: localXP.badges || [],
-  }
+  // SAFETY: Fetch server profile first to compare
+  try {
+    const { data: serverProfile } = await supabase
+      .from('profiles')
+      .select('total_xp, streak_days, level, username')
+      .eq('id', userId)
+      .maybeSingle()
 
-  // Filter out undefined
-  Object.keys(updates).forEach(key => updates[key] === undefined && delete updates[key])
+    const serverXP = serverProfile?.total_xp || 0
+    const localTotal = localXP.totalXP || 0
 
-  const { error } = await supabase
-    .from('profiles')
-    .update({ ...updates, updated_at: new Date().toISOString() })
-    .eq('id', userId)
-  
-  if (!error) {
-    // Optionally clear local data or mark as synced
-    localStorage.setItem('geoquiz_synced', 'true')
+    // NEVER downgrade server data — only sync if local has MORE XP
+    if (localTotal <= serverXP) {
+      localStorage.setItem('geoquiz_synced', 'true')
+      return // Server already has equal or better data
+    }
+
+    const updates = {
+      total_xp: localTotal,
+      streak_days: Math.max(localXP.streakDays || 0, serverProfile?.streak_days || 0),
+      level: Math.max(Math.floor(localTotal / 500) + 1, serverProfile?.level || 1),
+      achievements: localXP.badges || [],
+    }
+
+    // Only update username if server doesn't have one
+    if (localPlayer && !serverProfile?.username) {
+      updates.username = localPlayer
+    }
+
+    const { error } = await supabase
+      .from('profiles')
+      .update({ ...updates, updated_at: new Date().toISOString() })
+      .eq('id', userId)
+    
+    if (!error) {
+      localStorage.setItem('geoquiz_synced', 'true')
+    }
+  } catch (err) {
+    console.warn('syncLocalProgress error:', err.message)
   }
 }
 
@@ -456,6 +552,18 @@ export async function uploadBusinessFile(file, prefix = 'photo') {
   const { error: uploadErr } = await supabase.storage.from('media').upload(path, file, { upsert: true })
   if (uploadErr) throw uploadErr
   const { data: { publicUrl } } = supabase.storage.from('media').getPublicUrl(path)
+  return publicUrl
+}
+
+// ---- Cover / Banner Image Upload ----
+export async function uploadCoverImage(userId, file) {
+  if (!supabase) throw new Error('Supabase not configured')
+  const ext = file.name.split('.').pop()
+  const path = `covers/${userId}_${Date.now()}.${ext}`
+  const { error: uploadErr } = await supabase.storage.from('media').upload(path, file, { upsert: true })
+  if (uploadErr) throw uploadErr
+  const { data: { publicUrl } } = supabase.storage.from('media').getPublicUrl(path)
+  await updateProfile(userId, { cover_image: publicUrl })
   return publicUrl
 }
 

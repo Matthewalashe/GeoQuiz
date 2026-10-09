@@ -21,23 +21,37 @@ let _levelConfig = null
 let _storeItems = null
 let _configLoaded = false
 
-/** Load all config tables once. Call on app boot. */
+/** Load all config tables once. Call on app boot.
+ *  Gracefully handles missing tables (404) — game engine SQL may not be applied yet. */
 export async function loadGameConfig() {
   if (!supabase) return
-  const [coins, games, levels, store] = await Promise.all([
-    supabase.from('coin_config').select('*'),
-    supabase.from('game_config').select('*').order('sort_order'),
-    supabase.from('level_config').select('*').order('level_min'),
-    supabase.from('store_items').select('*').order('sort_order'),
-  ])
+  try {
+    const [coins, games, levels, store] = await Promise.all([
+      supabase.from('coin_config').select('*').then(r => r, () => ({ data: null })),
+      supabase.from('game_config').select('*').order('sort_order').then(r => r, () => ({ data: null })),
+      supabase.from('level_config').select('*').order('level_min').then(r => r, () => ({ data: null })),
+      supabase.from('store_items').select('*').order('sort_order').then(r => r, () => ({ data: null })),
+    ])
 
-  _coinConfig = {}
-  ;(coins.data || []).forEach(r => { _coinConfig[r.key] = r.value })
+    // Silently skip if tables don't exist (404 / PGRST error)
+    if (coins.error?.code === '42P01' || games.error?.code === '42P01') {
+      console.info('[GameService] Game engine tables not found — run game-engine-essential.sql in Supabase')
+      _configLoaded = true
+      return
+    }
 
-  _gameConfig = (games.data || []).filter(g => g.is_enabled)
-  _levelConfig = levels.data || []
-  _storeItems = store.data || []
-  _configLoaded = true
+    _coinConfig = {}
+    ;(coins.data || []).forEach(r => { _coinConfig[r.key] = r.value })
+
+    _gameConfig = (games.data || []).filter(g => g.is_enabled)
+    _levelConfig = levels.data || []
+    _storeItems = store.data || []
+    _configLoaded = true
+  } catch (err) {
+    // Network error or tables missing — don't crash the app
+    console.info('[GameService] Config load skipped:', err.message || 'tables not available')
+    _configLoaded = true
+  }
 }
 
 /** Get a coin config value by key */
@@ -68,22 +82,30 @@ export async function refreshConfig() {
 // GAME PROFILE — Wallet, Lives, Streaks
 // ═══════════════════════════════════════════════════════════
 
-/** Ensure game profile exists (wallet + lives + streaks). Call on login. */
+/** Ensure game profile exists (wallet + lives + streaks). Call on login.
+ *  Silently skips if the RPC function doesn't exist yet. */
 export async function ensureGameProfile(userId) {
   if (!supabase || !userId) return null
-  const { data, error } = await supabase.rpc('ensure_game_profile', { p_user_id: userId })
-  if (error) { console.error('ensureGameProfile:', error.message); return null }
-  return data
+  try {
+    const { data, error } = await supabase.rpc('ensure_game_profile', { p_user_id: userId })
+    if (error) {
+      if (error.message?.includes('not find the function') || error.code === 'PGRST202') return null
+      console.warn('ensureGameProfile:', error.message)
+      return null
+    }
+    return data
+  } catch { return null }
 }
 
 /** Get current wallet state */
 export async function getWallet(userId) {
   if (!supabase || !userId) return null
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('wallets')
     .select('*')
     .eq('user_id', userId)
-    .single()
+    .maybeSingle()
+  if (error) { console.warn('getWallet:', error.message); return null }
   return data
 }
 
@@ -133,22 +155,30 @@ export async function buyLives(userId) {
 // STREAKS & DAILY LOGIN
 // ═══════════════════════════════════════════════════════════
 
-/** Process daily login — updates streak + awards daily coins (server-side) */
+/** Process daily login — updates streak + awards daily coins (server-side).
+ *  Silently skips if the RPC function doesn't exist yet. */
 export async function processDailyLogin(userId) {
   if (!supabase || !userId) return null
-  const { data, error } = await supabase.rpc('process_daily_login', { p_user_id: userId })
-  if (error) { console.error('processDailyLogin:', error.message); return null }
-  return data
+  try {
+    const { data, error } = await supabase.rpc('process_daily_login', { p_user_id: userId })
+    if (error) {
+      if (error.message?.includes('not find the function') || error.code === 'PGRST202') return null
+      console.warn('processDailyLogin:', error.message)
+      return null
+    }
+    return data
+  } catch { return null }
 }
 
 /** Get current streak data (read-only) */
 export async function getStreak(userId) {
   if (!supabase || !userId) return null
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('user_streaks')
     .select('*')
     .eq('user_id', userId)
-    .single()
+    .maybeSingle()
+  if (error) { console.warn('getStreak:', error.message); return null }
   return data
 }
 
@@ -194,12 +224,13 @@ export async function getGameProgress(userId) {
 /** Get progress for a specific game (read-only) */
 export async function getGameProgressForType(userId, gameType) {
   if (!supabase || !userId) return null
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('user_game_progress')
     .select('*')
     .eq('user_id', userId)
     .eq('game_type', gameType)
-    .single()
+    .maybeSingle()
+  if (error) { console.warn('getGameProgressForType:', error.message); return null }
   return data
 }
 
@@ -369,7 +400,7 @@ export async function getLeaderboardSeason(limit = 100) {
     .from('seasons')
     .select('id')
     .eq('is_active', true)
-    .single()
+    .maybeSingle()
   if (!season) return []
   const { data } = await supabase
     .from('season_progress')
@@ -399,7 +430,7 @@ export async function getUserRank(userId) {
     .from('wallets')
     .select('lifetime_coins')
     .eq('user_id', userId)
-    .single()
+    .maybeSingle()
   if (!wallet) return null
   const { count } = await supabase
     .from('wallets')

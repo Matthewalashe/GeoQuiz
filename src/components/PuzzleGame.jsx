@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { getPuzzleImages } from '../lib/cms.js'
 
 function shuffleArr(arr) {
@@ -15,15 +15,30 @@ import { addXP } from '../engine/xp.js'
 import { calculateGameReward, addCoins } from '../engine/coinEconomy.js'
 import { autoSubmitScore } from '../engine/leaderboard.js'
 import ResultCard from './ResultCard.jsx'
+import GameContinueModal from './GameContinueModal.jsx'
+import { completeLevel } from '../lib/gameService.js'
+import { supabase } from '../lib/supabase.js'
+import { useGameMusic } from '../engine/useGameMusic.js'
 
-const GRID = 3
-
-function createTiles() {
-  return Array.from({ length: GRID * GRID }, (_, i) => i)
+// ── Level config ──
+const LEVEL_KEY = 'wanda_puzzle_level'
+function getStoredLevel() { return parseInt(localStorage.getItem(LEVEL_KEY) || '1', 10) }
+function setStoredLevel(level) { localStorage.setItem(LEVEL_KEY, String(level)) }
+function getGridForLevel(level) {
+  if (level <= 5) return 3
+  if (level <= 15) return 4
+  return 5
 }
 
-function shuffleTiles() {
-  const a = createTiles()
+const DEFAULT_GRID = 3
+
+function createTiles(grid) {
+  const g = grid || DEFAULT_GRID
+  return Array.from({ length: g * g }, (_, i) => i)
+}
+
+function shuffleTiles(grid) {
+  const a = createTiles(grid)
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
     ;[a[i], a[j]] = [a[j], a[i]]
@@ -39,9 +54,16 @@ function isSolved(tiles) {
 
 export default function PuzzleGame() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [puzzles, setPuzzles] = useState([])
   const [cmsLoading, setCmsLoading] = useState(true)
   const [cmsError, setCmsError] = useState(null)
+
+  // Level progression
+  const [level, setLevel] = useState(() => getStoredLevel())
+  const GRID = getGridForLevel(level)
+  const [earnedXP, setEarnedXP] = useState(0)
+  const [earnedCoins, setEarnedCoins] = useState(0)
 
   function loadPuzzles() {
     setCmsLoading(true); setCmsError(null)
@@ -53,10 +75,11 @@ export default function PuzzleGame() {
   }
   useEffect(() => { loadPuzzles() }, [])
   const [puzzleIdx, setPuzzleIdx] = useState(0)
-  const [tiles, setTiles] = useState(createTiles)
+  const [tiles, setTiles] = useState(() => createTiles(GRID))
   const [selected, setSelected] = useState(null)
   const [moves, setMoves] = useState(0)
-  const [phase, setPhase] = useState('preview') // preview | playing | solved | allDone
+  const [phase, setPhase] = useState('preview') // preview | playing | solved | continue | allDone
+  useGameMusic('puzzle', phase === 'playing')
   const [timer, setTimer] = useState(0)
   const [score, setScore] = useState(0)
   const [results, setResults] = useState([])
@@ -72,7 +95,17 @@ export default function PuzzleGame() {
     return () => { document.body.style.overflow = '' }
   }, [])
 
-  const puzzle = puzzles[puzzleIdx]
+  // Fallback puzzles if CMS is empty
+  const FALLBACK_PUZZLES = [
+    { id: 'fb-1', label: 'Third Mainland Bridge', image: '/images/postcards/third-mainland-bridge.png', difficulty: 2, description: 'At 11.8km, the Third Mainland Bridge is the longest bridge in Africa. It connects Lagos Island to the mainland across the Lagos Lagoon and was completed in 1990.' },
+    { id: 'fb-2', label: 'National Theatre', image: '', difficulty: 2, description: 'The National Theatre in Iganmu, Lagos was built in 1976 for the Festival of Arts and Culture (FESTAC \'77). Its distinctive hat-shaped design was inspired by a military officer\'s cap.' },
+    { id: 'fb-3', label: 'Lekki-Ikoyi Link Bridge', image: '/images/postcards/lekki-bridge.png', difficulty: 3, description: 'The Lekki-Ikoyi Link Bridge is a cable-stayed bridge in Lagos completed in 2013. Its beautiful LED lights make it one of the most photographed landmarks in Lagos at night.' },
+  ]
+
+  // Use fallback if CMS is empty
+  const activePuzzles = puzzles.length > 0 ? puzzles : FALLBACK_PUZZLES
+
+  const puzzle = activePuzzles[puzzleIdx % activePuzzles.length]
   const [showReveal, setShowReveal] = useState(false)
 
   // Timer
@@ -91,7 +124,7 @@ export default function PuzzleGame() {
     if (!imgLoaded) return
     setPhase('preview')
     const t = setTimeout(() => {
-      setTiles(shuffleTiles())
+      setTiles(shuffleTiles(GRID))
       setPhase('playing')
     }, 2500)
     return () => clearTimeout(t)
@@ -120,7 +153,7 @@ export default function PuzzleGame() {
         addXP('PUZZLE_COMPLETE')
         try {
           const finalScore = score + pts
-          const pct = Math.round((finalScore / (puzzles.length * 300)) * 100)
+          const pct = Math.round((finalScore / (activePuzzles.length * 300)) * 100)
           const coins = calculateGameReward(pct)
           if (coins > 0) addCoins(coins, 'Puzzle game reward')
         } catch {}
@@ -132,14 +165,14 @@ export default function PuzzleGame() {
   }
 
   function nextPuzzle() {
-    if (puzzleIdx + 1 >= puzzles.length) {
+    if (puzzleIdx + 1 >= activePuzzles.length) {
       setPhase('allDone')
-      // Submit final score to leaderboard — score state is current here since it was set during solved phase
-      autoSubmitScore({ gameType: 'puzzle', score, maxScore: puzzles.length * 300, questionCount: puzzles.length })
+      autoSubmitScore({ gameType: 'puzzle', score, maxScore: activePuzzles.length * 300, questionCount: activePuzzles.length })
+      setPhase('continue')
       return
     }
     setPuzzleIdx(prev => prev + 1)
-    setTiles(createTiles())
+    setTiles(createTiles(GRID))
     setSelected(null)
     setMoves(0)
     setTimer(0)
@@ -148,7 +181,7 @@ export default function PuzzleGame() {
 
   function restart() {
     setPuzzleIdx(0); setResults([]); setMoves(0); setTimer(0)
-    setTiles(createTiles()); setSelected(null); setImgLoaded(false)
+    setTiles(createTiles(GRID)); setSelected(null); setImgLoaded(false)
   }
 
   const formatTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
@@ -159,13 +192,66 @@ export default function PuzzleGame() {
     <div className="game-lobby">
       <button className="gh-back" onClick={() => navigate('/play')}>← Back</button>
       <div className="lb-empty" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
-        <div style={{ fontSize: '2rem' }}>⚠️</div>
+ <div style={{ fontSize: '2rem' }}></div>
         <p style={{ color: '#ef4444', fontSize: '0.9rem' }}>{cmsError}</p>
-        <button onClick={loadPuzzles} style={{ padding: '0.5rem 1.2rem', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer' }}>Try Again</button>
+        <button onClick={loadPuzzles} style={{ padding: '0.5rem 1.2rem', background: '#0F1419', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer' }}>Try Again</button>
       </div>
     </div>
   )
-  if (puzzles.length === 0) return null
+  if (activePuzzles.length === 0) return (
+    <div className="game-lobby">
+      <button className="gh-back" onClick={() => navigate('/play')}>← Back</button>
+      <div className="lb-empty" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
+ <div style={{ fontSize: '2rem' }}></div>
+        <p style={{ color: '#ef4444' }}>No puzzle images available. Add puzzles in the CMS.</p>
+        <button onClick={loadPuzzles} style={{ padding: '0.5rem 1.2rem', background: '#0F1419', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer' }}>Try Again</button>
+      </div>
+    </div>
+  )
+
+  // ── Continue Modal ──
+  if (phase === 'continue') {
+    const totalStars = results.reduce((s, r) => s + r.stars, 0)
+    const passed = totalStars >= results.length // at least 1 star per puzzle
+    return (
+      <GameContinueModal
+        passed={passed}
+        level={level}
+        score={score}
+        maxScore={activePuzzles.length * 300}
+        correctCount={results.filter(r => r.stars >= 2).length}
+        totalQuestions={activePuzzles.length * 3}
+        passThreshold={activePuzzles.length}
+        gameTitle="Puzzle"
+ gameEmoji=""
+        xpEarned={earnedXP}
+        coinsEarned={earnedCoins}
+        onContinue={() => {
+          const nextLvl = level + 1
+          setStoredLevel(nextLvl)
+          setLevel(nextLvl)
+          // Sync to DB
+          try {
+            (async () => {
+              if (!supabase) return
+              const { data: { session } } = await supabase.auth.getSession()
+              if (!session?.user?.id) return
+              await completeLevel(session.user.id, 'puzzle', level, totalStars, activePuzzles.length * 3, [])
+            })();
+          } catch {}
+          setPuzzleIdx(0); setResults([]); setScore(0); setMoves(0); setTimer(0)
+          setTiles(createTiles(GRID)); setSelected(null); setImgLoaded(false); setPhase('preview')
+          setEarnedXP(0); setEarnedCoins(0)
+        }}
+        onReplay={() => {
+          setPuzzleIdx(0); setResults([]); setScore(0); setMoves(0); setTimer(0)
+          setTiles(createTiles(GRID)); setSelected(null); setImgLoaded(false); setPhase('preview')
+          setEarnedXP(0); setEarnedCoins(0)
+        }}
+        onCancel={() => navigate('/play')}
+      />
+    )
+  }
 
   if (phase === 'allDone') {
     const totalStars = results.reduce((s, r) => s + r.stars, 0)
@@ -173,25 +259,24 @@ export default function PuzzleGame() {
       <section className="pz-results">
         <ResultCard
           score={totalStars * 100}
-          maxScore={puzzles.length * 300}
-          correctCount={totalStars}
-          totalQuestions={puzzles.length * 3}
+          maxScore={activePuzzles.length * 300}
+          gameType="puzzle"
+          totalQuestions={activePuzzles.length * 3}
           pointsEarned={totalStars * 100}
           gameTitle="Puzzle"
-          gameEmoji="🧩"
-          gameType="puzzle"
+ gameEmoji=""
           onPlayAgain={() => {
             setPuzzleIdx(0); setResults([]); setScore(0); setMoves(0); setTimer(0)
-            setTiles(createTiles()); setSelected(null); setImgLoaded(false); setPhase('preview')
+            setTiles(createTiles(GRID)); setSelected(null); setImgLoaded(false); setPhase('preview')
           }}
         >
           <div className="pz-results-list">
             {results.map((r, i) => (
               <div key={i} className="pz-result-row">
-                <span className="pz-rr-name">{r.puzzle.title}</span>
+                <span className="pz-rr-name">{r.puzzle.label || r.puzzle.title || 'Puzzle'}</span>
                 <span className="pz-rr-moves">{r.moves} moves</span>
                 <span className="pz-rr-time">{formatTime(r.time)}</span>
-                <span className="pz-rr-stars">{'⭐'.repeat(r.stars)}</span>
+ <span className="pz-rr-stars">{''.repeat(r.stars)}</span>
               </div>
             ))}
           </div>
@@ -232,13 +317,13 @@ export default function PuzzleGame() {
         </div>
       </div>
       <button className={`legend-toggle ${menuOpen ? 'shifted' : ''}`} onClick={() => setMenuOpen(!menuOpen)}>
-        {menuOpen ? '◀' : '☰'}
+ {menuOpen ? '' : ''}
       </button>
 
       {/* Floating HUD */}
       <div className="game-hud" style={{ borderImage: 'none', borderColor: 'var(--border)' }}>
         <div className="hud-left">
-          <span className="hud-counter">🧩 {puzzleIdx + 1}/{puzzles.length}</span>
+ <span className="hud-counter"> {puzzleIdx + 1}/{activePuzzles.length}</span>
         </div>
         <div className="hud-right">
           <span className="hud-score">{score} pts</span>
@@ -247,20 +332,20 @@ export default function PuzzleGame() {
 
       <div className="pg-body" style={{ marginTop: '70px', padding: '1rem', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <div className="pz-stats">
-        <span className="pz-stat">⏱ {formatTime(timer)}</span>
-        <span className="pz-stat">🔄 {moves} moves</span>
-        {phase === 'preview' && <span className="pz-stat pz-stat-preview">👀 Memorize!</span>}
+ <span className="pz-stat"> {formatTime(timer)}</span>
+ <span className="pz-stat"> {moves} moves</span>
+ {phase === 'preview' && <span className="pz-stat pz-stat-preview"> Memorize!</span>}
       </div>
 
       {/* Reference image */}
       <div className="pz-ref">
-        <img src={puzzle.image} alt="Reference" />
-        <span>Reference</span>
+        <img src={puzzle.image} alt={puzzle.label || 'Reference'} />
+        <span>{puzzle.label || 'Reference'}</span>
       </div>
 
       {/* Puzzle board */}
       <div className="pz-board" style={{ '--grid': GRID }}>
-        {(phase === 'preview' ? createTiles() : tiles).map((tileIdx, pos) => {
+        {(phase === 'preview' ? createTiles(GRID) : tiles).map((tileIdx, pos) => {
           const row = Math.floor(tileIdx / GRID)
           const col = tileIdx % GRID
           return (
@@ -270,7 +355,7 @@ export default function PuzzleGame() {
               onClick={() => handleTileClick(pos)}
               style={{
                 backgroundImage: `url(${puzzle.image})`,
-                backgroundSize: `${GRID * 100}%`,
+                backgroundSize: `${GRID * 100}% ${GRID * 100}%`,
                 backgroundPosition: `${(col / (GRID - 1)) * 100}% ${(row / (GRID - 1)) * 100}%`,
               }}
             />
@@ -286,20 +371,21 @@ export default function PuzzleGame() {
       {phase === 'solved' && (
         <div className="pz-solved">
           <div className="pz-solved-card">
-            <div className="pz-solved-icon">✨</div>
+ <div className="pz-solved-icon"></div>
             <h3>Puzzle Solved!</h3>
             <p>{moves} moves · {formatTime(timer)}{results[results.length-1]?.timeBonus > 0 ? ` · +${results[results.length-1].timeBonus} speed bonus!` : ''}</p>
-            {showReveal ? (
-              <div className="pz-reveal">
-                <img src={puzzle.image} alt={puzzle.title} className="pz-reveal-img" />
-                <p className="pz-reveal-title">{puzzle.title}</p>
+            <div className="pz-reveal">
+              <img src={puzzle.image} alt={puzzle.label || 'Puzzle'} className="pz-reveal-img" />
+ <p className="pz-reveal-title"> {puzzle.label}</p>
+            </div>
+            {puzzle.description && (
+              <div className="pz-solved-story">
+ <span className="pz-solved-story-label"> The Story</span>
+                <p className="pz-solved-fact">{puzzle.description}</p>
               </div>
-            ) : (
-              <button className="pz-reveal-btn" onClick={() => setShowReveal(true)}>🖼️ Reveal Full Image</button>
             )}
-            <p className="pz-solved-fact">{puzzle.fact}</p>
             <button className="pz-next-btn" onClick={nextPuzzle}>
-              {puzzleIdx + 1 >= puzzles.length ? 'See Results' : 'Next Puzzle'} →
+              {puzzleIdx + 1 >= activePuzzles.length ? 'See Results' : 'Next Puzzle'} →
             </button>
           </div>
         </div>

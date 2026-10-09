@@ -1,146 +1,61 @@
 // Vercel Serverless Function — OG Meta Tag Server
-// Receives ?path= and returns crawler-friendly HTML with OG, Twitter, and JSON-LD tags.
+// Returns crawler-friendly HTML with OG tags for social sharing.
+// Called by proxy.js when a bot is detected.
 
 const SITE_URL = 'https://visitnaija.online'
-const SITE_NAME = 'Wanda — Experience Nigeria'
+const SITE_NAME = 'Wanda \u00b7 Discover Nigeria'
+const DEFAULT_IMAGE = `${SITE_URL}/wanda-logo.png`
+
+const SUPABASE_URL = 'https://xyfqpnveymkpizltwsdo.supabase.co'
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5ZnFwbnZleW1rcGl6bHR3c2RvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDQ2NjAxNjIsImV4cCI6MjA2MDIzNjE2Mn0.aB2XJXvIouqU-0h0GZ0JHaYO25PPkzYG1BzFjnJFdFk'
+
+const BOT_REGEX = /facebookexternalhit|Twitterbot|WhatsApp|LinkedInBot|Slackbot|TelegramBot|Discordbot|Pinterest|bingbot|Applebot|redditbot|Facebot|vkShare|embedly|Quora|outbrain|Googlebot|Google-InspectionTool/i
 
 const STATIC_ROUTES = {
   '/': {
-    title: 'Wanda — Experience Nigeria | Discover, Play, Explore',
-    description: "Discover the best of Nigeria — attractions, restaurants, hotels, events, handymen, and experiences. Play geography games, earn rewards, and explore Lagos with the Wanda Pass.",
-    image: `${SITE_URL}/og/og-home.png`,
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'WebApplication',
-      name: 'Wanda',
-      alternateName: 'Visit Naija',
-      url: SITE_URL,
-      description: "Nigeria's all-in-one city experience platform.",
-      applicationCategory: 'TravelApplication',
-      operatingSystem: 'Web',
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'NGN' },
-      author: { '@type': 'Organization', name: 'WhiteArts Technologies', url: SITE_URL },
-      areaServed: { '@type': 'Country', name: 'Nigeria' },
-      inLanguage: 'en',
-    },
+    title: 'Wanda \u00b7 Discover Nigeria',
+    description: "Discover the best of Nigeria. Attractions, restaurants, hotels, events, handymen, and experiences. Play geography games and explore Lagos.",
+    image: DEFAULT_IMAGE,
   },
   '/explore': {
-    title: 'Explore Lagos — Attractions, Restaurants, Hotels | Wanda',
-    description: "Browse restaurants, hotels, nightlife, parks, beaches, and attractions across Lagos. Find the best spots with ratings, reviews, and directions.",
-    image: `${SITE_URL}/og/og-explore.png`,
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      name: 'Explore Lagos',
-      description: 'Browse restaurants, hotels, nightlife, parks, beaches, and attractions across Lagos.',
-      url: `${SITE_URL}/explore`,
-      isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL },
-    },
+    title: 'Explore Lagos \u2014 Attractions, Restaurants, Hotels | Wanda',
+    description: "Browse restaurants, hotels, nightlife, parks, beaches, and attractions across Lagos.",
+    image: DEFAULT_IMAGE,
   },
   '/play': {
-    title: 'Play Nigerian Geography Games — 8 Modes, 260+ Questions | Wanda',
-    description: "Play fun geography quiz games about Nigeria. Guess locations on the map, unscramble words, solve trivia, earn XP and coins. Test your knowledge of Lagos and Nigeria!",
-    image: `${SITE_URL}/og/og-play.png`,
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      name: 'Play Nigerian Geography Games',
-      description: 'Play fun geography quiz games about Nigeria with 8 game modes and 260+ questions.',
-      url: `${SITE_URL}/play`,
-      isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL },
-    },
+    title: 'Play Nigerian Geography Games \u2014 560+ Questions | Wanda',
+    description: "Play fun geography quiz games about Nigeria. Guess locations, unscramble words, solve trivia, earn XP.",
+    image: DEFAULT_IMAGE,
   },
   '/pass': {
-    title: 'Wanda Pass — One Pass, All of Lagos | Wanda',
-    description: "Discover events in Lagos and Nigeria. Create events, sell tickets, and manage your Wanda Pass for exclusive access to experiences.",
-    image: `${SITE_URL}/og/og-pass.png`,
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      name: 'Wanda Pass — Events & Experiences',
-      description: 'Discover events in Lagos and Nigeria. RSVP, get tickets, and access exclusive experiences.',
-      url: `${SITE_URL}/pass`,
-      isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL },
-    },
+    title: 'Wanda Pass \u2014 Events in Lagos | Wanda',
+    description: "Discover events in Lagos and Nigeria. Create events, get tickets, and access exclusive experiences.",
+    image: DEFAULT_IMAGE,
   },
   '/list-your-business': {
-    title: "List Your Business Free on Wanda | Nigeria's Discovery App",
-    description: "Get your Nigerian business discovered by thousands. List your restaurant, hotel, service, or experience on Wanda for free. Reach new customers today.",
-    image: `${SITE_URL}/og/og-list-business.png`,
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      name: 'List Your Business on Wanda',
-      description: 'Get your Nigerian business discovered by thousands. List for free.',
-      url: `${SITE_URL}/list-your-business`,
-      isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL },
-    },
+    title: "List Your Business Free on Wanda",
+    description: "Get your Nigerian business discovered by thousands. List your restaurant, hotel, service, or experience on Wanda for free.",
+    image: DEFAULT_IMAGE,
   },
   '/handymen': {
     title: 'Find Trusted Handymen in Lagos | Wanda',
-    description: "Find trusted handymen, electricians, plumbers, painters, and service professionals in Lagos. Verified reviews and instant contact.",
-    image: `${SITE_URL}/og/og-handymen.png`,
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      name: 'Find Trusted Handymen in Lagos',
-      description: 'Find trusted handymen, electricians, plumbers, painters, and service professionals in Lagos.',
-      url: `${SITE_URL}/handymen`,
-      isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL },
-    },
+    description: "Find trusted handymen, electricians, plumbers, painters, and service professionals in Lagos.",
+    image: DEFAULT_IMAGE,
   },
   '/about': {
-    title: 'About Wanda — Experience Nigeria',
-    description: "Learn about Wanda — Nigeria's all-in-one city experience platform built by WhiteArts Technologies. Our mission, team, and vision for Nigerian tourism.",
-    image: `${SITE_URL}/og/og-home.png`,
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'AboutPage',
-      name: 'About Wanda',
-      description: "Learn about Wanda — Nigeria's all-in-one city experience platform.",
-      url: `${SITE_URL}/about`,
-      isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL },
-    },
+    title: 'About Wanda \u00b7 Discover Nigeria',
+    description: "Learn about Wanda, Nigeria's city experience platform built by WhiteArts Technologies.",
+    image: DEFAULT_IMAGE,
   },
   '/leaderboard': {
-    title: 'Leaderboard — Top Players | Wanda',
+    title: 'Leaderboard \u2014 Top Players | Wanda',
     description: "See who's the top geography champion! View global and weekly leaderboards.",
-    image: `${SITE_URL}/og/og-play.png`,
-  },
-  '/community': {
-    title: 'Community — Connect with Nigerian Explorers | Wanda',
-    description: "Join the Wanda community. Share discoveries, post reviews, connect with fellow Nigeria explorers.",
-    image: `${SITE_URL}/og/og-home.png`,
-  },
-  '/deals': {
-    title: 'Deals & Offers — Lagos Discounts | Wanda',
-    description: "Find the best deals and exclusive offers from restaurants, hotels, beaches, and entertainment venues across Lagos.",
-    image: `${SITE_URL}/og/og-explore.png`,
+    image: DEFAULT_IMAGE,
   },
   '/discovery': {
-    title: 'Discovery — Hidden Gems in Lagos | Wanda',
+    title: 'Discovery \u2014 Hidden Gems in Lagos | Wanda',
     description: "Discover curated places, hidden gems, and sponsored experiences across Lagos.",
-    image: `${SITE_URL}/og/og-explore.png`,
-  },
-  '/rewards': {
-    title: 'Rewards & Store | Wanda',
-    description: "Spend your earned coins on exclusive themes, map skins, and power-ups.",
-    image: `${SITE_URL}/og/og-play.png`,
-  },
-  '/wordgame': {
-    title: 'Guess the Word — Nigerian Places & Culture | Wanda',
-    description: "Unscramble letters to guess Nigerian places, people, and cultural terms.",
-    image: `${SITE_URL}/og/og-play.png`,
-  },
-  '/trivia': {
-    title: 'Trivia Challenge — Nigerian History & Culture | Wanda',
-    description: "Test your knowledge of Nigerian history, geography, culture, and more.",
-    image: `${SITE_URL}/og/og-play.png`,
-  },
-  '/challenge': {
-    title: 'Daily Challenge | Wanda',
-    description: "Take on today's geography challenge and compete with other players.",
-    image: `${SITE_URL}/og/og-play.png`,
+    image: DEFAULT_IMAGE,
   },
 }
 
@@ -154,57 +69,144 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;')
 }
 
-export default function handler(req, res) {
-  const path = req.query.path || '/'
-  const route = STATIC_ROUTES[path]
+async function supabaseFetch(table, column, value, select) {
+  const url = `${SUPABASE_URL}/rest/v1/${table}?${column}=eq.${encodeURIComponent(value)}&select=${encodeURIComponent(select)}&limit=1`
+  try {
+    const res = await fetch(url, {
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': `Bearer ${SUPABASE_KEY}`,
+      },
+    })
+    if (!res.ok) return null
+    const data = await res.json()
+    return data?.[0] || null
+  } catch {
+    return null
+  }
+}
 
-  if (!route) {
-    res.writeHead(302, { Location: SITE_URL })
-    res.end()
-    return
+async function getDynamicOG(path) {
+  // /business/:id
+  const bizMatch = path.match(/^\/business\/([a-f0-9-]+)$/i)
+  if (bizMatch) {
+    const biz = await supabaseFetch('business_listings', 'id', bizMatch[1], 'name,description,logo_url,photos,trade,area')
+    if (biz) {
+      const image = biz.logo_url || (Array.isArray(biz.photos) && biz.photos[0]) || DEFAULT_IMAGE
+      return {
+        title: `${biz.name || 'Business'} | Wanda`,
+        description: biz.description ? biz.description.slice(0, 160) : `${biz.name || 'Business'}${biz.trade ? ' \u2014 ' + biz.trade : ''}${biz.area ? ' in ' + biz.area : ''} on Wanda`,
+        image,
+      }
+    }
   }
 
-  const title = escapeHtml(route.title)
-  const description = escapeHtml(route.description)
-  const image = escapeHtml(route.image)
-  const canonicalUrl = path === '/' ? SITE_URL : `${SITE_URL}${path}`
-  const escapedCanonicalUrl = escapeHtml(canonicalUrl)
+  // /profile/:userId
+  const profileMatch = path.match(/^\/profile\/([a-f0-9-]+)$/i)
+  if (profileMatch) {
+    const user = await supabaseFetch('profiles', 'id', profileMatch[1], 'username,full_name,avatar_url,bio')
+    if (user) {
+      const name = user.full_name || user.username || 'Explorer'
+      return {
+        title: `${name} on Wanda`,
+        description: user.bio ? user.bio.slice(0, 160) : `Check out ${name}'s profile on Wanda. Discover Nigeria together.`,
+        image: user.avatar_url || DEFAULT_IMAGE,
+      }
+    }
+  }
 
-  const jsonLdScript = route.jsonLd
-    ? `<script type="application/ld+json">${JSON.stringify(route.jsonLd)}</script>`
-    : ''
+  // /pass/:slug
+  const passMatch = path.match(/^\/pass\/([a-zA-Z0-9_-]+)$/i)
+  if (passMatch && passMatch[1] !== 'create') {
+    const event = await supabaseFetch('events', 'slug', passMatch[1], 'title,description,cover_image,venue')
+    if (event) {
+      return {
+        title: `${event.title || 'Event'} | Wanda`,
+        description: event.description ? event.description.slice(0, 160) : `${event.title || 'Event'}${event.venue ? ' at ' + event.venue : ''} on Wanda`,
+        image: event.cover_image || DEFAULT_IMAGE,
+      }
+    }
+  }
 
-  const html = `<!DOCTYPE html>
+  // /post/:postId
+  const postMatch = path.match(/^\/post\/([a-f0-9-]+)$/i)
+  if (postMatch) {
+    const post = await supabaseFetch('seller_posts', 'id', postMatch[1], 'body,image_url')
+    if (post) {
+      return {
+        title: 'Status Update | Wanda',
+        description: post.body ? post.body.slice(0, 160) : 'Check out this update on Wanda',
+        image: post.image_url || DEFAULT_IMAGE,
+      }
+    }
+  }
+
+  return null
+}
+
+function buildOgHtml({ title, description, image, canonicalUrl }) {
+  const t = escapeHtml(title)
+  const d = escapeHtml(description)
+  const img = escapeHtml(image)
+  const url = escapeHtml(canonicalUrl)
+
+  return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>${title}</title>
-  <meta name="description" content="${description}" />
-  <link rel="canonical" href="${escapedCanonicalUrl}" />
-  <meta property="og:title" content="${title}" />
-  <meta property="og:description" content="${description}" />
+  <title>${t}</title>
+  <meta name="description" content="${d}" />
+  <link rel="canonical" href="${url}" />
+  <meta property="og:title" content="${t}" />
+  <meta property="og:description" content="${d}" />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="${escapedCanonicalUrl}" />
-  <meta property="og:image" content="${image}" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta property="og:site_name" content="Wanda — Experience Nigeria" />
+  <meta property="og:url" content="${url}" />
+  <meta property="og:image" content="${img}" />
+  <meta property="og:image:width" content="1024" />
+  <meta property="og:image:height" content="1024" />
+  <meta property="og:site_name" content="${escapeHtml(SITE_NAME)}" />
   <meta property="og:locale" content="en_NG" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="${title}" />
-  <meta name="twitter:description" content="${description}" />
-  <meta name="twitter:image" content="${image}" />
-  ${jsonLdScript}
-  <meta http-equiv="refresh" content="0;url=${escapedCanonicalUrl}" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="${t}" />
+  <meta name="twitter:description" content="${d}" />
+  <meta name="twitter:image" content="${img}" />
+  <meta http-equiv="refresh" content="0;url=${url}" />
 </head>
 <body>
-  <h1>${title}</h1>
-  <p>${description}</p>
-  <a href="${escapedCanonicalUrl}">Visit page</a>
+  <h1>${t}</h1>
+  <p>${d}</p>
+  <a href="${url}">Visit page</a>
 </body>
 </html>`
+}
 
+export default async function handler(req, res) {
+  const reqPath = req.query.path || '/'
+
+  // Try static routes first
+  const staticRoute = STATIC_ROUTES[reqPath]
+  if (staticRoute) {
+    const canonicalUrl = reqPath === '/' ? SITE_URL : `${SITE_URL}${reqPath}`
+    const html = buildOgHtml({ ...staticRoute, canonicalUrl })
+    res.setHeader('Content-Type', 'text/html; charset=utf-8')
+    res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600')
+    return res.status(200).send(html)
+  }
+
+  // Try dynamic routes
+  const dynamicOG = await getDynamicOG(reqPath)
+  if (dynamicOG) {
+    const canonicalUrl = `${SITE_URL}${reqPath}`
+    const html = buildOgHtml({ ...dynamicOG, canonicalUrl })
+    res.setHeader('Content-Type', 'text/html; charset=utf-8')
+    res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=600')
+    return res.status(200).send(html)
+  }
+
+  // Fallback: default OG for any unknown path
+  const canonicalUrl = `${SITE_URL}${reqPath}`
+  const html = buildOgHtml({ ...STATIC_ROUTES['/'], canonicalUrl })
   res.setHeader('Content-Type', 'text/html; charset=utf-8')
   res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600')
-  res.status(200).send(html)
+  return res.status(200).send(html)
 }

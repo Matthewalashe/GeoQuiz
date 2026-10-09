@@ -6,7 +6,6 @@ import { DISCOVERY_CATEGORIES } from '../data/discovery.js'
 import { getDiscoveryPOIs } from '../lib/cms.js'
 import { distanceTo, saveCheckIn, hasCheckedIn } from '../engine/exploration.js'
 import { addXP } from '../engine/xp.js'
-import SpinWheel from './SpinWheel.jsx'
 import {
   LocationRegular, StarRegular, StarFilled, NavigationRegular,
   SearchRegular
@@ -59,10 +58,10 @@ function CheckInBtn({ poi, userPos, onCheckedIn }) {
     onCheckedIn && onCheckedIn(poi)
   }
 
-  if (status === 'done') return <span className="disc-checkin-done">✓ Checked In</span>
+ if (status === 'done') return <span className="disc-checkin-done"> Checked In</span>
   return (
     <button className="disc-checkin-btn" onClick={handleCheckIn} disabled={loading}>
-      {loading ? '...' : '📍 Check In (+50 XP)'}
+ {loading ? '...' : ' Check In (+50 XP)'}
     </button>
   )
 }
@@ -71,10 +70,10 @@ function CheckInBtn({ poi, userPos, onCheckedIn }) {
 function POICard({ poi, userPos, onCheckedIn }) {
   return (
     <div className={`disc-card ${poi.sponsored ? 'sponsored' : ''}`}>
-      {poi.sponsored && <span className="disc-sponsored-badge">⭐ Featured</span>}
+ {poi.sponsored && <span className="disc-sponsored-badge"> Featured</span>}
       <div className="disc-card-header">
         <span className="disc-cat-icon">
-          {DISCOVERY_CATEGORIES.find(c => c.id === poi.category)?.icon || '📍'}
+ {DISCOVERY_CATEGORIES.find(c => c.id === poi.category)?.icon || ''}
         </span>
         <div className="disc-card-info">
           <h3 className="disc-name">{poi.name}</h3>
@@ -125,7 +124,6 @@ export default function Discovery() {
   const [userPos, setUserPos] = useState(null)
   const [checkInToast, setCheckInToast] = useState(null)
   const [sortBy, setSortBy] = useState('default')
-  const [showWheel, setShowWheel] = useState(false)
   const [poisList, setPoisList] = useState([])
   const [loading, setLoading] = useState(true)
   const [fetchError, setFetchError] = useState(null)
@@ -205,11 +203,10 @@ export default function Discovery() {
 
   return (
     <section className="discovery">
-      {showWheel && <SpinWheel onClose={() => setShowWheel(false)} />}
       {/* Check-in toast */}
       {checkInToast && (
         <div className="checkin-toast">
-          <span>📍 Checked in at <strong>{checkInToast.name}</strong> · +50 XP!</span>
+ <span> Checked in at <strong>{checkInToast.name}</strong> · +50 XP!</span>
         </div>
       )}
 
@@ -229,15 +226,12 @@ export default function Discovery() {
           />
         </div>
 
-        {/* View toggle + Spin button */}
+        {/* View toggle */}
         <div className="disc-hero-actions">
           <div className="disc-view-toggle">
-            <button className={`disc-view-btn ${view === 'list' ? 'active' : ''}`} onClick={() => setView('list')}>☰ List</button>
-            <button className={`disc-view-btn ${view === 'map' ? 'active' : ''}`} onClick={() => setView('map')}>🗺️ Map</button>
+ <button className={`disc-view-btn ${view === 'list' ? 'active' : ''}`} onClick={() => setView('list')}> List</button>
+ <button className={`disc-view-btn ${view === 'map' ? 'active' : ''}`} onClick={() => setView('map')}> Map</button>
           </div>
-          <button className="disc-spin-btn" onClick={() => setShowWheel(true)}>
-            🎡 Spin the Wheel
-          </button>
         </div>
       </div>
 
@@ -256,14 +250,14 @@ export default function Discovery() {
 
       {loading ? (
         <div className="ex-empty" style={{ minHeight: '40vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-          <div className="loading-icon" style={{ animation: 'float 2s ease-in-out infinite', fontSize: '3rem' }}>🧭</div>
+ <div className="loading-icon" style={{ animation: 'float 2s ease-in-out infinite', fontSize: '3rem' }}></div>
           <p style={{ marginTop: '1rem', color: 'var(--text-secondary)' }}>Loading spots...</p>
         </div>
       ) : fetchError ? (
         <div className="ex-empty" style={{ minHeight: '40vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem' }}>
-          <div style={{ fontSize: '2.5rem' }}>⚠️</div>
+ <div style={{ fontSize: '2.5rem' }}></div>
           <p style={{ color: '#ef4444', fontSize: '0.95rem', textAlign: 'center' }}>{fetchError}</p>
-          <button onClick={loadPOIs} style={{ padding: '0.6rem 1.5rem', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer' }}>Try Again</button>
+          <button onClick={loadPOIs} style={{ padding: '0.6rem 1.5rem', background: '#0F1419', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer' }}>Try Again</button>
         </div>
       ) : (
         <>
@@ -273,8 +267,8 @@ export default function Discovery() {
               <span className="disc-count">{pois.length} places</span>
               <div className="disc-sort-btns">
                 <button className={`disc-sort-btn ${sortBy === 'default' ? 'active' : ''}`} onClick={() => setSortBy('default')}>Featured</button>
-                <button className={`disc-sort-btn ${sortBy === 'rating' ? 'active' : ''}`} onClick={() => setSortBy('rating')}>★ Rating</button>
-                {userPos && <button className={`disc-sort-btn ${sortBy === 'distance' ? 'active' : ''}`} onClick={() => setSortBy('distance')}>📍 Nearby</button>}
+ <button className={`disc-sort-btn ${sortBy === 'rating' ? 'active' : ''}`} onClick={() => setSortBy('rating')}> Rating</button>
+ {userPos && <button className={`disc-sort-btn ${sortBy === 'distance' ? 'active' : ''}`} onClick={() => setSortBy('distance')}> Nearby</button>}
               </div>
             </div>
           )}
@@ -282,7 +276,7 @@ export default function Discovery() {
           {/* Location notice */}
           {!userPos && (
             <div className="disc-location-notice">
-              📶 Enable location for distance info &amp; check-ins
+ Enable location for distance info &amp; check-ins
             </div>
           )}
 
@@ -309,14 +303,14 @@ export default function Discovery() {
                 zoomControl={true}
                 attributionControl={false}
               >
-                <TileLayer url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png" />
+                <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="© OpenStreetMap contributors" />
                 {pois.map(poi => {
                   if (!poi.lat || !poi.lng || isNaN(poi.lat) || isNaN(poi.lng)) return null
                   return (
                     <Marker key={poi.id} position={[poi.lat, poi.lng]} icon={poiIcon(poi.sponsored)}>
                       <Popup className="disc-popup">
                         <strong>{poi.name}</strong>
-                        <br />{poi.area} · ★ {poi.rating}
+ <br />{poi.area} · {poi.rating}
                         <br />
                         <a href={poi.mapUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)' }}>
                           {poi.cta} →

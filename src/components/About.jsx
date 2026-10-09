@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { submitWaitlist } from '../lib/supabase.js'
+import { ShoppingBagRegular, CompassNorthwestRegular, PeopleRegular, TicketDiagonalRegular, BuildingMultipleRegular, GlobeRegular } from '@fluentui/react-icons'
 
 export default function About() {
   const [waitlistForm, setWaitlistForm] = useState({ name: '', email: '', role: '', message: '' })
@@ -27,96 +28,96 @@ export default function About() {
     <section className="about-page">
       {/* Mission */}
       <div className="about-section">
-        <div className="about-badge">About GeoQuiz</div>
-        <h2>Why GeoQuiz?</h2>
+        <div className="about-badge">About Wanda</div>
+        <h2>Why Wanda?</h2>
         <div className="about-grid">
           <div className="about-card">
-            <div className="about-icon">🎯</div>
-            <h3>The Problem</h3>
+            <div className="about-icon"><ShoppingBagRegular fontSize={28} /></div>
+            <h3>Made in Nigeria</h3>
             <p>
-              GIS and spatial analysis skills are increasingly critical in urban planning, 
-              environmental management, and governance — yet traditional learning methods 
-              lack engagement. Students and professionals need an interactive, gamified way 
-              to build spatial thinking skills and geographic knowledge.
+              We prioritize Nigerian-made products, local crafts, and homegrown businesses
+              over imported alternatives. Support local, grow local.
             </p>
           </div>
           <div className="about-card">
-            <div className="about-icon">💡</div>
-            <h3>The Solution</h3>
+            <div className="about-icon"><CompassNorthwestRegular fontSize={28} /></div>
+            <h3>Discover Nigeria</h3>
             <p>
-              GeoQuiz turns geographic learning into an engaging pin-drop challenge. 
-              By testing spatial knowledge through interactive maps, users build intuition 
-              for coordinates, distances, landmarks, and spatial relationships — skills 
-              essential for GIS professionals.
+              Find restaurants, attractions, hidden local spots, and experiences across
+              Lagos and beyond. Your sabi guide to the city.
             </p>
           </div>
           <div className="about-card">
-            <div className="about-icon">🌍</div>
-            <h3>The Vision</h3>
+            <div className="about-icon"><PeopleRegular fontSize={28} /></div>
+            <h3>Support Local</h3>
             <p>
-              Starting with Lagos, we're building a comprehensive GIS training platform 
-              that will expand across all 36 Nigerian states, covering urban planning, 
-              environmental zones, cultural heritage, economic corridors, and more.
+              Connect directly with Nigerian artisans, handymen, and service providers.
+              Keep money in local hands and build community.
+            </p>
+          </div>
+          <div className="about-card">
+            <div className="about-icon"><TicketDiagonalRegular fontSize={28} /></div>
+            <h3>Experience Culture</h3>
+            <p>
+              Find concerts, festivals, food markets, and cultural experiences that
+              celebrate Nigerian identity. Never miss whats happening.
             </p>
           </div>
         </div>
       </div>
 
-      {/* Who Uses It */}
+      {/* What Wanda Does */}
       <div className="about-section">
-        <h2>Who Uses GeoQuiz?</h2>
+        <h2>What You Can Do on Wanda</h2>
         <div className="users-grid">
           <div className="user-card card card-accent-top">
-            <h3>🎓 GIS Students</h3>
-            <p>Students learning spatial analysis, cartography, urban planning, and remote sensing use GeoQuiz to practice location awareness and coordinate literacy.</p>
+            <h3><GlobeRegular fontSize={20} /> Explore Places</h3>
+            <p>Browse restaurants, hotels, nightlife, parks, beaches, and attractions across Lagos. Discover curated hidden gems.</p>
           </div>
           <div className="user-card card card-accent-red">
-            <h3>🏛️ Government Staff</h3>
-            <p>Lagos State GIS office staff and LASPIC members use GeoQuiz for professional development and spatial reasoning training.</p>
+            <h3><BuildingMultipleRegular fontSize={20} /> Open a Shop</h3>
+            <p>List your business for free. Get discovered by thousands of Nigerians looking for local products and services.</p>
           </div>
           <div className="user-card card card-accent-yellow">
-            <h3>🗺️ Urban Planners</h3>
-            <p>Professionals working on urban development, land use planning, and infrastructure projects sharpen their Lagos geography knowledge.</p>
+            <h3><TicketDiagonalRegular fontSize={20} /> Create Events</h3>
+            <p>Host events, sell tickets, and reach the right audience. From small meetups to large festivals.</p>
           </div>
           <div className="user-card card card-accent-blue">
-            <h3>📚 Researchers</h3>
-            <p>Academics and researchers studying Nigerian geography, environmental science, and socioeconomic patterns.</p>
+            <h3><PeopleRegular fontSize={20} /> Find Handymen</h3>
+            <p>Connect with trusted electricians, plumbers, painters, and service professionals in your area.</p>
           </div>
         </div>
       </div>
 
       {/* Version Info */}
       <div className="about-section">
-        <h2>Version & Roadmap</h2>
+        <h2>Platform Highlights</h2>
         <div className="version-card card">
           <div className="version-header">
-            <span className="version-tag">v1.0 — Lagos Edition</span>
-            <span className="version-date">April 2026</span>
+            <span className="version-tag">Wanda v1.0</span>
+            <span className="version-date">2026</span>
           </div>
           <div className="version-features">
-            <h4>Current Features</h4>
+            <h4>Live Now</h4>
             <ul>
-              <li>70+ questions across 8 categories</li>
-              <li>Pin-drop gameplay with distance-based scoring</li>
-              <li>All 20 Lagos LGAs covered</li>
-              <li>Landmarks, markets, transport, culture, education, islands, industry</li>
-              <li>Official state boundary from geoBoundaries (GRID3)</li>
-              <li>Topographic, terrain, and satellite map layers</li>
-              <li>Local leaderboard with score tracking</li>
+              <li>560+ geography quiz questions across 12 categories</li>
+              <li>Business listings with photos, reviews, and contact info</li>
+              <li>Event calendar with Lagos happenings and public holidays</li>
+              <li>Handyman directory with Call and WhatsApp quick actions</li>
+              <li>Interactive map with pins for all businesses and events</li>
+              <li>Status updates feed with likes, comments, and sharing</li>
+              <li>Dark mode with monochrome design</li>
             </ul>
           </div>
           <div className="version-features">
-            <h4>Up Next (v2.0)</h4>
+            <h4>Coming Soon</h4>
             <ul>
-              <li>🗺️ Expand to all 36 Nigerian states + FCT</li>
-              <li>✏️ Zone Sketcher — draw boundaries and regions</li>
-              <li>🧭 Coordinate Challenge mode</li>
-              <li>🛰️ Remote sensing and satellite imagery questions</li>
-              <li>📊 Supabase backend with global leaderboard</li>
-              <li>👥 Multiplayer challenge mode</li>
-              <li>📁 Custom question sets for teachers/trainers</li>
-              <li>📱 LCDA-level boundary data integration</li>
-              <li>🤖 AI-powered learning from user inputs</li>
+              <li>Expand to all 36 Nigerian states + FCT</li>
+              <li>Wanda Pass for multi-venue access</li>
+              <li>In-app messaging between buyers and sellers</li>
+              <li>Seller portfolios and product catalogs</li>
+              <li>Event ticketing with QR code scanning</li>
+              <li>Multiplayer geography games</li>
             </ul>
           </div>
         </div>
@@ -127,20 +128,17 @@ export default function About() {
         <h2>Credits</h2>
         <div className="credits-card card">
           <p className="credits-line">
-            <strong>Conceived by</strong> LASPIC staff to train on GIS and spatial analysis
-          </p>
-          <p className="credits-line">
-            <strong>Developed by</strong> <span className="brand-name">WhiteArts Technologies and Services Limited</span>
+            <strong>Built by</strong> <span className="brand-name">WhiteArts Technologies and Services Limited</span>
           </p>
           <div className="credits-contact">
             <h4>Get in Touch</h4>
-            <p>For enquiries, collaboration, ideas, queries, and suggestions:</p>
+            <p>For enquiries, partnerships, ideas, and suggestions:</p>
             <div className="contact-links">
               <a href="mailto:donghinny91@gmail.com" className="btn btn-outline btn-sm" id="contact-email">
-                ✉️ donghinny91@gmail.com
+                donghinny91@gmail.com
               </a>
               <a href="https://wa.me/2348184495633" target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-sm" id="contact-whatsapp">
-                💬 WhatsApp: 08184495633
+                WhatsApp: 08184495633
               </a>
             </div>
           </div>
@@ -149,15 +147,15 @@ export default function About() {
 
       {/* Waitlist */}
       <div className="about-section waitlist-section">
-        <h2>Join the Waitlist</h2>
+        <h2>Join the Community</h2>
         <p className="waitlist-desc">
-          Be the first to know when GeoQuiz v2.0 launches with all 36 states, multiplayer mode, 
-          and the full GIS training platform. Sign up below.
+          Be the first to know about new features, city expansions, and exclusive
+          opportunities on Wanda. Sign up below.
         </p>
         {submitted ? (
           <div className="waitlist-success card card-accent-top">
-            <h3>🎉 You're on the list!</h3>
-            <p>Thank you for your interest. We'll notify you when the full version launches.</p>
+            <h3>You're in!</h3>
+            <p>Thank you for joining. We will reach out with updates.</p>
             <Link to="/" className="btn btn-primary mt-2">Back to Home</Link>
           </div>
         ) : (
@@ -175,16 +173,15 @@ export default function About() {
                 placeholder="you@example.com" />
             </div>
             <div className="form-group">
-              <label htmlFor="wl-role">Your Role</label>
+              <label htmlFor="wl-role">I am a...</label>
               <select id="wl-role" value={waitlistForm.role}
                 onChange={e => setWaitlistForm({ ...waitlistForm, role: e.target.value })}>
-                <option value="">Select your role...</option>
-                <option value="student">GIS Student</option>
-                <option value="professional">GIS Professional</option>
-                <option value="government">Government Staff</option>
-                <option value="researcher">Researcher / Academic</option>
-                <option value="planner">Urban Planner</option>
-                <option value="teacher">Teacher / Trainer</option>
+                <option value="">Select...</option>
+                <option value="business_owner">Business Owner</option>
+                <option value="shopper">Shopper / Explorer</option>
+                <option value="event_organizer">Event Organizer</option>
+                <option value="handyman">Service Provider</option>
+                <option value="content_creator">Content Creator</option>
                 <option value="other">Other</option>
               </select>
             </div>
@@ -192,10 +189,10 @@ export default function About() {
               <label htmlFor="wl-message">Message (Optional)</label>
               <textarea id="wl-message" rows="3" value={waitlistForm.message}
                 onChange={e => setWaitlistForm({ ...waitlistForm, message: e.target.value })}
-                placeholder="Any features you'd like to see?" />
+                placeholder="Any features you would like to see?" />
             </div>
             <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={submitting}>
-              {submitting ? 'Submitting...' : 'Join Waitlist →'}
+              {submitting ? 'Submitting...' : 'Join Wanda'}
             </button>
             {error && <p style={{ color: 'var(--red)', marginTop: '0.75rem', fontSize: '0.85rem' }}>{error}</p>}
           </form>

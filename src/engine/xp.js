@@ -29,16 +29,16 @@ const MAX_LEVEL = 50
 
 // Level titles
 const LEVEL_TITLES = [
-  { min: 0, title: 'Newcomer', emoji: '🌱' },
-  { min: 5, title: 'Explorer', emoji: '🧭' },
-  { min: 10, title: 'Navigator', emoji: '🗺️' },
-  { min: 15, title: 'Pathfinder', emoji: '🥾' },
-  { min: 20, title: 'Cartographer', emoji: '📐' },
-  { min: 25, title: 'Master', emoji: '🎓' },
-  { min: 30, title: 'GIS Expert', emoji: '🛰️' },
-  { min: 35, title: 'Legend', emoji: '⭐' },
-  { min: 40, title: 'Naija King', emoji: '👑' },
-  { min: 45, title: 'Grandmaster', emoji: '🏆' },
+ { min: 0, title: 'Newcomer', emoji: '' },
+ { min: 5, title: 'Explorer', emoji: '' },
+ { min: 10, title: 'Navigator', emoji: '' },
+ { min: 15, title: 'Pathfinder', emoji: '' },
+ { min: 20, title: 'Cartographer', emoji: '' },
+ { min: 25, title: 'Master', emoji: '' },
+ { min: 30, title: 'GIS Expert', emoji: '' },
+ { min: 35, title: 'Legend', emoji: '' },
+ { min: 40, title: 'Naija King', emoji: '' },
+ { min: 45, title: 'Grandmaster', emoji: '' },
 ]
 
 // XP reward amounts
@@ -62,22 +62,22 @@ export const XP_REWARDS = {
 
 // ═══ LEAGUE SYSTEM (Milestone 2.2) ═══
 export const LEAGUE_TIERS = [
-  { id: 'bronze',   name: 'Bronze',   emoji: '🥉', color: '#cd7f32', minXP: 0 },
-  { id: 'silver',   name: 'Silver',   emoji: '🥈', color: '#c0c0c0', minXP: 500 },
-  { id: 'gold',     name: 'Gold',     emoji: '🥇', color: '#ffd700', minXP: 2000 },
-  { id: 'diamond',  name: 'Diamond',  emoji: '💎', color: '#00d4ff', minXP: 5000 },
-  { id: 'champion', name: 'Champion', emoji: '🏆', color: '#ff6b35', minXP: 10000 },
+ { id: 'bronze', name: 'Bronze', emoji: '', color: '#cd7f32', minXP: 0 },
+ { id: 'silver', name: 'Silver', emoji: '', color: '#c0c0c0', minXP: 500 },
+ { id: 'gold', name: 'Gold', emoji: '', color: '#ffd700', minXP: 2000 },
+ { id: 'diamond', name: 'Diamond', emoji: '', color: '#00d4ff', minXP: 5000 },
+ { id: 'champion', name: 'Champion', emoji: '', color: '#ff6b35', minXP: 10000 },
 ]
 
 // ═══ DAILY REWARD CALENDAR (Milestone 2.3) ═══
 export const DAILY_REWARDS = [
-  { day: 1, type: 'xp',     amount: 25,  label: '25 XP',           emoji: '⚡' },
-  { day: 2, type: 'xp',     amount: 50,  label: '50 XP',           emoji: '⚡' },
-  { day: 3, type: 'freeze', amount: 1,   label: 'Streak Freeze',   emoji: '🧊' },
-  { day: 4, type: 'xp',     amount: 75,  label: '75 XP',           emoji: '⚡' },
-  { day: 5, type: 'skin',   amount: 1,   label: 'Map Skin',        emoji: '🗺️' },
-  { day: 6, type: 'xp',     amount: 100, label: '100 XP',          emoji: '⚡' },
-  { day: 7, type: 'badge',  amount: 200, label: 'Badge + 200 XP',  emoji: '🏆' },
+ { day: 1, type: 'xp', amount: 25, label: '25 XP', emoji: '' },
+ { day: 2, type: 'xp', amount: 50, label: '50 XP', emoji: '' },
+ { day: 3, type: 'freeze', amount: 1, label: 'Streak Freeze', emoji: '' },
+ { day: 4, type: 'xp', amount: 75, label: '75 XP', emoji: '' },
+ { day: 5, type: 'skin', amount: 1, label: 'Map Skin', emoji: '' },
+ { day: 6, type: 'xp', amount: 100, label: '100 XP', emoji: '' },
+ { day: 7, type: 'badge', amount: 200, label: 'Badge + 200 XP', emoji: '' },
 ]
 
 // ═══ XP DATA ═══
@@ -135,6 +135,9 @@ export function addXP(type, multiplier = 1) {
   if (data.xpHistory.length > 20) data.xpHistory = data.xpHistory.slice(-20)
   saveXPData(data)
   debouncedSync()
+
+  // Notify all listeners (stat bars, headers, etc.)
+  window.dispatchEvent(new CustomEvent('wanda:xp-changed', { detail: { totalXP: data.totalXP, level: newLevel, xpAdded: amount } }))
 
   return { totalXP: data.totalXP, level: newLevel, leveledUp: newLevel > oldLevel, oldLevel, newLevel, xpAdded: amount }
 }
@@ -298,10 +301,10 @@ export function generateLeaguePeers(playerXP, playerName) {
   const peers = names.map((name, i) => ({
     name,
     xp: Math.max(tierMin, Math.round(tierMin + Math.random() * (tierMax - tierMin))),
-    avatar: ['🧭', '🌍', '🎯', '🔥', '⭐', '🏅', '🎮', '💎', '🚀', '🌟'][i % 10],
+ avatar: ['', '', '', '', '', '', '', '', '', ''][i % 10],
     isPlayer: false,
   }))
-  peers.push({ name: playerName, xp: playerXP, avatar: localStorage.getItem('geoquiz_avatar') || '🧭', isPlayer: true })
+ peers.push({ name: playerName, xp: playerXP, avatar: localStorage.getItem('geoquiz_avatar') || '', isPlayer: true })
   peers.sort((a, b) => b.xp - a.xp)
   return peers.slice(0, 30)
 }

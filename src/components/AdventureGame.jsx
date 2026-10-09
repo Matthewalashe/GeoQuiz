@@ -109,9 +109,9 @@ export default function AdventureGame() {
     <div className="game-lobby">
       <button className="gh-back" onClick={() => navigate('/play')}>← Back</button>
       <div className="lb-empty" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
-        <div style={{ fontSize: '2rem' }}>⚠️</div>
+ <div style={{ fontSize: '2rem' }}></div>
         <p style={{ color: '#ef4444', fontSize: '0.9rem' }}>{cmsError}</p>
-        <button onClick={loadStories} style={{ padding: '0.5rem 1.2rem', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer' }}>Try Again</button>
+        <button onClick={loadStories} style={{ padding: '0.5rem 1.2rem', background: '#0F1419', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer' }}>Try Again</button>
       </div>
     </div>
   )
@@ -121,7 +121,7 @@ export default function AdventureGame() {
     return (
       <div className="game-lobby">
         <button className="gh-back" onClick={() => navigate('/play')}>← Back</button>
-        <h2 className="lobby-title">🧭 Adventure</h2>
+ <h2 className="lobby-title"> Adventure</h2>
         <p className="lobby-sub">Choose a scenario and survive Lagos</p>
         <div className="lobby-packs">
           {STORY_LIST.map(s => (
@@ -175,7 +175,7 @@ export default function AdventureGame() {
         </div>
       </div>
       <button className={`legend-toggle ${menuOpen ? 'shifted' : ''}`} onClick={() => setMenuOpen(!menuOpen)}>
-        {menuOpen ? '◀' : '☰'}
+ {menuOpen ? '' : ''}
       </button>
 
       <div className="game-hud" style={{ borderImage: 'none', borderColor: 'var(--border)' }}>
@@ -201,7 +201,7 @@ export default function AdventureGame() {
             maxScore={500}
             pointsEarned={xp + 100}
             gameTitle="Adventure"
-            gameEmoji="🗺️"
+ gameEmoji=""
             gameType="adventure"
             onPlayAgain={() => { setPhase('pick'); setStarted(false); setSelectedStory(null) }}
           >
@@ -213,7 +213,7 @@ export default function AdventureGame() {
             maxScore={500}
             pointsEarned={0}
             gameTitle="Adventure"
-            gameEmoji="🗺️"
+ gameEmoji=""
             gameType="adventure"
             onPlayAgain={() => { setPhase('playing'); startStory() }}
           >

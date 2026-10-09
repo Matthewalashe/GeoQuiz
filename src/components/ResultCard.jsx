@@ -11,14 +11,14 @@ import { playCelebration, playXPGain, playLevelUp, playStepComplete, playPerfect
  */
 
 const ALTS = [
-  { type: 'quiz', path: '/play', label: 'Map Quiz', emoji: '📍' },
-  { type: 'crossword', path: '/crossword', label: 'Crossword', emoji: '✏️' },
-  { type: 'adventure', path: '/adventure', label: 'Adventure', emoji: '🗺️' },
-  { type: 'coloring', path: '/coloring', label: 'Coloring', emoji: '🎨' },
-  { type: 'puzzle', path: '/puzzle', label: 'Puzzle', emoji: '🧩' },
-  { type: 'word', path: '/wordgame', label: 'Word Game', emoji: '🔤' },
-  { type: 'trivia', path: '/trivia', label: 'Trivia', emoji: '🧠' },
-  { type: 'postcards', path: '/postcards', label: 'PostCards', emoji: '📷' },
+ { type: 'quiz', path: '/play', label: 'Map Quiz', emoji: '' },
+ { type: 'crossword', path: '/crossword', label: 'Crossword', emoji: '' },
+ { type: 'adventure', path: '/adventure', label: 'Adventure', emoji: '' },
+ { type: 'coloring', path: '/coloring', label: 'Coloring', emoji: '' },
+ { type: 'puzzle', path: '/puzzle', label: 'Puzzle', emoji: '' },
+ { type: 'word', path: '/wordgame', label: 'Word Game', emoji: '' },
+ { type: 'trivia', path: '/trivia', label: 'Trivia', emoji: '' },
+ { type: 'postcards', path: '/postcards', label: 'PostCards', emoji: '' },
 ]
 
 // Confetti particle system
@@ -29,7 +29,7 @@ function Confetti({ count = 40, active }) {
     const delay = Math.random() * 0.6
     const dur = 1.5 + Math.random() * 1.5
     const size = 4 + Math.random() * 6
-    const colors = ['#C8963E', '#E8C97A', '#22c55e', '#0ea5e9', '#f97316', '#ef4444', '#8b5cf6']
+    const colors = ['#0F1419', '#E8C97A', '#22c55e', '#0ea5e9', '#f97316', '#ef4444', '#8b5cf6']
     const color = colors[Math.floor(Math.random() * colors.length)]
     const rotation = Math.random() * 360
     return (
@@ -58,7 +58,7 @@ export default function ResultCard({
   totalQuestions,
   pointsEarned,
   gameTitle = 'Game',
-  gameEmoji = '🎮',
+ gameEmoji = '',
   gameType = 'quiz',
   onPlayAgain,
   children,
@@ -117,7 +117,7 @@ export default function ResultCard({
     return () => clearInterval(countRef.current)
   }, [step, pct])
 
-  const shareText = `I scored ${score}/${maxScore} on ${gameTitle} on Wanda 🗺️ — can you beat me? visitnaija.online`
+ const shareText = `I scored ${score}/${maxScore} on ${gameTitle} on Wanda — can you beat me? visitnaija.online`
 
   function handleShare(platform) {
     setShared(true)
@@ -194,30 +194,30 @@ export default function ResultCard({
     return (
       <div className="rc-flow" key={animKey}>
         <div className="rc-step rc-step-stats">
-          <h2 className="rc-step-heading">📊 Your Stats</h2>
+ <h2 className="rc-step-heading"> Your Stats</h2>
           <div className="rc-stats-grid">
             {correctCount != null && totalQuestions != null && (
               <div className="rc-stat-card">
-                <span className="rc-stat-icon">✅</span>
+ <span className="rc-stat-icon"></span>
                 <span className="rc-stat-big">{correctCount}/{totalQuestions}</span>
                 <span className="rc-stat-sub">Correct Answers</span>
               </div>
             )}
             {pointsEarned != null && (
               <div className="rc-stat-card rc-stat-gold">
-                <span className="rc-stat-icon">⚡</span>
+ <span className="rc-stat-icon"></span>
                 <span className="rc-stat-big">+{pointsEarned}</span>
                 <span className="rc-stat-sub">XP Earned</span>
               </div>
             )}
             <div className="rc-stat-card">
-              <span className="rc-stat-icon">{league.emoji}</span>
-              <span className="rc-stat-big">{league.name}</span>
+              <span className="rc-stat-icon"></span>
+              <span className="rc-stat-big"></span>
               <span className="rc-stat-sub">Current League</span>
             </div>
             {streak > 0 && (
               <div className="rc-stat-card rc-stat-fire">
-                <span className="rc-stat-icon">🔥</span>
+ <span className="rc-stat-icon"></span>
                 <span className="rc-stat-big">{streak} day{streak > 1 ? 's' : ''}</span>
                 <span className="rc-stat-sub">Streak</span>
               </div>
@@ -237,7 +237,7 @@ export default function ResultCard({
       <div className="rc-flow" key={animKey}>
         <Confetti active={showConfetti} count={20} />
         <div className="rc-step rc-step-tier">
-          <h2 className="rc-step-heading">🏆 Level Progress</h2>
+ <h2 className="rc-step-heading"> Level Progress</h2>
           <div className="rc-tier-card">
             <div className="rc-tier-emoji">{title.emoji}</div>
             <h3 className="rc-tier-title">Level {level} — {title.title}</h3>
@@ -250,7 +250,7 @@ export default function ResultCard({
             {nextLeague && (
               <div className="rc-tier-next-info">
                 <span>{xpToNext} XP to reach</span>
-                <span className="rc-tier-next-badge">{nextLeague.emoji} {nextLeague.name}</span>
+                <span className="rc-tier-next-badge">Next Level</span>
               </div>
             )}
           </div>
@@ -269,16 +269,16 @@ export default function ResultCard({
     return (
       <div className="rc-flow" key={animKey}>
         <div className="rc-step rc-step-signup">
-          <div className="rc-signup-icon">🔐</div>
+ <div className="rc-signup-icon"></div>
           <h2 className="rc-step-heading">Save Your Progress</h2>
           <p className="rc-signup-text">
             Create a free account to save your scores, compete on the leaderboard, and track your streak!
           </p>
           <div className="rc-signup-perks">
-            <div className="rc-perk"><span>📊</span><span>Scores saved forever</span></div>
-            <div className="rc-perk"><span>🏆</span><span>Global leaderboard</span></div>
-            <div className="rc-perk"><span>🔥</span><span>Streak tracking</span></div>
-            <div className="rc-perk"><span>👤</span><span>Custom profile</span></div>
+ <div className="rc-perk"><span></span><span>Scores saved forever</span></div>
+ <div className="rc-perk"><span></span><span>Global leaderboard</span></div>
+ <div className="rc-perk"><span></span><span>Streak tracking</span></div>
+ <div className="rc-perk"><span></span><span>Custom profile</span></div>
           </div>
           <Link to="/auth" className="rc-signup-btn">Create Free Account →</Link>
           <button className="rc-skip-btn" onClick={nextStep}>Skip for now</button>
@@ -292,20 +292,20 @@ export default function ResultCard({
     return (
       <div className="rc-flow" key={animKey}>
         <div className="rc-step rc-step-share">
-          <h2 className="rc-step-heading">📤 Challenge Friends</h2>
+ <h2 className="rc-step-heading"> Challenge Friends</h2>
           <div className="rc-share-card">
             <p className="rc-share-preview">
-              "{`I scored ${pct}% on ${gameTitle}`}" 🗺️
+ "{`I scored ${pct}% on ${gameTitle}`}" 
             </p>
             <div className="rc-share-buttons-lg">
               <button className="rc-share-btn-lg rc-share-wa" onClick={() => handleShare('whatsapp')}>
-                💬 WhatsApp
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="#25D366" style={{verticalAlign:'middle',marginRight:'4px'}}><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg> WhatsApp
               </button>
               <button className="rc-share-btn-lg rc-share-x" onClick={() => handleShare('x')}>
                 𝕏 Post
               </button>
               <button className="rc-share-btn-lg rc-share-copy" onClick={() => handleShare('copy')}>
-                {shared ? '✓ Copied!' : '📋 Copy Link'}
+ {shared ? ' Copied!' : ' Copy Link'}
               </button>
             </div>
           </div>
@@ -319,11 +319,11 @@ export default function ResultCard({
   return (
     <div className="rc-flow" key={animKey}>
       <div className="rc-step rc-step-next">
-        <h2 className="rc-step-heading">🎮 What's Next?</h2>
+ <h2 className="rc-step-heading"> What's Next?</h2>
         <div className="rc-next-options">
           {onPlayAgain && (
             <button className="rc-next-card rc-next-replay" onClick={onPlayAgain}>
-              <span className="rc-next-emoji">🔄</span>
+ <span className="rc-next-emoji"></span>
               <div>
                 <strong>Play Again</strong>
                 <span>Try to beat your score</span>
@@ -345,7 +345,7 @@ export default function ResultCard({
             </div>
           </Link>
           <Link to="/leaderboard" className="rc-next-card rc-next-lb">
-            <span className="rc-next-emoji">🏅</span>
+ <span className="rc-next-emoji"></span>
             <div>
               <strong>Leaderboard</strong>
               <span>See where you rank</span>
@@ -359,9 +359,9 @@ export default function ResultCard({
 }
 
 function getGrade(pct) {
-  if (pct >= 90) return { label: 'Outstanding! 🏆', color: 'var(--primary)' }
-  if (pct >= 70) return { label: 'Great Job! ⭐', color: 'var(--green)' }
-  if (pct >= 50) return { label: 'Well Done! 🎯', color: 'var(--teal)' }
-  if (pct >= 30) return { label: 'Keep Going! 💪', color: 'var(--secondary)' }
-  return { label: 'Keep Exploring! 🗺️', color: 'var(--text-secondary)' }
+ if (pct >= 90) return { label: 'Outstanding! ', color: 'var(--primary)' }
+ if (pct >= 70) return { label: 'Great Job! ', color: 'var(--green)' }
+ if (pct >= 50) return { label: 'Well Done! ', color: 'var(--teal)' }
+ if (pct >= 30) return { label: 'Keep Going! ', color: 'var(--secondary)' }
+ return { label: 'Keep Exploring! ', color: 'var(--text-secondary)' }
 }

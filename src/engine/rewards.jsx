@@ -28,7 +28,7 @@ export function StarBurst({ count = 3, onDone }) {
   return (
     <div className="star-burst">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="star-burst-star" style={{ animationDelay: `${i * 0.15}s` }}>⭐</div>
+ <div key={i} className="star-burst-star" style={{ animationDelay: `${i * 0.15}s` }}></div>
       ))}
     </div>
   )
@@ -42,7 +42,7 @@ export function StreakFlash({ streak, onDone }) {
   }, []) // eslint-disable-line
   return (
     <div className="streak-flash">
-      <span className="streak-flash-fire">🔥</span>
+ <span className="streak-flash-fire"></span>
       <span className="streak-flash-num">{streak}</span>
       <span className="streak-flash-label">Streak!</span>
     </div>
@@ -100,7 +100,7 @@ export function TreasureChest({ xp, onCollect }) {
       {collected && (
         <div className="chest-xp-burst">
           <span>+{xp} XP</span>
-          {['⭐', '💛', '✨'].map((e, i) => (
+ {['', '', ''].map((e, i) => (
             <span key={i} className="chest-particle" style={{ '--i': i }}>{e}</span>
           ))}
         </div>
@@ -115,7 +115,7 @@ export function HeartsDisplay({ hearts, maxHearts = 3 }) {
     <div className="hearts-display">
       {Array.from({ length: maxHearts }).map((_, i) => (
         <span key={i} className={`heart ${i < hearts ? 'full' : 'empty'}`}>
-          {i < hearts ? '❤️' : '🖤'}
+ {i < hearts ? '' : ''}
         </span>
       ))}
     </div>
@@ -146,7 +146,7 @@ export function RewardsOverlay({
       {chest && (
         <div className="chest-overlay">
           <div className="chest-overlay-inner">
-            <p className="chest-title">🎁 Bonus Reward!</p>
+ <p className="chest-title"> Bonus Reward!</p>
             <TreasureChest xp={chestXP} onCollect={onChestCollect} />
           </div>
         </div>
