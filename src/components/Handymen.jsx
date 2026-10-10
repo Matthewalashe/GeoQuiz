@@ -4,6 +4,7 @@ import { SearchRegular, CallRegular, ChevronRightRegular, DismissRegular, AddReg
 import { supabase } from '../lib/supabase.js'
 import { parseStringArray } from '../lib/cms.js'
 import { trackFeature } from '../lib/analytics.js'
+import { img } from '../lib/imageOptimizer.js'
 import { PageHeader, EmptyState } from './ui/index.jsx'
 import './explore.css'
 import './artisans.css'
@@ -106,13 +107,13 @@ export default function Handymen() {
               return (
                 <div key={p.id} className="ar-row">
                   <Link to={`/business/${p.id}`} className="ar-main" onClick={() => trackFeature('artisans.open', { trade: p.trade })}>
-                    <span className="ar-avatar">{photo ? <img src={photo} alt="" loading="lazy" /> : (p.name || '?').charAt(0).toUpperCase()}</span>
+                    <span className="ar-avatar">{photo ? <img src={img(photo, 96)} alt="" loading="lazy" decoding="async" /> : (p.name || '?').charAt(0).toUpperCase()}</span>
                     <span className="ar-text">
                       <b>{p.name}{p.accepts_payments && <CheckmarkCircleFilled className="ar-verified" aria-label="Takes payments on Wanda" />}</b>
                       <small>{tradeLabel(p.trade)}{p.experience_years ? ` · ${p.experience_years}+ yrs` : ''}</small>
                       {(p.area || p.service_areas?.length > 0) && <small className="ar-area"><LocationRegular /> {p.area || p.service_areas.slice(0, 2).join(', ')}</small>}
                     </span>
-                    {p.photos?.[0] && <img className="ar-work" src={p.photos[0]} alt="" loading="lazy" />}
+                    {p.photos?.[0] && <img className="ar-work" src={img(p.photos[0], 160)} alt="" loading="lazy" decoding="async" />}
                     <ChevronRightRegular className="ar-chev" />
                   </Link>
                   {p.phone && (

@@ -4,7 +4,7 @@ import { shareLink, copyText } from '../lib/share.js'
 import { getPostsByListing, getRecentPosts, createPost, deletePost, uploadPostImage, timeAgo } from '../lib/sellerPosts.js'
 import { toggleLike, getComments, addComment, deleteComment } from '../lib/reactions.js'
 import { DeleteRegular, ImageRegular, SendRegular, DismissRegular, ShareRegular, ArrowDownloadRegular, CopyRegular, HeartRegular, HeartFilled, CommentRegular } from '@fluentui/react-icons'
-import { compressImage } from '../lib/imageOptimizer.js'
+import { compressImage, img } from '../lib/imageOptimizer.js'
 import { supabase } from '../lib/supabase.js'
 
 // ═══════════════════════════════════════════
@@ -227,7 +227,7 @@ function PostCard({ post, isOwner, currentUserId, onDelete, onViewFull, onNeedSi
       <div className="sp-card-header">
         <Link to={profileLink} className="sp-avatar" onClick={e => e.stopPropagation()}>
           {seller.avatar_url
-            ? <img src={seller.avatar_url} alt="" />
+            ? <img src={img(seller.avatar_url, 96)} alt="" />
             : <span className="sp-avatar-placeholder">{(seller.full_name || seller.username || 'U').charAt(0).toUpperCase()}</span>
           }
         </Link>
@@ -246,7 +246,7 @@ function PostCard({ post, isOwner, currentUserId, onDelete, onViewFull, onNeedSi
 
       {post.image_url && (
         <div className="sp-card-image" style={{ cursor: 'pointer' }} onClick={(e) => { e.stopPropagation(); onViewFull?.(post) }}>
-          <img src={post.image_url} alt="" loading="lazy" />
+          <img src={img(post.image_url, 640)} alt="" loading="lazy" decoding="async" />
         </div>
       )}
 
@@ -353,7 +353,7 @@ function PostFullscreen({ post, onClose }) {
         <div className="sp-fullscreen-header">
           <Link to={profileLink} className="sp-avatar" onClick={onClose}>
             {seller.avatar_url
-              ? <img src={seller.avatar_url} alt="" />
+              ? <img src={img(seller.avatar_url, 96)} alt="" />
               : <span className="sp-avatar-placeholder">{(seller.full_name || seller.username || 'U').charAt(0).toUpperCase()}</span>
             }
           </Link>
@@ -365,7 +365,7 @@ function PostFullscreen({ post, onClose }) {
         <p className="sp-fullscreen-body" style={{ userSelect: 'text' }}>{post.body}</p>
         {post.image_url && (
           <div className="sp-fullscreen-image">
-            <img src={post.image_url} alt="" />
+            <img src={img(post.image_url, 1280)} alt="" />
           </div>
         )}
 

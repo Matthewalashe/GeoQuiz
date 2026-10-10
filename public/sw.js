@@ -3,7 +3,7 @@
 // static: hashed /assets/* files, cache-first, kept across deploys (their names change when they change)
 // media:  /images, /data, icons — stale-while-revalidate
 // world:  Lagos city data (?v=content hash) — cache-first, only the newest version kept
-const SHELL = 'wanda-shell-v27'
+const SHELL = 'wanda-shell-v28'
 const STATIC = 'wanda-static'
 const MEDIA = 'wanda-media'
 const WORLD = 'wanda-world'
@@ -42,6 +42,11 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return
   const url = new URL(req.url)
   if (url.origin !== self.location.origin) return // Supabase, Paystack, fonts, maps: browser default
+  // resized images: immutable per URL, so cache-first and keep them
+  if (url.pathname === '/api/img') {
+    e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => { if (res.ok && res.type === 'basic') put(MEDIA, req, res, 400); return res })))
+    return
+  }
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/@') || url.pathname.includes('node_modules') || url.pathname === '/version.json') return
 
   // App shell

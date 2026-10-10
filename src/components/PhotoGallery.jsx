@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { DismissRegular, ChevronLeftRegular, ChevronRightRegular } from '@fluentui/react-icons'
+import { img } from '../lib/imageOptimizer.js'
 
 /* Swipeable photo strip for listing pages, and the fullscreen viewer it opens. */
 
@@ -38,8 +39,8 @@ export function FullscreenViewer({ images, startIndex, onClose }) {
         <DismissRegular fontSize={24} />
       </button>
       <div className="fs-viewer-img-wrap" onClick={e => e.stopPropagation()}>
-        <img src={images[idx]} alt={`Photo ${idx + 1}`}
-          onError={e => { e.target.src = '' }} />
+        <img src={img(images[idx], 1600)} alt={`Photo ${idx + 1}`}
+          onError={e => { e.currentTarget.style.visibility = 'hidden' }} />
       </div>
       {images.length > 1 && (
         <>
@@ -89,8 +90,8 @@ export default function PhotoGallery({ photos, name, onPhotoClick }) {
         {images.map((src, i) => (
           <div className="ld-gallery-slide" key={i} onClick={() => onPhotoClick && onPhotoClick(i)}
             style={{ cursor: 'pointer' }}>
-            <img src={src} alt={`${name} photo ${i + 1}`}
-              onError={e => { e.target.src = '' }} />
+            <img src={img(src, 1280)} alt={`${name} photo ${i + 1}`} loading={i === 0 ? 'eager' : 'lazy'} decoding="async"
+              onError={e => { e.currentTarget.style.visibility = 'hidden' }} />
           </div>
         ))}
       </div>

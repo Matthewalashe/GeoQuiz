@@ -10,6 +10,7 @@ import { getLevel } from '../engine/xp.js'
 import { parseStringArray } from '../lib/cms.js'
 import { getProfilePosts, deletePost, timeAgo } from '../lib/sellerPosts.js'
 import { shareLink } from '../lib/share.js'
+import { img } from '../lib/imageOptimizer.js'
 import { getBalance, getNaira, getServerBalance } from '../engine/coinEconomy.js'
 import { openTopUp } from '../lib/topup.js'
 import { Coins } from './Coins.jsx'
@@ -118,10 +119,10 @@ export default function Profile() {
         <div><b>{name}</b><small>{posts.length} {posts.length === 1 ? 'update' : 'updates'}</small></div>
       </header>
 
-      <div className="pf-cover" style={profile.cover_image ? { backgroundImage: `url(${profile.cover_image})` } : undefined} />
+      <div className="pf-cover" style={profile.cover_image ? { backgroundImage: `url(${img(profile.cover_image, 960)})` } : undefined} />
       <div className="pf-body">
         <div className="pf-row">
-          <span className="pf-avatar">{profile.avatar_url ? <img src={profile.avatar_url} alt="" /> : name.charAt(0).toUpperCase()}</span>
+          <span className="pf-avatar">{profile.avatar_url ? <img src={img(profile.avatar_url, 160)} alt="" /> : name.charAt(0).toUpperCase()}</span>
           <div className="pf-actions">
             <button className="ui-btn" onClick={share} aria-label="Share profile"><ShareRegular /></button>
             {isMe ? (
@@ -173,7 +174,7 @@ export default function Profile() {
                     )}
                   </div>
                   {p.body && <p>{p.body}</p>}
-                  {p.image_url && <img src={p.image_url} alt="" loading="lazy" />}
+                  {p.image_url && <img src={img(p.image_url, 640)} alt="" loading="lazy" decoding="async" />}
                 </article>
               ))}
             </div>
@@ -192,7 +193,7 @@ export default function Profile() {
                 const photo = b.logo_url || parseStringArray(b.photos)[0]
                 return (
                   <Link key={b.id} to={`/business/${b.id}`} className="pf-shop">
-                    <span className="ar-avatar">{photo ? <img src={photo} alt="" loading="lazy" /> : b.name.charAt(0)}</span>
+                    <span className="ar-avatar">{photo ? <img src={img(photo, 96)} alt="" loading="lazy" /> : b.name.charAt(0)}</span>
                     <span className="ar-text">
                       <b>{b.name}{b.verified_brand && <CheckmarkStarburstFilled className="pf-verified" aria-label="Verified brand" />}</b>
                       <small>{b.listing_type === 'handyman' ? (b.trade || 'Artisan') : (b.subcategory || b.category)}{b.area ? ` · ${b.area}` : ''}</small>

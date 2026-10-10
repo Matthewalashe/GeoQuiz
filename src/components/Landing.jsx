@@ -4,7 +4,7 @@ import { HOME_CATEGORIES } from '../data/listings.jsx'
 import { getListings, getConfig, parseStringArray } from '../lib/cms.js'
 import { supabase } from '../lib/supabase.js'
 import { getRecentPosts } from '../lib/sellerPosts.js'
-import { thumbUrl } from '../lib/imageOptimizer.js'
+import { img } from '../lib/imageOptimizer.js'
 import {
   ChevronRightRegular, ChevronLeftRegular,
   LocationRegular, StarRegular,
@@ -53,6 +53,8 @@ const WANDA_FEATURES = [
   { id: 'connect', icon: <PeopleRegular fontSize={24} />, title: 'Support Local', desc: 'Connect directly with Nigerian artisans, handymen, and service providers. Keep money in local hands.' },
   { id: 'events', icon: <TicketDiagonalRegular fontSize={24} />, title: 'Experience Culture', desc: 'Find concerts, festivals, food markets, and cultural experiences that celebrate Nigerian identity.' },
 ]
+
+const hide = (e) => { e.currentTarget.style.visibility = 'hidden' }
 
 export default function Landing({ session, profile }) {
   const navigate = useNavigate()
@@ -224,7 +226,7 @@ export default function Landing({ session, profile }) {
           <div
             key={i}
             className={`lp-hero-bg ${i === currentSlide ? 'active' : ''}`}
-            style={{ backgroundImage: `url(${s.img})` }}
+            style={{ backgroundImage: `url(${img(s.img, 1280)})` }}
           />
         ))}
 
@@ -308,11 +310,11 @@ export default function Landing({ session, profile }) {
             >
               <div className="lp-card-img">
                 <img
-                  src={l.photos?.[0] || ''}
+                  src={img(l.photos?.[0], 320)}
                   alt={l.name}
                   loading="lazy"
                   decoding="async"
-                  onError={e => { e.target.src = '' }}
+                  onError={hide}
                 />
                 {l.rating > 0 && (
                   <span className="lp-card-badge">
@@ -353,7 +355,7 @@ export default function Landing({ session, profile }) {
           {/* Composer bubble — always first */}
           <Link to={session ? '/dashboard' : '/auth'} onClick={() => { if (session) setTimeout(() => window.dispatchEvent(new CustomEvent('dashboard-tab', { detail: 'posts' })), 150) }} className="lp-status-bubble">
             <div className="lp-status-avatar lp-status-avatar-add">
-              <img src={profile?.avatar_url || ''} alt="" onError={e => { e.target.src = '' }} />
+              <img src={img(profile?.avatar_url, 96)} alt="" onError={hide} />
               <span className="lp-status-plus">+</span>
             </div>
             <span className="lp-status-name">Your update</span>
@@ -367,14 +369,13 @@ export default function Landing({ session, profile }) {
             const updatesLink = session ? '/dashboard' : '/auth'
             const goToUpdates = () => { if (session) setTimeout(() => window.dispatchEvent(new CustomEvent('dashboard-tab', { detail: 'posts' })), 150) }
             const hasImage = !!post.image_url
-            const thumb = post.image_url || ''
-            const ringColors = ['#0F1419', '#10b981', '#0078D4', '#E53935', '#8B5CF6', '#F59E0B']
-            const ringColor = ringColors[idx % ringColors.length]
+            const thumb = img(post.image_url, 160)
+            const ringColor = idx < 3 ? '#F5C518' : 'var(--border-strong)'
             return (
               <Link key={post.id} to={updatesLink} onClick={goToUpdates} className="lp-status-bubble">
                 <div className="lp-status-avatar" style={{ '--ring-color': ringColor }}>
                   {hasImage ? (
-                    <img src={thumb} alt="" onError={e => { e.target.src = '' }} />
+                    <img src={thumb} alt="" onError={hide} />
                   ) : (
                     <span className="lp-status-text-thumb">{(post.body || '').slice(0, 50)}</span>
                   )}
@@ -411,11 +412,11 @@ export default function Landing({ session, profile }) {
               >
                 <div className="lp-card-img">
                   <img
-                    src={(shop.logo_url && shop.logo_url.length > 5 ? shop.logo_url : null) || (Array.isArray(shop.photos) && shop.photos.length > 0 ? shop.photos[0] : null) || ''}
+                    src={img((shop.logo_url && shop.logo_url.length > 5 ? shop.logo_url : null) || (Array.isArray(shop.photos) && shop.photos.length > 0 ? shop.photos[0] : null), 320)}
                     alt={shop.name}
                     loading="lazy"
                     decoding="async"
-                    onError={e => { e.target.src = '' }}
+                    onError={hide}
                   />
                   <span className="lp-card-badge" style={{ background: 'var(--primary)' }}>
                     New
@@ -457,7 +458,7 @@ export default function Landing({ session, profile }) {
               return (
                 <Link key={ev.id} to={`/pass/${ev.slug || ev.id}`} className="lp-card">
                   <div className="lp-card-img">
-                    <img src={ev.image_url || ''} alt={ev.title} loading="lazy" onError={e => { e.target.src = '' }} />
+                    <img src={img(ev.image_url, 480)} alt={ev.title} loading="lazy" onError={hide} />
                     <span className="lp-card-badge">{day}</span>
                   </div>
                   <div className="lp-card-info">
@@ -490,7 +491,7 @@ export default function Landing({ session, profile }) {
               <Link key={h.id} to={`/business/${h.id}`} className="lp-card">
                 <div className="lp-card-img">
                   {(h.photos?.[0] || h.logo_url) ? (
-                    <img src={h.photos?.[0] || h.logo_url} alt={h.name} loading="lazy" onError={e => { e.target.src = '' }} />
+                    <img src={img(h.photos?.[0] || h.logo_url, 320)} alt={h.name} loading="lazy" onError={hide} />
                   ) : (
                     <div className="lp-card-placeholder"><WrenchRegular fontSize={28} /></div>
                   )}

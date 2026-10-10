@@ -7,6 +7,7 @@ import {
   getOtherParticipantReadStatus, subscribeToReadReceipts, getBusinessForUser,
 } from '../lib/messaging.js'
 import PayBusiness from './PayBusiness.jsx'
+import { img } from '../lib/imageOptimizer.js'
 import './messages.css'
 
 const EMOJI = ['😀', '😂', '😊', '😍', '🥰', '😎', '🤔', '😅', '🙏', '👍', '👌', '👏', '🙌', '💪', '🔥', '✨', '🎉', '❤️', '💯', '✅', '🤝', '📍', '📦', '🛍️', '🍲', '🚕', '🏖️', '⏰', '💰', '🇳🇬']
@@ -149,7 +150,7 @@ export default function ChatView({ conversationId, session, embedded = false }) 
         {!embedded && <button className="cv-icon" onClick={() => navigate('/messages')} aria-label="Back to messages"><ArrowLeftRegular /></button>}
         <Link to={other ? `/profile/${other.id}` : '#'} className="cv-who">
           <span className="cv-avatar">
-            {other?.avatar_url ? <img src={other.avatar_url} alt="" /> : (name || '?').charAt(0).toUpperCase()}
+            {other?.avatar_url ? <img src={img(other.avatar_url, 96)} alt="" /> : (name || '?').charAt(0).toUpperCase()}
             {isOnline && <i className="cv-online" />}
           </span>
           <span className="cv-who-text">

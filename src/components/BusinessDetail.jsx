@@ -1,5 +1,6 @@
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { trackFeature } from '../lib/analytics.js'
+import { img } from '../lib/imageOptimizer.js'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { parseStringArray } from '../lib/cms.js'
@@ -254,7 +255,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
             {listing.submitted_by && (
               <Link to={`/profile/${listing.submitted_by}`} className="bz-card bz-ownercard">
                 <span className="bz-avatar">
-                  {ownerProfile?.avatar_url ? <img src={ownerProfile.avatar_url} alt="" /> : (ownerProfile?.username || ownerProfile?.full_name || listing.name || '?').charAt(0).toUpperCase()}
+                  {ownerProfile?.avatar_url ? <img src={img(ownerProfile.avatar_url, 96)} alt="" /> : (ownerProfile?.username || ownerProfile?.full_name || listing.name || '?').charAt(0).toUpperCase()}
                 </span>
                 <span className="bz-ownercard-text">
                   <b>{ownerProfile?.username || ownerProfile?.full_name || 'Shop owner'}</b>

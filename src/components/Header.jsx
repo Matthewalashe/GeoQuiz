@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { signOut, isAdmin } from '../lib/supabase.js'
+import { img } from '../lib/imageOptimizer.js'
 import { getUnreadCount, subscribeToNotifications } from '../lib/push.js'
 import { getUnreadCount as getUnreadMsgCount } from '../lib/messaging.js'
 
@@ -27,7 +28,7 @@ function ProfileImg({ profile, size = 36, className = '' }) {
   const isImage = url && url.startsWith('http') && failed !== url
   const name = profile?.username || profile?.full_name || profile?.email || '?'
   if (isImage) {
-    return <img src={url} alt="" className={`pi-img ${className}`} style={{ width: size, height: size }} onError={() => setFailed(url)} />
+    return <img src={img(url, size)} alt="" className={`pi-img ${className}`} style={{ width: size, height: size }} onError={() => setFailed(url)} />
   }
   return (
     <div className={`pi-initial ${className}`} style={{ width: size, height: size, background: nameGradient(name) }}>

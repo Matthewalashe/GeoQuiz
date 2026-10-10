@@ -8,6 +8,7 @@ import {
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { parseStringArray } from '../lib/cms.js'
+import { img } from '../lib/imageOptimizer.js'
 import { trackFeature } from '../lib/analytics.js'
 import TransitLayers from './TransitLayers.jsx'
 import { EmptyState } from './ui/index.jsx'
@@ -202,7 +203,7 @@ export default function Explore() {
                 {filtered.map((l) => (
                   <Link key={`${l.isBusiness ? 'b' : 'p'}-${l.id}`} to={l.path} className="xp-card">
                     <div className="xp-card-img">
-                      {l.photos?.[0] ? <img src={l.photos[0]} alt="" loading="lazy" /> : <span className="xp-card-ini">{l.name.charAt(0)}</span>}
+                      {l.photos?.[0] ? <img src={img(l.photos[0], 320)} alt="" loading="lazy" decoding="async" /> : <span className="xp-card-ini">{l.name.charAt(0)}</span>}
                       {l.is_wanda_pick && <span className="xp-badge xp-badge--gold">Wanda pick</span>}
                       {l.accepts_payments && <span className="xp-badge"><CheckmarkCircleFilled /> Pays on Wanda</span>}
                     </div>

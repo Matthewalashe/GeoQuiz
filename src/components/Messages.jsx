@@ -4,6 +4,7 @@ import { ComposeRegular, CheckmarkStarburstFilled, DismissRegular, SearchRegular
 import { getConversations, subscribeToInbox, searchUsers, getOrCreateConversation } from '../lib/messaging.js'
 import { SignInPrompt, EmptyState } from './ui/index.jsx'
 import ChatView from './ChatView.jsx'
+import { img } from '../lib/imageOptimizer.js'
 import './explore.css'
 import './WalletSheet.css'
 import './messages.css'
@@ -34,7 +35,7 @@ function Avatar({ user, size = 48 }) {
   const name = user?.username || user?.full_name || '?'
   return (
     <span className="ms-avatar" style={{ width: size, height: size }}>
-      {user?.avatar_url ? <img src={user.avatar_url} alt="" /> : name.charAt(0).toUpperCase()}
+      {user?.avatar_url ? <img src={img(user.avatar_url, 96)} alt="" loading="lazy" /> : name.charAt(0).toUpperCase()}
     </span>
   )
 }

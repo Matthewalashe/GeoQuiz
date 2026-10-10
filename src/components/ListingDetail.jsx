@@ -6,6 +6,7 @@ import {
 } from '@fluentui/react-icons'
 import { getListings } from '../lib/cms.js'
 import { trackFeature } from '../lib/analytics.js'
+import { img } from '../lib/imageOptimizer.js'
 import PhotoGallery, { FullscreenViewer } from './PhotoGallery.jsx'
 import { EmptyState } from './ui/index.jsx'
 import './business.css'
@@ -173,7 +174,7 @@ export default function ListingDetail() {
                 <div className="bz-similar">
                   {similar.map((s) => (
                     <Link key={s.id} to={`/explore/${s.id}`} className="bz-similar-card">
-                      {s.photos?.[0] ? <img src={s.photos[0]} alt="" loading="lazy" /> : <span className="bz-similar-ph">{s.name.charAt(0)}</span>}
+                      {s.photos?.[0] ? <img src={img(s.photos[0], 320)} alt="" loading="lazy" decoding="async" /> : <span className="bz-similar-ph">{s.name.charAt(0)}</span>}
                       <b>{s.name}</b>
                       <small>{s.area}</small>
                     </Link>

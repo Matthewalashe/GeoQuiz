@@ -1,7 +1,7 @@
 /**
- * Client-side image optimizer
- * Silently resizes and compresses images before upload.
- * Users see no constraints or errors — just faster uploads and loading.
+ * Image helpers.
+ *  - compressImage: shrink photos in the browser before upload.
+ *  - img(url, width): a resized WebP copy of an uploaded image via /api/img (CDN-cached).
  */
 
 const MAX_WIDTH = 1200
@@ -27,91 +27,58 @@ export async function compressImage(file, opts = {}) {
     const bitmap = await createImageBitmap(file)
     const { width, height } = bitmap
 
-    // Calculate new dimensions maintaining aspect ratio
     let newW = width
     let newH = height
-
     if (width > maxW || height > maxH) {
       const ratio = Math.min(maxW / width, maxH / height)
       newW = Math.round(width * ratio)
       newH = Math.round(height * ratio)
     } else if (file.size < 500 * 1024) {
-      // Image is already small in dimensions and size
       bitmap.close()
       return file
     }
 
-    // Draw to canvas
-    const canvas = new OffscreenCanvas(newW, newH)
+    // OffscreenCanvas is missing on older iPhones; fall back to a normal canvas
+    let canvas
+    if (typeof OffscreenCanvas !== 'undefined') canvas = new OffscreenCanvas(newW, newH)
+    else { canvas = document.createElement('canvas'); canvas.width = newW; canvas.height = newH }
     const ctx = canvas.getContext('2d')
     ctx.drawImage(bitmap, 0, 0, newW, newH)
     bitmap.close()
 
-    // Convert to blob — prefer webp for better compression, fall back to jpeg
-    let blob
-    try {
-      blob = await canvas.convertToBlob({ type: 'image/webp', quality })
-    } catch {
-      blob = await canvas.convertToBlob({ type: 'image/jpeg', quality })
-    }
+    const toBlob = (type) => (canvas.convertToBlob
+      ? canvas.convertToBlob({ type, quality })
+      : new Promise((resolve) => canvas.toBlob(resolve, type, quality)))
+    let blob = await toBlob('image/webp').catch(() => null)
+    if (!blob || blob.type !== 'image/webp') blob = await toBlob('image/jpeg')
 
-    // Only use compressed version if it's actually smaller
-    if (blob.size >= file.size) return file
-
-    // Preserve original filename with new extension
+    if (!blob || blob.size >= file.size) return file
     const ext = blob.type === 'image/webp' ? '.webp' : '.jpg'
     const baseName = file.name.replace(/\.[^.]+$/, '')
     return new File([blob], baseName + ext, { type: blob.type })
   } catch (err) {
-    // If anything fails, return original — never block the user
     console.warn('Image compression skipped:', err)
     return file
   }
 }
 
-/**
- * Compress multiple files in parallel
- */
+/** Compress multiple files in parallel */
 export async function compressImages(files, opts = {}) {
   return Promise.all(Array.from(files).map(f => compressImage(f, opts)))
 }
 
+const STORAGE = '/storage/v1/object/public/'
+
 /**
- * Add Supabase image transform params to a storage URL.
- * Only works on Supabase storage URLs — returns others unchanged.
+ * A resized copy of an uploaded image (Supabase storage) at about `width` CSS pixels,
+ * doubled for sharp screens. Other URLs, and local development, get the original back.
  */
-export function optimizedUrl(url, width, height) {
-  if (!url || typeof url !== 'string') return url || ''
-  
-  // Image transforms are a paid Supabase feature (the endpoint answers 403 without it):
-  // only rewrite URLs once it is switched on with VITE_SUPABASE_IMAGE_TRANSFORMS=1.
-  if (import.meta.env.VITE_SUPABASE_IMAGE_TRANSFORMS !== '1') return url
-  if (!url.includes('supabase.co/storage/')) return url
-
-  // Replace /object/public/ with /render/image/public/ for transforms
-  let transformUrl = url.replace('/object/public/', '/render/image/public/')
-  
-  const params = new URLSearchParams()
-  if (width) params.set('width', String(width))
-  if (height) params.set('height', String(height))
-  params.set('resize', 'contain')
-  params.set('quality', '75')
-
-  const sep = transformUrl.includes('?') ? '&' : '?'
-  return transformUrl + sep + params.toString()
+export function img(url, width = 640) {
+  if (!url || typeof url !== 'string' || !url.includes(STORAGE) || import.meta.env.DEV) return url || ''
+  const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1
+  return `/api/img?w=${Math.round(width * dpr)}&u=${encodeURIComponent(url)}`
 }
 
-/** Shortcut: thumbnail size (400px wide) */
-export function thumbUrl(url) {
-  return optimizedUrl(url, 400)
-}
-
-/** Shortcut: avatar size (100px) */
-export function avatarUrl(url) {
-  return optimizedUrl(url, 100)
-}
-
-/** Shortcut: banner/hero size (800px wide) */
-export function bannerUrl(url) {
-  return optimizedUrl(url, 800)
-}
+export const thumbUrl = (url) => img(url, 320)
+export const avatarUrl = (url) => img(url, 96)
+export const bannerUrl = (url) => img(url, 960)

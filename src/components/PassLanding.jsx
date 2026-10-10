@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { submitWaitlist, supabase } from '../lib/supabase.js'
+import { img } from '../lib/imageOptimizer.js'
 import { AddRegular, ChevronLeftRegular, ChevronRightRegular, LocationRegular, CalendarRegular, TicketDiagonalRegular, QrCodeRegular, CheckmarkCircleFilled } from '@fluentui/react-icons'
 import { PageHeader, EmptyState, Segmented } from './ui/index.jsx'
 import './events.css'
@@ -20,7 +21,7 @@ function EventCard({ ev }) {
   return (
     <Link to={`/pass/${ev.slug}`} className="ev-card">
       <div className="ev-card-img">
-        {ev.image_url ? <img src={ev.image_url} alt="" loading="lazy" /> : <TicketDiagonalRegular />}
+        {ev.image_url ? <img src={img(ev.image_url, 480)} alt="" loading="lazy" decoding="async" /> : <TicketDiagonalRegular />}
         <span className="ev-date"><b>{d.getDate()}</b>{MONTHS[d.getMonth()].slice(0, 3)}</span>
       </div>
       <div className="ev-card-body">
