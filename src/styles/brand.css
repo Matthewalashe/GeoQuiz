@@ -217,3 +217,7 @@ h1, h2, h3, h4 { font-weight: 800; letter-spacing: -0.02em; }
    size their own text, so their spans inherit; :where() keeps this weaker than any class rule. */
 :where(.coins, .xp, .bz-page, .ar, .ms, .cv, .mo, .nt, .wt-sheet, .install-card, .ui-empty, .ui-page-head, .ui-seg) span { font-size: inherit; }
 .pi-initial { color: var(--bg) !important; }
+
+/* ── Footer: quiet, on the page background ─────────────────────────── */
+.app-footer { background: var(--bg) !important; border-top: 1px solid var(--border); }
+.app-footer a { color: var(--text) !important; }

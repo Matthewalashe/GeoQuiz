@@ -1,412 +1,177 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { submitWaitlist, supabase } from '../lib/supabase.js'
-import { CalendarRegular, AddRegular, ChevronLeftRegular, ChevronRightRegular, LocationRegular, ClockRegular } from '@fluentui/react-icons'
+import { AddRegular, ChevronLeftRegular, ChevronRightRegular, LocationRegular, CalendarRegular, TicketDiagonalRegular, QrCodeRegular, CheckmarkCircleFilled } from '@fluentui/react-icons'
+import { PageHeader, EmptyState, Segmented } from './ui/index.jsx'
+import './events.css'
 
-// Nigerian public holidays & Lagos happenings (recurring annually)
-const LAGOS_HAPPENINGS = [
-  { month: 1, day: 1, title: 'New Year\'s Day', type: 'holiday', venue: 'Lagos' },
-  { month: 1, day: 14, title: 'Lagos Art Fair', type: 'culture', venue: 'Eko Hotel' },
-  { month: 2, day: 14, title: 'Valentine\'s Day', type: 'social', venue: 'Lagos' },
-  { month: 3, day: 8, title: 'International Women\'s Day', type: 'social', venue: 'Lagos' },
-  { month: 3, day: 29, title: 'Eid-el-Maulud', type: 'holiday', venue: 'Lagos' },
-  { month: 4, day: 18, title: 'Good Friday', type: 'holiday', venue: 'Lagos' },
-  { month: 4, day: 21, title: 'Easter Monday', type: 'holiday', venue: 'Lagos' },
-  { month: 5, day: 1, title: 'Workers\' Day', type: 'holiday', venue: 'Lagos' },
-  { month: 5, day: 27, title: 'Children\'s Day', type: 'holiday', venue: 'Lagos' },
-  { month: 6, day: 12, title: 'Democracy Day', type: 'holiday', venue: 'Lagos' },
-  { month: 6, day: 14, title: 'Lagos Food Festival', type: 'food', venue: 'Muri Okunola Park' },
-  { month: 7, day: 5, title: 'Eyo Festival', type: 'culture', venue: 'Lagos Island' },
-  { month: 8, day: 2, title: 'Felabration', type: 'music', venue: 'New Afrika Shrine' },
-  { month: 8, day: 15, title: 'Lagos Carnival', type: 'culture', venue: 'Tafawa Balewa Square' },
-  { month: 9, day: 6, title: 'Lagos Fashion Week', type: 'fashion', venue: 'Federal Palace Hotel' },
-  { month: 10, day: 1, title: 'Independence Day', type: 'holiday', venue: 'Lagos' },
-  { month: 10, day: 18, title: 'Lagos Biennial', type: 'culture', venue: 'Lagos Island' },
-  { month: 10, day: 25, title: 'GTBank Food & Drink Festival', type: 'food', venue: 'Plot 1, Water Corp Road' },
-  { month: 11, day: 11, title: 'Lagos International Jazz Festival', type: 'music', venue: 'Eko Hotel' },
-  { month: 11, day: 22, title: 'Art X Lagos', type: 'culture', venue: 'Civic Centre, VI' },
-  { month: 12, day: 1, title: 'Detty December Begins', type: 'social', venue: 'Lagos' },
-  { month: 12, day: 7, title: 'Afro Nation Nigeria', type: 'music', venue: 'Eko Atlantic' },
-  { month: 12, day: 14, title: 'Flytime Music Festival', type: 'music', venue: 'Eko Convention Centre' },
-  { month: 12, day: 20, title: 'The Homecoming Festival', type: 'music', venue: 'Eko Atlantic' },
-  { month: 12, day: 25, title: 'Christmas Day', type: 'holiday', venue: 'Lagos' },
-  { month: 12, day: 26, title: 'Boxing Day', type: 'holiday', venue: 'Lagos' },
-  { month: 12, day: 31, title: 'New Year\'s Eve', type: 'social', venue: 'Lagos' },
+// Public holidays that fall on the same date every year. Movable ones (Easter, Eid) and
+// festival dates change yearly, so they come from real events in the database instead.
+const HOLIDAYS = [
+  [1, 1, "New Year's Day"], [5, 1, "Workers' Day"], [5, 27, "Children's Day"], [6, 12, 'Democracy Day'],
+  [10, 1, 'Independence Day'], [12, 25, 'Christmas Day'], [12, 26, 'Boxing Day'],
 ]
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const naira = (n) => `₦${Number(n || 0).toLocaleString('en-NG')}`
+const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 
-const HAPPENING_COLORS = {
-  holiday: '#536471', music: '#1D9BF0', culture: '#7856FF',
-  food: '#F97316', fashion: '#EC4899', social: '#0F1419',
+function EventCard({ ev }) {
+  const d = new Date(ev.start_date)
+  return (
+    <Link to={`/pass/${ev.slug}`} className="ev-card">
+      <div className="ev-card-img">
+        {ev.image_url ? <img src={ev.image_url} alt="" loading="lazy" /> : <TicketDiagonalRegular />}
+        <span className="ev-date"><b>{d.getDate()}</b>{MONTHS[d.getMonth()].slice(0, 3)}</span>
+      </div>
+      <div className="ev-card-body">
+        <h3>{ev.title}</h3>
+        <p><CalendarRegular /> {d.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' })} · {d.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}</p>
+        <p><LocationRegular /> {ev.venue_name || 'Lagos'}</p>
+        <span className={`ev-price ${ev.is_free ? 'ev-price--free' : ''}`}>{ev.is_free ? 'Free' : naira(ev.price)}</span>
+      </div>
+    </Link>
+  )
 }
 
-const PASS_TYPES = [
-  {
-    id: 'explorer',
-    name: 'Explorer Pass',
-    tagline: 'Pick your favorites',
-    desc: 'Choose 3, 5, or 7 attractions from our curated list. Use them at your own pace within 60 days.',
-    options: ['3 Attractions', '5 Attractions', '7 Attractions'],
-    icon: '',
-    color: 'var(--teal)',
-  },
-  {
-    id: 'allday',
-    name: 'All-Day Pass',
-    tagline: 'Unlimited access',
-    desc: 'Visit as many attractions as you want for 1, 2, or 3 consecutive days. Go at full speed.',
-    options: ['1 Day', '2 Days', '3 Days'],
-    icon: '',
-    color: 'var(--primary)',
-  },
-]
-
-const INCLUDED = [
-  { icon: '', label: 'Attraction entry', desc: 'Skip-the-line at partner venues' },
-  { icon: '', label: 'Transport voucher', desc: 'Ride credits for getting between stops' },
-  { icon: '', label: 'Restaurant deals', desc: 'Exclusive discounts at partner restaurants' },
-  { icon: '', label: 'Digital pass', desc: 'QR code on your phone, no printing needed' },
-]
-
-const ATTRACTIONS = [
-  'Nike Art Gallery', 'Lekki Conservation Centre', 'New Afrika Shrine',
-  'Kalakuta Museum', 'Freedom Park', 'Tarkwa Bay Beach',
-  'National Theatre', 'Elegushi Beach', 'Bogobiri House',
-  'Olumo Rock', 'Badagry Heritage Museum', 'Inagbe Grand Resort',
-]
+function PassTab() {
+  const [form, setForm] = useState({ name: '', email: '', kind: '' })
+  const [state, setState] = useState('idle')
+  async function submit(e) {
+    e.preventDefault()
+    setState('saving')
+    try {
+      await submitWaitlist({ name: form.name.trim(), email: form.email.trim(), role: 'pass_interest', message: form.kind || 'Wanda Pass partner' })
+      setState('done')
+    } catch { setState('error') }
+  }
+  return (
+    <div className="ev-pass">
+      <div className="ev-pass-hero">
+        <span className="ui-eyebrow">Coming soon</span>
+        <h2>One pass. Many Lagos experiences.</h2>
+        <p>Pick a handful of attractions or go all-day, show one QR code at the door, and get partner deals on food and rides in between.</p>
+      </div>
+      <div className="ev-steps">
+        {[[<TicketDiagonalRegular key="a" />, 'Pick a pass', 'Explorer (3, 5 or 7 places) or All-Day (1–3 days).'],
+          [<QrCodeRegular key="b" />, 'Get one QR code', 'It lives on your phone. No printing.'],
+          [<CheckmarkCircleFilled key="c" />, 'Scan and enter', 'At any partner venue, at your own pace.']].map(([icon, t, d]) => (
+          <div key={t} className="ev-step">{icon}<b>{t}</b><small>{d}</small></div>
+        ))}
+      </div>
+      <div className="ev-partner">
+        {state === 'done' ? (
+          <EmptyState icon={<CheckmarkCircleFilled />} title="Thanks — we'll be in touch">Our partnerships team replies within two working days.</EmptyState>
+        ) : (
+          <form onSubmit={submit}>
+            <h3>Run a venue, restaurant or tour?</h3>
+            <p>Join the Wanda Pass network and get visitors who've already paid.</p>
+            <input required placeholder="Business name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <input required type="email" placeholder="Business email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            <select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>
+              <option value="">Type of business</option>
+              {['Hotel or guest house', 'Restaurant, bar or lounge', 'Tour guide or travel agency', 'Transport', 'Attraction, museum or park', 'Event venue', 'Spa or wellness', 'Other'].map((o) => <option key={o}>{o}</option>)}
+            </select>
+            {state === 'error' && <p className="ev-err">Something went wrong. Please try again.</p>}
+            <button className="ui-btn ui-btn--primary" disabled={state === 'saving'}>{state === 'saving' ? 'Sending…' : 'Partner with Wanda Pass'}</button>
+          </form>
+        )}
+      </div>
+    </div>
+  )
+}
 
 export default function PassLanding() {
-  const navigate = useNavigate()
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [interest, setInterest] = useState('')
-  const [submitted, setSubmitted] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState(null)
-  const [events, setEvents] = useState([])
-  const [activeTab, setActiveTab] = useState('events')
-  const [calMonth, setCalMonth] = useState(new Date().getMonth())
-  const [calYear, setCalYear] = useState(new Date().getFullYear())
-  const [selectedDate, setSelectedDate] = useState(null)
+  const [tab, setTab] = useState('events')
+  const [events, setEvents] = useState(() => (supabase ? null : []))
+  const today = new Date()
+  const [month, setMonth] = useState({ y: today.getFullYear(), m: today.getMonth() })
+  const [picked, setPicked] = useState(null)
 
   useEffect(() => {
-    supabase?.from('events')
-      .select('*')
-      .eq('visibility', 'public')
-      .eq('status', 'published')
-      .order('start_date')
-      .limit(50)
-      .then(({ data }) => setEvents(data || []))
+    let live = true
+    if (!supabase) return
+    supabase.from('events').select('id, slug, title, start_date, venue_name, image_url, is_free, price, category')
+      .eq('visibility', 'public').eq('status', 'published').order('start_date').limit(200)
+      .then(({ data }) => { if (live) setEvents(data || []) })
+    return () => { live = false }
   }, [])
 
-  // Build calendar grid for current month
-  const calendarDays = useMemo(() => {
-    const first = new Date(calYear, calMonth, 1)
-    const startDay = first.getDay() // 0=Sun
-    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate()
-    const cells = []
-    for (let i = 0; i < startDay; i++) cells.push(null)
-    for (let d = 1; d <= daysInMonth; d++) cells.push(d)
-    return cells
-  }, [calMonth, calYear])
+  const upcoming = useMemo(() => {
+    const start = new Date(); start.setHours(0, 0, 0, 0)
+    return (events || []).filter((e) => new Date(e.start_date) >= start).slice(0, 12)
+  }, [events])
 
-  // Merge happenings + supabase events for the current month
-  const monthEvents = useMemo(() => {
-    const merged = []
-    // Static Lagos happenings for this month
-    LAGOS_HAPPENINGS.filter(h => h.month === calMonth + 1).forEach(h => {
-      merged.push({ ...h, date: new Date(calYear, calMonth, h.day), source: 'happening' })
-    })
-    // Supabase events in this month
-    events.forEach(ev => {
-      const d = new Date(ev.start_date)
-      if (d.getMonth() === calMonth && d.getFullYear() === calYear) {
-        merged.push({ title: ev.title, type: ev.category || 'social', venue: ev.venue_name, date: d, source: 'event', slug: ev.slug, image_url: ev.image_url, is_free: ev.is_free, price: ev.price })
-      }
-    })
-    return merged.sort((a, b) => a.date - b.date)
-  }, [calMonth, calYear, events])
+  const cells = useMemo(() => {
+    const first = new Date(month.y, month.m, 1).getDay()
+    const days = new Date(month.y, month.m + 1, 0).getDate()
+    return [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)]
+  }, [month])
 
-  // Events for selected date
-  const selectedEvents = useMemo(() => {
-    if (!selectedDate) return monthEvents
-    return monthEvents.filter(e => e.date.getDate() === selectedDate)
-  }, [selectedDate, monthEvents])
-
-  // Check if a day has events
-  function dayHasEvents(day) {
-    return monthEvents.some(e => e.date.getDate() === day)
-  }
-
-  function getDayDots(day) {
-    return monthEvents.filter(e => e.date.getDate() === day).slice(0, 3)
-  }
-
-  const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-
-  function prevMonth() {
-    if (calMonth === 0) { setCalMonth(11); setCalYear(y => y - 1) }
-    else setCalMonth(m => m - 1)
-    setSelectedDate(null)
-  }
-  function nextMonth() {
-    if (calMonth === 11) { setCalMonth(0); setCalYear(y => y + 1) }
-    else setCalMonth(m => m + 1)
-    setSelectedDate(null)
-  }
-
-  function formatEventDate(d) {
-    return new Date(d).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })
-  }
-
-  async function handleSubmit(e) {
-    e.preventDefault()
-    if (!name.trim() || !email.trim()) return
-    setSaving(true)
-    setError(null)
-    try {
-      await submitWaitlist({
-        name: name.trim(),
-        email: email.trim(),
-        role: 'pass_interest',
-        message: interest || 'Wanda Pass waitlist',
-      })
-      setSubmitted(true)
-    } catch (err) {
-      console.error(err)
-      setError('Something went wrong. Please try again.')
-    } finally {
-      setSaving(false)
+  const dayInfo = (day) => {
+    const date = new Date(month.y, month.m, day)
+    return {
+      date,
+      events: (events || []).filter((e) => sameDay(new Date(e.start_date), date)),
+      holiday: HOLIDAYS.find(([m, d]) => m === month.m + 1 && d === day)?.[2],
     }
   }
+  const shift = (n) => { setPicked(null); setMonth(({ y, m }) => { const d = new Date(y, m + n, 1); return { y: d.getFullYear(), m: d.getMonth() } }) }
+  const pickedInfo = picked ? dayInfo(picked) : null
 
   return (
-    <section className="pass-page">
-      <div className="pass-tabs">
-        <button className={`pass-tab ${activeTab === 'events' ? 'active' : ''}`} onClick={() => setActiveTab('events')}>Events</button>
-        <button className={`pass-tab ${activeTab === 'wanda-pass' ? 'active' : ''}`} onClick={() => setActiveTab('wanda-pass')}>Wanda Pass</button>
-      </div>
+    <section className="ev">
+      <PageHeader title="Events" subtitle="Concerts, festivals, food fairs and meetups across Lagos."
+        actions={<Link to="/pass/create" className="ui-btn ui-btn--primary"><AddRegular /> Create event</Link>} />
+      <Segmented value={tab} onChange={setTab} label="Events or Wanda Pass" options={[['events', 'Events'], ['pass', 'Wanda Pass']]} />
 
-      {activeTab === 'events' && (<>
-        {/* Create Event CTA */}
-        <div className="pass-section">
-          <button className="pl-create-cta" onClick={() => navigate('/pass/create')}>
-            <AddRegular fontSize={20} /> Create Event
-          </button>
-        </div>
-
-        {/* Calendar */}
-        <div className="ec-calendar">
-          <div className="ec-cal-header">
-            <button type="button" className="ec-cal-nav" onClick={prevMonth}><ChevronLeftRegular fontSize={18} /></button>
-            <span className="ec-cal-title">{MONTH_NAMES[calMonth]} {calYear}</span>
-            <button type="button" className="ec-cal-nav" onClick={nextMonth}><ChevronRightRegular fontSize={18} /></button>
-          </div>
-          <div className="ec-cal-weekdays">
-            {['S','M','T','W','T','F','S'].map((d, i) => <span key={i}>{d}</span>)}
-          </div>
-          <div className="ec-cal-grid">
-            {calendarDays.map((day, i) => {
-              if (!day) return <div key={`e${i}`} className="ec-cal-cell ec-empty" />
-              const isToday = day === new Date().getDate() && calMonth === new Date().getMonth() && calYear === new Date().getFullYear()
-              const isSelected = day === selectedDate
-              const dots = getDayDots(day)
-              return (
-                <button
-                  key={day}
-                  type="button"
-                  className={`ec-cal-cell ${isToday ? 'ec-today' : ''} ${isSelected ? 'ec-selected' : ''} ${dots.length ? 'ec-has-event' : ''}`}
-                  onClick={() => setSelectedDate(selectedDate === day ? null : day)}
-                >
-                  <span>{day}</span>
-                  {dots.length > 0 && (
-                    <div className="ec-dots">
-                      {dots.map((d, j) => <span key={j} className="ec-dot" style={{ background: HAPPENING_COLORS[d.type] || '#0F1419' }} />)}
-                    </div>
-                  )}
-                </button>
-              )
-            })}
-          </div>
-          {/* Legend */}
-          <div className="ec-legend">
-            {Object.entries(HAPPENING_COLORS).map(([type, color]) => (
-              <span key={type} className="ec-legend-item">
-                <span className="ec-dot" style={{ background: color }} /> {type}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* Event list for selected date or all month */}
-        <div className="ec-list">
-          <h3 className="ec-list-title">
-            {selectedDate
-              ? `${selectedDate} ${MONTH_NAMES[calMonth]}`
-              : `${MONTH_NAMES[calMonth]} Happenings`
-            }
-            {selectedDate && <button type="button" className="ec-clear" onClick={() => setSelectedDate(null)}>Show all</button>}
-          </h3>
-          {selectedEvents.length === 0 && (
-            <p className="ec-empty-msg">No events on this day. Tap another date or browse the month.</p>
-          )}
-          {selectedEvents.map((ev, i) => (
-            ev.slug ? (
-              <Link to={`/pass/${ev.slug}`} key={i} className="ec-event-card">
-                {ev.image_url && <img src={ev.image_url} alt="" className="ec-event-img" loading="lazy" />}
-                <div className="ec-event-info">
-                  <span className="ec-event-type" style={{ background: HAPPENING_COLORS[ev.type] || '#0F1419' }}>{ev.type}</span>
-                  <h4>{ev.title}</h4>
-                  <div className="ec-event-meta">
-                    <span><ClockRegular fontSize={13} /> {ev.date.toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}</span>
-                    <span><LocationRegular fontSize={13} /> {ev.venue || 'Lagos'}</span>
-                    {ev.is_free !== undefined && <span>{ev.is_free ? 'Free' : `₦${Number(ev.price || 0).toLocaleString()}`}</span>}
-                  </div>
-                </div>
-              </Link>
+      {tab === 'pass' ? <PassTab /> : (
+        <div className="ev-layout">
+          <div className="ev-main">
+            <h2 className="ev-h">Coming up</h2>
+            {!events ? (
+              <div className="ev-grid">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="ev-card ev-skel"><div className="ev-card-img" /><div className="ev-card-body"><i /><i /></div></div>)}</div>
+            ) : upcoming.length === 0 ? (
+              <EmptyState icon={<TicketDiagonalRegular />} title="No upcoming events yet" action={<Link to="/pass/create" className="ui-btn ui-btn--primary">Create the first one</Link>}>
+                Hosting something in Lagos? Publish it on Wanda and sell tickets in minutes.
+              </EmptyState>
             ) : (
-              <div key={i} className="ec-event-card">
-                <div className="ec-event-info">
-                  <span className="ec-event-type" style={{ background: HAPPENING_COLORS[ev.type] || '#0F1419' }}>{ev.type}</span>
-                  <h4>{ev.title}</h4>
-                  <div className="ec-event-meta">
-                    <span><ClockRegular fontSize={13} /> {ev.date.toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}</span>
-                    <span><LocationRegular fontSize={13} /> {ev.venue || 'Lagos'}</span>
-                  </div>
-                </div>
+              <div className="ev-grid">{upcoming.map((ev) => <EventCard key={ev.id} ev={ev} />)}</div>
+            )}
+          </div>
+
+          <aside className="ev-cal">
+            <div className="ev-cal-head">
+              <button onClick={() => shift(-1)} aria-label="Previous month"><ChevronLeftRegular /></button>
+              <b>{MONTHS[month.m]} {month.y}</b>
+              <button onClick={() => shift(1)} aria-label="Next month"><ChevronRightRegular /></button>
+            </div>
+            <div className="ev-cal-grid">
+              {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i} className="ev-wd">{d}</span>)}
+              {cells.map((day, i) => {
+                if (!day) return <span key={`x${i}`} />
+                const info = dayInfo(day)
+                const isToday = sameDay(info.date, today)
+                return (
+                  <button key={day} className={`ev-day ${isToday ? 'ev-day--today' : ''} ${picked === day ? 'ev-day--on' : ''}`} onClick={() => setPicked(picked === day ? null : day)}
+                    aria-label={`${day} ${MONTHS[month.m]}${info.events.length ? `, ${info.events.length} events` : ''}${info.holiday ? `, ${info.holiday}` : ''}`}>
+                    {day}
+                    <span className="ev-marks">{info.events.length > 0 && <i className="ev-mark" />}{info.holiday && <i className="ev-mark ev-mark--holiday" />}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <div className="ev-legend"><span><i className="ev-mark" /> Events</span><span><i className="ev-mark ev-mark--holiday" /> Public holiday</span></div>
+            {pickedInfo && (
+              <div className="ev-picked">
+                <b>{pickedInfo.date.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' })}</b>
+                {pickedInfo.holiday && <p className="ev-holiday">{pickedInfo.holiday} · public holiday</p>}
+                {pickedInfo.events.map((ev) => <Link key={ev.id} to={`/pass/${ev.slug}`} className="ev-picked-row">{ev.title}<small>{ev.venue_name}</small></Link>)}
+                {!pickedInfo.events.length && !pickedInfo.holiday && <p className="ev-muted">Nothing listed yet.</p>}
               </div>
-            )
-          ))}
+            )}
+          </aside>
         </div>
-      </>)}
-
-      {activeTab === 'wanda-pass' && (<>
-        {/* Hero */}
-        <div className="pass-hero">
-          <span className="pass-badge">COMING SOON</span>
-          <h1 className="pass-title">Wanda Pass</h1>
-          <p className="pass-subtitle">
-            One pass. Multiple attractions. Zero hassle.
-            <br />
-            The smartest way to experience Lagos.
-          </p>
-        </div>
-
-        {/* How it works */}
-        <div className="pass-section">
-          <h2 className="pass-h2">How it works</h2>
-          <div className="pass-steps">
-            <div className="pass-step">
-              <span className="pass-step-num">1</span>
-              <strong>Pick your pass</strong>
-              <span>Choose Explorer or All-Day based on your style</span>
-            </div>
-            <div className="pass-step">
-              <span className="pass-step-num">2</span>
-              <strong>Get your QR code</strong>
-              <span>Instant digital pass on your phone</span>
-            </div>
-            <div className="pass-step">
-              <span className="pass-step-num">3</span>
-              <strong>Scan and enter</strong>
-              <span>Show your pass at any partner venue</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Pass types */}
-        <div className="pass-section">
-          <h2 className="pass-h2">Choose your pass</h2>
-          <div className="pass-types">
-            {PASS_TYPES.map(p => (
-              <div key={p.id} className="pass-type-card" style={{ '--pc': p.color }}>
-                <span className="pass-type-icon">{p.icon}</span>
-                <h3>{p.name}</h3>
-                <span className="pass-type-tag">{p.tagline}</span>
-                <p>{p.desc}</p>
-                <div className="pass-options">
-                  {p.options.map(o => (
-                    <span key={o} className="pass-option">{o}</span>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* What's included */}
-        <div className="pass-section">
-          <h2 className="pass-h2">What is included</h2>
-          <div className="pass-included">
-            {INCLUDED.map(i => (
-              <div key={i.label} className="pass-inc-item">
-                <span className="pass-inc-icon">{i.icon}</span>
-                <div>
-                  <strong>{i.label}</strong>
-                  <span>{i.desc}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Partner attractions */}
-        <div className="pass-section">
-          <h2 className="pass-h2">Partner attractions</h2>
-          <div className="pass-partners">
-            {ATTRACTIONS.map(a => (
-              <span key={a} className="pass-partner">{a}</span>
-            ))}
-          </div>
-          <p className="pass-more">...and more being added every week</p>
-        </div>
-
-        {/* Business Partnership */}
-        <div className="pass-section pass-waitlist-section">
-          {submitted ? (
-            <div className="pass-waitlist-done">
-              <h3>Thanks for reaching out!</h3>
-              <p>Our team will get back to you within 48 hours.</p>
-              <Link to="/explore" className="pass-explore-link">Explore Wanda while you wait</Link>
-            </div>
-          ) : (
-            <>
-              <h2 className="pass-h2">Partner with Wanda Pass</h2>
-              <p className="pass-waitlist-desc">
-                Are you a hotel, restaurant, tour guide, logistics company, or attraction? Join the Wanda Pass network and get discovered by thousands of explorers across Nigeria.
-              </p>
-              {error && (
-                <div style={{ marginBottom: '0.75rem', padding: '0.75rem 1rem', borderRadius: '0.5rem', background: 'rgba(239,68,68,0.12)', color: '#ef4444', fontSize: '0.9rem', textAlign: 'center' }}>
-                  {error}
-                </div>
-              )}
-              <form className="pass-form" onSubmit={handleSubmit}>
-                <input
-                  type="text" placeholder="Business name" value={name}
-                  onChange={e => setName(e.target.value)} required
-                />
-                <input
-                  type="email" placeholder="Business email" value={email}
-                  onChange={e => setEmail(e.target.value)} required
-                />
-                <select value={interest} onChange={e => setInterest(e.target.value)}>
-                  <option value="">What type of business?</option>
-                  <option value="hotel">Hotel / Guest House</option>
-                  <option value="restaurant">Restaurant / Bar / Lounge</option>
-                  <option value="tour_guide">Tour Guide / Travel Agency</option>
-                  <option value="logistics">Logistics / Transport</option>
-                  <option value="attraction">Attraction / Museum / Park</option>
-                  <option value="event_venue">Event Venue / Centre</option>
-                  <option value="spa">Spa / Wellness</option>
-                  <option value="other">Other</option>
-                </select>
-                <button type="submit" disabled={saving}>
-                  {saving ? 'Sending...' : 'Contact us to partner'}
-                </button>
-              </form>
-            </>
-          )}
-        </div>
-      </>)}
+      )}
     </section>
   )
 }
