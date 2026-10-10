@@ -10,6 +10,7 @@ import { crash, rideState, tickWahala, speedFactor, coolOff, payTow, TOW_FEE, ea
 import { lifeState, saveEnergy, CATALOG, buyItem, JOBS, payJob, jobsToday, JOB_DAILY_CAP } from './lifesim.js'
 import { spendNaira } from './rewards.js'
 import { landmarkWorld } from './common.js'
+import { trackFeature } from '../../lib/analytics.js'
 import { SERVICE_META } from '../engine/services.js'
 import { RIDES } from '../engine/player.js'
 
@@ -170,6 +171,7 @@ export class ExploreMode {
   enterShop() {
     const s = this.nearShop
     if (!s || this.engine.player.mode !== 'walk') return
+    trackFeature('world.shop', { kind: s.kind })
     const cell = s.cell
     const biz = cell.biz || null, ad = cell.ad || null
     const photos = biz ? [biz.logo, biz.photo].filter(Boolean) : ad?.logo ? [ad.logo] : []
@@ -198,6 +200,7 @@ export class ExploreMode {
 
   // ─── jobs ──────────────────────────────────────────────
   startJob(type) {
+    trackFeature(`world.job.${type}`)
     const e = this.engine, p = e.player.pos
     const today = jobsToday()
     if (today.earned >= JOB_DAILY_CAP) { toast(`You've earned the ₦${JOB_DAILY_CAP} job limit for today — come back tomorrow`, 'info'); return }

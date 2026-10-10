@@ -1,4 +1,5 @@
 import { useParams, useNavigate, Link } from 'react-router-dom'
+import { trackFeature } from '../lib/analytics.js'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { parseStringArray } from '../lib/cms.js'
@@ -194,6 +195,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
   }
 
   async function handleDM() {
+    trackFeature('business.message', { id })
     if (!currentUserId) {
       navigate('/auth?redirect=' + encodeURIComponent(window.location.pathname))
       return

@@ -96,6 +96,7 @@ import { preloadQuestionBank } from './engine/questionBank.js'
 import { scheduleNotifChecks, getNotifPermission } from './engine/notifications.js'
 import { supabase, getProfile, ensureProfile, syncLocalProgress } from './lib/supabase.js'
 import { getServerBalance, resetGuestWallet } from './engine/coinEconomy.js'
+import { trackPage, setAnalyticsToken } from './lib/analytics.js'
 // import { CelebrationOverlay, useCelebrations, checkMilestones } from './engine/celebrations.jsx'
 // import { getBalance } from './engine/coinEconomy.js'
 
@@ -118,6 +119,7 @@ function useTheme() {
 
 export default function App() {
   const location = useLocation()
+  useEffect(() => { trackPage(location.pathname) }, [location.pathname])
   const GAME_ROUTES = ['/game', '/quiz', '/trivia', '/pinpoint', '/postcards', '/world']
   const isGamePage = GAME_ROUTES.includes(location.pathname)
   const isAdminPage = location.pathname === '/admin'
@@ -158,6 +160,7 @@ export default function App() {
     // Check initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session)
+      setAnalyticsToken(session?.access_token)
       if (session?.user) handleAuthUser(session.user)
       markReady()
     }).catch(err => {
@@ -169,6 +172,7 @@ export default function App() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       console.log('[Auth]', event, session?.user?.email || 'no user')
       setSession(session)
+      setAnalyticsToken(session?.access_token)
       if (session?.user) {
         handleAuthUser(session.user)
       } else {

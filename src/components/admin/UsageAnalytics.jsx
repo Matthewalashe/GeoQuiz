@@ -1,0 +1,213 @@
+import { useCallback, useEffect, useState } from 'react'
+import { supabase } from '../../lib/supabase.js'
+import './UsageAnalytics.css'
+
+const RANGES = [[1, 'Today'], [7, '7 days'], [30, '30 days'], [90, '90 days']]
+const VERTICAL_NAMES = {
+  home: 'Home', explore: 'Explore', events: 'Events', games: 'Games', world: 'Wanda World', artisans: 'Artisans',
+  business: 'Businesses', messages: 'Messages', deals: 'Deals', account: 'Account', admin: 'Admin', other: 'Other',
+}
+const EVENT_NAMES = {
+  session_start: 'Opened app', page_view: 'Viewed', page_time: 'Spent time', feature: 'Used',
+  install_prompt: 'Saw install prompt', install: 'Installed app', launch: 'Launched installed app', error: 'Error',
+}
+
+const fmt = (n) => Number(n || 0).toLocaleString('en-NG')
+const minutes = (m) => (m >= 120 ? `${(m / 60).toFixed(1)} h` : `${fmt(m)} min`)
+const ms = (v) => minutes(Math.round((v || 0) / 60000))
+const when = (t) => {
+  const d = new Date(t), s = (Date.now() - d) / 1000
+  if (s < 60) return 'just now'
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`
+  return d.toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+}
+const place = (r) => [r.city, r.region, r.country].filter((x) => x && x !== '?').join(', ') || 'Unknown'
+
+function Bars({ rows, value, label, max }) {
+  const top = max ?? Math.max(1, ...rows.map(value))
+  return (
+    <div className="ua-bars">
+      {rows.map((r, i) => (
+        <div className="ua-bar" key={i}>
+          <span className="ua-bar-label">{label(r)}</span>
+          <span className="ua-bar-track"><i style={{ width: `${(100 * value(r)) / top}%` }} /></span>
+          <b>{fmt(value(r))}</b>
+        </div>
+      ))}
+      {!rows.length && <p className="ua-empty">No data yet</p>}
+    </div>
+  )
+}
+
+function DailyChart({ days }) {
+  if (!days.length) return <p className="ua-empty">No data yet</p>
+  const W = 640, H = 160, pad = 4
+  const maxD = Math.max(1, ...days.map((d) => d.devices))
+  const maxV = Math.max(1, ...days.map((d) => d.views))
+  const bw = (W - pad * 2) / days.length
+  const line = days.map((d, i) => `${pad + bw * i + bw / 2},${H - 18 - ((H - 30) * d.views) / maxV}`).join(' ')
+  return (
+    <div className="ua-chart">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Daily active devices and page views">
+        {days.map((d, i) => {
+          const h = ((H - 30) * d.devices) / maxD
+          return <rect key={d.day} x={pad + bw * i + bw * 0.15} y={H - 18 - h} width={bw * 0.7} height={h} rx="2" className="ua-chart-bar"><title>{`${d.day}: ${d.devices} devices, ${d.views} views, ${d.minutes} min`}</title></rect>
+        })}
+        <polyline points={line} className="ua-chart-line" />
+        <text x={pad} y={H - 4} className="ua-chart-axis">{days[0].day.slice(5)}</text>
+        <text x={W - pad} y={H - 4} textAnchor="end" className="ua-chart-axis">{days[days.length - 1].day.slice(5)}</text>
+      </svg>
+      <div className="ua-legend"><span><i className="ua-dot ua-dot--bar" /> Active devices</span><span><i className="ua-dot ua-dot--line" /> Page views</span></div>
+    </div>
+  )
+}
+
+async function fetchUsage(days, device) {
+  if (!supabase) return { error: 'Supabase is not configured.' }
+  const [s, d, l] = await Promise.all([
+    supabase.rpc('analytics_summary', { p_days: days }),
+    supabase.rpc('analytics_devices_list', { p_limit: 100 }),
+    supabase.rpc('analytics_recent', { p_limit: 100, p_device: device }),
+  ])
+  const err = s.error || d.error || l.error
+  if (err) {
+    return {
+      error: /function|does not exist|PGRST202|42883/i.test(`${err.code} ${err.message}`)
+        ? 'Usage tracking is not set up yet. Run supabase/analytics.sql in the Supabase SQL editor.'
+        : err.message,
+    }
+  }
+  return { summary: s.data, devices: d.data || [], log: l.data || [] }
+}
+
+export default function UsageAnalytics() {
+  const [days, setDays] = useState(30)
+  const [data, setData] = useState(null)
+  const [devices, setDevices] = useState([])
+  const [log, setLog] = useState([])
+  const [device, setDevice] = useState(null)
+  const [error, setError] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [refresh, setRefresh] = useState(0)
+
+  useEffect(() => {
+    let live = true
+    fetchUsage(days, device).then((r) => {
+      if (!live) return
+      if (r.error) setError(r.error)
+      else { setError(null); setData(r.summary); setDevices(r.devices); setLog(r.log) }
+      setLoading(false)
+    })
+    return () => { live = false }
+  }, [days, device, refresh])
+
+  const load = useCallback(() => { setLoading(true); setRefresh((n) => n + 1) }, [])
+
+  if (error) return <div className="ua"><div className="ua-setup">{error}</div></div>
+
+  const t = data?.totals || {}
+  const kpis = [
+    ['Active devices', fmt(t.devices), `${fmt(t.new_devices)} new`],
+    ['App installs', fmt(t.installs), `${fmt(t.installed_all)} installed in total`],
+    ['Signed-in users', fmt(t.signed_in), 'with an account'],
+    ['Visits', fmt(t.sessions), `${fmt(t.page_views)} page views`],
+    ['Time spent', minutes(t.active_minutes), t.sessions ? `${(t.active_minutes / t.sessions).toFixed(1)} min per visit` : '—'],
+    ['Daily / weekly / monthly', `${fmt(t.dau)} / ${fmt(t.wau)} / ${fmt(t.mau)}`, 'active devices'],
+    ['Errors', fmt(t.errors), 'reported by browsers'],
+  ]
+
+  return (
+    <div className="ua">
+      <header className="ua-head">
+        <div>
+          <h2>Usage</h2>
+          <p>Installs, visits, time spent, regions and features — first-party, no IP addresses stored.</p>
+        </div>
+        <div className="ua-range" role="tablist">
+          {RANGES.map(([d, l]) => <button key={d} role="tab" aria-selected={days === d} className={days === d ? 'on' : ''} onClick={() => { setLoading(true); setDays(d) }}>{l}</button>)}
+          <button onClick={load} disabled={loading}>{loading ? 'Loading…' : 'Refresh'}</button>
+        </div>
+      </header>
+
+      <div className="ua-kpis">
+        {kpis.map(([label, value, sub]) => (
+          <div className="ua-kpi" key={label}><small>{label}</small><b>{value}</b><span>{sub}</span></div>
+        ))}
+      </div>
+
+      <section className="ua-card ua-wide"><h3>Daily activity</h3><DailyChart days={data?.daily || []} /></section>
+
+      <div className="ua-grid">
+        <section className="ua-card">
+          <h3>Verticals</h3>
+          <Bars rows={data?.verticals || []} value={(r) => r.views} label={(r) => `${VERTICAL_NAMES[r.name] || r.name} · ${minutes(r.minutes)}`} />
+        </section>
+        <section className="ua-card">
+          <h3>Most used features</h3>
+          <Bars rows={data?.features || []} value={(r) => r.uses} label={(r) => r.name} />
+        </section>
+        <section className="ua-card">
+          <h3>Regions</h3>
+          <Bars rows={data?.regions || []} value={(r) => r.devices} label={place} />
+        </section>
+        <section className="ua-card">
+          <h3>Top pages</h3>
+          <Bars rows={data?.pages || []} value={(r) => r.views} label={(r) => r.path} />
+        </section>
+        <section className="ua-card">
+          <h3>Devices</h3>
+          <Bars rows={data?.platforms || []} value={(r) => r.devices} label={(r) => `${r.name} · ${fmt(r.installed)} installed`} />
+        </section>
+        <section className="ua-card">
+          <h3>Busiest hours (Lagos time)</h3>
+          <div className="ua-hours">
+            {Array.from({ length: 24 }, (_, h) => {
+              const v = data?.hours?.find((x) => x.hour === h)?.views || 0
+              const max = Math.max(1, ...(data?.hours || []).map((x) => x.views))
+              return <span key={h} title={`${h}:00 — ${v} views`}><i style={{ height: `${(100 * v) / max}%` }} /><small>{h % 6 === 0 ? h : ''}</small></span>
+            })}
+          </div>
+        </section>
+      </div>
+
+      <section className="ua-card ua-wide">
+        <h3>People and devices <span>last visit first</span></h3>
+        <div className="ua-table-wrap">
+          <table className="ua-table">
+            <thead><tr><th>Last visit</th><th>User</th><th>Where</th><th>Device</th><th>Visits</th><th>Time</th><th>Last page</th><th /></tr></thead>
+            <tbody>
+              {devices.map((d) => (
+                <tr key={d.device_id} className={device === d.device_id ? 'on' : ''}>
+                  <td title={new Date(d.last_seen).toLocaleString('en-NG')}>{when(d.last_seen)}</td>
+                  <td>{d.username || d.full_name || <span className="ua-muted">Guest</span>}</td>
+                  <td>{place(d)}</td>
+                  <td>{d.platform || '—'}{d.installed && <em className="ua-tag">App</em>}</td>
+                  <td>{fmt(d.sessions)}</td>
+                  <td>{ms(d.active_ms)}</td>
+                  <td className="ua-path">{d.last_path}</td>
+                  <td><button className="ua-link" onClick={() => setDevice(device === d.device_id ? null : d.device_id)}>{device === d.device_id ? 'All activity' : 'Activity'}</button></td>
+                </tr>
+              ))}
+              {!devices.length && <tr><td colSpan="8" className="ua-empty">No devices yet</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="ua-card ua-wide">
+        <h3>Activity log {device && <span>one device · <button className="ua-link" onClick={() => setDevice(null)}>show all</button></span>}</h3>
+        <ol className="ua-log">
+          {log.map((e) => (
+            <li key={e.id} className={e.event === 'error' ? 'err' : ''}>
+              <time title={new Date(e.at).toLocaleString('en-NG')}>{when(e.at)}</time>
+              <span>{EVENT_NAMES[e.event] || e.event} <b>{e.feature || e.path}</b>{e.duration_ms ? ` · ${Math.round(e.duration_ms / 1000)} s` : ''}{e.event === 'error' && e.props?.message ? ` — ${e.props.message}` : ''}</span>
+              <small>{[e.city, e.country].filter(Boolean).join(', ')}{e.standalone ? ' · app' : ''}</small>
+            </li>
+          ))}
+          {!log.length && <li className="ua-empty">No activity yet</li>}
+        </ol>
+      </section>
+    </div>
+  )
+}

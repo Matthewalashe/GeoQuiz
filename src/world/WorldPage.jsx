@@ -7,6 +7,7 @@ import { Loading, Menu, Toast } from './ui/Menu.jsx'
 import { ExploreHud } from './ui/ExploreHud.jsx'
 import { RoundHud, Results } from './ui/RoundHud.jsx'
 import { refreshBalance } from './game/rewards.js'
+import { trackFeature } from '../lib/analytics.js'
 import { trackAd } from './game/businesses.js'
 import { initialHudMin } from './ui/hud.js'
 import { Album } from './ui/Album.jsx'
@@ -89,6 +90,7 @@ export default function WorldPage() {
   const start = useCallback(async (kind) => {
     if (!engine) return
     const m = await createMode(kind, engine)
+    trackFeature(`world.${kind}`)
     worldStore.set({ phase: 'playing', mode: kind, results: null, overlay: null, chapter: null })
     engine.setGameMode(m)
   }, [engine])

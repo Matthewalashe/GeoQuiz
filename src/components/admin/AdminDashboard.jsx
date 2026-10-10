@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
 import '../../admin.css'
 import { adminFetch, adminUpsert, adminDelete, uploadFile, clearCache } from '../../lib/cms.js'
 import { supabase, signOut } from '../../lib/supabase.js'
@@ -6,6 +6,7 @@ import { broadcastNotification, notifyListingApproved } from '../../lib/push.js'
 import { searchUsers, sendOfficialMessage, broadcastOfficialMessage } from '../../lib/messaging.js'
 import AdminGuard from './AdminGuard.jsx'
 import LocationPicker from '../LocationPicker.jsx'
+const UsageAnalytics = lazy(() => import('./UsageAnalytics.jsx'))
 import {
   DataBarVerticalRegular, LocationRegular, GiftRegular, DiamondRegular,
   MapRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular,
@@ -13,12 +14,13 @@ import {
   PersonRegular, ShieldCheckmarkRegular, EditRegular,
   CoinMultipleRegular, StoreMicrosoftRegular, PlayCircleRegular,
   ArrowSortRegular, BookQuestionMarkRegular, CalendarRegular,
-  ImageRegular, TextFontRegular, GlobeRegular, ChatRegular
+  ImageRegular, TextFontRegular, GlobeRegular, ChatRegular, PulseRegular
 } from '@fluentui/react-icons'
 
 // Section configs
 const SECTIONS = [
   { id: 'overview', label: 'Overview', icon: <DataBarVerticalRegular /> },
+  { id: 'usage', label: 'Usage', icon: <PulseRegular /> },
   { id: 'listings', label: 'Listings', icon: <LocationRegular />, table: 'cms_listings' },
   { id: 'deals', label: 'Deals', icon: <GiftRegular />, table: 'cms_deals' },
   { id: 'sponsors', label: 'Sponsors', icon: <DiamondRegular />, table: 'cms_sponsors' },
@@ -2287,6 +2289,7 @@ export default function AdminDashboard({ session, profile }) {
             </div>
           </div>
           {active === 'overview' && <Overview />}
+          {active === 'usage' && <Suspense fallback={null}><UsageAnalytics /></Suspense>}
           {active === 'users' && <UsersSection session={session} profile={profile} />}
           {active === 'referrals' && <ReferralsSection session={session} />}
           {active === 'settings' && <SettingsSection session={session} />}

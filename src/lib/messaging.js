@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js'
+import { trackFeature } from './analytics.js'
 
 // ═══════════════════════════════════════════════════════════════════
 // MESSAGING SERVICE LAYER
@@ -182,6 +183,7 @@ export async function getMessages(conversationId, limit = 50, beforeTimestamp = 
  */
 export async function sendMessage(conversationId, senderId, content, isOfficial = false) {
   if (!supabase || !conversationId || !senderId || !content?.trim()) return null
+  trackFeature('messages.send')
 
   const { data, error } = await supabase
     .from('messages')
@@ -354,12 +356,12 @@ export function trackPresence(userId) {
       onSync: (cb) => {
         try {
           channel.on('presence', { event: 'sync' }, () => {
-            try { cb(Object.keys(channel.presenceState())) } catch {}
+            try { cb(Object.keys(channel.presenceState())) } catch { /* presence is best-effort */ }
           })
-        } catch {}
+        } catch { /* presence is best-effort */ }
       },
       unsubscribe: () => {
-        try { supabase.removeChannel(channel) } catch {}
+        try { supabase.removeChannel(channel) } catch { /* presence is best-effort */ }
       },
     }
 
@@ -368,7 +370,7 @@ export function trackPresence(userId) {
       if (status === 'SUBSCRIBED') {
         try {
           await channel.track({ user_id: userId, online_at: new Date().toISOString() })
-        } catch {}
+        } catch { /* presence is best-effort */ }
       }
     })
 

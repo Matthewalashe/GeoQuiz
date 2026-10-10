@@ -31,7 +31,7 @@ function postResend(payload) {
         try {
           var parsed = JSON.parse(raw);
           resolve({ ok: res.statusCode < 300, status: res.statusCode, data: parsed });
-        } catch(e) {
+        } catch {
           resolve({ ok: false, status: res.statusCode, data: { raw: raw } });
         }
       });

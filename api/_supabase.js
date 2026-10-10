@@ -1,0 +1,30 @@
+// Shared server-side Supabase helpers (files starting with "_" are not routes).
+// Env (Vercel project settings): SUPABASE_URL (or VITE_SUPABASE_URL), SUPABASE_ANON_KEY
+// (or VITE_SUPABASE_ANON_KEY), SUPABASE_SERVICE_ROLE_KEY.
+
+export const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || ''
+const ANON = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || ''
+const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
+
+export const supabaseConfigured = () => !!(SUPABASE_URL && ANON && SERVICE)
+
+/** The signed-in Supabase user behind an access token, or null. */
+export async function userFromToken(token) {
+  if (!token) return null
+  const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: ANON, Authorization: `Bearer ${token}` } })
+  if (!r.ok) return null
+  const u = await r.json()
+  return u?.id ? u : null
+}
+
+/** Call a database function with the service role. Throws on failure. */
+export async function serviceRpc(name, args) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+    method: 'POST',
+    headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(args),
+  })
+  const j = await r.json().catch(() => null)
+  if (!r.ok) throw new Error(j?.message || `${name} failed (${r.status})`)
+  return j
+}

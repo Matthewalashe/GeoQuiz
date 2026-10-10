@@ -9,7 +9,6 @@ const DEFAULT_IMAGE = `${SITE_URL}/wanda-logo.png`
 const SUPABASE_URL = 'https://xyfqpnveymkpizltwsdo.supabase.co'
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5ZnFwbnZleW1rcGl6bHR3c2RvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDQ2NjAxNjIsImV4cCI6MjA2MDIzNjE2Mn0.aB2XJXvIouqU-0h0GZ0JHaYO25PPkzYG1BzFjnJFdFk'
 
-const BOT_REGEX = /facebookexternalhit|Twitterbot|WhatsApp|LinkedInBot|Slackbot|TelegramBot|Discordbot|Pinterest|bingbot|Applebot|redditbot|Facebot|vkShare|embedly|Quora|outbrain|Googlebot|Google-InspectionTool/i
 
 const STATIC_ROUTES = {
   '/': {

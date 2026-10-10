@@ -4,6 +4,7 @@ import LevelSelect from './LevelSelect.jsx'
 import { getGameCards } from '../lib/cms.js'
 import { CATEGORIES, REGIONS, getQuestionsByRegion } from '../data/questions.js'
 import { openTopUp } from '../lib/topup.js'
+import { trackFeature } from '../lib/analytics.js'
 import {
   getWallet, getStreak, getGameProgress,
   getGames, loadGameConfig,
@@ -278,6 +279,7 @@ export default function CategorySelector({ session }) {
   }
 
   function startGame() {
+    trackFeature('games.quiz')
     if (available.length < 5) { alert('Not enough questions.'); return }
     navigate('/game', { state: { categories: selectedCats, difficulty, count: Math.min(questionCount, available.length), timer, region } })
   }

@@ -5,6 +5,7 @@ import {
   getBalance, getServerBalance, topupAccount, confirmTopup,
   TOPUP_MIN, TOPUP_MAX, PAYSTACK_PUBLIC_KEY,
 } from '../engine/coinEconomy.js'
+import { trackFeature } from '../lib/analytics.js'
 import './WalletTopUp.css'
 
 const PRESETS = [500, 1000, 2000, 5000]
@@ -56,6 +57,7 @@ export default function WalletTopUp({ onClose }) {
   async function pay() {
     if (!valid || busy || !account) return
     setState('paying'); setMessage('')
+    trackFeature('wallet.topup_start', { amount: value })
     try {
       const PaystackPop = await loadPaystack()
       const reference = `wanda_${account.userId.slice(0, 8)}_${Date.now().toString(36)}`
@@ -73,6 +75,7 @@ export default function WalletTopUp({ onClose }) {
             setBalance(r.balance ?? getBalance())
             setMessage(r.alreadyCredited ? 'This payment was already in your wallet.' : `${naira(r.amount)} added to your wallet.`)
             setState('done')
+            trackFeature('wallet.topup', { amount: r.amount })
           } catch (e) {
             setMessage(`${e.message}. Your reference is ${tx.reference || reference}.`)
             setState('error')
