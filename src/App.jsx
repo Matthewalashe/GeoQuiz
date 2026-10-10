@@ -59,6 +59,7 @@ const Dashboard = lazy(() => import('./components/Dashboard.jsx'))
 // const Community = lazy(() => import('./components/Community.jsx'))
 const PostCards = lazy(() => import('./components/PostCards.jsx'))
 const WalletSheet = lazy(() => import('./components/WalletSheet.jsx'))
+const NotFound = lazy(() => import('./components/NotFound.jsx'))
 // const WordGame = lazy(() => import('./components/WordGame.jsx'))
 // const Rewards = lazy(() => import('./components/Rewards.jsx'))
 const TriviaGame = lazy(() => import('./components/TriviaGame.jsx'))
@@ -385,6 +386,7 @@ export default function App() {
             <Route path="/auth" element={<><SEO {...SEO_PAGES.auth} /><Auth /></>} />
             <Route path="/flyer" element={<><SEO title="Share Wanda" description="Share Wanda with your friends." /><Flyer /></>} />
             <Route path="/admin" element={<><SEO {...SEO_PAGES.admin} /><AdminDashboard session={session} profile={profile} /></>} />
+            <Route path="*" element={<><SEO title="Page not found" description="This page does not exist on Wanda." /><NotFound /></>} />
           </Routes>
           </Suspense>
         </PageTransition>

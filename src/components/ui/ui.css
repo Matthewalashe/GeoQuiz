@@ -1,0 +1,51 @@
+/* Shared Wanda UI primitives — black & white, gold only for highlights (see styles/brand.css) */
+
+.ui-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 4px 0 18px; }
+.ui-page-head h1 { margin: 0; font-size: clamp(1.5rem, 4.5vw, 2rem); font-weight: 900; letter-spacing: -0.025em; line-height: 1.1; color: var(--text); }
+.ui-page-head p { margin: 6px 0 0; color: var(--text-secondary); font-size: 0.95rem; max-width: 60ch; }
+.ui-page-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.ui-eyebrow { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 6px; }
+
+.ui-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 20px;
+  border-radius: 999px; border: 1px solid var(--border-strong, rgba(127, 127, 127, 0.35)); background: transparent; color: var(--text);
+  font: inherit; font-weight: 700; font-size: 0.95rem; text-decoration: none !important; cursor: pointer; transition: background 0.15s, border-color 0.15s;
+}
+.ui-btn:hover { background: var(--primary-light); }
+.ui-btn--primary { background: var(--text); color: var(--bg) !important; border-color: var(--text); }
+.ui-btn--primary:hover { background: var(--text); opacity: 0.88; }
+.ui-btn--gold { background: var(--wanda-gold); color: var(--on-gold) !important; border-color: var(--wanda-gold); }
+.ui-btn--gold:hover { background: var(--wanda-gold-strong); border-color: var(--wanda-gold-strong); }
+.ui-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.ui-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+.ui-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 56px 20px; max-width: 420px; margin: 0 auto; }
+.ui-empty-mark { color: var(--text); margin-bottom: 18px; }
+.ui-empty-icon { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-container); color: var(--text); font-size: 28px; margin-bottom: 16px; }
+.ui-empty h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 900; letter-spacing: -0.02em; color: var(--text); }
+.ui-empty p { margin: 0 0 20px; color: var(--text-secondary); line-height: 1.5; }
+
+.ui-seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--surface-container); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.ui-seg::-webkit-scrollbar { display: none; }
+.ui-seg button {
+  border: 0; background: transparent; color: var(--text-secondary); font: inherit; font-weight: 700; font-size: 0.9rem;
+  padding: 8px 16px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+}
+.ui-seg button.on { background: var(--bg); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+[data-theme="dark"] .ui-seg button.on { background: #2f3336; }
+
+/* Install card: floats above the tab bar, only after some real use */
+.install-card {
+  position: fixed; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 900;
+  display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; border-radius: 18px;
+  background: var(--text); color: var(--bg); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28); animation: ui-up 0.35s ease-out;
+  max-width: 460px; margin: 0 auto;
+}
+.install-card img { width: 40px; height: 40px; border-radius: 10px; background: #fff; padding: 4px; flex: none; }
+.install-card div { flex: 1; min-width: 0; }
+.install-card strong { display: block; font-size: 0.95rem; }
+.install-card span { display: block; font-size: 0.8rem; opacity: 0.75; }
+.install-card .ui-btn { min-height: 36px; padding: 0 16px; background: var(--wanda-gold); color: var(--on-gold) !important; border: 0; }
+.install-card .install-x { background: none; border: 0; color: inherit; opacity: 0.7; cursor: pointer; font-size: 18px; padding: 6px; }
+@media (min-width: 769px) { .install-card { left: auto; right: 24px; bottom: 24px; } }
+@keyframes ui-up { from { transform: translateY(16px); opacity: 0; } }

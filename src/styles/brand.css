@@ -16,12 +16,31 @@
   --wanda-gold-soft: rgba(245, 197, 24, 0.16);
   --on-gold: #0F1419;
 
-  /* the old teal accent is retired: interactive accents are black (white in dark mode) */
+  /* the old teal, orange and purple accents are retired: interactive accents are black
+     (white in dark mode); gold is the only highlight colour */
   --teal: var(--text);
   --teal-light: var(--primary-light);
+  --teal-container: var(--surface-container);
+  --secondary: var(--text);
+  --secondary-hover: var(--text);
+  --secondary-container: var(--wanda-gold-soft);
+  --tertiary: var(--text);
+  --tertiary-light: var(--primary-light);
+  --border-strong: rgba(15, 20, 25, 0.22);
 
   --radius-card: 16px;
   --ring: 0 0 0 3px var(--wanda-gold-soft);
+}
+[data-theme="dark"] {
+  --teal: var(--text);
+  --teal-light: var(--primary-light);
+  --teal-container: var(--surface-container);
+  --secondary: var(--text);
+  --secondary-hover: var(--text);
+  --secondary-container: rgba(245, 197, 24, 0.14);
+  --tertiary: var(--text);
+  --tertiary-light: var(--primary-light);
+  --border-strong: rgba(231, 233, 234, 0.25);
 }
 
 body { letter-spacing: -0.003em; -webkit-font-smoothing: antialiased; }
