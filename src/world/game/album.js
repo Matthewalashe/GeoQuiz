@@ -1,18 +1,18 @@
 import { STORIES, FIGURES, TRAILS } from './stories.js'
 import { LANDMARKS } from './landmarks.js'
 import CREDITS from './postcardCredits.json'
-import { awardNaira } from './rewards.js'
+import { awardCoins } from './rewards.js'
 
 /**
  * The postcard album: the collection loop of Wanda World.
  *  - finish a station quiz → that place's postcard
  *  - perfect score → its archive postcards and the people linked to it
- *  - finish a story trail → the trail's special postcard + ₦ bonus
+ *  - finish a story trail → the trail's special postcard + coin bonus
  * Every 8 postcards collected pays a milestone bonus once.
  */
 const KEY = 'wanda_world_album'
 const MILESTONE_EVERY = 8
-const MILESTONE_REWARD = 40
+const MILESTONE_REWARD = 400
 
 const CULTURE = {
   eyo: { title: 'Eyo Festival', caption: 'Masquerades in flowing white parade across Lagos Island to honour the city\'s heritage.' },
@@ -75,7 +75,7 @@ export function unlockCards(ids) {
     const n = Object.keys(a.cards).length
     const due = Math.floor(n / MILESTONE_EVERY)
     if (due > a.milestones) {
-      awardNaira(MILESTONE_REWARD * (due - a.milestones), 'postcard album milestone')
+      awardCoins(MILESTONE_REWARD * (due - a.milestones), 'postcard album milestone')
       a.milestones = due
       fresh.milestone = MILESTONE_REWARD
     }
@@ -124,7 +124,7 @@ export function visitTrailStop(landmarkId) {
   a.trails[t.id] = p
   write(a)
   if (res.completed) {
-    awardNaira(t.reward, `${t.name} trail`)
+    awardCoins(t.reward, `${t.name} trail`)
     res.cards = unlockCards([t.card])
   }
   return res

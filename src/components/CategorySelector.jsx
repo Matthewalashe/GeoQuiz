@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import LevelSelect from './LevelSelect.jsx'
+import { Coins, CoinIcon } from './Coins.jsx'
 import { getGameCards } from '../lib/cms.js'
 import { CATEGORIES, REGIONS, getQuestionsByRegion } from '../data/questions.js'
 import { openTopUp } from '../lib/topup.js'
@@ -49,7 +50,7 @@ const GAMES = [
     steps: [
       { emoji: <VehicleBusRegular />, title: 'Roam the city', desc: 'Walk, drive a danfo or fly a drone through 3D Lagos.' },
       { emoji: <EyeRegular />, title: 'Play city games', desc: 'Street Detective, Pin Drop 3D, Building Hunter and Flyover.' },
-      { emoji: <TrophyRegular />, title: 'Earn Naira', desc: 'Quiz stations, discoveries and street pickups pay out.' },
+      { emoji: <TrophyRegular />, title: 'Earn Wanda Coins', desc: 'Quiz stations, discoveries and street pickups pay out.' },
     ],
   },
   {
@@ -469,7 +470,7 @@ export default function CategorySelector({ session }) {
             <h1>Wanda World</h1>
             <p>Walk, drive a danfo or fly a drone through real Lagos. Learn the stories behind its landmarks, collect postcards, and find Wanda businesses on every street.</p>
             <div className="ph-world-feats">
-              <span>170,000 real buildings</span><span>Story trails</span><span>Postcard album</span><span>Earn Naira</span>
+              <span>170,000 real buildings</span><span>Story trails</span><span>Postcard album</span><span>Earn coins</span>
             </div>
             <span className="btn-gold">Enter Wanda World <PlayRegular /></span>
           </div>
@@ -479,7 +480,7 @@ export default function CategorySelector({ session }) {
       {/* ── Your numbers ── */}
       {userId && (
         <div className="ph-stats">
-          <button type="button" className="ph-stat ph-stat--gold ph-stat--btn" onClick={openTopUp} title="Add money"><small>Naira · Add money</small><b>₦{(wallet?.coins ?? 0).toLocaleString('en-NG')}</b></button>
+          <button type="button" className="ph-stat ph-stat--gold ph-stat--btn" onClick={() => openTopUp('coins')} title="Get coins"><small>Wanda Coins · get more</small><b><CoinIcon /> {(wallet?.coins ?? 0).toLocaleString('en-NG')}</b></button>
           <Link to="/dashboard" onClick={() => setTimeout(() => window.dispatchEvent(new CustomEvent('dashboard-tab', { detail: 'journey' })), 100)} className="ph-stat"><small>Day streak</small><b>{streak?.current_streak ?? 0}</b></Link>
           <div className="ph-stat"><small>All-time XP</small><b>{(wallet?.lifetime_coins ?? 0).toLocaleString('en-NG')}</b></div>
           <Link to="/leaderboard" className="ph-stat"><small>Rank</small><b>{userRank?.rank ? `#${userRank.rank}` : '—'}</b></Link>
@@ -487,7 +488,7 @@ export default function CategorySelector({ session }) {
       )}
       {dailyResult && !dailyResult.already_logged_in && dailyResult.daily_coins?.awarded && (
         <div className="gj-daily-toast">
-          <span>Daily login! +{dailyResult.daily_coins.amount} Naira</span>
+          <span>Daily login! <Coins n={dailyResult.daily_coins.amount} sign="+" /></span>
           {dailyResult.milestone && <span className="gj-daily-streak"> · {dailyResult.milestone === '7_day' ? '7-day' : dailyResult.milestone === '30_day' ? '30-day' : '100-day'} streak bonus!</span>}
         </div>
       )}
@@ -516,7 +517,7 @@ export default function CategorySelector({ session }) {
                 <p>{game.tagline}</p>
                 {prog && <div className="ph-prog"><div style={{ width: `${Math.min(100, (prog.highest_level_reached / 50) * 100)}%` }} /></div>}
                 <div className="ph-card-foot">
-                  <span>{prog ? <>Level <b>{prog.highest_level_reached}</b> · {prog.total_coins_earned_here} Naira</> : isComingSoon ? 'Coming soon' : 'New'}</span>
+                  <span>{prog ? <>Level <b>{prog.highest_level_reached}</b> · <Coins n={prog.total_coins_earned_here} /></> : isComingSoon ? 'Coming soon' : 'New'}</span>
                   {!isComingSoon && <span className="ph-card-play">Play →</span>}
                 </div>
               </div>
@@ -527,8 +528,8 @@ export default function CategorySelector({ session }) {
 
       {/* ── How the rewards work ── */}
       <div className="ph-earn">
-        <div><i>₦</i><b>Earn Naira</b><p>Every correct answer, discovery and finished trail pays into your Wanda wallet.</p></div>
-        <div><i>🏪</i><b>Spend it locally</b><p>Use it with Nigerian businesses and made-in-Nigeria products on Wanda.</p></div>
+        <div><i><CoinIcon /></i><b>Earn Wanda Coins</b><p>Every correct answer, discovery and finished trail pays coins.</p></div>
+        <div><i>🛵</i><b>Spend them in play</b><p>Photo hints, rides, outfits and repairs in Wanda World. Short? Buy coins with Naira.</p></div>
         <div><i>🗺️</i><b>Go for real</b><p>Every game place is a real place. Visit, check in and tell your friends.</p></div>
       </div>
     </section>

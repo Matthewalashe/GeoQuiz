@@ -6,6 +6,7 @@ import { formatDistance } from '../engine/geo.js'
 import { RIDES } from '../engine/player.js'
 import { rideState, repairQuote, repair, buyRide, TOW_FEE } from '../game/driving.js'
 import { useWandaOverlay } from './overlay.js'
+import { Coins } from '../../components/Coins.jsx'
 
 const matches = (b, re) => re.test(`${b.category} ${b.name} ${b.description}`)
 const FIND = {
@@ -67,7 +68,7 @@ export function RideHud({ compact = false }) {
       {ride.broken && (
         <div className="ww-ridehud-broken">
           Broken down!
-          <button className="ww-btn ww-chip ww-btn--primary" onClick={() => engine.mode?.tow?.()}>Tow ₦{TOW_FEE}</button>
+          <button className="ww-btn ww-chip ww-btn--primary" onClick={() => engine.mode?.tow?.()}>Tow <Coins n={TOW_FEE} /></button>
           <button className="ww-btn ww-chip" onClick={() => engine.mode?.goTo?.('mechanic')}>Walk to mechanic</button>
         </div>
       )}
@@ -106,13 +107,13 @@ export function CrashCard() {
           </div>
           <button className="ww-btn ww-btn--icon" onClick={close} aria-label="Close"><DismissRegular /></button>
         </div>
-        <p className="ww-crash-who">{c.who}: <b className="ww-crash-fine">−₦{c.paid}</b>{c.paid < c.fine && <span className="ww-muted"> (you only had ₦{c.paid} of ₦{c.fine})</span>}</p>
+        <p className="ww-crash-who">{c.who}: <b className="ww-crash-fine"><Coins n={c.paid} sign="−" /></b>{c.paid < c.fine && <span className="ww-muted"> (you only had {c.paid} of {c.fine} coins)</span>}</p>
         <Meter value={c.health} label="Condition" kind={c.health < 25 ? 'bad' : c.health < 60 ? 'warn' : 'good'} />
         <Meter value={c.wahala} label="Wahala" kind={c.wahala > 70 ? 'bad' : c.wahala > 35 ? 'warn' : 'calm'} />
         {c.kind === 'pedestrian' && <p className="ww-muted" style={{ fontSize: 13 }}>They'll be fine — but slow down near pavements. Lagos pedestrians cross anywhere.</p>}
         <div className="ww-crash-actions">
           {c.broken
-            ? <button className="ww-action" onClick={() => engine.mode?.tow?.()}><WrenchRegular /><span><b>Call a tow truck</b><small>₦{TOW_FEE} · straight to the nearest mechanic</small></span></button>
+            ? <button className="ww-action" onClick={() => engine.mode?.tow?.()}><WrenchRegular /><span><b>Call a tow truck</b><small>{TOW_FEE} coins · straight to the nearest mechanic</small></span></button>
             : c.health < 100 && <button className="ww-action" onClick={() => engine.mode?.goTo?.('mechanic')}><WrenchRegular /><span><b>Find a mechanic</b><small>Fix the damage before it gets worse</small></span></button>}
           {c.wahala >= 30 && <button className="ww-action" onClick={() => engine.mode?.goTo?.('cool')}><FoodRegular /><span><b>Cool off</b><small>Grab food or a drink nearby — resets your wahala</small></span></button>}
           {c.kind === 'property' && <button className="ww-action" onClick={() => openPage('handymen')}><PersonWrenchRegular /><span><b>Hire an artisan on Wanda</b><small>Masons, welders and painters near you</small></span></button>}
@@ -139,7 +140,7 @@ export function ServiceCard() {
     const q = repairQuote(st.health)
     const fix = (kind) => {
       const r = repair(kind)
-      if (!r.ok) { toast(`You need ₦${r.cost} for that`, 'info'); return }
+      if (!r.ok) { toast(`You need ${r.cost} coins for that`, 'info'); return }
       toast(r.health >= 100 ? 'Good as new!' : 'Patched up — drive gently', 'success')
       refresh()
     }
@@ -149,8 +150,8 @@ export function ServiceCard() {
         <div className="ww-meterwrap"><span className="ww-muted">{RIDES[st.ride]?.name}</span></div>
         {st.health >= 100 ? <div className="ww-fact"><CheckmarkCircleFilled style={{ color: 'var(--good)' }} /> Your {RIDES[st.ride]?.name} is in perfect shape.</div> : (
           <div className="ww-crash-actions">
-            <button className="ww-action" onClick={() => fix('full')}><WrenchRegular /><span><b>Full repair · ₦{q.full}</b><small>Back to 100% condition</small></span></button>
-            <button className="ww-action" onClick={() => fix('patch')}><WrenchRegular /><span><b>Quick patch · ₦{q.patch}</b><small>Fixes half the damage</small></span></button>
+            <button className="ww-action" onClick={() => fix('full')}><WrenchRegular /><span><b>Full repair · <Coins n={q.full} /></b><small>Back to 100% condition</small></span></button>
+            <button className="ww-action" onClick={() => fix('patch')}><WrenchRegular /><span><b>Quick patch · <Coins n={q.patch} /></b><small>Fixes half the damage</small></span></button>
           </div>
         )}
         <WandaPicks kind="mechanic" title="Real mechanics on Wanda" />
@@ -168,7 +169,7 @@ export function ServiceCard() {
   } else if (svc.kind === 'showroom') {
     const choose = (id) => {
       const r = buyRide(id)
-      if (!r.ok) { toast(r.short ? `You need ₦${r.short} more` : 'Not available', 'info'); return }
+      if (!r.ok) { toast(r.short ? `You need ${r.short} more coins` : 'Not available', 'info'); return }
       toast(`Your ${RIDES[id].name} is ready!`, 'success')
       refresh()
     }
@@ -183,7 +184,7 @@ export function ServiceCard() {
                 <small>{r.blurb}</small>
                 <div className="ww-ride-stats"><span>Top {Math.round(r.top * 3.6)} km/h</span><span>Toughness {Math.round(100 / r.toughness)}</span></div>
                 <button className={`ww-btn ww-chip ${current ? '' : 'ww-btn--primary'}`} disabled={current} onClick={() => choose(id)}>
-                  {current ? 'Driving' : owned ? 'Switch' : r.price ? `Buy ₦${r.price}` : 'Free'}
+                  {current ? 'Driving' : owned ? 'Switch' : r.price ? <>Buy <Coins n={r.price} /></> : 'Free'}
                 </button>
               </div>
             )

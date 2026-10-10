@@ -58,7 +58,7 @@ const Dashboard = lazy(() => import('./components/Dashboard.jsx'))
 // const Achievements = lazy(() => import('./components/Achievements.jsx'))
 // const Community = lazy(() => import('./components/Community.jsx'))
 const PostCards = lazy(() => import('./components/PostCards.jsx'))
-const WalletTopUp = lazy(() => import('./components/WalletTopUp.jsx'))
+const WalletSheet = lazy(() => import('./components/WalletSheet.jsx'))
 // const WordGame = lazy(() => import('./components/WordGame.jsx'))
 // const Rewards = lazy(() => import('./components/Rewards.jsx'))
 const TriviaGame = lazy(() => import('./components/TriviaGame.jsx'))
@@ -92,7 +92,6 @@ const WandaMap = lazy(() => import('./components/WandaMap.jsx'))
 const WorldPage = lazy(() => import('./world/WorldPage.jsx'))
 import ProfileCompletePrompt from './components/ProfileCompletePrompt.jsx'
 import { processDailyLogin, getXPData, getLevel, getLevelTitle, getCurrentLeague } from './engine/xp.js'
-import { preloadQuestionBank } from './engine/questionBank.js'
 import { scheduleNotifChecks, getNotifPermission } from './engine/notifications.js'
 import { supabase, getProfile, ensureProfile, syncLocalProgress } from './lib/supabase.js'
 import { getServerBalance, resetGuestWallet } from './engine/coinEconomy.js'
@@ -128,11 +127,11 @@ export default function App() {
 
   const [dailyToast, setDailyToast] = useState(null)
   const [session, setSession] = useState(null)
-  const [topupOpen, setTopupOpen] = useState(false)
+  const [walletTab, setWalletTab] = useState(null) // null = closed, 'coins' | 'naira'
 
-  // "Add money" can be opened from anywhere via openTopUp() (src/lib/topup.js)
+  // the wallet can be opened from anywhere via openTopUp(tab) (src/lib/topup.js)
   useEffect(() => {
-    const open = () => setTopupOpen(true)
+    const open = (e) => setWalletTab(e.detail?.tab || 'naira')
     window.addEventListener('wanda:topup', open)
     return () => window.removeEventListener('wanda:topup', open)
   }, [])
@@ -277,8 +276,6 @@ export default function App() {
     }
     // Start notification scheduler
     if (getNotifPermission() === 'granted') scheduleNotifChecks()
-    // Preload question bank data in background
-    preloadQuestionBank()
   }, [])
   /* eslint-enable react-hooks/set-state-in-effect */  
 
@@ -339,7 +336,7 @@ export default function App() {
         </nav>
       )}
       {/* <CelebrationOverlay {...celebrationProps} /> */}
-      {topupOpen && <Suspense fallback={null}><WalletTopUp onClose={() => setTopupOpen(false)} /></Suspense>}
+      {walletTab && <Suspense fallback={null}><WalletSheet tab={walletTab} onClose={() => setWalletTab(null)} /></Suspense>}
       {session && profile && <ProfileCompletePrompt session={session} profile={profile} />}
       <main className={isGamePage ? 'app-main-full' : isStandalonePage ? '' : 'app-main'}>
         <PageTransition>

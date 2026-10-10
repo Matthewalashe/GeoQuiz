@@ -5,13 +5,13 @@ import { playCorrect, playWrong, playTick, playCelebration } from '../../engine/
 import { worldStore } from '../store.js'
 
 /**
- * Bridges Wanda World to the app's wallet (shown in Naira), XP and leaderboard.
+ * Bridges Wanda World to Wanda Coins (the game currency), XP and the leaderboard.
  * Repeatable sources (street pickups, station quizzes) are capped per day so the economy
  * can't be farmed by walking in circles.
  */
 const DAILY_KEY = 'wanda_world_daily'
 const DISCOVERED_KEY = 'wanda_world_discovered'
-export const PICKUP_DAILY_CAP = 150
+export const PICKUP_DAILY_CAP = 1500
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -28,30 +28,30 @@ export function refreshBalance() {
   worldStore.set({ balance: getBalance() })
 }
 
-export function awardNaira(amount, reason) {
+export function awardCoins(amount, reason) {
   if (amount <= 0) return 0
   addCoins(amount, `Wanda World — ${reason}`)
   refreshBalance()
   return amount
 }
 
-/** Pay ₦ from the wallet for something in Wanda World. Returns false if the balance is short. */
-export function spendNaira(amount, reason) {
+/** Pay coins for something in Wanda World. Returns false if the balance is short. */
+export function payCoins(amount, reason) {
   if (amount <= 0) return true
   const r = spendCoins(amount, `Wanda World — ${reason}`)
   refreshBalance()
   return !!r.success
 }
 
-/** Street pickups: ₦ per coin, until the daily cap. Returns ₦ actually paid. */
-export function awardPickup(perCoin = 2) {
+/** Street pickups: coins per pickup, until the daily cap. Returns coins actually paid. */
+export function awardPickup(perCoin = 20) {
   const d = readDaily()
   const pay = Math.max(0, Math.min(perCoin, PICKUP_DAILY_CAP - d.pickups))
   if (!pay) return 0
   d.pickups += pay
   writeDaily(d)
   playTick()
-  return awardNaira(pay, 'street pickup')
+  return awardCoins(pay, 'street pickup')
 }
 
 export const pickupsLeftToday = () => Math.max(0, PICKUP_DAILY_CAP - readDaily().pickups)

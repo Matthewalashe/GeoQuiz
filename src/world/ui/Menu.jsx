@@ -2,13 +2,14 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { PersonWalkingRegular, EyeRegular, TargetRegular, BuildingRegular, AirplaneTakeOffRegular, ArrowLeftRegular, ImageMultipleRegular, AddRegular } from '@fluentui/react-icons'
 import { openTopUp } from '../../lib/topup.js'
+import { CoinIcon } from '../../components/Coins.jsx'
 import { cardCount, POSTCARDS } from '../game/album.js'
 import { useWorld, worldStore } from '../store.js'
 import { useEngine } from './engineContext.js'
 
 const TIPS = [
   'Hop into a yellow danfo with F — and yes, H honks.',
-  'Glowing beacons are quiz stations. Each pays Naira once a day.',
+  'Glowing beacons are quiz stations. Each pays coins once a day.',
   'Street Detective drops you on a real Lagos street. Read the signs… well, the roads.',
   'Every building comes from OpenStreetMap — this is the real city layout.',
   'Press G to launch a drone and see the lagoon from above.',
@@ -23,7 +24,7 @@ export function Loading() {
     <div className="ww-loading">
       <div className="ww-loading-card">
         <h1 className="ww-logo ww-head">Wanda <span>World</span></h1>
-        <p className="ww-sub">Real Lagos, in 3D. Explore it, quiz it, earn Naira.</p>
+        <p className="ww-sub">Real Lagos, in 3D. Explore it, quiz it, earn Wanda Coins.</p>
         <div className="ww-progress" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}>
           <div style={{ width: `${Math.round(progress * 100)}%` }} />
         </div>
@@ -35,7 +36,7 @@ export function Loading() {
 }
 
 const MODES = [
-  { id: 'explore', name: 'Explore Lagos', desc: 'Walk, drive a danfo or fly a drone through real Lagos. Find quiz stations and pick up ₦ on the streets.', tag: 'Free roam', icon: <PersonWalkingRegular />, color: '#e0a526' },
+  { id: 'explore', name: 'Explore Lagos', desc: 'Walk, drive a danfo or fly a drone through real Lagos. Find quiz stations and pick up coins on the streets.', tag: 'Free roam', icon: <PersonWalkingRegular />, color: '#e0a526' },
   { id: 'detective', name: 'Street Detective', desc: 'You\'re dropped on a real street. Look around, then pin where you are on the map.', tag: '5 rounds', icon: <EyeRegular />, color: '#e0475b' },
   { id: 'pindrop', name: 'Pin Drop 3D', desc: 'Find landmarks, markets and jetties on the 3D map — no labels to help you.', tag: '5 rounds', icon: <TargetRegular />, color: '#14a3a6' },
   { id: 'hunter', name: 'Building Hunter', desc: 'The camera circles a landmark. Name it before time runs out.', tag: '6 rounds', icon: <BuildingRegular />, color: '#3a6df0' },
@@ -65,7 +66,7 @@ export function Menu({ onStart }) {
         <button className="ww-btn" onClick={() => navigate('/play')}><ArrowLeftRegular /> Back to Wanda</button>
         <div className="ww-menu-top-r">
           <button className="ww-btn" onClick={() => worldStore.set({ overlay: 'album' })}><ImageMultipleRegular /> Album {cardCount()}/{POSTCARDS.length}</button>
-          <button className="ww-panel ww-balance" title="Add money" onClick={openTopUp}>Wallet <b>₦{balance.toLocaleString('en-NG')}</b><AddRegular className="ww-balance-add" /></button>
+          <button className="ww-panel ww-balance" title="Get coins" onClick={() => openTopUp('coins')}><CoinIcon /> <b>{balance.toLocaleString('en-NG')}</b><AddRegular className="ww-balance-add" /></button>
         </div>
       </div>
       <div className="ww-menu-title">

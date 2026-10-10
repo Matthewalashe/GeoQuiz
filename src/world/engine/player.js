@@ -7,9 +7,9 @@ import { createAvatar, danfoGeometry, koropeGeometry, carGeometry, kekeGeometry,
  */
 export const RIDES = {
   danfo: { name: 'Danfo', geo: danfoGeometry, color: 0xffffff, top: 25, accel: 9, steer: 1.5, half: 1.6, radius: 0.95, toughness: 1.0, price: 0, blurb: 'The yellow workhorse of Lagos. Seats 14, takes a beating.' },
-  keke: { name: 'Keke', geo: kekeGeometry, color: 0xf5c518, top: 16, accel: 8, steer: 2.3, half: 0.8, radius: 0.65, toughness: 1.5, price: 150, blurb: 'Nimble in go-slows, squeezes through anything. Fragile.' },
-  korope: { name: 'Korope', geo: koropeGeometry, color: 0xf4f4f2, top: 27, accel: 9.5, steer: 1.4, half: 1.8, radius: 0.95, toughness: 0.85, price: 300, blurb: 'The sturdy Hiace minibus. Faster than a danfo, stronger too.' },
-  car: { name: 'Saloon car', geo: carGeometry, color: 0x8b1e24, top: 33, accel: 12, steer: 1.8, half: 1.4, radius: 0.9, toughness: 0.9, price: 500, blurb: 'Quick and comfortable for the Lekki–Epe Expressway.' },
+  keke: { name: 'Keke', geo: kekeGeometry, color: 0xf5c518, top: 16, accel: 8, steer: 2.3, half: 0.8, radius: 0.65, toughness: 1.5, price: 1500, blurb: 'Nimble in go-slows, squeezes through anything. Fragile.' },
+  korope: { name: 'Korope', geo: koropeGeometry, color: 0xf4f4f2, top: 27, accel: 9.5, steer: 1.4, half: 1.8, radius: 0.95, toughness: 0.85, price: 3000, blurb: 'The sturdy Hiace minibus. Faster than a danfo, stronger too.' },
+  car: { name: 'Saloon car', geo: carGeometry, color: 0x8b1e24, top: 33, accel: 12, steer: 1.8, half: 1.4, radius: 0.9, toughness: 0.9, price: 5000, blurb: 'Quick and comfortable for the Lekki–Epe Expressway.' },
 }
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))

@@ -4,7 +4,7 @@ import { formatDistance } from '../engine/geo.js'
 import { LANDMARKS } from './landmarks.js'
 import { RoundMode } from './roundModes.js'
 import { flyingCarGeometry, birdGeometry, modelMaterial } from '../engine/models.js'
-import { spendNaira } from './rewards.js'
+import { payCoins } from './rewards.js'
 import { toast } from '../store.js'
 import { placeInfo, PHOTO_LANDMARKS } from './places.js'
 import { shuffle } from './common.js'
@@ -18,7 +18,7 @@ export class BuildingHunterMode extends RoundMode {
   hintCost = 150
 
   constructor(engine) {
-    super(engine, { kind: 'hunter', title: 'Building Hunter', rounds: 6, maxPerRound: 1000, nairaPerPoints: 120, gameType: 'wanda-world-hunter' })
+    super(engine, { kind: 'hunter', title: 'Building Hunter', rounds: 6, maxPerRound: 1000, pointsPerCoin: 12, gameType: 'wanda-world-hunter' })
   }
 
   start() {
@@ -101,11 +101,11 @@ const CRUISE = 26, BOOST = 40
 /**
  * Pilot a flying car across Lagos: take off from a road, cruise high enough to clear towers
  * and telecom masts, dodge birds, land on the destination pad and step out. Battery and fuel
- * run down; collisions cost Naira and damage the car — too much damage wrecks it.
+ * run down; collisions cost coins and damage the car — too much damage wrecks it.
  */
 export class FlyoverMode extends RoundMode {
   constructor(engine) {
-    super(engine, { kind: 'flyover', title: 'Flying Car', rounds: LEGS, maxPerRound: 2000, nairaPerPoints: 140, gameType: 'wanda-world-flyover' })
+    super(engine, { kind: 'flyover', title: 'Flying Car', rounds: LEGS, maxPerRound: 2000, pointsPerCoin: 14, gameType: 'wanda-world-flyover' })
     this.pos = new THREE.Vector3()
     this.vel = new THREE.Vector3()
     this.eye = new THREE.Vector3()
@@ -296,7 +296,7 @@ export class FlyoverMode extends RoundMode {
     if (!warning && this.pos.y > CEILING) {
       warning = 'Restricted airspace — descend below 250 m'
       this.airspace += dt
-      if (this.airspace > 6) { this.airspace = 0; if (spendNaira(10, 'restricted airspace fine')) toast('Fined ₦10 for restricted airspace', 'info') }
+      if (this.airspace > 6) { this.airspace = 0; if (payCoins(100, 'restricted airspace fine')) toast('Fined 100 coins for restricted airspace', 'info') }
     } else this.airspace = Math.max(0, this.airspace - dt)
     if (!warning && this.battery < 20) warning = 'Low battery — land soon'
     if (!warning && this.fuel < 15) warning = 'Low fuel'
@@ -321,15 +321,15 @@ export class FlyoverMode extends RoundMode {
     if (this.crashCd > 0) return
     this.crashCd = 1.2
     const dmg = kind === 'bird' ? 8 : kind === 'pedestrian' ? 10 : Math.min(60, 12 + speed * 2)
-    const fine = kind === 'bird' ? 0 : kind === 'pedestrian' ? 60 : Math.round(Math.min(35, 8 + speed))
+    const fine = kind === 'bird' ? 0 : kind === 'pedestrian' ? 600 : Math.round(Math.min(350, 80 + speed * 10))
     this.damage = Math.min(100, this.damage + dmg)
     this.vel.multiplyScalar(-0.3)
     sfx.wrong()
     // you pay what you can (the balance never goes negative)
     const pay = Math.min(fine, Math.max(0, worldStore.get().balance))
-    if (pay) spendNaira(pay, `flying car — ${kind}`)
+    if (pay) payCoins(pay, `flying car — ${kind}`)
     const what = { building: 'You hit a building!', mast: 'You clipped a telecom mast!', bird: 'Bird strike!', pedestrian: 'You hit someone while landing!', 'hard landing': 'Hard landing!' }[kind]
-    toast(`${what}${pay ? ` −₦${pay}` : ''}`, 'info')
+    toast(`${what}${pay ? ` −${pay} coins` : ''}`, 'info')
     if (this.damage >= 100) this._wreck()
   }
 

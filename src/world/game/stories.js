@@ -513,9 +513,9 @@ export const FIGURES = {
  * Completing a trail pays a bonus and unlocks its culture postcard.
  */
 export const TRAILS = [
-  { id: 'independence', name: 'The Road to Independence', blurb: 'Follow 1960 from the Race Course to the banquet table.', stops: ['tbs', 'freedom-park', 'national-museum', 'federal-palace'], reward: 80, card: 'f-balewa' },
-  { id: 'old-lagos', name: 'Old Lagos Island', blurb: 'Kings, merchants, missionaries and returnees from Brazil.', stops: ['iga-idunganran', 'tinubu-square', 'central-mosque', 'cathedral', 'cms'], reward: 100, card: 'eyo' },
-  { id: 'bridges', name: 'Bridges of the Lagoon', blurb: 'How Lagos stitched its islands to the mainland.', stops: ['carter-bridge', 'third-mainland', 'falomo', 'link-bridge'], reward: 80, card: 'danfo' },
-  { id: 'culture', name: 'Arts, Music & Sport', blurb: 'FESTAC, the Main Bowl and the sounds of Lagos.', stops: ['national-theatre', 'national-stadium', 'muson', 'onikan'], reward: 80, card: 'f-fela' },
-  { id: 'coast', name: 'The Lekki Coast', blurb: 'Beaches, forests and a city won from the sea.', stops: ['eko-atlantic', 'admiralty-toll', 'elegushi', 'lcc'], reward: 80, card: 'makoko-canoe' },
+  { id: 'independence', name: 'The Road to Independence', blurb: 'Follow 1960 from the Race Course to the banquet table.', stops: ['tbs', 'freedom-park', 'national-museum', 'federal-palace'], reward: 800, card: 'f-balewa' },
+  { id: 'old-lagos', name: 'Old Lagos Island', blurb: 'Kings, merchants, missionaries and returnees from Brazil.', stops: ['iga-idunganran', 'tinubu-square', 'central-mosque', 'cathedral', 'cms'], reward: 1000, card: 'eyo' },
+  { id: 'bridges', name: 'Bridges of the Lagoon', blurb: 'How Lagos stitched its islands to the mainland.', stops: ['carter-bridge', 'third-mainland', 'falomo', 'link-bridge'], reward: 800, card: 'danfo' },
+  { id: 'culture', name: 'Arts, Music & Sport', blurb: 'FESTAC, the Main Bowl and the sounds of Lagos.', stops: ['national-theatre', 'national-stadium', 'muson', 'onikan'], reward: 800, card: 'f-fela' },
+  { id: 'coast', name: 'The Lekki Coast', blurb: 'Beaches, forests and a city won from the sea.', stops: ['eko-atlantic', 'admiralty-toll', 'elegushi', 'lcc'], reward: 800, card: 'makoko-canoe' },
 ]

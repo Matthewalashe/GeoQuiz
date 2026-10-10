@@ -4,6 +4,8 @@ import { useEngine } from './engineContext.js'
 import { formatDistance } from '../engine/geo.js'
 import { JOBS, jobsToday, JOB_DAILY_CAP } from '../game/lifesim.js'
 import { useWandaOverlay } from './overlay.js'
+import { Coins, CoinIcon } from '../../components/Coins.jsx'
+import { openTopUp } from '../../lib/topup.js'
 
 const isTouch = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
 const KIND_LABEL = { food: 'Restaurant', provisions: 'Provisions store', pharmacy: 'Pharmacy', fashion: 'Fashion house', salon: 'Salon', wanda: 'On Wanda' }
@@ -76,12 +78,12 @@ export function ShopOverlay() {
           </>
         ) : (
           <>
-            <div className="ww-shop-wallet"><span>Wallet <b>₦{balance.toLocaleString('en-NG')}</b></span><span>⚡ Energy <b>{energy}</b></span></div>
+            <div className="ww-shop-wallet"><button className="ww-shop-coins" onClick={() => openTopUp('coins')}><CoinIcon /> <b>{balance.toLocaleString('en-NG')}</b> · get coins</button><span>⚡ Energy <b>{energy}</b></span></div>
             <div className="ww-shop-items">
               {shop.items.map((it) => (
                 <div key={it.id} className="ww-shop-item">
                   <span><b>{it.name}</b><small>{it.note}</small></span>
-                  <button className="ww-btn ww-chip ww-btn--gold" onClick={() => engine.mode?.buy?.(it)}>₦{it.price}</button>
+                  <button className="ww-btn ww-chip ww-btn--gold" onClick={() => engine.mode?.buy?.(it)}><Coins n={it.price} /></button>
                 </div>
               ))}
             </div>
@@ -107,7 +109,7 @@ export function JobChip() {
   )
 }
 
-/** Job board: earn Naira driving, delivering and guiding (capped per day). */
+/** Job board: earn coins driving, delivering and guiding (capped per day). */
 export function JobsPanel({ onClose }) {
   const engine = useEngine()
   const t = jobsToday()
@@ -117,7 +119,7 @@ export function JobsPanel({ onClose }) {
         <div>
           <div className="ww-eyebrow">Hustle</div>
           <h2 className="ww-head">Jobs around Lagos</h2>
-          <small className="ww-muted">Earned today ₦{t.earned} of ₦{JOB_DAILY_CAP} · crashes cut your pay</small>
+          <small className="ww-muted">Earned today {t.earned.toLocaleString('en-NG')} of {JOB_DAILY_CAP.toLocaleString('en-NG')} coins · crashes cut your pay</small>
         </div>
         <button className="ww-btn ww-btn--icon" onClick={onClose} aria-label="Close jobs"><DismissRegular /></button>
       </div>
@@ -128,7 +130,7 @@ export function JobsPanel({ onClose }) {
               <h3 className="ww-head">{j.icon} {j.name}</h3>
               <p>{j.blurb}</p>
               <div className="ww-card-foot" style={{ marginTop: 10 }}>
-                <span className="ww-reward">from ₦{j.base}{j.needs === 'drive' ? ' · needs a vehicle' : ''}</span>
+                <span className="ww-reward">from <Coins n={j.base} />{j.needs === 'drive' ? ' · needs a vehicle' : ''}</span>
                 <button className="ww-btn ww-btn--primary" disabled={t.earned >= JOB_DAILY_CAP} onClick={() => engine.mode?.startJob?.(id)}><BriefcaseRegular /> Take the job</button>
               </div>
             </div>

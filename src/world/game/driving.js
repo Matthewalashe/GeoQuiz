@@ -4,7 +4,7 @@ import { RIDES } from '../engine/player.js'
 
 /**
  * Driving consequences — the "wahala" loop.
- *  - Crashes damage your ride and cost Naira (settling with the other driver, the injured
+ *  - Crashes damage your ride and cost coins (settling with the other driver, the injured
  *    pedestrian's hospital bill, or the property owner).
  *  - Wahala (stress) rises with every crash and in go-slows; cool off at a food spot or lounge.
  *  - A damaged ride loses top speed and finally breaks down: visit a mechanic (or pay for a tow).
@@ -14,9 +14,9 @@ import { RIDES } from '../engine/player.js'
 const KEY = 'wanda_world_ride'
 
 export const CRASH = {
-  vehicle: { title: 'Wahala! You hit another vehicle', who: 'The other driver wants settlement', base: 8, perMs: 1.4, cap: 45, wahala: 15, damage: 2.2 },
-  pedestrian: { title: 'You knocked down a pedestrian!', who: 'You paid their hospital bill', base: 60, perMs: 0, cap: 60, wahala: 35, damage: 0.5 },
-  property: { title: 'You crashed into a building', who: 'The owner wants their wall fixed', base: 12, perMs: 1, cap: 35, wahala: 10, damage: 1.8 },
+  vehicle: { title: 'Wahala! You hit another vehicle', who: 'The other driver wants settlement', base: 80, perMs: 14, cap: 450, wahala: 15, damage: 2.2 },
+  pedestrian: { title: 'You knocked down a pedestrian!', who: 'You paid their hospital bill', base: 600, perMs: 0, cap: 600, wahala: 35, damage: 0.5 },
+  property: { title: 'You crashed into a building', who: 'The owner wants their wall fixed', base: 120, perMs: 10, cap: 350, wahala: 10, damage: 1.8 },
 }
 
 function read() {
@@ -76,8 +76,8 @@ export function coolOff() {
   return was
 }
 
-/** Repair quote: ₦ per point of damage. A quick patch fixes half for less. */
-export const repairQuote = (health) => ({ full: Math.ceil((100 - health) * 0.6), patch: Math.ceil((100 - health) * 0.25) })
+/** Repair quote: coins per point of damage. A quick patch fixes half for less. */
+export const repairQuote = (health) => ({ full: Math.ceil((100 - health) * 6), patch: Math.ceil((100 - health) * 2.5) })
 
 export function repair(kind) {
   const s = read()
@@ -91,7 +91,7 @@ export function repair(kind) {
   return { ok: true, cost, health: s.health }
 }
 
-export const TOW_FEE = 30
+export const TOW_FEE = 300
 
 /** Buy (or switch to) a ride. */
 export function buyRide(id) {

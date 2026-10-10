@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { coinGeometry, modelMaterial } from './models.js'
 
-/** Spinning ₦ pickups scattered on streets around the player. */
+/** Spinning coin pickups scattered on streets around the player. */
 export class Coins {
   constructor(scene, city, max = 36) {
     this.city = city

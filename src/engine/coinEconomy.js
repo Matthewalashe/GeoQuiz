@@ -1,18 +1,24 @@
 /**
- * NAIRA WALLET
- * One spendable balance in whole Naira (₦). No withdrawals.
+ * WANDA MONEY
+ *  - Wanda Coins (wallets.coins): the game currency. Earned in games, bought with Naira at
+ *    ₦1 = 10 coins, spent in games. Coins never turn back into Naira.
+ *  - Naira (wallets.naira): real money, added with Paystack, spent on Wanda services
+ *    (coins, ads, billboards, shops). No withdrawals. Paying a business goes through
+ *    Paystack straight to that business, not through this wallet.
  *
- * Signed in: the server wallet (wallets.coins) is the source of truth. Changes apply locally
- * at once so the UI stays snappy, then the server answers with the real balance and we
- * reconcile to it. Rewards go through wallet_reward (capped per day on the server), spending
- * through wallet_spend, and real-money top-ups only through Paystack + /api/paystack-verify.
+ * Signed in: the server wallet is the source of truth. Coin changes apply locally at once so
+ * the UI stays snappy, then the server answers with the real balance and we reconcile to it.
+ * Rewards go through wallet_reward (capped per day on the server), spending through
+ * wallet_spend, top-ups only through Paystack + /api/paystack-verify.
  *
- * Guests: a local play balance (starts at ₦100) that is replaced by the server balance on sign-in.
+ * Guests: a local play balance of coins that is replaced by the server balance on sign-in.
  */
 
 const STORAGE_KEY = 'wanda_coins'
 const TX_KEY = 'wanda_coin_tx'
-const GUEST_START = 100
+const NAIRA_KEY = 'wanda_naira'
+const GUEST_START = 1000
+export const COINS_PER_NAIRA = 10
 
 // ── Wallet ──
 
@@ -25,7 +31,19 @@ function setBalance(amount) {
 }
 
 function announce(coins, delta, reason) {
-  window.dispatchEvent(new CustomEvent('wanda:wallet-changed', { detail: { coins, delta, reason } }))
+  window.dispatchEvent(new CustomEvent('wanda:wallet-changed', { detail: { coins, delta, reason, naira: getNaira() } }))
+}
+
+/** Last known Naira balance (signed-in users only; refreshed from the server). */
+export function getNaira() {
+  return parseInt(localStorage.getItem(NAIRA_KEY) || '0', 10)
+}
+
+function setNaira(n, reason) {
+  if (typeof n !== 'number' || !Number.isFinite(n)) return
+  const before = getNaira()
+  localStorage.setItem(NAIRA_KEY, String(Math.max(0, n)))
+  if (before !== n) announce(getBalance(), 0, reason || 'naira')
 }
 
 /** Supabase client + signed-in user id, or null for guests / no backend. */
@@ -54,8 +72,9 @@ export async function getServerBalance() {
   const s = await serverUser()
   if (!s) return getBalance()
   try {
-    const { data, error } = await s.supabase.from('wallets').select('coins').eq('user_id', s.userId).maybeSingle()
+    const { data, error } = await s.supabase.from('wallets').select('coins, naira').eq('user_id', s.userId).maybeSingle()
     if (error) throw error
+    setNaira(data?.naira ?? 0, 'sync')
     reconcile(data?.coins ?? 0, 'sync')
   } catch (e) {
     console.warn('Wallet sync failed, using local balance:', e.message)
@@ -86,7 +105,7 @@ async function serverReward(amount, reason, serverAwarded) {
     setTimeout(() => { getServerBalance() }, 2500)
     return
   }
-  const { data, error } = await s.supabase.rpc('wallet_reward', { p_amount: Math.min(amount, 100), p_reason: String(reason).slice(0, 120) })
+  const { data, error } = await s.supabase.rpc('wallet_reward', { p_amount: Math.min(amount, 1000), p_reason: String(reason).slice(0, 120) })
   if (error) { console.warn('wallet_reward failed:', error.message); getServerBalance(); return }
   reconcile(data?.new_balance, data?.reason === 'daily_cap' ? 'daily_cap' : 'sync')
 }
@@ -95,7 +114,7 @@ export function spendCoins(amount, reason = 'purchase') {
   amount = Math.ceil(amount)
   const bal = getBalance()
   if (!(amount > 0)) return { success: true, balance: bal }
-  if (bal < amount) return { success: false, balance: bal, error: 'Not enough Naira in your wallet' }
+  if (bal < amount) return { success: false, balance: bal, error: 'Not enough coins' }
   const newBal = bal - amount
   setBalance(newBal)
   logTransaction(-amount, reason, newBal)
@@ -119,6 +138,7 @@ async function serverSpend(amount, reason) {
 /** After sign-out the device goes back to a fresh guest play balance. */
 export function resetGuestWallet() {
   const before = getBalance()
+  localStorage.removeItem(NAIRA_KEY)
   setBalance(GUEST_START)
   if (before !== GUEST_START) announce(GUEST_START, GUEST_START - before, 'signed_out')
 }
@@ -150,10 +170,25 @@ export async function confirmTopup(reference) {
   })
   const j = await r.json().catch(() => ({}))
   if (!r.ok || !j.ok) throw new Error(j.error || 'Could not confirm the payment')
-  logTransaction(j.amount, 'Wallet top-up', j.balance ?? getBalance() + j.amount)
-  if (typeof j.balance === 'number') reconcile(j.balance, 'topup')
+  if (typeof j.balance === 'number') setNaira(j.balance, 'topup')
   else await getServerBalance()
   return j
+}
+
+/** Turn Naira into Wanda Coins (one way). Returns { coinsAdded, naira, coins }. */
+export async function buyCoins(naira) {
+  const s = await serverUser()
+  if (!s) throw new Error('Sign in to buy coins')
+  const { data, error } = await s.supabase.rpc('buy_coins', { p_naira: Math.floor(naira) })
+  if (error) throw new Error(error.message)
+  if (!data?.success) {
+    if (data?.reason === 'insufficient_naira') { setNaira(data.naira, 'sync'); throw new Error('Not enough Naira in your wallet — add money first') }
+    throw new Error('Could not buy coins right now')
+  }
+  setNaira(data.naira, 'buy_coins')
+  logTransaction(data.coins_added, `Bought with ₦${naira}`, data.coins)
+  reconcile(data.coins, 'buy_coins')
+  return { coinsAdded: data.coins_added, naira: data.naira, coins: data.coins }
 }
 
 // ── Transactions ──

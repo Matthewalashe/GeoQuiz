@@ -3,20 +3,20 @@ import { worldStore, toast } from '../store.js'
 import { bearingLabel } from '../engine/geo.js'
 import { LANDMARKS, DISTRICTS } from './landmarks.js'
 import { prepareQuestion, nearestPlaceName, districtOf, shuffle } from './common.js'
-import { awardNaira, awardPickup, pickupsLeftToday, stationDoneToday, markStationDone, discoveredSet, markDiscovered, xp, refreshBalance, sfx } from './rewards.js'
+import { awardCoins, awardPickup, pickupsLeftToday, stationDoneToday, markStationDone, discoveredSet, markDiscovered, xp, refreshBalance, sfx } from './rewards.js'
 import { STORIES } from './stories.js'
 import { cardsForQuiz, unlockCards, visitTrailStop, nextTrailStop, activeTrail, featuredLandmarkId } from './album.js'
 import { crash, rideState, tickWahala, speedFactor, coolOff, payTow, TOW_FEE, easeWahala } from './driving.js'
 import { lifeState, saveEnergy, CATALOG, buyItem, JOBS, payJob, jobsToday, JOB_DAILY_CAP } from './lifesim.js'
-import { spendNaira } from './rewards.js'
+import { payCoins } from './rewards.js'
 import { landmarkWorld } from './common.js'
 import { trackFeature } from '../../lib/analytics.js'
 import { SERVICE_META } from '../engine/services.js'
 import { RIDES } from '../engine/player.js'
 
 const POS_KEY = 'wanda_world_pos'
-const STATION_REWARD = 15   // ₦ per correct station answer (once per station per day)
-const DISCOVERY_REWARD = 25 // ₦ for the first visit to a landmark
+const STATION_REWARD = 150  // coins per correct station answer (once per station per day)
+const DISCOVERY_REWARD = 250 // coins for the first visit to a landmark
 
 let cultureQuestions = null
 async function loadCultureQuestions() {
@@ -147,11 +147,11 @@ export class ExploreMode {
       e.traffic.stun(hit.vehicle, 4)
       p.pos.x += hit.nx * 1.5; p.pos.z += hit.nz * 1.5
       p.knockDown()
-      const bill = Math.min(15, Math.max(0, worldStore.get().balance))
-      if (bill) spendNaira(bill, 'hospital bill (hit by a vehicle)')
+      const bill = Math.min(150, Math.max(0, worldStore.get().balance))
+      if (bill) payCoins(bill, 'hospital bill (hit by a vehicle)')
       this.energy = Math.max(0, this.energy - 20)
       sfx.wrong()
-      toast(`You were hit by a ${hit.vehicle.type === 'keke' ? 'keke' : hit.vehicle.type === 'brt' ? 'BRT bus' : hit.vehicle.type === 'car' ? 'car' : 'danfo'}! Hospital bill −₦${bill}. Cross carefully.`, 'info')
+      toast(`You were hit by a ${hit.vehicle.type === 'keke' ? 'keke' : hit.vehicle.type === 'brt' ? 'BRT bus' : hit.vehicle.type === 'car' ? 'car' : 'danfo'}! Hospital bill −${bill} coins. Cross carefully.`, 'info')
     } else if (hit) {
       p.pos.x += hit.nx * hit.depth; p.pos.z += hit.nz * hit.depth
     }
@@ -193,7 +193,7 @@ export class ExploreMode {
     if (r.applied?.wahala) easeWahala(r.applied.wahala)
     if (r.applied?.wear) this.engine.player.setOutfit(r.applied.wear)
     sfx.correct()
-    toast(r.free ? `Wearing your ${item.name}` : `Bought ${item.name} −₦${item.price}`, 'coin')
+    toast(r.free ? `Wearing your ${item.name}` : `Bought ${item.name} −${item.price} coins`, 'coin')
     worldStore.set({ energy: Math.round(this.energy), ride: this._rideHud() })
     saveEnergy(this.energy)
   }
@@ -203,7 +203,7 @@ export class ExploreMode {
     trackFeature(`world.job.${type}`)
     const e = this.engine, p = e.player.pos
     const today = jobsToday()
-    if (today.earned >= JOB_DAILY_CAP) { toast(`You've earned the ₦${JOB_DAILY_CAP} job limit for today — come back tomorrow`, 'info'); return }
+    if (today.earned >= JOB_DAILY_CAP) { toast(`You've earned the ${JOB_DAILY_CAP}-coin job limit for today — come back tomorrow`, 'info'); return }
     let pickup = null, dropoff = null
     const farLandmark = (min, max) => {
       const c = e.landmarks.items.filter((it) => { const d = Math.hypot(it.station.x - p.x, it.station.z - p.z); return d > min && d < max })
@@ -269,11 +269,11 @@ export class ExploreMode {
     // drop-off: pay depends on distance, minus crashes during the job
     const J = JOBS[j.type]
     const crashes = rideState().crashes - j.crashes
-    const amount = Math.max(2, J.base + (j.dist || 800) / 250 - crashes * 5)
+    const amount = Math.max(20, J.base + (j.dist || 800) / 25 - crashes * 50)
     const paid = payJob(amount, J.name)
     sfx.celebrate()
     xp('CHECK_IN')
-    toast(`${J.icon} Job done! +₦${paid}${crashes ? ` (−${crashes * 5} for crashes)` : ''}${paid < amount ? ' · daily job limit reached' : ''}`, 'coin')
+    toast(`${J.icon} Job done! +${paid} coins${crashes ? ` (−${crashes * 50} for crashes)` : ''}${paid < amount ? ' · daily job limit reached' : ''}`, 'coin')
     const landmark = j.dropoff.landmark
     this.job = null
     worldStore.set({ job: null })
@@ -319,7 +319,7 @@ export class ExploreMode {
   /** Broken down: pay a tow truck to drag you to the nearest mechanic. */
   tow() {
     const e = this.engine, p = e.player
-    if (!payTow()) { toast(`A tow costs ₦${TOW_FEE} — you can also walk to a mechanic`, 'info'); return }
+    if (!payTow()) { toast(`A tow costs ${TOW_FEE} coins — you can also walk to a mechanic`, 'info'); return }
     const m = e.services.nearest('mechanic', p.pos.x, p.pos.z)
     if (m) {
       const r = e.city.nearestRoadPoint(m.x, m.z, 5, 200)
@@ -390,7 +390,7 @@ export class ExploreMode {
     const pressing = p.mode === 'drive' && input && input.move().y > 0.3
     tickWahala(dt, { stuck: pressing && Math.abs(p.speed) < 1.5 })
 
-    // ₦ pickups
+    // coin pickups
     this.coinTimer -= dt
     const pickupsOpen = pickupsLeftToday() > 0
     e.coins.setVisible(pickupsOpen && p.mode !== 'drone')
@@ -399,7 +399,7 @@ export class ExploreMode {
       const n = e.coins.update(dt, p.pos, p.mode === 'drive' ? 4.5 : 2.4)
       let paid = 0
       for (let i = 0; i < n; i++) paid += awardPickup()
-      if (paid) toast(`+₦${paid}`, 'coin')
+      if (paid) toast(`+${paid} coins`, 'coin')
     } else if (!pickupsOpen && !this.capWarned) {
       this.capWarned = true
       toast('Daily street-pickup limit reached — try station quizzes!', 'info')
@@ -452,10 +452,10 @@ export class ExploreMode {
       const sd = Math.hypot(it.station.x - p.x, it.station.z - p.z)
       if (sd < reach && Math.abs(it.station.y - p.y) < 6 && e.player.mode !== 'drone') station = it
       if (d < Math.max(60, it.lm.clear || 0) && markDiscovered(it.lm.id)) {
-        awardNaira(DISCOVERY_REWARD, `discovered ${it.lm.name}`)
+        awardCoins(DISCOVERY_REWARD, `discovered ${it.lm.name}`)
         xp('CHECK_IN')
         sfx.celebrate()
-        toast(`Discovered ${it.lm.name}!  +₦${DISCOVERY_REWARD}`, 'success')
+        toast(`Discovered ${it.lm.name}!  +${DISCOVERY_REWARD} coins`, 'success')
         worldStore.set({ discovered: discoveredSet().size })
       }
     }
@@ -548,7 +548,7 @@ export class ExploreMode {
   answerQuiz(correct) {
     const q = worldStore.get().quiz
     if (!q) return
-    if (correct) { sfx.correct(); xp('CORRECT_ANSWER'); if (q.rewardPer) awardNaira(q.rewardPer, `${q.name} quiz`) }
+    if (correct) { sfx.correct(); xp('CORRECT_ANSWER'); if (q.rewardPer) awardCoins(q.rewardPer, `${q.name} quiz`) }
     else sfx.wrong()
   }
 
@@ -559,7 +559,7 @@ export class ExploreMode {
     if (q.rewardPer) {
       markStationDone(q.id)
       this.engine.landmarks.setDone(q.id, true)
-      if (correctCount === q.questions.length) { awardNaira(10, 'perfect station'); toast('Perfect! Bonus +₦10', 'success') }
+      if (correctCount === q.questions.length) { awardCoins(100, 'perfect station'); toast('Perfect! Bonus +100 coins', 'success') }
     }
     const cards = unlockCards(cardsForQuiz(q.id, correctCount, q.questions.length))
     q.completed = cards

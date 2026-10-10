@@ -459,6 +459,8 @@ button.ww-balance:hover { border-color: var(--gold); }
 .ww-shop-panel { pointer-events: auto; width: min(400px, 100%); max-height: 100%; overflow-y: auto; padding: 18px; border-radius: 22px; background: var(--glass-strong); }
 .ww-shop-wallet { display: flex; justify-content: space-between; margin: 12px 0 6px; padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, .06); font-size: 13px; color: var(--muted); }
 .ww-shop-wallet b { color: #fff; }
+.ww-shop-coins { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; font: inherit; color: var(--muted); cursor: pointer; }
+.ww-shop-coins b { color: var(--gold); }
 .ww-shop-items { display: grid; gap: 8px; margin-top: 10px; }
 .ww-shop-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .05); }
 .ww-shop-item b { display: block; font-size: 14px; }

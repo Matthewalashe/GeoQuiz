@@ -6,9 +6,10 @@ import { Joystick } from './ExploreHud.jsx'
 import { Collapsible, HudToggle } from './Declutter.jsx'
 import { useWandaOverlay } from './overlay.js'
 import { creditLine } from './postcard.js'
+import { Coins } from '../../components/Coins.jsx'
 
 const isTouch = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
-const HINT_NAIRA = 5
+const HINT_COINS = 50 // keep in step with roundModes.js
 
 function Timer({ deadline, duration }) {
   if (!deadline || !duration) return null
@@ -28,7 +29,7 @@ function Lightbox({ photo, onClose }) {
   )
 }
 
-/** Four real photos of the answer. Each costs points (or ₦) to open. */
+/** Four real photos of the answer. Each costs points (or coins) to open. */
 function HintPhotos({ hints, cost, onOpen, onView }) {
   const [asking, setAsking] = useState(null) // locked hint the player tapped
   if (!hints?.length) return null
@@ -49,7 +50,7 @@ function HintPhotos({ hints, cost, onOpen, onView }) {
         <div className="ww-hint-ask">
           <span>Open photo {asking + 1}?</span>
           <button className="ww-btn ww-chip" onClick={() => open('points')}>−{cost} pts</button>
-          <button className="ww-btn ww-chip ww-btn--gold" onClick={() => open('naira')}>Pay ₦{HINT_NAIRA}</button>
+          <button className="ww-btn ww-chip ww-btn--gold" onClick={() => open('coins')}>Pay <Coins n={HINT_COINS} /></button>
         </div>
       )}
     </div>
@@ -285,7 +286,7 @@ export function Results({ onAgain, onMenu }) {
         <div className="ww-results-score ww-head">{res.score.toLocaleString()}<small style={{ fontSize: 18, color: 'var(--muted)' }}> / {res.max.toLocaleString()}</small></div>
         <div style={{ color: 'var(--muted)' }}>{pct >= 80 ? 'Omo! You know Lagos well.' : pct >= 50 ? 'Solid — Lagos is starting to know you too.' : 'Lagos is big. Keep exploring!'}</div>
         <div className="ww-results-row">
-          <div className="ww-stat"><small>Naira earned</small><b style={{ color: 'var(--gold)' }}>₦{res.naira}</b></div>
+          <div className="ww-stat"><small>Coins earned</small><b style={{ color: 'var(--gold)' }}><Coins n={res.coins} sign="+" /></b></div>
           <div className="ww-stat"><small>XP</small><b>+{res.xp}</b></div>
           <div className="ww-stat"><small>Accuracy</small><b>{pct}%</b></div>
         </div>

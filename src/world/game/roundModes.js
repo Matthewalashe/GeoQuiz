@@ -3,22 +3,22 @@ import { worldStore } from '../store.js'
 import { formatDistance, bearingLabel } from '../engine/geo.js'
 import { LANDMARKS } from './landmarks.js'
 import { shuffle, distanceScore, landmarkWorld, nearestPlaceName, framePoints, districtOf } from './common.js'
-import { awardNaira, spendNaira, xp, submitScore, sfx, refreshBalance } from './rewards.js'
+import { awardCoins, payCoins, xp, submitScore, sfx, refreshBalance } from './rewards.js'
 import { placeInfo, placePhotos, PHOTO_LANDMARKS } from './places.js'
 import { toast } from '../store.js'
 
-export const HINT_NAIRA = 5 // ₦ to open a photo hint without losing points
+export const HINT_COINS = 50 // coins to open a photo hint without losing points
 
 const OVERVIEW = { target: new THREE.Vector3(-2800, 0, 300), distance: 11000, pitch: 1.25, yaw: 0 }
 
 /**
- * Shared flow for round-based modes: N rounds → results with Naira payout.
+ * Shared flow for round-based modes: N rounds → results with a coin payout.
  * Subclasses implement `setupRound(i)` and set `this.roundState` via `publish`.
  */
 class RoundMode {
-  constructor(engine, { kind, title, rounds, maxPerRound, nairaPerPoints, gameType }) {
+  constructor(engine, { kind, title, rounds, maxPerRound, pointsPerCoin, gameType }) {
     this.engine = engine
-    Object.assign(this, { kind, title, rounds, maxPerRound, nairaPerPoints, gameType })
+    Object.assign(this, { kind, title, rounds, maxPerRound, pointsPerCoin, gameType })
     this.index = 0
     this.total = 0
     this.history = []
@@ -59,13 +59,13 @@ class RoundMode {
     return this.hints
   }
 
-  /** Open photo hint k, paid with points (default) or ₦. */
+  /** Open photo hint k, paid with points (default) or coins. */
   revealHint(k, method = 'points') {
     const h = this.hints?.[k]
     const r = worldStore.get().round
     if (!h || h.unlocked || r?.phase !== 'guess') return
-    if (method === 'naira') {
-      if (!spendNaira(HINT_NAIRA, `${this.title} photo hint`)) { toast(`You need ₦${HINT_NAIRA} for that`, 'info'); return }
+    if (method === 'coins') {
+      if (!payCoins(HINT_COINS, `${this.title} photo hint`)) { toast(`You need ${HINT_COINS} coins for that`, 'info'); return }
     } else this.penalty += this.hintCost
     h.unlocked = true
     sfx.tick()
@@ -82,13 +82,13 @@ class RoundMode {
 
   finish() {
     const max = this.rounds * this.maxPerRound
-    const naira = Math.min(60, Math.floor(this.total / this.nairaPerPoints))
-    awardNaira(naira, this.title)
+    const coins = Math.min(600, Math.floor(this.total / this.pointsPerCoin))
+    awardCoins(coins, this.title)
     const ratio = this.total / max
     const x = xp(ratio > 0.5 ? 'GAME_WIN' : 'COMPLETE_GAME')
     if (ratio > 0.9) sfx.celebrate()
     submitScore(this.gameType, this.total, max, this.rounds)
-    worldStore.set({ round: null, results: { kind: this.kind, title: this.title, score: this.total, max, naira, xp: x?.xpAdded ?? 0, lines: this.history } })
+    worldStore.set({ round: null, results: { kind: this.kind, title: this.title, score: this.total, max, coins, xp: x?.xpAdded ?? 0, lines: this.history } })
     this.engine.landmarks.setMapLabels(false)
     this.engine.placeLabels.setVisible(false)
   }
@@ -101,7 +101,7 @@ class RoundMode {
  */
 export class StreetDetectiveMode extends RoundMode {
   constructor(engine) {
-    super(engine, { kind: 'detective', title: 'Street Detective', rounds: 5, maxPerRound: 5000, nairaPerPoints: 400, gameType: 'wanda-world-detective' })
+    super(engine, { kind: 'detective', title: 'Street Detective', rounds: 5, maxPerRound: 5000, pointsPerCoin: 40, gameType: 'wanda-world-detective' })
     this.eye = new THREE.Vector3()
     this.origin = new THREE.Vector3()
   }
@@ -210,13 +210,13 @@ export class StreetDetectiveMode extends RoundMode {
 // ─── Pin Drop 3D ──────────────────────────────────────────
 /**
  * Find a named Lagos landmark on a labelled 3D map. Real photos can be opened as hints
- * (costing points or ₦); after each pin the place's story and nearby Wanda businesses are shown.
+ * (costing points or coins); after each pin the place's story and nearby Wanda businesses are shown.
  */
 export class PinDropMode extends RoundMode {
   hintCost = 600
 
   constructor(engine) {
-    super(engine, { kind: 'pindrop', title: 'Pin Drop 3D', rounds: 5, maxPerRound: 5000, nairaPerPoints: 450, gameType: 'wanda-world-pindrop' })
+    super(engine, { kind: 'pindrop', title: 'Pin Drop 3D', rounds: 5, maxPerRound: 5000, pointsPerCoin: 45, gameType: 'wanda-world-pindrop' })
   }
 
   start() {

@@ -6,6 +6,7 @@ import { STORIES, FIGURES, TRAILS } from '../game/stories.js'
 import { LANDMARKS } from '../game/landmarks.js'
 import { POSTCARDS, POSTCARD_BY_ID, album, setActiveTrail, trailProgress, activeTrail } from '../game/album.js'
 import { downloadPostcard, creditLine } from './postcard.js'
+import { Coins } from '../../components/Coins.jsx'
 
 const LM = Object.fromEntries(LANDMARKS.map((l) => [l.id, l]))
 const canShareFiles = () => typeof navigator !== 'undefined' && !!navigator.canShare
@@ -53,7 +54,7 @@ export function UnlockStrip({ cards, onOpen }) {
   if (!cards?.length) return null
   return (
     <div className="ww-unlock">
-      <div className="ww-eyebrow">New postcard{cards.length > 1 ? 's' : ''} for your album{cards.milestone ? ` · album milestone +₦${cards.milestone}` : ''}</div>
+      <div className="ww-eyebrow">New postcard{cards.length > 1 ? 's' : ''} for your album{cards.milestone ? <> · album milestone <Coins n={cards.milestone} sign="+" /></> : ''}</div>
       <div className="ww-unlock-row">
         {cards.map((c) => (
           <button key={c.id} className="ww-unlock-card" onClick={() => onOpen(c)}>
@@ -165,7 +166,7 @@ export function TrailsPanel({ onClose }) {
         <div>
           <div className="ww-eyebrow">Story trails</div>
           <h2 className="ww-head">Walk through Lagos history</h2>
-          <small className="ww-muted">Visit each stop in order to hear its chapter. Finish a trail for Naira and a special postcard.</small>
+          <small className="ww-muted">Visit each stop in order to hear its chapter. Finish a trail for coins and a special postcard.</small>
         </div>
         <button className="ww-btn ww-btn--icon" onClick={onClose} aria-label="Close trails"><DismissRegular /></button>
       </div>
@@ -183,7 +184,7 @@ export function TrailsPanel({ onClose }) {
                   {t.stops.map((s, i) => <li key={s} className={i < p.visited.length ? 'done' : ''}>{LM[s]?.name}</li>)}
                 </ol>
                 <div className="ww-card-foot" style={{ marginTop: 10 }}>
-                  <span className="ww-reward">+₦{t.reward} · postcard</span>
+                  <span className="ww-reward"><Coins n={t.reward} sign="+" /> · postcard</span>
                   {p.done ? <span className="ww-muted">Completed</span>
                     : current === t.id ? <span className="ww-muted">In progress — {p.visited.length}/{t.stops.length}</span>
                       : <button className="ww-btn ww-btn--primary" onClick={() => start(t.id)}><MapRegular /> {p.visited.length ? 'Continue' : 'Start trail'}</button>}
@@ -214,7 +215,7 @@ export function ChapterCard({ chapter }) {
           <button className="ww-btn ww-btn--icon" onClick={close} aria-label="Close"><DismissRegular /></button>
         </div>
         <StoryPanel landmarkId={chapter.landmark} compact />
-        {chapter.completed && <div className="ww-fact">🎉 Trail complete! +₦{chapter.reward}</div>}
+        {chapter.completed && <div className="ww-fact">🎉 Trail complete! <Coins n={chapter.reward} sign="+" /></div>}
         <UnlockStrip cards={chapter.cards} onOpen={setView} />
         <div className="ww-card-foot">
           <button className="ww-btn" onClick={quizHere}>Take the quiz here</button>
