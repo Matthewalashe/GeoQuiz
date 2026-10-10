@@ -86,7 +86,6 @@ const CreateEvent = lazy(() => import('./components/CreateEvent.jsx'))
 const EventDetail = lazy(() => import('./components/EventDetail.jsx'))
 const EventPass = lazy(() => import('./components/EventPass.jsx'))
 const Messages = lazy(() => import('./components/Messages.jsx'))
-const ChatView = lazy(() => import('./components/ChatView.jsx'))
 const Profile = lazy(() => import('./components/Profile.jsx'))
 const Search = lazy(() => import('./components/Search.jsx'))
 const WandaMap = lazy(() => import('./components/WandaMap.jsx'))
@@ -379,7 +378,7 @@ export default function App() {
             <Route path="/handymen" element={<><SEO {...SEO_PAGES.handymen} /><Handymen /></>} />
             <Route path="/business/:id" element={<><SEO title="Business" description="View business details, ratings, and contact info on Wanda." /><BusinessDetail /></>} />
             <Route path="/messages" element={<><SEO title="Messages" description="Your direct messages on Wanda." noIndex /><Messages session={session} /></>} />
-            <Route path="/messages/:conversationId" element={<><SEO title="Chat" description="Direct message conversation on Wanda." noIndex /><ChatView session={session} /></>} />
+            <Route path="/messages/:conversationId" element={<><SEO title="Chat" description="Direct message conversation on Wanda." noIndex /><Messages session={session} /></>} />
             <Route path="/profile/:userId" element={<><SEO title="Profile" description="User profile on Wanda." /><Profile session={session} /></>} />
             <Route path="/notifications" element={<><SEO title="Notifications" description="Your Wanda notifications." noIndex /><Notifications session={session} /></>} />
             <Route path="/search" element={<><SEO title="Search" description="Search people, places, shops, events and services on Wanda." /><Search /></>} />

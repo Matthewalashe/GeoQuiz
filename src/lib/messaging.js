@@ -116,42 +116,32 @@ export async function getConversations(userId) {
 
   const profileMap = Object.fromEntries((profiles || []).map(p => [p.id, p]))
 
-  // Get last message for each conversation
-  const results = await Promise.all(convs.map(async conv => {
-    const { data: msgs } = await supabase
-      .from('messages')
-      .select('id, content, sender_id, created_at, is_official, is_deleted')
-      .eq('conversation_id', conv.id)
-      .eq('is_deleted', false)
-      .order('created_at', { ascending: false })
-      .limit(1)
+  // Recent messages for all conversations in one query (newest first); the first one per
+  // conversation is its preview, and the ones after last_read_at count as unread.
+  const { data: recent } = await supabase
+    .from('messages')
+    .select('id, conversation_id, content, sender_id, created_at, is_official')
+    .in('conversation_id', convIds)
+    .eq('is_deleted', false)
+    .order('created_at', { ascending: false })
+    .limit(Math.min(1000, convIds.length * 30))
 
-    const lastMsg = msgs?.[0] || null
-    const otherUserId = otherUserMap[conv.id]
-    const otherProfile = profileMap[otherUserId] || null
+  const lastMap = {}
+  const unreadMap = {}
+  for (const m of recent || []) {
+    if (!lastMap[m.conversation_id]) lastMap[m.conversation_id] = m
+    const lastRead = readMap[m.conversation_id]
+    if (m.sender_id !== userId && (!lastRead || m.created_at > lastRead)) unreadMap[m.conversation_id] = (unreadMap[m.conversation_id] || 0) + 1
+  }
 
-    // Count unread messages
-    const lastRead = readMap[conv.id]
-    let unreadCount = 0
-    if (lastRead && lastMsg) {
-      const { count } = await supabase
-        .from('messages')
-        .select('id', { count: 'exact', head: true })
-        .eq('conversation_id', conv.id)
-        .eq('is_deleted', false)
-        .neq('sender_id', userId)
-        .gt('created_at', lastRead)
-      unreadCount = count || 0
-    }
-
-    return {
-      ...conv,
-      lastMessage: lastMsg,
-      otherUser: otherProfile,
-      unreadCount,
-    }
+  const results = convs.map((conv) => ({
+    ...conv,
+    lastMessage: lastMap[conv.id] || null,
+    otherUser: profileMap[otherUserMap[conv.id]] || null,
+    unreadCount: unreadMap[conv.id] || 0,
   }))
-
+  // newest activity first
+  results.sort((x, y) => String(y.lastMessage?.created_at || y.updated_at).localeCompare(String(x.lastMessage?.created_at || x.updated_at)))
   return results
 }
 
@@ -385,7 +375,10 @@ export function trackPresence(userId) {
  * Search users by username (for starting new conversations).
  */
 export async function searchUsers(query, currentUserId = null) {
-  if (!supabase || !query || query.length < 2) return []
+  if (!supabase || !query) return []
+  // keep only characters that are safe inside a PostgREST or() filter
+  query = String(query).replace(/[^\p{L}\p{N} ._@-]/gu, '').trim().slice(0, 40)
+  if (query.length < 2) return []
 
   const { data, error } = await supabase
     .from('profiles')
@@ -451,4 +444,17 @@ export async function broadcastOfficialMessage(adminId, content) {
     }))
   }
   return sent
+}
+
+/** The approved business a user runs on Wanda (shown in chats), or null. */
+export async function getBusinessForUser(userId) {
+  if (!supabase || !userId) return null
+  const { data } = await supabase
+    .from('business_listings')
+    .select('id, name, logo_url, accepts_payments, listing_type, trade, category')
+    .eq('submitted_by', userId)
+    .eq('status', 'approved')
+    .order('created_at', { ascending: true })
+    .limit(1)
+  return data?.[0] || null
 }

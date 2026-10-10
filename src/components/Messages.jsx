@@ -1,138 +1,184 @@
-import { useState, useEffect, useCallback } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
-import { supabase } from '../lib/supabase.js'
-import { getConversations, subscribeToInbox } from '../lib/messaging.js'
-import { ArrowLeftRegular, CheckmarkStarburstFilled, ChatRegular } from '@fluentui/react-icons'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { useNavigate, useParams, Link } from 'react-router-dom'
+import { ComposeRegular, CheckmarkStarburstFilled, DismissRegular, SearchRegular, ChatRegular } from '@fluentui/react-icons'
+import { getConversations, subscribeToInbox, searchUsers, getOrCreateConversation } from '../lib/messaging.js'
+import { SignInPrompt, EmptyState } from './ui/index.jsx'
+import ChatView from './ChatView.jsx'
+import './explore.css'
+import './WalletSheet.css'
+import './messages.css'
 
-function timeAgo(dateStr) {
-  if (!dateStr) return ''
-  const now = Date.now(), d = new Date(dateStr).getTime()
-  const diff = Math.floor((now - d) / 1000)
-  if (diff < 60) return 'Just now'
-  if (diff < 3600) return `${Math.floor(diff/60)}m ago`
-  if (diff < 86400) return `${Math.floor(diff/3600)}h ago`
-  if (diff < 172800) return 'Yesterday'
-  return new Date(dateStr).toLocaleDateString()
+function ago(d) {
+  if (!d) return ''
+  const s = (Date.now() - new Date(d)) / 1000
+  if (s < 60) return 'now'
+  if (s < 3600) return `${Math.floor(s / 60)}m`
+  if (s < 86400) return `${Math.floor(s / 3600)}h`
+  if (s < 604800) return `${Math.floor(s / 86400)}d`
+  return new Date(d).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })
 }
 
-function Avatar({ user, size = 44 }) {
-  if (user?.avatar_url && user.avatar_url.startsWith('http')) {
-    return <img src={user.avatar_url} alt="" className="msg-avatar-img" style={{ width: size, height: size }} />
-  }
-  const letter = (user?.username || user?.full_name || '?')[0].toUpperCase()
-  const colors = ['#0F1419', '#536471', '#1d9bf0', '#0D9488', '#8B5CF6', '#0ea5e9']
-  const bg = colors[letter.charCodeAt(0) % colors.length]
+const WIDE = '(min-width: 900px)'
+function useWide() {
+  const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches)
+  useEffect(() => {
+    const mq = window.matchMedia(WIDE)
+    const on = () => setWide(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  return wide
+}
+
+function Avatar({ user, size = 48 }) {
+  const name = user?.username || user?.full_name || '?'
   return (
-    <div className="msg-avatar-letter" style={{ width: size, height: size, background: bg }}>
-      {letter}
+    <span className="ms-avatar" style={{ width: size, height: size }}>
+      {user?.avatar_url ? <img src={user.avatar_url} alt="" /> : name.charAt(0).toUpperCase()}
+    </span>
+  )
+}
+
+/** Start a conversation with anyone on Wanda. */
+function NewMessage({ me, onClose }) {
+  const navigate = useNavigate()
+  const [q, setQ] = useState('')
+  const [results, setResults] = useState([])
+  const [busy, setBusy] = useState(null)
+  const inputRef = useRef(null)
+
+  useEffect(() => { inputRef.current?.focus() }, [])
+  useEffect(() => {
+    if (q.trim().length < 2) return
+    let live = true
+    const t = setTimeout(() => searchUsers(q, me).then((r) => { if (live) setResults(r) }), 250)
+    return () => { live = false; clearTimeout(t) }
+  }, [q, me])
+
+  async function start(user) {
+    setBusy(user.id)
+    const { conversation } = await getOrCreateConversation(me, user.id)
+    setBusy(null)
+    if (conversation) { onClose(); navigate(`/messages/${conversation.id}`) }
+  }
+
+  return (
+    <div className="wt-backdrop" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="wt-sheet ms-new" role="dialog" aria-modal="true" aria-label="New message">
+        <header>
+          <h2>New message</h2>
+          <button className="wt-x" onClick={onClose} aria-label="Close"><DismissRegular /></button>
+        </header>
+        <label className="xp-search ms-search">
+          <SearchRegular />
+          <input ref={inputRef} type="search" placeholder="Search people and businesses" value={q} onChange={(e) => setQ(e.target.value)} />
+        </label>
+        <div className="ms-results">
+          {(q.trim().length < 2 ? [] : results).map((u) => (
+            <button key={u.id} className="ms-result" onClick={() => start(u)} disabled={!!busy}>
+              <Avatar user={u} size={40} />
+              <span><b>{u.username || u.full_name}</b>{u.full_name && u.username && <small>{u.full_name}</small>}</span>
+              {busy === u.id && <small>Opening…</small>}
+            </button>
+          ))}
+          {q.trim().length >= 2 && !results.length && <p className="ms-hint">No one found for “{q.trim()}”.</p>}
+          {q.trim().length < 2 && <p className="ms-hint">Type a name or username.</p>}
+        </div>
+      </div>
     </div>
   )
 }
 
-export default function Messages() {
+/**
+ * Wanda messages. Phones: the inbox, or one chat full screen. Wider screens: inbox and chat
+ * side by side. Messaging on Wanda comes before WhatsApp so orders, payments and chats live together.
+ */
+export default function Messages({ session }) {
+  const { conversationId } = useParams()
   const navigate = useNavigate()
-  const [session, setSession] = useState(null)
-  const [conversations, setConversations] = useState([])
-  const [loading, setLoading] = useState(true)
+  const me = session?.user?.id
+  const [convs, setConvs] = useState(null)
+  const [composing, setComposing] = useState(false)
+  const wide = useWide()
 
+  const load = useCallback(() => {
+    if (!me) return
+    getConversations(me).then(setConvs).catch(() => setConvs([]))
+  }, [me])
+
+  useEffect(() => { load() }, [load])
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session: s } }) => {
-      setSession(s)
-    })
-  }, [])
-
-  const loadConversations = useCallback(async () => {
-    if (!session?.user?.id) return
-    const data = await getConversations(session.user.id)
-    setConversations(data)
-    setLoading(false)
-  }, [session])
-
-  useEffect(() => {
-    loadConversations()
-  }, [loadConversations])
-
-  useEffect(() => {
-    if (!session?.user?.id) return
-    const inboxSub = subscribeToInbox(session.user.id, () => {
-      loadConversations()
-    })
-    return () => { inboxSub.unsubscribe() }
-  }, [session, loadConversations])
+    if (!me) return
+    const sub = subscribeToInbox(me, load)
+    return () => sub.unsubscribe()
+  }, [me, load])
 
   if (!session) {
     return (
-      <div className="msg-empty">
-        <p className="msg-empty-text">Please log in to view messages.</p>
-        <Link to="/auth" className="btn btn-primary" style={{ marginTop: '1rem' }}>Sign In</Link>
-      </div>
+      <SignInPrompt title="Your messages live here" redirect="/messages">
+        Chat with businesses, artisans and friends on Wanda — orders and payments stay in the same place.
+      </SignInPrompt>
     )
   }
 
-  return (
-    <div className="msg-page">
-      {/* Header */}
-      <div className="msg-header">
-        <button className="msg-back" onClick={() => navigate(-1)}>
-          <ArrowLeftRegular fontSize={22} />
-        </button>
+  const inbox = (
+    <aside className="ms-inbox">
+      <header className="ms-head">
         <h1>Messages</h1>
-      </div>
-
-      {/* Conversation List */}
-      <div className="msg-list">
-        {loading ? (
-          <div className="msg-loading">
-            <div className="msg-spinner" />
+        <button className="cv-icon" onClick={() => setComposing(true)} aria-label="New message" title="New message"><ComposeRegular /></button>
+      </header>
+      {!convs ? (
+        <div className="ms-list" aria-busy="true">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="ms-row ms-skel"><span className="ms-avatar" /><span><i /><i /></span></div>)}</div>
+      ) : convs.length === 0 ? (
+        <EmptyState icon={<ChatRegular />} title="No messages yet" action={
+          <div className="ui-row">
+            <button className="ui-btn ui-btn--primary" onClick={() => setComposing(true)}>New message</button>
+            <Link className="ui-btn" to="/explore">Find a business</Link>
           </div>
-        ) : conversations.length === 0 ? (
-          <div className="msg-empty">
-            <div className="msg-empty-icon"><ChatRegular fontSize={48} /></div>
-            <h3 style={{ fontFamily: 'var(--font-head)', marginBottom: '0.5rem' }}>No messages yet</h3>
-            <p className="msg-empty-text">
-              Visit a shop or user profile to start a conversation
-            </p>
-          </div>
-        ) : (
-          conversations.map(conv => {
-            const other = conv.otherUser
-            const isOfficial = conv.lastMessage?.is_official || other?.role === 'admin'
-            
+        }>
+          Message any business or artisan from their page, or start a chat with a friend.
+        </EmptyState>
+      ) : (
+        <div className="ms-list">
+          {convs.map((c) => {
+            const u = c.otherUser
+            const unread = c.unreadCount > 0
+            const mine = c.lastMessage?.sender_id === me
             return (
-              <div
-                key={conv.id}
-                className={`msg-row ${conv.unreadCount > 0 ? 'msg-unread-row' : ''}`}
-                onClick={() => navigate(`/messages/${conv.id}`)}
-              >
-                <div className="msg-avatar-wrap">
-                  <Avatar user={other} />
-                </div>
-                <div className="msg-body">
-                  <div className="msg-name-row">
-                    <span className="msg-name" style={{ fontWeight: conv.unreadCount > 0 ? 700 : 600 }}>
-                      {other?.username || other?.full_name || 'Unknown'}
-                      {isOfficial && <CheckmarkStarburstFilled className="msg-official-badge" />}
-                    </span>
-                    <span className="msg-time">
-                      {timeAgo(conv.lastMessage?.created_at)}
-                    </span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span className="msg-preview" style={{ fontWeight: conv.unreadCount > 0 ? 600 : 400 }}>
-                      {conv.lastMessage?.content
-                        ? (conv.lastMessage.content.length > 50 ? conv.lastMessage.content.slice(0, 50) + '...' : conv.lastMessage.content)
-                        : 'No messages yet'}
-                    </span>
-                    {conv.unreadCount > 0 && (
-                      <span className="msg-unread">{conv.unreadCount}</span>
-                    )}
-                  </div>
-                </div>
-              </div>
+              <button key={c.id} className={`ms-row ${unread ? 'ms-row--unread' : ''} ${c.id === conversationId ? 'on' : ''}`} onClick={() => navigate(`/messages/${c.id}`)}>
+                <Avatar user={u} />
+                <span className="ms-row-text">
+                  <span className="ms-row-top">
+                    <b>{u?.username || u?.full_name || 'Wanda user'}{(u?.role === 'admin' || c.lastMessage?.is_official) && <CheckmarkStarburstFilled className="cv-verified" />}</b>
+                    <small>{ago(c.lastMessage?.created_at || c.updated_at)}</small>
+                  </span>
+                  <span className="ms-row-bottom">
+                    <span className="ms-preview">{c.lastMessage ? `${mine ? 'You: ' : ''}${c.lastMessage.content}` : 'Say hello'}</span>
+                    {unread && <span className="ms-badge">{c.unreadCount > 9 ? '9+' : c.unreadCount}</span>}
+                  </span>
+                </span>
+              </button>
             )
-          })
-        )}
-      </div>
+          })}
+        </div>
+      )}
+    </aside>
+  )
+
+  // phones: one chat takes the whole screen
+  if (!wide && conversationId) return <ChatView key={conversationId} conversationId={conversationId} session={session} />
+
+  return (
+    <div className="ms">
+      {composing && <NewMessage me={me} onClose={() => setComposing(false)} />}
+      {inbox}
+      <section className="ms-pane">
+        {conversationId
+          ? <ChatView key={conversationId} conversationId={conversationId} session={session} embedded />
+          : <EmptyState icon={<ChatRegular />} title="Select a message" action={<button className="ui-btn ui-btn--primary" onClick={() => setComposing(true)}>New message</button>}>
+              Choose a conversation, or start a new one with a business, artisan or friend.
+            </EmptyState>}
+      </section>
     </div>
   )
 }
