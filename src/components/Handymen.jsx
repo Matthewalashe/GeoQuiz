@@ -1,242 +1,128 @@
 import { useState, useMemo, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { SearchRegular, CallRegular, ChevronRightRegular, DismissRegular, AddRegular, LocationRegular, CheckmarkCircleFilled } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
-import { SearchRegular, CallRegular, ChatRegular, ArrowRightRegular } from '@fluentui/react-icons'
+import { parseStringArray } from '../lib/cms.js'
+import { trackFeature } from '../lib/analytics.js'
+import { PageHeader, EmptyState } from './ui/index.jsx'
+import './explore.css'
+import './artisans.css'
 
-const KNOWN_TRADES = [
-  { value: 'all', label: 'All Trades' },
-  { value: 'plumber', label: 'Plumber' },
-  { value: 'electrician', label: 'Electrician' },
-  { value: 'carpenter', label: 'Carpenter' },
-  { value: 'painter', label: 'Painter' },
-  { value: 'welder', label: 'Welder' },
-  { value: 'mechanic', label: 'Mechanic' },
-  { value: 'tailor', label: 'Tailor / Seamstress' },
-  { value: 'wig-maker', label: 'Wig Maker / Hair' },
-  { value: 'bricklayer', label: 'Bricklayer / Mason' },
-  { value: 'tiler', label: 'Tiler' },
-  { value: 'ac-technician', label: 'AC / Refrigerator' },
-  { value: 'generator-repairer', label: 'Generator Repairer' },
-  { value: 'vulcanizer', label: 'Vulcanizer' },
-  { value: 'barber', label: 'Barber / Hairstylist' },
-  { value: 'phone-repairer', label: 'Phone / Laptop' },
-  { value: 'cobbler', label: 'Cobbler' },
-  { value: 'furniture-maker', label: 'Furniture Maker' },
-  { value: 'interior-decorator', label: 'POP / Interior' },
-  { value: 'pest-control', label: 'Pest Control' },
-  { value: 'arts-crafts', label: 'Arts & Crafts' },
-]
-
-function formatWhatsApp(number) {
-  if (!number) return ''
-  let digits = number.replace(/\D/g, '')
-  if (digits.startsWith('0')) digits = '234' + digits.slice(1)
-  else if (!digits.startsWith('234')) digits = '234' + digits
-  return digits
+const TRADE_LABELS = {
+  plumber: 'Plumber', electrician: 'Electrician', carpenter: 'Carpenter', painter: 'Painter', welder: 'Welder',
+  mechanic: 'Mechanic', tailor: 'Tailor', 'wig-maker': 'Wig maker & hair', bricklayer: 'Bricklayer', tiler: 'Tiler',
+  'ac-technician': 'AC & fridge', 'generator-repairer': 'Generator repair', vulcanizer: 'Vulcanizer', barber: 'Barber & stylist',
+  'phone-repairer': 'Phone & laptop', cobbler: 'Cobbler', 'furniture-maker': 'Furniture', 'interior-decorator': 'POP & interior',
+  'pest-control': 'Pest control', 'arts-crafts': 'Arts & crafts',
 }
+const tradeLabel = (t) => TRADE_LABELS[t] || (t ? t.charAt(0).toUpperCase() + t.slice(1).replace(/-/g, ' ') : 'Artisan')
 
+/** Artisans: skilled tradespeople. Each card leads to their page, where you message them on Wanda. */
 export default function Handymen() {
-  const [params] = useSearchParams()
-  const initTrade = params.get('trade') || 'all'
+  const [params, setParams] = useSearchParams()
   const [search, setSearch] = useState('')
-  const [trade, setTrade] = useState(initTrade)
-  const [listings, setListings] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [trade, setTrade] = useState(params.get('trade') || 'all')
+  const [people, setPeople] = useState(null)
   const [error, setError] = useState(null)
+  const [retry, setRetry] = useState(0)
 
   useEffect(() => {
+    let live = true
     async function load() {
-      try {
-        setLoading(true)
-        setError(null)
-        if (!supabase) throw new Error('Service unavailable.')
-
-        const { data, error: fetchErr } = await supabase
-          .from('business_listings')
-          .select('*')
-          .eq('listing_type', 'handyman')
-          .eq('status', 'approved')
-          .order('name')
-
-        if (fetchErr) throw fetchErr
-        setListings(data || [])
-      } catch (err) {
-        console.error('Handymen fetch error:', err)
-        setError(err.message || 'Failed to load.')
-      } finally {
-        setLoading(false)
-      }
+      if (!supabase) throw new Error('Wanda is not connected right now.')
+      const { data, error: err } = await supabase.from('business_listings').select('*')
+        .eq('listing_type', 'handyman').eq('status', 'approved').order('name')
+      if (err) throw err
+      return (data || []).map((p) => ({ ...p, photos: parseStringArray(p.photos), service_areas: parseStringArray(p.service_areas) }))
     }
     load()
-  }, [])
+      .then((d) => { if (live) { setPeople(d); setError(null) } })
+      .catch((e) => { if (live) { setPeople([]); setError(e.message || 'Failed to load artisans.') } })
+    return () => { live = false }
+  }, [retry])
+
+  // only trades that actually have someone listed, busiest first
+  const trades = useMemo(() => {
+    const count = {}
+    for (const p of people || []) if (p.trade) count[p.trade] = (count[p.trade] || 0) + 1
+    return Object.entries(count).sort((a, b) => b[1] - a[1])
+  }, [people])
 
   const filtered = useMemo(() => {
-    let results = listings
-    if (trade !== 'all') results = results.filter(l => l.trade === trade)
-    if (search.trim()) {
-      const q = search.toLowerCase()
-      results = results.filter(l =>
-        l.name?.toLowerCase().includes(q) ||
-        l.trade?.toLowerCase().includes(q) ||
-        l.area?.toLowerCase().includes(q) ||
-        l.description?.toLowerCase().includes(q)
-      )
-    }
-    return results
-  }, [listings, search, trade])
+    let r = people || []
+    if (trade !== 'all') r = r.filter((p) => p.trade === trade)
+    const q = search.trim().toLowerCase()
+    if (q) r = r.filter((p) => [p.name, tradeLabel(p.trade), p.area, p.description, ...(p.service_areas || [])].some((v) => String(v || '').toLowerCase().includes(q)))
+    return r
+  }, [people, search, trade])
 
-  // Dynamically add custom trades from data that aren't in the known list
-  const knownValues = new Set(KNOWN_TRADES.map(t => t.value))
-  const customTradesFromData = [...new Set(listings.map(l => l.trade).filter(t => t && !knownValues.has(t)))]
-  const TRADES = [
-    ...KNOWN_TRADES,
-    ...customTradesFromData.map(t => ({ value: t, label: t.charAt(0).toUpperCase() + t.slice(1).replace(/-/g, ' ') })),
-  ]
-  const getTradeObj = (val) => TRADES.find(t => t.value === val) || (val ? { value: val, label: val } : null)
+  function pickTrade(t) {
+    setTrade(t)
+    setParams((p) => { const n = new URLSearchParams(p); if (t === 'all') n.delete('trade'); else n.set('trade', t); return n }, { replace: true })
+  }
 
   return (
-    <section className="hm-page">
-      {/* Header */}
-      <div className="hm-header">
-        <div className="hm-header-text">
-          <h1 className="hm-title">Handymen & Artisans</h1>
-          <p className="hm-subtitle">Find skilled tradespeople in Lagos</p>
-        </div>
-        <Link to="/list-your-business/form?type=handyman" className="hm-list-btn">
-          Open a shop <ArrowRightRegular fontSize={14} />
-        </Link>
+    <section className="xp ar">
+      <PageHeader
+        title="Artisans"
+        subtitle="Skilled tradespeople across Lagos. Message them on Wanda, compare, and book with confidence."
+        actions={<Link to="/list-your-business/form?type=handyman" className="ui-btn"><AddRegular /> List your trade</Link>}
+      />
+
+      <div className="xp-bar">
+        <label className="xp-search">
+          <SearchRegular />
+          <input type="search" placeholder="Plumber in Yaba, tailor in Surulere…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search artisans" />
+          {search && <button className="xp-clear" onClick={() => setSearch('')} aria-label="Clear search"><DismissRegular /></button>}
+        </label>
       </div>
 
-      {/* Search */}
-      <div className="hm-search-bar">
-        <SearchRegular fontSize={18} className="hm-search-icon" />
-        <input
-          className="hm-search-input"
-          type="text"
-          placeholder="Search by name, trade, or area..."
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-        />
-      </div>
-
-      {/* Trade chips */}
-      <div className="hm-trades">
-        {TRADES.map(t => (
-          <button
-            key={t.value}
-            className={`hm-trade-chip${trade === t.value ? ' active' : ''}`}
-            onClick={() => setTrade(t.value)}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Results count */}
-      <div className="hm-results-meta">
-        <span>{filtered.length} {filtered.length === 1 ? 'handyman' : 'handymen'} found</span>
-        {trade !== 'all' && (
-          <button className="hm-clear" onClick={() => setTrade('all')}>Clear filter</button>
-        )}
-      </div>
-
-      {/* Error */}
-      {error ? (
-        <div className="hm-empty">
-          <div style={{ fontSize: '1.5rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Could not load</div>
-          <h3>Failed to load</h3>
-          <p style={{ color: 'var(--text-secondary)', marginBottom: '1rem' }}>{error}</p>
-          <button className="btn btn-primary" onClick={() => window.location.reload()}>Try Again</button>
-        </div>
-      ) : loading ? (
-        /* Skeleton */
-        <div className="hm-grid">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="hm-card hm-skeleton">
-              <div className="hm-skeleton-avatar" />
-              <div className="hm-skeleton-lines">
-                <div className="hm-skeleton-line" style={{ width: '70%' }} />
-                <div className="hm-skeleton-line" style={{ width: '50%' }} />
-                <div className="hm-skeleton-line" style={{ width: '40%' }} />
-              </div>
-            </div>
+      {trades.length > 1 && trades.some(([, n]) => n > 1) && (
+        <div className="xp-chips" role="tablist" aria-label="Trades">
+          <button role="tab" aria-selected={trade === 'all'} className={trade === 'all' ? 'on' : ''} onClick={() => pickTrade('all')}>All</button>
+          {trades.map(([t, n]) => (
+            <button key={t} role="tab" aria-selected={trade === t} className={trade === t ? 'on' : ''} onClick={() => pickTrade(t)}>
+              <span className="ar-chip-label">{tradeLabel(t)}</span> <span className="ar-count">{n}</span>
+            </button>
           ))}
         </div>
+      )}
+
+      {error ? (
+        <EmptyState mark title="Couldn't load artisans" action={<button className="ui-btn ui-btn--primary" onClick={() => { setPeople(null); setRetry((n) => n + 1) }}>Try again</button>}>{error}</EmptyState>
+      ) : !people ? (
+        <div className="ar-list" aria-busy="true">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="ar-row ar-skel"><span className="ar-avatar" /><span><i /><i /></span></div>)}</div>
       ) : filtered.length === 0 ? (
-        /* Empty state */
-        <div className="hm-empty">
-          <h3>No handymen listed yet</h3>
-          <p style={{ color: 'var(--text-secondary)', maxWidth: '400px', margin: '0.5rem auto 1.5rem' }}>
-            Know a handyman? Share Wanda with them so they can list their services for free.
-          </p>
-          <Link to="/list-your-business/form?type=handyman" className="btn btn-primary">
-            List as a Handyman
-          </Link>
-        </div>
+        <EmptyState icon={<SearchRegular />} title={people.length ? 'No one matches yet' : 'No artisans listed yet'}
+          action={<Link to="/list-your-business/form?type=handyman" className="ui-btn ui-btn--primary">List your trade, free</Link>}>
+          Know a good plumber, tailor or electrician? Share Wanda with them so customers can find and message them.
+        </EmptyState>
       ) : (
-        /* Cards grid */
-        <div className="hm-grid">
-          {filtered.map(person => {
-            const tradeInfo = getTradeObj(person.trade)
-            const hasPhoto = person.photos?.length > 0 || person.logo_url
-            const photoSrc = person.logo_url || person.photos?.[0]
-            return (
-              <Link 
-                to={`/business/${person.id}`} 
-                key={person.id} 
-                className="hm-card"
-                style={{ textDecoration: 'none', color: 'inherit' }}
-              >
-                {/* Banner — work photo or gradient fallback */}
-                {person.photos?.length > 0 ? (
-                  <div className="hm-card-banner" >
-                    <img src={Array.isArray(person.photos) ? person.photos[0] : person.photos} alt={`${person.name} work`}
-                      onError={e => { e.target.style.display = 'none' }} />
-                  </div>
-                ) : (
-                  <div className="hm-card-gradient-header"  />
-                )}
-
-                <div className="hm-card-main">
-                  {/* Avatar — overlaps banner by half */}
-                  <div className="hm-card-avatar">
-                    <span className="hm-card-avatar-initial">{(person.name || 'W').charAt(0).toUpperCase()}</span>
-                    {hasPhoto && (
-                      <img src={photoSrc} alt={person.name} onError={e => { e.target.style.display = 'none' }} style={{ position: 'absolute', inset: 0, borderRadius: '50%', objectFit: 'cover', width: '100%', height: '100%' }} />
-                    )}
-                  </div>
-
-                  {/* Info — centered */}
-                  <div className="hm-card-info">
-                    <h3 className="hm-card-name">{person.name}</h3>
-                    {tradeInfo && (
-                      <span className="hm-card-trade">{tradeInfo.label}</span>
-                    )}
-                    {person.area && (
-                      <span className="hm-card-area">{person.area}</span>
-                    )}
-                  </div>
-
-                  {/* Quick actions */}
-                  {(person.phone || person.whatsapp) && (
-                    <div className="hm-card-actions" onClick={e => e.preventDefault()}>
-                      {person.phone && (
-                        <a href={`tel:${person.phone}`} className="hm-action-btn hm-action-call" title="Call">
-                          <CallRegular fontSize={16} /> Call
-                        </a>
-                      )}
-                      {person.whatsapp && (
-                        <a href={`https://wa.me/${formatWhatsApp(person.whatsapp)}`} target="_blank" rel="noopener noreferrer" className="hm-action-btn hm-action-wa" title="WhatsApp">
-                          <ChatRegular fontSize={16} /> WhatsApp
-                        </a>
-                      )}
-                    </div>
+        <>
+          <div className="xp-meta">{filtered.length} {filtered.length === 1 ? 'artisan' : 'artisans'}</div>
+          <div className="ar-list">
+            {filtered.map((p) => {
+              const photo = p.logo_url || p.photos?.[0]
+              return (
+                <div key={p.id} className="ar-row">
+                  <Link to={`/business/${p.id}`} className="ar-main" onClick={() => trackFeature('artisans.open', { trade: p.trade })}>
+                    <span className="ar-avatar">{photo ? <img src={photo} alt="" loading="lazy" /> : (p.name || '?').charAt(0).toUpperCase()}</span>
+                    <span className="ar-text">
+                      <b>{p.name}{p.accepts_payments && <CheckmarkCircleFilled className="ar-verified" aria-label="Takes payments on Wanda" />}</b>
+                      <small>{tradeLabel(p.trade)}{p.experience_years ? ` · ${p.experience_years}+ yrs` : ''}</small>
+                      {(p.area || p.service_areas?.length > 0) && <small className="ar-area"><LocationRegular /> {p.area || p.service_areas.slice(0, 2).join(', ')}</small>}
+                    </span>
+                    {p.photos?.[0] && <img className="ar-work" src={p.photos[0]} alt="" loading="lazy" />}
+                    <ChevronRightRegular className="ar-chev" />
+                  </Link>
+                  {p.phone && (
+                    <a className="ar-call" href={`tel:${p.phone}`} aria-label={`Call ${p.name}`} onClick={() => trackFeature('artisans.call', { trade: p.trade })}><CallRegular /></a>
                   )}
                 </div>
-              </Link>
-            )
-          })}
-        </div>
+              )
+            })}
+          </div>
+        </>
       )}
     </section>
   )

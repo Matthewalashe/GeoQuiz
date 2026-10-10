@@ -1,0 +1,30 @@
+/* Artisans list (uses explore.css for the search bar and chips) */
+.ar .ui-page-head { margin-top: 12px; }
+.ar-count { font-size: 0.75rem; opacity: 0.6; font-weight: 700; }
+.ar-list { display: grid; gap: 0; border-top: 1px solid var(--border); }
+@media (min-width: 900px) { .ar-list { grid-template-columns: 1fr 1fr; column-gap: 32px; border-top: 0; } }
+.ar-row { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); }
+.ar-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 14px 4px; color: var(--text) !important; text-decoration: none !important; }
+.ar-main:hover .ar-chev { transform: translateX(3px); }
+.ar-avatar {
+  width: 52px; height: 52px; border-radius: 50%; overflow: hidden; flex: none; display: grid; place-items: center;
+  background: var(--text); color: var(--bg); font-weight: 900; font-size: 1.2rem;
+}
+.ar-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.ar-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.ar-text b { display: flex; align-items: center; gap: 5px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ar-text small { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ar-area { display: flex; align-items: center; gap: 3px; }
+.ar-verified { color: var(--wanda-gold-strong); flex: none; }
+.ar-work { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; flex: none; }
+.ar-chev { color: var(--text-secondary); flex: none; transition: transform 0.15s; }
+.ar-call {
+  width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--border-strong); display: grid; place-items: center;
+  color: var(--text) !important; flex: none; font-size: 18px;
+}
+.ar-call:hover { background: var(--primary-light); }
+.ar-skel .ar-avatar, .ar-skel i { background: var(--surface-container); animation: bz-pulse 1.2s ease-in-out infinite; }
+.ar-skel > span:last-child { flex: 1; padding: 14px 0; }
+.ar-skel i { display: block; height: 12px; border-radius: 6px; width: 50%; margin: 6px 0; }
+@media (max-width: 420px) { .ar-work { display: none; } }
+.ar-chip-label { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
