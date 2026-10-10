@@ -85,7 +85,8 @@
   font: inherit;
 }
 .ww-mode:hover { transform: translateY(-3px); border-color: rgba(255, 255, 255, 0.4); background: var(--glass-strong); }
-.ww-mode-icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 22px; }
+.ww-mode-icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 22px; background: rgba(255, 255, 255, 0.14); color: #fff; }
+.ww-mode-icon--gold { background: var(--gold); color: #0f1419; }
 .ww-mode h3 { margin: 4px 0 0; font-size: 17px; }
 .ww-mode p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
 .ww-mode-tag { margin-top: auto; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gold); }

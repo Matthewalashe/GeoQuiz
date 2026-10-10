@@ -38,11 +38,11 @@ export function Loading() {
 }
 
 const MODES = [
-  { id: 'explore', name: 'Explore Lagos', desc: 'Walk, drive a danfo or fly a drone through real Lagos. Find quiz stations and pick up coins on the streets.', tag: 'Free roam', icon: <PersonWalkingRegular />, color: '#e0a526' },
-  { id: 'detective', name: 'Street Detective', desc: 'You\'re dropped on a real street. Look around, then pin where you are on the map.', tag: '5 rounds', icon: <EyeRegular />, color: '#e0475b' },
-  { id: 'pindrop', name: 'Pin Drop 3D', desc: 'Find landmarks, markets and jetties on the 3D map — no labels to help you.', tag: '5 rounds', icon: <TargetRegular />, color: '#14a3a6' },
-  { id: 'hunter', name: 'Building Hunter', desc: 'The camera circles a landmark. Name it before time runs out.', tag: '6 rounds', icon: <BuildingRegular />, color: '#3a6df0' },
-  { id: 'flyover', name: 'Flying Car', desc: 'Take off from a Lagos street, clear the towers and masts, land on the pad and step out. Watch your battery, fuel and damage.', tag: '3 flights', icon: <AirplaneTakeOffRegular />, color: '#e07b2e' },
+  { id: 'explore', name: 'Explore Lagos', desc: 'Walk, drive a danfo or fly a drone through real Lagos. Find quiz stations and pick up coins on the streets.', tag: 'Free roam', icon: <PersonWalkingRegular /> },
+  { id: 'detective', name: 'Street Detective', desc: 'You\'re dropped on a real street. Look around, then pin where you are on the map.', tag: '5 rounds', icon: <EyeRegular /> },
+  { id: 'pindrop', name: 'Pin Drop 3D', desc: 'Find landmarks, markets and jetties on the 3D map — no labels to help you.', tag: '5 rounds', icon: <TargetRegular /> },
+  { id: 'hunter', name: 'Building Hunter', desc: 'The camera circles a landmark. Name it before time runs out.', tag: '6 rounds', icon: <BuildingRegular /> },
+  { id: 'flyover', name: 'Flying Car', desc: 'Take off from a Lagos street, clear the towers and masts, land on the pad and step out. Watch your battery, fuel and damage.', tag: '3 flights', icon: <AirplaneTakeOffRegular /> },
 ]
 
 const TIMES = [['Morning', 9], ['Afternoon', 16.5], ['Sunset', 17.6], ['Night', 20.5]]
@@ -78,7 +78,7 @@ export function Menu({ onStart }) {
       <div className="ww-modes">
         {MODES.map((m) => (
           <button key={m.id} className="ww-mode" onClick={() => onStart(m.id)}>
-            <div className="ww-mode-icon" style={{ background: m.color }}>{m.icon}</div>
+            <div className={`ww-mode-icon ${m.id === 'explore' ? 'ww-mode-icon--gold' : ''}`}>{m.icon}</div>
             <h3 className="ww-head">{m.name}</h3>
             <p>{m.desc}</p>
             <div className="ww-mode-tag">{m.tag}</div>
