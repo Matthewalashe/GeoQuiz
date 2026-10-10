@@ -148,8 +148,8 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
   const isHandyman = listing.listing_type === 'handyman'
   const isOwner = !!currentUserId && currentUserId === listing.submitted_by
   const canMessage = !!listing.submitted_by
-  const mapsUrl = listing.latitude
-    ? `https://www.google.com/maps/dir/?api=1&destination=${listing.latitude},${listing.longitude}`
+  const mapsUrl = listing.lat
+    ? `https://www.google.com/maps/dir/?api=1&destination=${listing.lat},${listing.lng}`
     : listing.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${listing.address} ${listing.area || ''}`)}` : null
   const level = ownerProfile ? (ownerProfile.level || getLevel(ownerProfile.total_xp || 0)) : null
 

@@ -41,7 +41,7 @@ function BillboardForm({ listing, price, onBook, busy }) {
   const [title, setTitle] = useState(listing.name)
   const [subtitle, setSubtitle] = useState('')
   const [weeks, setWeeks] = useState(1)
-  const [placement, setPlacement] = useState(listing.latitude ? 'fixed' : 'rotation')
+  const [placement, setPlacement] = useState(listing.lat ? 'fixed' : 'rotation')
   return (
     <form className="sp-bb" onSubmit={(e) => { e.preventDefault(); onBook({ title, subtitle, placement, image: listing.logo_url }, weeks) }}>
       <label><span>Headline</span><input maxLength={40} required value={title} onChange={(e) => setTitle(e.target.value)} /></label>
@@ -49,7 +49,7 @@ function BillboardForm({ listing, price, onBook, busy }) {
       <div className="sp-bb-row">
         <label><span>Where</span>
           <select value={placement} onChange={(e) => setPlacement(e.target.value)}>
-            {listing.latitude && <option value="fixed">A board near my shop</option>}
+            {listing.lat && <option value="fixed">A board near my shop</option>}
             <option value="rotation">Boards across Lagos</option>
           </select>
         </label>

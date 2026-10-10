@@ -71,8 +71,8 @@ async function loadPlaces() {
       group: groupOf(b.category),
       subcategory: b.subcategory || b.category,
       price_min: null,
-      lat: b.latitude ? parseFloat(b.latitude) : null,
-      lng: b.longitude ? parseFloat(b.longitude) : null,
+      lat: b.lat ? parseFloat(b.lat) : null,
+      lng: b.lng ? parseFloat(b.lng) : null,
       rating: b.rating ? parseFloat(b.rating) : null, // only real ratings are shown
       photos: b.logo_url ? [b.logo_url, ...photos] : photos,
       tags: [],

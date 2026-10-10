@@ -105,8 +105,8 @@ begin
     v_until := now() + make_interval(days => p.period_days * p_periods);
     insert into cms_world_ads (id, title, subtitle, image, business_id, link, placement, lat, lng, starts_at, ends_at, status, booked_by, paid_naira, cta)
     values (v_ad, left(coalesce(p_ad->>'title', l.name), 40), left(p_ad->>'subtitle', 60), coalesce(p_ad->>'image', l.logo_url), l.id,
-            '/business/' || l.id, case when p_ad->>'placement' = 'fixed' and l.latitude is not null then 'fixed' else 'rotation' end,
-            case when p_ad->>'placement' = 'fixed' then l.latitude end, case when p_ad->>'placement' = 'fixed' then l.longitude end,
+            '/business/' || l.id, case when p_ad->>'placement' = 'fixed' and l.lat is not null then 'fixed' else 'rotation' end,
+            case when p_ad->>'placement' = 'fixed' then l.lat end, case when p_ad->>'placement' = 'fixed' then l.lng end,
             current_date, (now() + make_interval(days => p.period_days * p_periods))::date, 'draft', v_user, v_total, 'Visit on Wanda');
   end if;
 
