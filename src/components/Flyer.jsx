@@ -153,7 +153,7 @@ export default function Flyer() {
         /* Hero */
         .flyer-hero {
           text-align: center; padding: 3rem 1.5rem;
-          background: #0F1419, rgba(26,26,46,0.95));
+          background: #0F1419;
           border-radius: 24px; margin-bottom: 2rem;
           border: 1px solid rgba(0,0,0,0.06);
         }

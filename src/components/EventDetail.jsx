@@ -21,7 +21,7 @@ function formatPrice(event) {
 
 function timeUntil(dateStr) {
   const diff = new Date(dateStr) - new Date()
-  if (diff <= 0) return 'Event started'
+  if (diff <= 0) return diff > -864e5 ? 'Happening now' : 'This event has ended'
   const days = Math.floor(diff / 86400000)
   const hours = Math.floor((diff % 86400000) / 3600000)
   if (days > 0) return `${days} day${days > 1 ? 's' : ''} to go`
@@ -387,8 +387,8 @@ export default function EventDetail() {
               {event.sponsors.map((s, i) => (
                 <div key={i} style={{
                   display: 'flex', alignItems: 'center', gap: '0.5rem',
-                  padding: '0.5rem 0.85rem', background: 'rgba(59,130,246,0.06)',
-                  border: '1px solid rgba(59,130,246,0.15)', borderRadius: '10px',
+                  padding: '0.5rem 0.85rem', background: 'var(--surface-container)',
+                  border: '1px solid var(--border)', borderRadius: '10px',
                   fontSize: '0.82rem', fontWeight: 500, color: 'var(--text)'
                 }}>
  <span></span>
@@ -655,10 +655,10 @@ export default function EventDetail() {
         .ed-back:hover { background: rgba(255,255,255,0.2); transform: scale(1.05); }
         .ed-hero-content { display: flex; flex-direction: column; gap: 0.5rem; }
         .ed-category-badge {
-          display: inline-block; background: rgba(0,0,0,0.10); color: #0F1419;
-          padding: 0.25rem 0.85rem; border-radius: 100px; font-size: 0.75rem; font-weight: 600;
+          display: inline-block; background: rgba(255,255,255,0.18); color: #fff;
+          padding: 0.25rem 0.85rem; border-radius: 100px; font-size: 0.75rem; font-weight: 700;
           font-family: var(--font-head); letter-spacing: 0.04em; width: fit-content;
-          border: 1px solid rgba(0,0,0,0.15);
+          border: 1px solid rgba(255,255,255,0.3); backdrop-filter: blur(8px);
         }
         .ed-title {
           font-family: var(--font-head); font-size: clamp(1.5rem, 5vw, 2rem); font-weight: 700;
@@ -666,15 +666,14 @@ export default function EventDetail() {
         }
         .ed-countdown { font-size: 0.85rem; color: rgba(255,255,255,0.7); font-weight: 500; }
 
-        .ed-body { padding: 0 1.25rem; position: relative; margin-top: -1.5rem; z-index: 2; }
+        .ed-body { padding: 1rem 1.25rem 0; position: relative; }
 
         .ed-stats-bar {
           display: flex; gap: 1px;
-          background: #0F1419, rgba(22,33,62,0.95));
-          backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-          border-radius: 16px; border: 1px solid rgba(0,0,0,0.06);
+          background: var(--surface);
+          border-radius: 16px; border: 1px solid var(--border);
           overflow: hidden; margin-bottom: 1.5rem;
-          box-shadow: 0 4px 20px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.05);
+          box-shadow: var(--shadow-md);
         }
         .ed-stat {
           flex: 1; text-align: center; padding: 1rem 0.5rem;
@@ -694,12 +693,12 @@ export default function EventDetail() {
           border-radius: 100px; overflow: hidden; margin-bottom: 0.5rem;
         }
         .ed-progress-fill {
-          height: 100%; background: #0F1419, #d4a84b);
+          height: 100%; background: var(--wanda-gold);
           border-radius: 100px; transition: width 1s cubic-bezier(0.4,0,0.2,1); position: relative;
         }
         .ed-progress-fill::after {
           content: ''; position: absolute; inset: 0;
-          background: #0F1419, transparent);
+          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
           animation: ed-shimmer 2s ease infinite;
         }
         @keyframes ed-shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
@@ -751,8 +750,8 @@ export default function EventDetail() {
         .ed-org-name { font-size: 0.95rem; display: block; margin-top: 0.1rem; }
 
         .ed-pricing-card {
-          background: #0F1419, rgba(0,0,0,0.03));
-          border: 1px solid rgba(0,0,0,0.10); border-radius: 16px;
+          background: var(--surface);
+          border: 1px solid var(--border); border-radius: 16px;
           padding: 1.5rem; text-align: center; margin-bottom: 1.25rem;
         }
         .ed-pricing-header {
@@ -765,8 +764,8 @@ export default function EventDetail() {
         .ed-pricing-note { font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.15rem; }
 
         .ed-asoebi-card {
-          background: #0F1419, rgba(156,39,176,0.02));
-          border: 1px solid rgba(156,39,176,0.2); border-radius: 16px;
+          background: var(--surface);
+          border: 1px solid var(--border); border-radius: 16px;
           padding: 1.25rem; margin-bottom: 1.25rem;
         }
         .ed-asoebi-header {
@@ -778,14 +777,14 @@ export default function EventDetail() {
           white-space: pre-wrap; margin: 0 0 0.75rem;
         }
         .ed-asoebi-btn {
-          width: 100%; text-align: center; border-color: rgba(156,39,176,0.3);
+          width: 100%; text-align: center; border-color: var(--border-strong);
           color: #ce93d8;
         }
-        .ed-asoebi-btn:hover { background: rgba(156,39,176,0.1); }
+        .ed-asoebi-btn:hover { background: var(--wanda-gold-soft); }
 
         .ed-sponsors-card {
-          background: #0F1419, rgba(59,130,246,0.02));
-          border: 1px solid rgba(59,130,246,0.15); border-radius: 16px;
+          background: var(--surface);
+          border: 1px solid var(--border); border-radius: 16px;
           padding: 1.25rem; margin-bottom: 1.25rem;
         }
 
@@ -839,8 +838,8 @@ export default function EventDetail() {
         .ed-download-pass-btn {
           display: flex; align-items: center; justify-content: center; gap: 0.5rem;
           width: 100%; padding: 1rem 1.5rem;
-          background: #0F1419, #e8c86a, var(--primary));
-          background-size: 200% 200%; color: #fff;
+          background: var(--wanda-gold);
+          color: var(--on-gold);
           border: none; border-radius: 14px; font-size: 1.1rem; font-weight: 700;
           font-family: var(--font-head); text-decoration: none; cursor: pointer;
           transition: all 0.3s ease;
@@ -866,7 +865,7 @@ export default function EventDetail() {
           border-radius: 10px; font-size: 0.85rem; font-weight: 600;
         }
         .ed-paid-badge {
-          background: rgba(59,130,246,0.1); color: #60a5fa; border: 1px solid rgba(59,130,246,0.2);
+          background: var(--surface-container); color: #60a5fa; border: 1px solid var(--border);
         }
         .ed-confirmed-badge {
           background: rgba(34,197,94,0.1); color: #4ade80; border: 1px solid rgba(34,197,94,0.2);

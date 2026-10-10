@@ -551,8 +551,8 @@ export default function Search() {
         .srch-avatar {
           width: 44px; height: 44px;
           border-radius: 50%;
-          background: #0F1419, rgba(0,0,0,0.06));
-          color: #0F1419;
+          background: var(--text);
+          color: var(--bg);
           display: flex; align-items: center; justify-content: center;
           overflow: hidden; flex-shrink: 0;
           border: 1.5px solid rgba(0,0,0,0.13);
@@ -563,8 +563,8 @@ export default function Search() {
         .srch-shop-logo {
           width: 48px; height: 48px;
           border-radius: 12px;
-          background: #0F1419, rgba(0,0,0,0.05));
-          color: #0F1419;
+          background: var(--surface-container);
+          color: var(--text);
           display: flex; align-items: center; justify-content: center;
           overflow: hidden; flex-shrink: 0;
           font-size: 1.3rem; font-weight: 700;
@@ -572,9 +572,9 @@ export default function Search() {
         }
         .srch-shop-logo img { width: 100%; height: 100%; object-fit: cover; }
         .srch-shop-logo.srch-service {
-          background: #0F1419, rgba(74,144,226,0.05));
-          color: #4a90e2;
-          border-color: rgba(74,144,226,0.2);
+          background: var(--surface-container);
+          color: var(--text);
+          border-color: var(--border);
         }
 
         /* Event thumbnail */
