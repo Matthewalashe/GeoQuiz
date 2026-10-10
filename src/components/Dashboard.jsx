@@ -397,7 +397,7 @@ function OverviewSection({ profile, session, xp, onNav, onRefresh }) {
             <div style={{ background: '#0F1419', borderRadius: '6px', height: '100%', width: `${progress * 100}%`, transition: 'width 0.5s' }} />
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem', color: 'var(--text-sub)', marginTop: 3 }}>
-            <span> Lv.{displayLevel} · </span>
+            <span>Level {displayLevel} · {league.name} league</span>
             <span>{displayXP.toLocaleString()} XP</span>
           </div>
         </div>
@@ -470,8 +470,8 @@ function OverviewSection({ profile, session, xp, onNav, onRefresh }) {
           <div style={{ fontSize: '0.72rem', color: 'var(--text-sub)' }}>Day Streak</div>
         </div>
         <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '12px', padding: '0.75rem', textAlign: 'center' }}>
-          <div style={{ fontSize: '1.25rem', fontWeight: 700 }}></div>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-sub)' }}></div>
+          <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{displayLevel}</div>
+          <div style={{ fontSize: '0.72rem', color: 'var(--text-sub)' }}>Level</div>
         </div>
         <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '12px', padding: '0.75rem', textAlign: 'center' }}>
           <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{displayXP.toLocaleString()}</div>

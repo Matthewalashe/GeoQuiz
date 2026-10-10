@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, uploadBusinessFile } from '../lib/supabase.js'
 import { compressImage } from '../lib/imageOptimizer.js'
+import { CheckmarkRegular } from '@fluentui/react-icons'
 
 // Leaflet is heavy: load the map picker only when the form needs it
 const LocationPicker = lazy(() => import('./LocationPicker.jsx'))
@@ -549,7 +550,7 @@ export default function ListBusiness({ embedded = false }) {
       <div className="lb-form-header">
         {!embedded && <Link to="/list-your-business" style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.25rem', marginBottom: '0.5rem' }}>← Back to info</Link>}
         <h1>{listingType === 'handyman' ? 'List your trade' : 'List your business'}</h1>
-        <p>Get discovered by thousands of people exploring Lagos. Free to list.</p>
+        <p>Get found by people exploring Lagos, then chat and get paid on Wanda. Free to list.</p>
       </div>
 
       {/* ─── Progress Bar ─── */}
@@ -557,7 +558,7 @@ export default function ListBusiness({ embedded = false }) {
         {STEPS.map((s, i) => (
           <div key={s.id} className={`lb-wiz-step ${i < step ? 'done' : ''} ${i === step ? 'active' : ''}`}>
             <div className="lb-wiz-dot">
- {i < step ? '' : i + 1}
+              {i < step ? <CheckmarkRegular aria-label="Done" /> : i + 1}
             </div>
             <span className="lb-wiz-label">{s.title}</span>
           </div>

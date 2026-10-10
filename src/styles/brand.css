@@ -222,3 +222,10 @@ h1, h2, h3, h4 { font-weight: 800; letter-spacing: -0.02em; }
 .app-footer { background: var(--bg) !important; border-top: 1px solid var(--border); }
 .app-footer a { color: var(--text) !important; }
 .lb2-game-chip.active { background: var(--text) !important; border-color: var(--text) !important; color: var(--bg) !important; }
+
+/* List-your-business wizard: only the current step's name on small screens */
+.lb-wiz-step.active .lb-wiz-label, .lb-wiz-step.done .lb-wiz-label { color: var(--text) !important; }
+@media (max-width: 520px) {
+  .lb-wiz-label { display: none; }
+  .lb-wiz-step.active .lb-wiz-label { display: block; white-space: nowrap; }
+}

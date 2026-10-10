@@ -216,7 +216,7 @@ export default function Profile() {
             {profile.location && (
               <span style={{ display: 'flex', alignItems: 'center', gap: '3px' }}><LocationRegular fontSize={14} /> {profile.location}</span>
             )}
-            <span>Joined {new Date(profile.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</span>
+            {profile.created_at && <span>Joined {new Date(profile.created_at).toLocaleDateString('en-NG', { month: 'short', year: 'numeric' })}</span>}
           </div>
         </div>
       </div>
