@@ -10,6 +10,7 @@ import { Services } from './services.js'
 import { Storefronts } from './storefronts.js'
 import { PlaceLabels } from './placeLabels.js'
 import { Masts } from './masts.js'
+import { Interior } from './interior.js'
 import { Billboards, BusinessPins } from './business3d.js'
 import { Labels } from './labels.js'
 import { LandmarkLayer, landmarkExclusions } from './landmarkLayer.js'
@@ -113,6 +114,7 @@ export class Engine {
     this.traffic.setBusAds(this.storefronts)
     this.placeLabels = new PlaceLabels(this.labels, city)
     this.masts = new Masts(this.scene, city)
+    this.interior = new Interior(this.renderer)
     this.billboards = new Billboards(this.scene, city)
     this.bizPins = new BusinessPins(this.scene, this.labels, (b) => this.onBusiness?.(b))
     this.businesses = []
@@ -293,6 +295,12 @@ export class Engine {
 
   _render() {
     const r = this.renderer
+    // inside a shop: draw the interior instead of the city
+    if (this.interior.active) {
+      this.interior.render(this.size.w, this.size.h)
+      this.labels.update({})
+      return
+    }
     const rects = this.viewRects()
     const H = this.size.h
     if (this.view !== 'split') {
@@ -349,6 +357,7 @@ export class Engine {
     this.storefronts.dispose()
     this.placeLabels.dispose()
     this.masts.dispose()
+    this.interior.dispose()
     this.bizPins.dispose()
     this.coins.dispose()
     this.markers.dispose()

@@ -444,3 +444,25 @@
   .ww-flight .ww-flight-action { bottom: 180px; }
   .ww-flight-warn { top: 60px; font-size: 12px; max-width: calc(100vw - 180px); white-space: normal; text-align: center; }
 }
+
+/* ── city life: energy, shops, jobs ── */
+.ww-energy { display: grid; grid-template-columns: 18px 90px 26px; align-items: center; gap: 6px; padding: 6px 10px; font-size: 12px; width: max-content; }
+.ww-energy b { text-align: right; }
+.ww-energy--good .ww-meter-bar > div { background: var(--good); }
+.ww-energy--warn .ww-meter-bar > div { background: var(--gold); }
+.ww-energy--bad .ww-meter-bar > div { background: var(--bad); }
+.ww-energy--bad { animation: ww-blink .9s ease-in-out infinite alternate; }
+.ww-shop { position: absolute; inset: 0; display: flex; justify-content: flex-end; align-items: stretch; padding: 14px; pointer-events: none; }
+.ww-shop-panel { pointer-events: auto; width: min(400px, 100%); max-height: 100%; overflow-y: auto; padding: 18px; border-radius: 22px; background: var(--glass-strong); }
+.ww-shop-wallet { display: flex; justify-content: space-between; margin: 12px 0 6px; padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, .06); font-size: 13px; color: var(--muted); }
+.ww-shop-wallet b { color: #fff; }
+.ww-shop-items { display: grid; gap: 8px; margin-top: 10px; }
+.ww-shop-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .05); }
+.ww-shop-item b { display: block; font-size: 14px; }
+.ww-shop-item small { color: var(--muted); font-size: 12px; }
+a.ww-action { text-decoration: none; }
+.ww-jobchip { border-left-color: #5fb3c9; }
+@media (max-width: 760px) {
+  .ww-shop { padding: 0; align-items: flex-end; }
+  .ww-shop-panel { width: 100%; max-height: 62vh; border-radius: 22px 22px 0 0; }
+}

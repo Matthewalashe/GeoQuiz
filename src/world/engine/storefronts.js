@@ -25,6 +25,18 @@ const GENERIC = [
   ['Zobo & Kunu Corner', 'Local drinks'], ['Lagos Plantain Chips', 'Made in Nigeria snacks'], ['Ade Furniture Works', 'Made in Nigeria furniture'],
   ['Ewa Agoyin Joint', 'Beans · Agege bread'], ['Hope Clinic & Maternity', 'Health'],
 ]
+/** Which kind of shop a sign is (decides the interior and what's for sale). */
+export function shopKind(cell) {
+  if (!cell) return 'provisions'
+  if (cell.wanda) return 'wanda'
+  const t = `${cell.name} ${cell.sub}`.toLowerCase()
+  if (/buka|restaurant|kitchen|jollof|suya|bakery|bread|ewa|agoyin|chips|snack|drinks|zobo|kunu|fish|food/.test(t)) return 'food'
+  if (/pharm|chemist|clinic|maternity|medicine/.test(t)) return 'pharmacy'
+  if (/fabric|lace|boutique|fashion|tailor|gele|shoe|leather|ankara|aso/.test(t)) return 'fashion'
+  if (/salon|barb|hair|nails|makeup/.test(t)) return 'salon'
+  return 'provisions'
+}
+
 const SIGN_COLORS = ['#c8312b', '#1d5aa8', '#0e7c66', '#f5c518', '#e07b2e', '#7b3fa0', '#1f9aa0', '#0f1419', '#a8432f', '#f4f4f0']
 const hash = (n) => { n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); return ((n ^ (n >>> 16)) >>> 0) / 4294967296 }
 const textOn = (bg) => (['#f5c518', '#f4f4f0'].includes(bg) ? '#0f1419' : '#ffffff')
@@ -169,6 +181,24 @@ export class Storefronts {
       if (show && !ch.mesh) this._build(ch)
       if (ch.mesh) ch.mesh.visible = show
     }
+  }
+
+  /** The shop door nearest to (x, z) within maxDist: { cell, kind, x, z, rot, key } or null. */
+  nearestShop(x, z, maxDist = 7) {
+    let best = null, bd = maxDist * maxDist
+    for (const ch of this.chunks) {
+      if (Math.abs(ch.c.x - x) > 600 || Math.abs(ch.c.z - z) > 600) continue
+      const s = ch.c.signs
+      for (let i = 0; i < ch.count; i++) {
+        // the door is at street level, just below the sign
+        const sx = s[i * 5] + ch.c.x, sz = s[i * 5 + 2] + ch.c.z
+        const d = (sx - x) ** 2 + (sz - z) ** 2
+        if (d < bd) { bd = d; best = { ch, i, sx, sz, rot: s[i * 5 + 3] } }
+      }
+    }
+    if (!best) return null
+    const cell = this.cells[this._cellFor(best.ch, best.i)]
+    return { cell, kind: shopKind(cell), x: best.sx, z: best.sz, rot: best.rot, key: `${best.ch.c.cx},${best.ch.c.cz},${best.i}` }
   }
 
   /** Sign under a ray → its content ({ biz } or { ad }), Wanda signs only. */

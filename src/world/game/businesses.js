@@ -40,6 +40,7 @@ export async function loadBusinesses(meta) {
     const biz = {
       id: r.id, name: (r.name || '').split(';')[0].trim(), category: r.trade || r.category || '', area: r.area || '', address: r.address || '',
       description: r.description || '', logo: r.logo_url || null, photo: photos[0] || null, featured: !!r.is_featured,
+      products: Array.isArray(r.products) ? r.products.filter((p) => typeof p === 'string' && p.trim()) : [], whatsapp: r.whatsapp || null, phone: r.phone || null,
       pos: null, approx: false, placeName: null,
     }
     const lat = Number(r.lat ?? r.latitude), lng = Number(r.lng ?? r.longitude)

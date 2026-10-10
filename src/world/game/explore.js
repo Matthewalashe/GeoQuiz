@@ -6,7 +6,10 @@ import { prepareQuestion, nearestPlaceName, districtOf, shuffle } from './common
 import { awardNaira, awardPickup, pickupsLeftToday, stationDoneToday, markStationDone, discoveredSet, markDiscovered, xp, refreshBalance, sfx } from './rewards.js'
 import { STORIES } from './stories.js'
 import { cardsForQuiz, unlockCards, visitTrailStop, nextTrailStop, activeTrail, featuredLandmarkId } from './album.js'
-import { crash, rideState, tickWahala, speedFactor, coolOff, payTow, TOW_FEE } from './driving.js'
+import { crash, rideState, tickWahala, speedFactor, coolOff, payTow, TOW_FEE, easeWahala } from './driving.js'
+import { lifeState, saveEnergy, CATALOG, buyItem, JOBS, payJob, jobsToday, JOB_DAILY_CAP } from './lifesim.js'
+import { spendNaira } from './rewards.js'
+import { landmarkWorld } from './common.js'
 import { SERVICE_META } from '../engine/services.js'
 import { RIDES } from '../engine/player.js'
 
@@ -38,6 +41,8 @@ export class ExploreMode {
     this.crashCd = 0
     this.honkCd = 0
     this.target = null // service the player is being guided to
+    this.job = null    // active job
+    this.bumpCd = 0
   }
 
   start() {
@@ -56,12 +61,15 @@ export class ExploreMode {
     if (!spawn || !Number.isFinite(spawn.x) || e.city.isWater(spawn.x, spawn.z)) spawn = { x: tbs.station.x + 4, z: tbs.station.z + 3, h: Math.PI }
     e.player.setMode('walk')
     e.player.setRide(rideState().ride)
+    const life = lifeState()
+    this.energy = life.energy
+    e.player.setOutfit(life.wardrobe)
     e.services.setVisible(true)
     e.player.teleport(spawn.x, spawn.z, spawn.h ?? 0)
     e.player.setVisible(true)
     this._followCamera(true)
     this.featured = featuredLandmarkId()
-    worldStore.set({ travel: 'walk', totalLandmarks: LANDMARKS.length, discovered: discoveredSet().size, quiz: null, mapOpen: false, prompt: null, featured: this.featured, trail: this._trailState(), crash: null, service: null, objective: null, ride: this._rideHud() })
+    worldStore.set({ travel: 'walk', totalLandmarks: LANDMARKS.length, discovered: discoveredSet().size, quiz: null, mapOpen: false, prompt: null, featured: this.featured, trail: this._trailState(), crash: null, service: null, objective: null, ride: this._rideHud(), energy: Math.round(this.energy), shopPrompt: null, shop: null, job: null })
     refreshBalance()
   }
 
@@ -73,6 +81,8 @@ export class ExploreMode {
     e.coins.clear()
     e.services.setVisible(false)
     e.traffic.setPlayerObstacle(null)
+    e.interior.close()
+    saveEnergy(this.energy)
     worldStore.set({ prompt: null, nearestLandmark: null, quiz: null, mapOpen: false, trail: null, chapter: null, bizPrompt: null, crash: null, service: null, objective: null })
   }
 
@@ -115,6 +125,159 @@ export class ExploreMode {
     const st = rideState()
     p.topFactor = speedFactor(st.health)
     p.brokenDown = st.health <= 0
+  }
+
+  /** On foot: energy, traffic that can hit you, people you can bump into. */
+  _footRisk(dt, input) {
+    const e = this.engine, p = e.player
+    const m = input ? input.move() : { x: 0, y: 0, run: false }
+    const moving = Math.hypot(m.x, m.y) > 0.1
+    if (moving) this.energy = Math.max(0, this.energy - dt * (m.run && !p.exhausted ? 0.45 : 0.1))
+    const was = p.exhausted
+    p.exhausted = this.energy <= 0 ? 'empty' : this.energy < 15 ? 'tired' : null
+    if (p.exhausted && p.exhausted !== was) toast(p.exhausted === 'empty' ? 'You are exhausted — get food or a drink at a shop' : 'Low energy — too tired to run. Find something to eat', 'info')
+    this.crashCd -= dt
+    this.bumpCd -= dt
+    const hx = Math.sin(p.heading), hz = Math.cos(p.heading)
+    // traffic: AI drivers brake for you, but step out in front of a fast one and you'll get hit
+    const hit = e.traffic.hitTest(p.pos.x, p.pos.z, hx, hz, 0.2, 0.35, p.vel.x, p.vel.z)
+    if (hit && hit.vehicle.cur > 4 && this.crashCd <= 0) {
+      this.crashCd = 4
+      e.traffic.stun(hit.vehicle, 4)
+      p.pos.x += hit.nx * 1.5; p.pos.z += hit.nz * 1.5
+      p.knockDown()
+      const bill = Math.min(15, Math.max(0, worldStore.get().balance))
+      if (bill) spendNaira(bill, 'hospital bill (hit by a vehicle)')
+      this.energy = Math.max(0, this.energy - 20)
+      sfx.wrong()
+      toast(`You were hit by a ${hit.vehicle.type === 'keke' ? 'keke' : hit.vehicle.type === 'brt' ? 'BRT bus' : hit.vehicle.type === 'car' ? 'car' : 'danfo'}! Hospital bill −₦${bill}. Cross carefully.`, 'info')
+    } else if (hit) {
+      p.pos.x += hit.nx * hit.depth; p.pos.z += hit.nz * hit.depth
+    }
+    // people: bumping into someone stops you short
+    if (moving && this.bumpCd <= 0) {
+      const ped = e.ambient.hitPedestrian(p.pos.x, p.pos.z, hx, hz, 0.15, 0.3)
+      if (ped) {
+        this.bumpCd = 2.5
+        p.vel.multiplyScalar(-0.3)
+        if (m.run) { e.ambient.knockDown(ped, p.heading); toast('You ran into someone and knocked them over! "Ah ah, look where you dey go!"', 'info'); easeWahala(-10) }
+        else toast(['"Sorry o!"', '"Excuse me!"', '"Oga, mind yourself!"'][Math.floor(Math.random() * 3)], 'info')
+      }
+    }
+  }
+
+  // ─── shops ─────────────────────────────────────────────
+  enterShop() {
+    const s = this.nearShop
+    if (!s || this.engine.player.mode !== 'walk') return
+    const cell = s.cell
+    const biz = cell.biz || null, ad = cell.ad || null
+    const photos = biz ? [biz.logo, biz.photo].filter(Boolean) : ad?.logo ? [ad.logo] : []
+    this.engine.interior.open(s.kind, { photos })
+    sfx.tick()
+    const items = s.kind === 'wanda' ? [] : CATALOG[s.kind] || CATALOG.provisions
+    worldStore.set({ shop: { kind: s.kind, name: cell.name, sub: cell.sub, biz, ad, items }, shopPrompt: null })
+  }
+
+  leaveShop() {
+    this.engine.interior.close()
+    worldStore.set({ shop: null })
+  }
+
+  buy(item) {
+    const r = buyItem(item)
+    if (!r.ok) { toast(r.reason, 'info'); return }
+    if (r.applied?.energy) this.energy = Math.min(100, this.energy + r.applied.energy)
+    if (r.applied?.wahala) easeWahala(r.applied.wahala)
+    if (r.applied?.wear) this.engine.player.setOutfit(r.applied.wear)
+    sfx.correct()
+    toast(r.free ? `Wearing your ${item.name}` : `Bought ${item.name} −₦${item.price}`, 'coin')
+    worldStore.set({ energy: Math.round(this.energy), ride: this._rideHud() })
+    saveEnergy(this.energy)
+  }
+
+  // ─── jobs ──────────────────────────────────────────────
+  startJob(type) {
+    const e = this.engine, p = e.player.pos
+    const today = jobsToday()
+    if (today.earned >= JOB_DAILY_CAP) { toast(`You've earned the ₦${JOB_DAILY_CAP} job limit for today — come back tomorrow`, 'info'); return }
+    let pickup = null, dropoff = null
+    const farLandmark = (min, max) => {
+      const c = e.landmarks.items.filter((it) => { const d = Math.hypot(it.station.x - p.x, it.station.z - p.z); return d > min && d < max })
+      const it = c[Math.floor(Math.random() * c.length)]
+      return it && { x: it.station.x, z: it.station.z, name: it.lm.name, landmark: it.lm.id }
+    }
+    if (type === 'danfo') {
+      if (e.player.mode !== 'drive') this.toggleTravel('drive')
+      const r = e.city.randomRoadPoint(Math.random, { maxCls: 4, near: p, radius: 450, allowBridge: false })
+      pickup = r && { x: r.x, z: r.z, name: 'Bus stop' }
+      dropoff = farLandmark(1200, 3500)
+    } else if (type === 'dispatch') {
+      const biz = (e.businesses || []).filter((b) => b.pos && Math.hypot(b.pos.x - p.x, b.pos.z - p.z) < 2500)[0]
+      const shop = e.storefronts.nearestShop(p.x, p.z, 400)
+      pickup = biz ? { x: biz.pos.x, z: biz.pos.z, name: biz.name, wanda: true } : shop && { x: shop.x, z: shop.z, name: shop.cell.name, wanda: !!shop.cell.wanda }
+      const r = e.city.randomRoadPoint(Math.random, { maxCls: 5, near: p, radius: 1800, allowBridge: false })
+      dropoff = r && Math.hypot(r.x - p.x, r.z - p.z) > 500 ? { x: r.x, z: r.z, name: e.city.nearestStreet(r.x, r.z) || 'Customer' } : null
+    } else if (type === 'guide') {
+      const hotels = e.city.meta.pois.filter((q) => q.cls === 'lodging').map((q) => ({ ...landmarkWorld(q), name: q.name }))
+      hotels.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))
+      const h = hotels[0]
+      const road = h && e.city.nearestRoadPoint(h.x, h.z, 5, 300)
+      pickup = h && { x: road ? road.x : h.x, z: road ? road.z : h.z, name: h.name }
+      dropoff = farLandmark(700, 3000)
+    }
+    if (!pickup || !dropoff) { toast('No job available right here — try another area', 'info'); return }
+    const J = JOBS[type]
+    this.job = { type, stage: 'pickup', pickup, dropoff, crashes: rideState().crashes, started: performance.now() }
+    worldStore.set({ overlay: null })
+    toast(`${J.icon} ${J.name}: head to ${pickup.name}`, 'info')
+    this._jobHud()
+  }
+
+  cancelJob() { this.job = null; worldStore.set({ job: null, objective: null }) }
+
+  _jobHud() {
+    const j = this.job
+    if (!j) return
+    const p = this.engine.player.pos, t = j.stage === 'pickup' ? j.pickup : j.dropoff
+    const d = Math.hypot(t.x - p.x, t.z - p.z)
+    const left = j.deadline ? Math.max(0, Math.round((j.deadline - performance.now()) / 1000)) : null
+    worldStore.setIfChanged({ job: { type: j.type, name: JOBS[j.type].name, icon: JOBS[j.type].icon, stage: j.stage, to: t.name, dist: Math.round(d / 10) * 10, dir: bearingLabel(p.x, p.z, t.x, t.z), left } })
+    if (d < (this.engine.player.mode === 'drive' ? 22 : 12)) this._jobArrive()
+    else if (j.deadline && performance.now() > j.deadline) {
+      toast(`${JOBS[j.type].icon} Too late — the job was given to someone else`, 'info')
+      this.cancelJob()
+    }
+  }
+
+  _jobArrive() {
+    const j = this.job, e = this.engine, p = e.player.pos
+    if (j.stage === 'pickup') {
+      if (j.type === 'danfo' && Math.abs(e.player.speed) > 3) return // stop properly to board
+      j.stage = 'dropoff'
+      const d = Math.hypot(j.dropoff.x - p.x, j.dropoff.z - p.z)
+      j.dist = d
+      const speed = e.player.mode === 'walk' ? 5 : 11
+      j.deadline = performance.now() + (d / speed + 75) * 1000
+      sfx.tick()
+      toast(j.type === 'danfo' ? `"${j.dropoff.name}! ${j.dropoff.name}!" — 8 passengers aboard` : j.type === 'dispatch' ? `Order collected from ${j.pickup.name}${j.pickup.wanda ? ' (on Wanda)' : ''}` : 'Your visitor is ready — lead the way', 'info')
+      return
+    }
+    // drop-off: pay depends on distance, minus crashes during the job
+    const J = JOBS[j.type]
+    const crashes = rideState().crashes - j.crashes
+    const amount = Math.max(2, J.base + (j.dist || 800) / 250 - crashes * 5)
+    const paid = payJob(amount, J.name)
+    sfx.celebrate()
+    xp('CHECK_IN')
+    toast(`${J.icon} Job done! +₦${paid}${crashes ? ` (−${crashes * 5} for crashes)` : ''}${paid < amount ? ' · daily job limit reached' : ''}`, 'coin')
+    const landmark = j.dropoff.landmark
+    this.job = null
+    worldStore.set({ job: null })
+    if (j.type === 'guide' && landmark) {
+      const it = e.landmarks.byId(landmark)
+      worldStore.set({ chapter: { trail: { name: 'Tour guide' }, chapter: 1, total: 1, landmark, name: it.lm.name, color: it.color, completed: false, reward: 0, cards: [] } })
+    }
   }
 
   /** Guide the player to the nearest service of a kind (mechanic, food/lounge, showroom). */
@@ -205,7 +368,7 @@ export class ExploreMode {
     }
   }
 
-  get busy() { const s = worldStore.get(); return !!s.quiz || s.mapOpen || !!s.chapter || !!s.overlay || !!s.crash || !!s.service }
+  get busy() { const s = worldStore.get(); return !!s.quiz || s.mapOpen || !!s.chapter || !!s.overlay || !!s.crash || !!s.service || !!s.shop }
 
   update(dt) {
     const e = this.engine, p = e.player
@@ -216,6 +379,7 @@ export class ExploreMode {
     // traffic treats the player as an obstacle (and honks when you block it)
     e.traffic.setPlayerObstacle(p.mode === 'drone' ? null : { x: p.pos.x, z: p.pos.z, half: p.mode === 'drive' ? p.ride.half : 0.4 })
     if (p.mode === 'drive') this._driveRisk(dt)
+    if (p.mode === 'walk' && !this.busy) this._footRisk(dt, input)
     this.honkCd -= dt
     const honker = e.traffic.honk
     if (honker && this.honkCd <= 0 && Math.hypot(honker.x - p.pos.x, honker.z - p.pos.z) < 40) { this.honkCd = 2.2; this.horn(0.06) }
@@ -260,6 +424,14 @@ export class ExploreMode {
     const rh = this._rideHud(), prev = worldStore.get().ride
     if (!prev || prev.health !== rh.health || prev.wahala !== rh.wahala || prev.id !== rh.id) worldStore.set({ ride: rh })
     this._updateObjective()
+    this._jobHud()
+    worldStore.setIfChanged({ energy: Math.round(this.energy) })
+    this._saveTick = (this._saveTick || 0) + 1
+    if (this._saveTick % 20 === 0) saveEnergy(this.energy)
+    const shop = e.player.mode === 'walk' && !worldStore.get().shop ? e.storefronts.nearestShop(p.x, p.z, 6) : null
+    this.nearShop = shop
+    const sp = shop ? { name: shop.cell.name, kind: shop.kind, wanda: !!shop.cell.wanda } : null
+    if ((worldStore.get().shopPrompt?.name ?? null) !== (sp?.name ?? null)) worldStore.set({ shopPrompt: sp })
     const district = districtOf(p.x, p.z)
     const onWater = e.city.isWater(p.x, p.z) && p.y > 2
     const place = nearestPlaceName(e.city, p.x, p.z) || district
@@ -318,8 +490,9 @@ export class ExploreMode {
 
   // ─── actions (keyboard + HUD buttons) ─────────────────
   onKey(k) {
+    if (worldStore.get().shop) { if (k === 'Escape' || k === 'e') this.leaveShop(); return }
     if (worldStore.get().quiz) return
-    if (k === 'e') { if (this.station) this.startQuiz(); else if (this.nearBiz) this.engine.onBusiness?.(this.nearBiz) }
+    if (k === 'e') { if (this.station) this.startQuiz(); else if (this.nearShop) this.enterShop(); else if (this.nearBiz) this.engine.onBusiness?.(this.nearBiz) }
     else if (k === 'f') this.toggleTravel('drive')
     else if (k === 'g') this.toggleTravel('drone')
     else if (k === 'm') this.toggleMap()

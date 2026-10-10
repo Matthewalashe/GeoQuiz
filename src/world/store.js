@@ -38,6 +38,10 @@ let state = {
   overlay: null,
   hudMin: false,          // decluttered HUD (set from Declutter.initialHudMin on start)
   promptMin: false,       // round prompt / quiz collapsed to a one-line bar
+  energy: 100,            // explore: walking/running energy
+  shopPrompt: null,       // { name, kind, wanda } shop door nearby
+  shop: null,             // shop the player is inside
+  job: null,              // active job HUD state
 
   // shared overlays
   quiz: null,             // active station quiz definition

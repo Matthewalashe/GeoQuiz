@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { PersonWalkingRegular, VehicleBusRegular, AirplaneTakeOffRegular, MapRegular, HomeRegular, DismissRegular, ArrowUpRegular, ArrowDownRegular, ImageMultipleRegular, DirectionsRegular, BuildingShopRegular, StarFilled, ChevronDownRegular, ChevronUpRegular } from '@fluentui/react-icons'
+import { PersonWalkingRegular, VehicleBusRegular, AirplaneTakeOffRegular, MapRegular, HomeRegular, DismissRegular, ArrowUpRegular, ArrowDownRegular, ImageMultipleRegular, DirectionsRegular, BuildingShopRegular, StarFilled, ChevronDownRegular, ChevronUpRegular, BriefcaseRegular } from '@fluentui/react-icons'
 import { useWorld, worldStore } from '../store.js'
 import { useEngine } from './engineContext.js'
 import { formatDistance } from '../engine/geo.js'
@@ -8,6 +8,7 @@ import { LANDMARKS } from '../game/landmarks.js'
 import { cardCount } from '../game/album.js'
 import { RideHud, ObjectiveChip, CrashCard, ServiceCard } from './Driving.jsx'
 import { HudToggle } from './Declutter.jsx'
+import { EnergyChip, ShopPrompt, ShopOverlay, JobChip, JobsPanel } from './Life.jsx'
 
 const isTouch = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
 
@@ -30,6 +31,8 @@ export function ExploreHud({ onMenu }) {
   const featured = useWorld((s) => s.featured)
   const hudMin = useWorld((s) => s.hudMin)
   const objective = useWorld((s) => s.objective)
+  const shop = useWorld((s) => s.shop)
+  const job = useWorld((s) => s.job)
   const minimapRef = useRef(null)
   const touch = isTouch()
 
@@ -53,6 +56,8 @@ export function ExploreHud({ onMenu }) {
             <b>{district || 'Lagos'}</b>
             {(objective || trail) && <span className="ww-pill-sub">→ {objective ? `${objective.icon} ${formatDistance(objective.dist)} ${objective.dir}` : `${trail.stop} · ${formatDistance(trail.dist)}`}</span>}
           </div>
+          <JobChip />
+          <EnergyChip />
         </div>
       ) : (
       <div className="ww-hud-tl">
@@ -63,7 +68,9 @@ export function ExploreHud({ onMenu }) {
             <div className="ww-district-sub">Discovered {discovered}/{total} landmarks</div>
           </div>
         </div>
+        <JobChip />
         <ObjectiveChip />
+        <EnergyChip />
         {trail ? (
           <button className="ww-panel ww-objective" onClick={() => worldStore.set({ overlay: 'trails' })}>
             <span className="ww-eyebrow">{trail.name} · {trail.step}/{trail.total}</span>
@@ -84,6 +91,7 @@ export function ExploreHud({ onMenu }) {
         {!hudMin && <>
         <button className="ww-btn ww-hudbtn" title="Postcard album" onClick={() => worldStore.set({ overlay: 'album' })}><ImageMultipleRegular /><span>{cardCount()}</span></button>
         <button className="ww-btn ww-btn--icon" title="Story trails" onClick={() => worldStore.set({ overlay: 'trails' })}><DirectionsRegular /></button>
+        <button className={`ww-btn ww-btn--icon ${job ? 'ww-btn--active' : ''}`} title="Jobs" onClick={() => worldStore.set({ overlay: 'jobs' })}><BriefcaseRegular /></button>
         <button className="ww-btn ww-btn--icon" title="Map (M)" onClick={() => mode?.toggleMap?.()}><MapRegular /></button>
         </>}
         <button className="ww-btn ww-btn--icon" title="Menu" onClick={onMenu}><HomeRegular /></button>
@@ -91,6 +99,7 @@ export function ExploreHud({ onMenu }) {
 
       <canvas ref={minimapRef} className="ww-minimap" onClick={() => mode?.toggleMap?.()} />
 
+      <ShopPrompt />
       {!prompt && bizPrompt && !quiz && (
         <div className="ww-panel ww-prompt ww-prompt--biz">
           <span>{!touch && <span className="ww-kbd">E</span>}<BuildingShopRegular /> {bizPrompt.name} · on Wanda</span>
@@ -120,7 +129,7 @@ export function ExploreHud({ onMenu }) {
         </div>
       )}
 
-      {touch && !quiz && !mapOpen && !overlay && !chapter && <Joystick />}
+      {touch && !quiz && !mapOpen && !overlay && !chapter && !shop && <Joystick />}
       {touch && travel === 'drone' && !quiz && !mapOpen && !overlay && <UpDown />}
       {quiz && <QuizCard quiz={quiz} />}
       {chapter && !quiz && <ChapterCard chapter={chapter} />}
@@ -130,6 +139,8 @@ export function ExploreHud({ onMenu }) {
       {mapOpen && <MapOverlay />}
       {overlay === 'album' && <Album onClose={() => worldStore.set({ overlay: null })} />}
       {overlay === 'trails' && <TrailsPanel onClose={() => worldStore.set({ overlay: null })} />}
+      {overlay === 'jobs' && <JobsPanel onClose={() => worldStore.set({ overlay: null })} />}
+      <ShopOverlay />
     </div>
   )
 }

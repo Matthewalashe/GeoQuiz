@@ -591,7 +591,7 @@ export function createAvatar({ shirt = 0x0e8c6c, trousers = 0x2a3248, skin = 0x7
   armL.rotation.z = -0.08; armR.rotation.z = 0.08
   group.add(thighL, thighR)
   body.add(armL, armR)
-  return { group, body, limbs: { thighL, shinL, thighR, shinR, armL, foreL, armR, foreR, head } }
+  return { group, body, limbs: { thighL, shinL, thighR, shinR, armL, foreL, armR, foreR, head }, materials: { shirt: shirtMat, cap: capMat } }
 }
 
 /**

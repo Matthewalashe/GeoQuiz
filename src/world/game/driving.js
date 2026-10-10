@@ -60,6 +60,14 @@ export function tickWahala(dt, { stuck = false } = {}) {
   return s.wahala
 }
 
+/** Calm down a little (a cold drink, a haircut...). */
+export function easeWahala(n) {
+  const s = read()
+  s.wahala = Math.min(100, Math.max(0, s.wahala - n))
+  write(s)
+  return s.wahala
+}
+
 export function coolOff() {
   const s = read()
   const was = s.wahala

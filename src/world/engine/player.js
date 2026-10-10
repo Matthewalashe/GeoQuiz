@@ -34,6 +34,7 @@ export class Player {
     this.avatar = avatar.group
     this.body = avatar.body
     this.limbs = avatar.limbs
+    this.outfit = avatar.materials
     scene.add(this.avatar)
 
     this.vehicle = new THREE.Mesh(danfoGeometry(), modelMaterial({ roughness: 0.45 }))
@@ -67,6 +68,15 @@ export class Player {
     scene.add(this.drone)
     this.setVisible(false)
   }
+
+  /** Clothes bought in Wanda World shops. */
+  setOutfit({ cap, shirt } = {}) {
+    if (cap !== undefined) this.outfit.cap.color.set(cap)
+    if (shirt !== undefined) this.outfit.shirt.color.set(shirt)
+  }
+
+  /** Knocked down (hit by a vehicle): lie on the ground for a moment. */
+  knockDown(seconds = 2.2) { this.downTime = seconds }
 
   /** Swap the vehicle the player drives (see RIDES). */
   setRide(id) {
@@ -142,9 +152,17 @@ export class Player {
     const { fx, fz, rx, rz } = rig.basis()
     this.moving = false
 
+    if (this.mode === 'walk' && this.downTime > 0) {
+      this.downTime -= dt
+      this.vel.set(0, 0, 0)
+      this.avatar.position.set(this.pos.x, this.pos.y + 0.25, this.pos.z)
+      this.avatar.rotation.set(-Math.PI / 2, this.heading, 0, 'YXZ')
+      if (this.downTime <= 0) this.avatar.rotation.set(0, this.heading, 0)
+      return
+    }
     if (this.mode === 'walk') {
-      const run = m.run
-      const target = (run ? 8.5 : 4.4)
+      const run = m.run && !this.exhausted
+      const target = run ? 8.5 : this.exhausted === 'empty' ? 2.2 : 4.4
       const wx = (fx * m.y + rx * m.x) * target, wz = (fz * m.y + rz * m.x) * target
       this.vel.x += (wx - this.vel.x) * Math.min(1, dt * 10)
       this.vel.z += (wz - this.vel.z) * Math.min(1, dt * 10)
