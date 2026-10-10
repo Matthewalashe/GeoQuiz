@@ -4,7 +4,7 @@ import { globalUniforms } from './materials.js'
 
 /**
  * Telecom masts scattered over the city (one per ~800 m cell where there is open ground).
- * Tall and thin — a real hazard for anyone flying low. Each has an aviation light on top.
+ * Tall and thin: a real hazard for anyone flying low. Each has an aviation light on top.
  */
 export class Masts {
   constructor(scene, city) {

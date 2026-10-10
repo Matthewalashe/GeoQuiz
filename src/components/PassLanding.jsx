@@ -61,7 +61,7 @@ function PassTab() {
       </div>
       <div className="ev-partner">
         {state === 'done' ? (
-          <EmptyState icon={<CheckmarkCircleFilled />} title="Thanks — we'll be in touch">Our partnerships team replies within two working days.</EmptyState>
+          <EmptyState icon={<CheckmarkCircleFilled />} title="Thanks: we'll be in touch">Our partnerships team replies within two working days.</EmptyState>
         ) : (
           <form onSubmit={submit}>
             <h3>Run a venue, restaurant or tour?</h3>

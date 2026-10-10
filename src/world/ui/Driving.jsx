@@ -110,12 +110,12 @@ export function CrashCard() {
         <p className="ww-crash-who">{c.who}: <b className="ww-crash-fine"><Coins n={c.paid} sign="−" /></b>{c.paid < c.fine && <span className="ww-muted"> (you only had {c.paid} of {c.fine} coins)</span>}</p>
         <Meter value={c.health} label="Condition" kind={c.health < 25 ? 'bad' : c.health < 60 ? 'warn' : 'good'} />
         <Meter value={c.wahala} label="Wahala" kind={c.wahala > 70 ? 'bad' : c.wahala > 35 ? 'warn' : 'calm'} />
-        {c.kind === 'pedestrian' && <p className="ww-muted" style={{ fontSize: 13 }}>They'll be fine — but slow down near pavements. Lagos pedestrians cross anywhere.</p>}
+        {c.kind === 'pedestrian' && <p className="ww-muted" style={{ fontSize: 13 }}>They'll be fine: but slow down near pavements. Lagos pedestrians cross anywhere.</p>}
         <div className="ww-crash-actions">
           {c.broken
             ? <button className="ww-action" onClick={() => engine.mode?.tow?.()}><WrenchRegular /><span><b>Call a tow truck</b><small>{TOW_FEE} coins · straight to the nearest mechanic</small></span></button>
             : c.health < 100 && <button className="ww-action" onClick={() => engine.mode?.goTo?.('mechanic')}><WrenchRegular /><span><b>Find a mechanic</b><small>Fix the damage before it gets worse</small></span></button>}
-          {c.wahala >= 30 && <button className="ww-action" onClick={() => engine.mode?.goTo?.('cool')}><FoodRegular /><span><b>Cool off</b><small>Grab food or a drink nearby — resets your wahala</small></span></button>}
+          {c.wahala >= 30 && <button className="ww-action" onClick={() => engine.mode?.goTo?.('cool')}><FoodRegular /><span><b>Cool off</b><small>Grab food or a drink nearby, resets your wahala</small></span></button>}
           {c.kind === 'property' && <button className="ww-action" onClick={() => openPage('handymen')}><PersonWrenchRegular /><span><b>Hire an artisan on Wanda</b><small>Masons, welders and painters near you</small></span></button>}
           <button className="ww-action" onClick={() => engine.mode?.goTo?.('showroom')}><VehicleCarRegular /><span><b>Visit a car showroom</b><small>Upgrade to a sturdier ride</small></span></button>
         </div>
@@ -141,7 +141,7 @@ export function ServiceCard() {
     const fix = (kind) => {
       const r = repair(kind)
       if (!r.ok) { toast(`You need ${r.cost} coins for that`, 'info'); return }
-      toast(r.health >= 100 ? 'Good as new!' : 'Patched up — drive gently', 'success')
+      toast(r.health >= 100 ? 'Good as new!' : 'Patched up: drive gently', 'success')
       refresh()
     }
     body = (

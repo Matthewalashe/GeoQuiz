@@ -30,7 +30,7 @@ export function refreshBalance() {
 
 export function awardCoins(amount, reason) {
   if (amount <= 0) return 0
-  addCoins(amount, `Wanda World — ${reason}`)
+  addCoins(amount, `Wanda World: ${reason}`)
   refreshBalance()
   return amount
 }
@@ -38,7 +38,7 @@ export function awardCoins(amount, reason) {
 /** Pay coins for something in Wanda World. Returns false if the balance is short. */
 export function payCoins(amount, reason) {
   if (amount <= 0) return true
-  const r = spendCoins(amount, `Wanda World — ${reason}`)
+  const r = spendCoins(amount, `Wanda World: ${reason}`)
   refreshBalance()
   return !!r.success
 }

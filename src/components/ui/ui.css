@@ -1,4 +1,4 @@
-/* Shared Wanda UI primitives — black & white, gold only for highlights (see styles/brand.css) */
+/* Shared Wanda UI primitives, black & white, gold only for highlights (see styles/brand.css) */
 
 .ui-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 4px 0 18px; }
 .ui-page-head h1 { margin: 0; font-size: clamp(1.5rem, 4.5vw, 2rem); font-weight: 900; letter-spacing: -0.025em; line-height: 1.1; color: var(--text); }

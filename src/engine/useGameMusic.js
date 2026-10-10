@@ -1,4 +1,4 @@
-// useGameMusic — Hook to auto-start/stop background music for a game
+// useGameMusic: Hook to auto-start/stop background music for a game
 import { useEffect } from 'react'
 import { startMusic, stopMusic } from './music.js'
 

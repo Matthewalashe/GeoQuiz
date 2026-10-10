@@ -386,7 +386,7 @@ export default function FlagStackGame() {
     }, 1500) // Longer delay so user can see correct answer
   }, [phase, roundDone, lives, score]) // eslint-disable-line
 
-  // Finalize game — award XP, coins, submit score
+  // Finalize game: award XP, coins, submit score
   function finalizeGame(finalScore) {
     // Award XP
     try {

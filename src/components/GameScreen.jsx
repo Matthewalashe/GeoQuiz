@@ -385,7 +385,7 @@ export default function GameScreen() {
             <h2 className="loading-title">{phase === 'loading' ? 'Preparing Your Quiz' : 'Calculating Results'}</h2>
             <p className="loading-subtitle">
               {phase === 'finishing' ? `${results.length} questions · Score: ${totalScore}`
-                : config?.mode === 'blitz' ? 'Blitz Mode — Race!'
+                : config?.mode === 'blitz' ? 'Blitz Mode: Race!'
                 : config?.daily ? 'Daily Challenge'
                 : `${config?.count || 10}Q · ${config?.region === 'abuja' ? 'Abuja' : 'Lagos'}`}
             </p>
@@ -517,11 +517,11 @@ export default function GameScreen() {
               color: lastResult.score >= 80 ? 'var(--green)' : lastResult.score >= 40 ? 'var(--primary)' : 'var(--secondary)'
             }}>
  {lastResult.score >= 100 ? 'Perfect! Right on target! '
- : lastResult.score >= 80 ? `Only ${formatDistance(lastResult.distance)} away — almost perfect! `
- : lastResult.score >= 60 ? `${formatDistance(lastResult.distance)} away — close! `
- : lastResult.score >= 40 ? `${formatDistance(lastResult.distance)} away — getting there! `
- : lastResult.score >= 20 ? `${formatDistance(lastResult.distance)} away — keep exploring! `
- : `${formatDistance(lastResult.distance)} away — try again next time! `}
+ : lastResult.score >= 80 ? `Only ${formatDistance(lastResult.distance)} away: almost perfect! `
+ : lastResult.score >= 60 ? `${formatDistance(lastResult.distance)} away: close! `
+ : lastResult.score >= 40 ? `${formatDistance(lastResult.distance)} away: getting there! `
+ : lastResult.score >= 20 ? `${formatDistance(lastResult.distance)} away: keep exploring! `
+ : `${formatDistance(lastResult.distance)} away: try again next time! `}
             </div>
             <div className="gqf-fb-name">{currentQ.answer.name}</div>
             <div className="gqf-fb-desc">{currentQ.answer.description}</div>

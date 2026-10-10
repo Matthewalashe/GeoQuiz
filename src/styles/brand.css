@@ -4,7 +4,7 @@
    badges, the Wanda World entry point and active highlights.
    Typeface: Public Sans (Chirp is X's proprietary face and cannot be
    licensed; Public Sans is the closest open alternative).
-   Loaded after index.css — it overrides tokens and key components.
+   Loaded after index.css: it overrides tokens and key components.
    ════════════════════════════════════════════════════════════════════ */
 
 :root {

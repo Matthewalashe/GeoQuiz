@@ -152,7 +152,7 @@ export function canAfford(amount) {
 export const TOPUP_MIN = 100
 export const TOPUP_MAX = 200000
 
-/** Who is paying — top-ups need a signed-in account so the money lands in the right wallet. */
+/** Who is paying, top-ups need a signed-in account so the money lands in the right wallet. */
 export async function topupAccount() {
   const s = await serverUser()
   return s?.email ? { userId: s.userId, email: s.email, token: s.token } : null
@@ -181,7 +181,7 @@ export async function buyCoins(naira) {
   const { data, error } = await s.supabase.rpc('buy_coins', { p_naira: Math.floor(naira) })
   if (error) throw new Error(error.message)
   if (!data?.success) {
-    if (data?.reason === 'insufficient_naira') { setNaira(data.naira, 'sync'); throw new Error('Not enough Naira in your wallet — add money first') }
+    if (data?.reason === 'insufficient_naira') { setNaira(data.naira, 'sync'); throw new Error('Not enough Naira in your wallet, add money first') }
     throw new Error('Could not buy coins right now')
   }
   setNaira(data.naira, 'buy_coins')

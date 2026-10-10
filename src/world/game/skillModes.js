@@ -78,7 +78,7 @@ export class BuildingHunterMode extends RoundMode {
     const secondsLeft = Math.max(0, (r.deadline - Date.now()) / 1000)
     const points = correct ? Math.max(0, Math.round(500 + Math.min(20, secondsLeft) * 25) - this.penalty) : 0
     const info = placeInfo(this.engine, this.lm.id)
-    this.recordPoints(points, `${this.lm.name} — ${correct ? 'correct' : 'missed'}`, info)
+    this.recordPoints(points, `${this.lm.name}: ${correct ? 'correct' : 'missed'}`, info)
     correct ? sfx.correct() : sfx.wrong()
     const it = this.engine.landmarks.byId(this.lm.id)
     it.label.visible = true
@@ -94,14 +94,14 @@ export class BuildingHunterMode extends RoundMode {
 
 // ─── Flying car ───────────────────────────────────────────
 const LEGS = 3
-const CEILING = 250     // m — above this is restricted airspace (fines)
-const PAD_RADIUS = 9    // m — touch down this close to the pad centre to complete a leg
+const CEILING = 250     // m: above this is restricted airspace (fines)
+const PAD_RADIUS = 9    // m: touch down this close to the pad centre to complete a leg
 const CRUISE = 26, BOOST = 40
 
 /**
  * Pilot a flying car across Lagos: take off from a road, cruise high enough to clear towers
  * and telecom masts, dodge birds, land on the destination pad and step out. Battery and fuel
- * run down; collisions cost coins and damage the car — too much damage wrecks it.
+ * run down; collisions cost coins and damage the car, too much damage wrecks it.
  */
 export class FlyoverMode extends RoundMode {
   constructor(engine) {
@@ -191,7 +191,7 @@ export class FlyoverMode extends RoundMode {
     const mid = this.legFrom.clone().lerp(this.padPos, 0.5)
     this.flocks = [0, 1, 2].map((k) => ({ cx: mid.x + (k - 1) * 600 + (Math.random() - 0.5) * 300, cz: mid.z + (Math.random() - 0.5) * 600, y: 45 + Math.random() * 60, r: 30 + Math.random() * 30, a: Math.random() * 6.28, sp: 0.25 + Math.random() * 0.2 }))
     this.publish({ phase: 'guess', prompt: `Fly to ${this.target.lm.name}`, hint: this.target.lm.blurb, flight: this._telemetry(), result: null })
-    toast('Hold climb to take off — cruise between 60 m and 250 m', 'info')
+    toast('Hold climb to take off, cruise between 60 m and 250 m', 'info')
   }
 
   _ground(x, z, y) {
@@ -290,15 +290,15 @@ export class FlyoverMode extends RoundMode {
     const sp = Math.hypot(this.vel.x, this.vel.z)
     if (!this.grounded && sp > 3) {
       const dx = this.vel.x / sp, dz = this.vel.z / sp
-      if (e.city.rayWalls(this.pos.x, this.pos.z, this.pos.x + dx * 50, this.pos.z + dz * 50, this.pos.y, this.pos.y) < 1) warning = 'Building ahead — climb!'
-      else if (e.masts.ahead(this.pos.x, this.pos.y, this.pos.z, dx, dz)) warning = 'Mast ahead — climb or turn!'
+      if (e.city.rayWalls(this.pos.x, this.pos.z, this.pos.x + dx * 50, this.pos.z + dz * 50, this.pos.y, this.pos.y) < 1) warning = 'Building ahead: climb!'
+      else if (e.masts.ahead(this.pos.x, this.pos.y, this.pos.z, dx, dz)) warning = 'Mast ahead: climb or turn!'
     }
     if (!warning && this.pos.y > CEILING) {
-      warning = 'Restricted airspace — descend below 250 m'
+      warning = 'Restricted airspace: descend below 250 m'
       this.airspace += dt
       if (this.airspace > 6) { this.airspace = 0; if (payCoins(100, 'restricted airspace fine')) toast('Fined 100 coins for restricted airspace', 'info') }
     } else this.airspace = Math.max(0, this.airspace - dt)
-    if (!warning && this.battery < 20) warning = 'Low battery — land soon'
+    if (!warning && this.battery < 20) warning = 'Low battery: land soon'
     if (!warning && this.fuel < 15) warning = 'Low fuel'
 
     // arrived?
@@ -327,7 +327,7 @@ export class FlyoverMode extends RoundMode {
     sfx.wrong()
     // you pay what you can (the balance never goes negative)
     const pay = Math.min(fine, Math.max(0, worldStore.get().balance))
-    if (pay) payCoins(pay, `flying car — ${kind}`)
+    if (pay) payCoins(pay, `flying car: ${kind}`)
     const what = { building: 'You hit a building!', mast: 'You clipped a telecom mast!', bird: 'Bird strike!', pedestrian: 'You hit someone while landing!', 'hard landing': 'Hard landing!' }[kind]
     toast(`${what}${pay ? ` −${pay} coins` : ''}`, 'info')
     if (this.damage >= 100) this._wreck()
@@ -337,12 +337,12 @@ export class FlyoverMode extends RoundMode {
     if (this.wrecked) return
     this.wrecked = true
     const t = this.target
-    this.recordPoints(0, `${t.lm.name} — wrecked`, placeInfo(this.engine, t.lm.id))
+    this.recordPoints(0, `${t.lm.name}: wrecked`, placeInfo(this.engine, t.lm.id))
     // the car is towed and patched up for the next leg
     const road = this.engine.city.nearestRoadPoint(this.pos.x, this.pos.z, 5, 800)
     if (road) this.pos.set(road.x, road.y || 0, road.z)
     this.damage = 40
-    this.publish({ phase: 'reveal', score: this.total, result: { points: 0, where: t.lm.name, note: 'The car was wrecked — towed and patched up for the next leg', correct: false, info: placeInfo(this.engine, t.lm.id) } })
+    this.publish({ phase: 'reveal', score: this.total, result: { points: 0, where: t.lm.name, note: 'The car was wrecked, towed and patched up for the next leg', correct: false, info: placeInfo(this.engine, t.lm.id) } })
   }
 
   /** Step out on the pad: completes the leg. */
@@ -356,7 +356,7 @@ export class FlyoverMode extends RoundMode {
     const d = Math.hypot(this.padPos.x - this.pos.x, this.padPos.z - this.pos.z)
     const points = Math.max(0, Math.round(1300 * Math.min(1, ideal / Math.max(1, elapsed)) + 400 * (1 - d / PAD_RADIUS) + this.battery * 3 - this.damage * 6))
     const info = placeInfo(e, t.lm.id)
-    this.recordPoints(points, `${t.lm.name} — landed in ${elapsed.toFixed(0)} s`, info)
+    this.recordPoints(points, `${t.lm.name}: landed in ${elapsed.toFixed(0)} s`, info)
     // the pilot climbs out next to the car
     e.player.setMode('walk')
     e.player.teleport(this.pos.x + Math.cos(e.rig.yaw) * 2.6, this.pos.z - Math.sin(e.rig.yaw) * 2.6, e.rig.yaw + Math.PI, this.pos.y)

@@ -1,4 +1,4 @@
-// Quiz expansion — 200 new Lagos questions
+// Quiz expansion: 200 new Lagos questions
 export const EXPANSION_Q = [
   { id:'lm-21', category:'landmarks', categoryLabel:'Landmarks', difficulty:'beginner', question:'Where is the National Arts Theatre located?', hint:'It is shaped like a military hat', answer:{lat:6.476,lng:3.368,name:'National Arts Theatre',description:'An iconic monument located in Iganmu'}, funFact:'It was completed in 1976 in preparation for FESTAC 77' },
   { id:'lm-22', category:'landmarks', categoryLabel:'Landmarks', difficulty:'intermediate', question:'Where is Tafawa Balewa Square?', hint:'Historical square in the heart of Lagos', answer:{lat:6.450,lng:3.400,name:'Tafawa Balewa Square',description:'A historic ceremonial ground in Lagos Island'}, funFact:'This is where Nigeria celebrated its independence on October 1, 1960' },

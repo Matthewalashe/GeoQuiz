@@ -17,15 +17,15 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="manifest" href="/manifest.json" />
 
-    <title>Wanda — Nigeria's #1 City Experience App | Explore Lagos, Play Games, Find Services</title>
-    <meta name="description" content="Wanda is Nigeria's all-in-one city experience app. Explore Lagos attractions, restaurants, hotels and nightlife. Find trusted artisans, sabilists, and helpmeet services. Play Wanda games, earn coins, discover events. Wanda Nigeria — your sabi guide to everything Lagos. Visit Naija with Wanda today. Your detty december companion for Lagos nightlife and events." />
+    <title>Wanda: Nigeria's #1 City Experience App | Explore Lagos, Play Games, Find Services</title>
+    <meta name="description" content="Wanda is Nigeria's all-in-one city experience app. Explore Lagos attractions, restaurants, hotels and nightlife. Find trusted artisans, sabilists, and helpmeet services. Play Wanda games, earn coins, discover events. Wanda Nigeria: your sabi guide to everything Lagos. Visit Naija with Wanda today. Your detty december companion for Lagos nightlife and events." />
     <meta name="keywords" content="Wanda, Wanda app, Wanda Nigeria, Wanda Travels, Wanda Visit, Wanda artisans, Wanda art, Wanda game, Wanda games, Wanda Pass, Wanda Lagos, visitnaija, visit naija, visit nigeria, Visit Naija, Visit Nigeria, detty december, detty december Lagos, detty december Nigeria, sabilists, sabi, helpmeet, sabi Lagos, Nigeria travel, Lagos attractions, Nigerian restaurants, explore Nigeria, explore Lagos, handyman Lagos, artisans Lagos, Nigeria events, things to do in Lagos, Lagos nightlife, Lagos hotels, Lagos restaurants, Nigerian culture, list your business Nigeria, find handyman Nigeria, Lagos city guide, Nigeria discovery app" />
     <meta name="author" content="Wanda by WhiteArts Technologies" />
     <!-- canonical is set dynamically per-route by SEO.jsx -->
     <link rel="canonical" href="https://visitnaija.online/" />
 
     <!-- Open Graph -->
-    <meta property="og:title" content="Wanda — Nigeria's #1 City Experience App" />
+    <meta property="og:title" content="Wanda: Nigeria's #1 City Experience App" />
     <meta property="og:description" content="Wanda is Nigeria's all-in-one city app. Explore Lagos, find artisans & sabilists, play Wanda games, discover events. Your sabi guide to Lagos and Nigeria." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://visitnaija.online" />
@@ -37,7 +37,7 @@
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="Wanda — Nigeria's #1 City Experience App" />
+    <meta name="twitter:title" content="Wanda: Nigeria's #1 City Experience App" />
     <meta name="twitter:description" content="Explore Lagos, find artisans & sabilists, play Wanda games, discover events. Your sabi guide to Lagos and Nigeria." />
     <meta name="twitter:image" content="https://visitnaija.online/wanda-logo.png" />
 
@@ -56,7 +56,7 @@
       "name": "Wanda",
       "alternateName": ["Visit Naija", "Visit Nigeria", "visitnaija", "Wanda Nigeria", "Wanda App", "Wanda Travels", "Wanda Visit", "Wanda Lagos", "Wanda Art", "Wanda Game", "detty december"],
       "url": "https://visitnaija.online",
-      "description": "Wanda is Nigeria's all-in-one city experience app. Explore Lagos attractions, restaurants, hotels and nightlife. Find trusted artisans, sabilists, and helpmeet services. Play Wanda geography games, earn coins. Wanda Nigeria — your sabi guide to Lagos.",
+      "description": "Wanda is Nigeria's all-in-one city experience app. Explore Lagos attractions, restaurants, hotels and nightlife. Find trusted artisans, sabilists, and helpmeet services. Play Wanda geography games, earn coins. Wanda Nigeria: your sabi guide to Lagos.",
       "applicationCategory": "TravelApplication",
       "operatingSystem": "Web",
       "keywords": "Wanda, Wanda Nigeria, Wanda Travels, Wanda artisans, sabilists, helpmeet, sabi, Wanda art, Wanda game, Visit Naija, Visit Nigeria, visitnaija, visit naija, detty december, detty december Lagos, Lagos city guide, explore Lagos, Nigeria travel app",
@@ -133,7 +133,7 @@
       "name": "Wanda",
       "alternateName": ["Wanda Nigeria", "Wanda Lagos"],
       "url": "https://visitnaija.online",
-      "description": "Wanda — Nigeria's city experience platform. Discover Lagos restaurants, hotels, nightlife, artisans, sabilists, helpmeet services, and events.",
+      "description": "Wanda: Nigeria's city experience platform. Discover Lagos restaurants, hotels, nightlife, artisans, sabilists, helpmeet services, and events.",
       "address": {
         "@type": "PostalAddress",
         "addressLocality": "Lagos",
@@ -165,7 +165,7 @@
         <text class="sp-word" x="512" y="872" text-anchor="middle">WANDA</text>
       </svg>
       <noscript>
-        <h1>Wanda — Experience Nigeria</h1>
+        <h1>Wanda: Experience Nigeria</h1>
         <p>Discover the best of Nigeria.</p>
         <nav><a href="/explore">Explore</a> | <a href="/play">Play</a></nav>
       </noscript>
@@ -217,7 +217,7 @@
       // Prevents React crash: "Failed to execute 'removeChild' on 'Node'"
       // Caused by Google Identity Services (or any third-party script) injecting
       // iframes/elements into React-managed DOM nodes. When React re-renders,
-      // it tries to remove nodes that GIS already moved — this patch handles that.
+      // it tries to remove nodes that GIS already moved, this patch handles that.
       // This is a standard production fix used by Next.js, Gatsby, etc.
       (function() {
         if (typeof Node === 'undefined') return;
@@ -237,7 +237,7 @@
         };
       })();
 
-      // Global error handler — LOG but do NOT swallow errors
+      // Global error handler: LOG but do NOT swallow errors
       window.onerror = function(msg, url, line, col, err) {
         console.error('[Global Error]', msg, url, line, col, err);
         // return false = let browser show the error normally in console
@@ -245,11 +245,11 @@
       };
       window.addEventListener('unhandledrejection', function(e) {
         console.error('[Unhandled Promise]', e.reason);
-        // Do NOT call e.preventDefault() — let the error appear in console
+        // Do NOT call e.preventDefault(): let the error appear in console
       });
 
       // Safety net: if React fails to mount within 30 seconds, show recovery UI
-      // (Increased from 6s — Vite HMR and Supabase auth can take time on slow connections)
+      // (Increased from 6s: Vite HMR and Supabase auth can take time on slow connections)
       setTimeout(function() {
         var root = document.getElementById('root');
         if (root && root.children.length === 0) {

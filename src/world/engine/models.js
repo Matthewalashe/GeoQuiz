@@ -5,7 +5,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 /**
  * Stylised model kit. Every model is a single merged BufferGeometry with per-vertex colours
  * (one draw call, instanceable). Rounded parts keep smooth normals, hard parts are faceted,
- * and colours can be gradients — that is what gives the toy-like, hand-made look.
+ * and colours can be gradients, that is what gives the toy-like, hand-made look.
  */
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _c = new THREE.Color(), _c2 = new THREE.Color()
@@ -104,7 +104,7 @@ function wheel(x, z, r = 0.34, w = 0.24, hub = 0xd5d5d0) {
   ]
 }
 
-/** Seated driver silhouette (head + shoulders) — vehicles look empty without one. */
+/** Seated driver silhouette (head + shoulders): vehicles look empty without one. */
 function driver(x, y, z, shirt = 0x2d6a8a) {
   return [
     rbox(0.42, 0.4, 0.26, 0.1, shirt, { pos: [x, y, z] }),
@@ -323,7 +323,7 @@ export function planeGeometry() {
   return merge(parts)
 }
 
-/** Quadcopter. Returns { body, rotor, rotors: [[x, y, z]] } — rotors spin separately. */
+/** Quadcopter. Returns { body, rotor, rotors: [[x, y, z]] }: rotors spin separately. */
 export function droneGeometry() {
   const arms = [[1, 1], [-1, 1], [1, -1], [-1, -1]]
   const body = merge([
@@ -344,7 +344,7 @@ export function droneGeometry() {
 
 /**
  * Flying car: a rounded two-seater body with four ducted fans on outriggers.
- * Returns { body, fan, fans: [[x, y, z]] } — fans spin separately. Forward = +Z.
+ * Returns { body, fan, fans: [[x, y, z]] }: fans spin separately. Forward = +Z.
  */
 export function flyingCarGeometry() {
   const W = 1.9, Y = 0xf5c518
@@ -510,7 +510,7 @@ export function coinGeometry() {
   ])
 }
 
-/** Bridge column (unit height; scaled per instance) — the hammerhead cap is separate. */
+/** Bridge column (unit height; scaled per instance): the hammerhead cap is separate. */
 export function pillarGeometry() {
   return merge([cyl(0.9, 1.05, 1, 12, [0x9a958c, 0xc4bfb5], { pos: [0, 0.5, 0] })])
 }

@@ -10,7 +10,7 @@ export const supabase = supabaseUrl && supabaseAnonKey
         autoRefreshToken: true,
         persistSession: true,
         detectSessionInUrl: true,     // Parse OAuth tokens from URL hash after redirect
-        // NOTE: Do NOT use flowType:'pkce' — it breaks PWA OAuth because
+        // NOTE: Do NOT use flowType:'pkce', it breaks PWA OAuth because
         // the code_verifier lives in PWA localStorage but the redirect
         // happens in the browser (different context). Implicit flow works.
       }
@@ -60,7 +60,7 @@ export async function submitScore({ playerName, score, maxScore, questionCount, 
     max_score: maxScore,
     question_count: questionCount,
   }
-  // Optional fields — may not exist in table yet
+  // Optional fields: may not exist in table yet
   const fullRow = { ...coreRow }
   if (gameType) fullRow.game_type = gameType
   if (categories) fullRow.categories = categories
@@ -69,9 +69,9 @@ export async function submitScore({ playerName, score, maxScore, questionCount, 
   // Try with all fields first
   const { error } = await supabase.from('leaderboard').insert([fullRow])
   if (error) {
-    // RLS violation or permission error — don't crash, just warn
+    // RLS violation or permission error, don't crash, just warn
     if (error.code === '42501' || error.message?.includes('row-level security')) {
-      console.warn('Leaderboard RLS policy blocked insert — run fix-rls-and-sync.sql in Supabase')
+      console.warn('Leaderboard RLS policy blocked insert, run fix-rls-and-sync.sql in Supabase')
       // Try core fields only as fallback
       const { error: retryErr } = await supabase.from('leaderboard').insert([coreRow])
       if (retryErr) {
@@ -302,7 +302,7 @@ export async function signInWithGoogle() {
 
 export async function resetPassword(email) {
   if (!supabase) throw new Error('Supabase not configured')
-  // Use production URL explicitly — PWA context may have a different origin
+  // Use production URL explicitly, PWA context may have a different origin
   const redirectUrl = window.location.hostname === 'localhost'
     ? window.location.origin + '/auth?mode=reset'
     : 'https://visitnaija.online/auth?mode=reset'
@@ -362,7 +362,7 @@ export async function ensureProfile(user) {
       .maybeSingle()  // won't throw if no row found
 
     if (existing) {
-      // Profile exists — try to update missing core fields
+      // Profile exists: try to update missing core fields
       const updates = {}
       if (!existing.email && user.email) updates.email = user.email
       if (!existing.username || existing.username === 'Explorer') {
@@ -416,13 +416,13 @@ export async function ensureProfile(user) {
           if (extUpdated) return extUpdated
         }
       } catch {
-        // Extended columns don't exist yet — that's OK, skip silently
+        // Extended columns don't exist yet: that's OK, skip silently
       }
 
       return existing
     }
 
-    // Profile doesn't exist — create with core fields only (safe for all schemas)
+    // Profile doesn't exist: create with core fields only (safe for all schemas)
     const coreProfile = {
       id: user.id,
       email: user.email || '',
@@ -452,7 +452,7 @@ export async function ensureProfile(user) {
     return created
   } catch (err) {
     console.warn('ensureProfile failed:', err.message)
-    // Absolute fallback — return a minimal profile so the UI works
+    // Absolute fallback: return a minimal profile so the UI works
     return {
       id: user.id,
       email: user.email || '',
@@ -490,7 +490,7 @@ export async function syncLocalProgress(userId) {
   const localXP = JSON.parse(localStorage.getItem('geoquiz_xp') || '{}')
   const localPlayer = localStorage.getItem('geoquiz_player')
 
-  // Nothing meaningful locally — skip entirely
+  // Nothing meaningful locally: skip entirely
   if (!localXP.totalXP && !localPlayer) return
 
   // SAFETY: Fetch server profile first to compare
@@ -504,7 +504,7 @@ export async function syncLocalProgress(userId) {
     const serverXP = serverProfile?.total_xp || 0
     const localTotal = localXP.totalXP || 0
 
-    // NEVER downgrade server data — only sync if local has MORE XP
+    // NEVER downgrade server data, only sync if local has MORE XP
     if (localTotal <= serverXP) {
       localStorage.setItem('geoquiz_synced', 'true')
       return // Server already has equal or better data

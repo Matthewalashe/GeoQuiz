@@ -1,5 +1,5 @@
 // ============================================
-// Story Mode — Guided Campaign (Milestone 2.6)
+// Story Mode: Guided Campaign (Milestone 2.6)
 // Candy Crush-style progressive map
 // ============================================
 
@@ -23,7 +23,7 @@ export const CAMPAIGN_CHAPTERS = [
       { id: 4, name: 'Final Exam', questions: 5, stars: 0 },
     ],
     facts: [
-      'Lagos had just 5 LGAs in 1967 — it now has 20 plus 37 LCDAs.',
+      'Lagos had just 5 LGAs in 1967, it now has 20 plus 37 LCDAs.',
       'Eti-Osa (Victoria Island, Lekki, Ikoyi) generates more tax revenue than 30 Nigerian states combined.',
       'Ajeromi-Ifelodun has the highest population density in Lagos at over 100,000 per km².',
     ],
@@ -61,7 +61,7 @@ export const CAMPAIGN_CHAPTERS = [
     color: '#00d4ff',
     badge: 'bridge-master',
  badgeEmoji: '',
-    intro: 'Lagos is a city of water. Islands, lagoons, and creeks divide it — but bridges, ferries, and expressways stitch it together. How well do you know the arteries of Africa\'s largest city?',
+    intro: 'Lagos is a city of water. Islands, lagoons, and creeks divide it, but bridges, ferries, and expressways stitch it together. How well do you know the arteries of Africa\'s largest city?',
     categoryFilter: 'transport',
     questionCount: 10,
     stages: [
@@ -73,7 +73,7 @@ export const CAMPAIGN_CHAPTERS = [
     facts: [
       'Third Mainland Bridge (11.8 km) was Africa\'s longest bridge when completed in 1990.',
       'Over 10 million people use Lagos public transport daily.',
-      'The Blue Line rail (Iddo-Mile 2) opened in 2023 — Lagos\' first modern rail.',
+      'The Blue Line rail (Iddo-Mile 2) opened in 2023, Lagos\' first modern rail.',
     ],
   },
   {
@@ -95,8 +95,8 @@ export const CAMPAIGN_CHAPTERS = [
       { id: 4, name: 'Culture Legend', questions: 5, stars: 0 },
     ],
     facts: [
-      'The Eyo Festival dates back to the early 1800s — white-robed masquerades dance through Lagos Island.',
-      'Nike Art Gallery has over 8,000 artworks — the largest private collection in West Africa.',
+      'The Eyo Festival dates back to the early 1800s, white-robed masquerades dance through Lagos Island.',
+      'Nike Art Gallery has over 8,000 artworks, the largest private collection in West Africa.',
       'Fela Kuti\'s Kalakuta Republic was raided by 1,000 soldiers in 1977.',
     ],
   },

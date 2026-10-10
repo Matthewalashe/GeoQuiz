@@ -186,7 +186,7 @@ export function TrailsPanel({ onClose }) {
                 <div className="ww-card-foot" style={{ marginTop: 10 }}>
                   <span className="ww-reward"><Coins n={t.reward} sign="+" /> · postcard</span>
                   {p.done ? <span className="ww-muted">Completed</span>
-                    : current === t.id ? <span className="ww-muted">In progress — {p.visited.length}/{t.stops.length}</span>
+                    : current === t.id ? <span className="ww-muted">In progress: {p.visited.length}/{t.stops.length}</span>
                       : <button className="ww-btn ww-btn--primary" onClick={() => start(t.id)}><MapRegular /> {p.visited.length ? 'Continue' : 'Start trail'}</button>}
                 </div>
               </div>

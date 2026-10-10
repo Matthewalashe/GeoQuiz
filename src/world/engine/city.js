@@ -24,7 +24,7 @@ async function fetchWithProgress(url, onProgress) {
   let o = 0
   for (const c of chunks) { bytes.set(c, o); o += c.length }
   // Some servers (e.g. the Vite dev server) send .gz with Content-Encoding: gzip, so the browser
-  // has already inflated it — only inflate when the gzip magic bytes are still there.
+  // has already inflated it, only inflate when the gzip magic bytes are still there.
   if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes.buffer
   if (typeof DecompressionStream === 'undefined') throw new Error('This browser is too old for Wanda World (no DecompressionStream support).')
   return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
@@ -72,7 +72,7 @@ export class City {
     this._indexDecks(built.roads.decks)
     this._buildPillars(built.roads.pillars)
     this._buildLamps(built.furniture.lamps)
-    // billboard sites [x, z, rotY, width] — dressed by the Billboards system
+    // billboard sites [x, z, rotY, width]: dressed by the Billboards system
     this.boardSites = built.furniture.boards
     this._indexDrive(built.roads.drive, built.roads.driveIndex)
     this.waterGrid = built.waterGrid

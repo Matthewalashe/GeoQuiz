@@ -3,8 +3,8 @@
  * Records page views, time actually spent on each page (tab visible), features used,
  * PWA installs and launches, and errors. No cookies, no third parties, no IP stored.
  *
- *   trackPage(path)                 — on every route change (App does this)
- *   trackFeature('world.flying_car') — when someone uses something worth counting
+ *   trackPage(path): on every route change (App does this)
+ *   trackFeature('world.flying_car'): when someone uses something worth counting
  */
 
 const ENDPOINT = '/api/track'

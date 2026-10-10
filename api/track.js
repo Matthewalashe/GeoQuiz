@@ -1,4 +1,4 @@
-// POST /api/track  { token?, events: [...] }  — first-party usage analytics.
+// POST /api/track  { token?, events: [...] }: first-party usage analytics.
 // Sent with navigator.sendBeacon (so no auth header: the access token, if any, rides in the body).
 // Location comes from Vercel's edge headers; the IP address itself is never stored.
 import { supabaseConfigured, userFromToken, serviceRpc } from './_supabase.js'

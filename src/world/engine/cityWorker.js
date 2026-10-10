@@ -18,7 +18,7 @@ const GROUND_COLOR = {
 const GROUND_Y = { residential: 0.02, commercial: 0.022, industrial: 0.024, military: 0.026, railway: 0.028, school: 0.03, hospital: 0.03, parking: 0.032, farmland: 0.034, grass: 0.036, cemetery: 0.036, stadium: 0.038, park: 0.04, wood: 0.042, wetland: 0.044, sand: 0.046, beach: 0.046, pitch: 0.05 }
 const TREE_DENSITY = { wood: 1 / 70, park: 1 / 200, grass: 1 / 450, wetland: 1 / 260, cemetery: 1 / 260, school: 1 / 900, hospital: 1 / 900, residential: 1 / 2500, military: 1 / 900, farmland: 1 / 900 }
 
-// Building palettes — stylised Lagos: sun-washed paint, longspan roofing, teal/blue glass.
+// Building palettes: stylised Lagos: sun-washed paint, longspan roofing, teal/blue glass.
 const PLASTER = [0xf3e6c8, 0xf6efe0, 0xeccb94, 0xe08f62, 0xf4d77a, 0xb5d6a6, 0xa6d0e2, 0xeab0a6, 0xd7d2c6, 0xf2c29a, 0xfbeedb, 0xe3dccd, 0xc7e0d0, 0xf0a96e]
 const GLASS = [0x6fa9c4, 0x4d7189, 0x9cc0cf, 0x5f9ea4, 0x7c93ab, 0x9a8a72]
 // rusty zinc and the coloured aluminium "longspan" sheets that cover modern Lagos houses
@@ -781,7 +781,7 @@ function placeTrees(S, classes, decoded, chunks, chunkSize, streetEdges) {
       const mx = (r[i * 2] + r[j * 2]) / 2, mz = (r[i * 2 + 1] + r[j * 2 + 1]) / 2
       let dx = r[j * 2] - r[i * 2], dz = r[j * 2 + 1] - r[i * 2 + 1]
       const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl
-      // outer rings are stored as-is (either winding) — try both sides, keep the free one
+      // outer rings are stored as-is (either winding): try both sides, keep the free one
       for (const sgn of [1, -1]) {
         const x = mx + ox - dz * 4.5 * sgn, z = mz + oz + dx * 4.5 * sgn
         if (!(occAt(x, z) & OCC_BUILDING)) { add(x, z, rnd() < 0.35 ? 0 : 1, 0.7 + rnd() * 0.5); break }

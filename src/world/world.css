@@ -1,4 +1,4 @@
-/* Wanda World HUD — glass panels over the 3D view. All classes are prefixed ww- */
+/* Wanda World HUD, glass panels over the 3D view. All classes are prefixed ww- */
 .ww-root {
   position: fixed; inset: 0; z-index: 9000; overflow: hidden;
   background: #0b0f14; color: #fff;
@@ -477,3 +477,12 @@ a.ww-action { text-decoration: none; }
 .ww-action--primary { background: #fff !important; color: #0f1419 !important; }
 .ww-action--primary small { color: rgba(15, 20, 25, 0.65) !important; }
 .ww-link { display: block; text-align: center; margin-top: 4px; color: var(--muted); font-size: 13px; text-decoration: underline; }
+
+/* Way back to the Wanda app from anywhere in Wanda World */
+.ww-exit {
+  position: absolute; top: 14px; left: 14px; z-index: 30; width: 42px; height: 42px; border-radius: 14px; border: 1px solid var(--line);
+  background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: #fff; display: grid; place-items: center; cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); pointer-events: auto;
+}
+.ww-exit:hover { border-color: var(--gold); }
+.ww-hud-tl { left: 66px !important; }

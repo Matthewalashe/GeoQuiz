@@ -1,5 +1,5 @@
 // ============================================
-// Map Skins — Cosmetic Unlocks (Milestone 2.6)
+// Map Skins: Cosmetic Unlocks (Milestone 2.6)
 // ============================================
 
 export const MAP_SKINS = [

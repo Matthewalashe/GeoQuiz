@@ -175,7 +175,7 @@ export default function WalletSheet({ tab: initialTab = 'naira', onClose }) {
             <small>Wanda Coins · game money</small><b><Coins n={coins} /></b>
           </button>
           <button className={`wt-balance ${tab === 'naira' ? 'on' : ''}`} onClick={() => setTab('naira')}>
-            <small>Naira · real money</small><b>{account ? naira(nairaBal) : '—'}</b>
+            <small>Naira · real money</small><b>{account ? naira(nairaBal) : '-'}</b>
           </button>
         </div>
         <div className="wt-tabs" role="tablist">

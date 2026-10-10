@@ -87,7 +87,7 @@ export default function EventDetail() {
       const { data: rsvpData } = await supabase.from('event_rsvps')
         .select('*, profiles:user_id(username,full_name,avatar_url)').eq('event_id', data.id)
       setRsvps(rsvpData || [])
-      // Check if current user already RSVPd — use passed userId (guaranteed available)
+      // Check if current user already RSVPd, use passed userId (guaranteed available)
       const uid = userId || session?.user?.id
       if (uid) {
         const myRsvp = (rsvpData || []).find(r => r.user_id === uid)
@@ -111,7 +111,7 @@ export default function EventDetail() {
         setRsvp(data)
  setToast(status === 'interested' ? "You're in! " : status === 'maybe' ? 'Saved as maybe' : 'RSVP updated')
       } else {
-        // Guest RSVP — need name
+        // Guest RSVP: need name
         if (!guestForm.name.trim()) {
           setToast('Please enter your name')
           setSubmitting(false)
@@ -160,7 +160,7 @@ export default function EventDetail() {
  const emoji = event.category === 'Hangout' ? '' : event.category === 'Party' ? '' : event.category === 'Concert' ? '' : ''
     const spotsLeft = event.max_capacity ? event.max_capacity - confirmed : null
  let msg = `${emoji} ${event.title}\n ${countdown}\n ${confirmed}/${total} spots filled`
- if (spotsLeft !== null && spotsLeft <= 10 && spotsLeft > 0) msg += ` — Only ${spotsLeft} left! `
+ if (spotsLeft !== null && spotsLeft <= 10 && spotsLeft > 0) msg += ` Only ${spotsLeft} left! `
  if (!event.is_free) msg += `\n ${formatPrice(event)} per person`
  msg += `\n\n Don't miss out! RSVP now:\n${url}`
     navigator.clipboard?.writeText(msg)
@@ -255,8 +255,8 @@ export default function EventDetail() {
             <CalendarRegular fontSize={18} />
             <div>
               <strong>{formatDate(event.start_date)}</strong>
-              {event.end_date && <span> — {formatDate(event.end_date)}</span>}
-              {event.start_time && <div className="ed-detail-sub">{event.start_time}{event.end_time ? ` — ${event.end_time}` : ''}</div>}
+              {event.end_date && <span> to {formatDate(event.end_date)}</span>}
+              {event.start_time && <div className="ed-detail-sub">{event.start_time}{event.end_time ? ` to ${event.end_time}` : ''}</div>}
             </div>
           </div>
 
@@ -429,11 +429,11 @@ export default function EventDetail() {
                   {/* Payment button for paid events */}
                   {!event.is_free && !rsvp.has_paid && (
                     <button className="btn btn-outline ed-pay-btn" onClick={markPaid} disabled={submitting}>
- I've Paid — {formatPrice(event)}
+ I've Paid: {formatPrice(event)}
                     </button>
                   )}
                   {rsvp.has_paid && !rsvp.organizer_confirmed && (
- <div className="ed-paid-badge"> Payment submitted — awaiting confirmation</div>
+ <div className="ed-paid-badge"> Payment submitted: awaiting confirmation</div>
                   )}
                   {rsvp.has_paid && rsvp.organizer_confirmed && (
  <div className="ed-confirmed-badge"> Payment Confirmed!</div>

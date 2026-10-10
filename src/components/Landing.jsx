@@ -33,7 +33,7 @@ function useScrollReveal(threshold = 0.15) {
 }
 
 /**
- * Default hero slides — used when CMS config `hero_slides` is not set.
+ * Default hero slides: used when CMS config `hero_slides` is not set.
  * Each slide: { title, subtitle, cta, link, img }
  *
  * You can update these from the CMS Admin → Settings → hero_slides (JSON array).
@@ -166,7 +166,7 @@ export default function Landing({ session, profile }) {
     setCurrentSlide(p => (p - 1 + heroSlides.length) % heroSlides.length)
   }, [heroSlides.length])
 
-  // Auto-advance — pauses on hover/touch
+  // Auto-advance: pauses on hover/touch
   useEffect(() => {
     if (paused || heroSlides.length === 0) return
     const timer = setInterval(nextSlide, 5000)
@@ -190,7 +190,7 @@ export default function Landing({ session, profile }) {
 
   const slide = heroSlides[currentSlide] || heroSlides[0]
 
-  /** Navigate hero CTA — supports internal paths and external URLs */
+  /** Navigate hero CTA, supports internal paths and external URLs */
   function handleHeroCTA(link) {
     if (!link) return
     if (link.startsWith('http')) {
@@ -238,7 +238,7 @@ export default function Landing({ session, profile }) {
           <span>Search places, shops, events, services...</span>
         </div>
 
-        {/* Content — centered */}
+        {/* Content: centered */}
         {slide && (
           <div className="lp-hero-content" key={currentSlide}>
             <h1 className="lp-hero-title">{slide.title}</h1>
@@ -288,7 +288,7 @@ export default function Landing({ session, profile }) {
           <img src="/images/world-cover.jpg" alt="" loading="lazy" />
           <div>
             <b>Play real Lagos in 3D</b>
-            <p>Drive a danfo, hear the stories behind the landmarks, collect postcards — and find Wanda businesses on every street.</p>
+            <p>Drive a danfo, hear the stories behind the landmarks, collect postcards, and find Wanda businesses on every street.</p>
           </div>
           <span className="btn-gold">Enter Wanda World</span>
         </Link>
@@ -352,7 +352,7 @@ export default function Landing({ session, profile }) {
 
         {/* Compact status bubbles - WhatsApp style */}
         <div className="lp-status-row">
-          {/* Composer bubble — always first */}
+          {/* Composer bubble: always first */}
           <Link to={session ? '/dashboard' : '/auth'} onClick={() => { if (session) setTimeout(() => window.dispatchEvent(new CustomEvent('dashboard-tab', { detail: 'posts' })), 150) }} className="lp-status-bubble">
             <div className="lp-status-avatar lp-status-avatar-add">
               <img src={img(profile?.avatar_url, 96)} alt="" onError={hide} />

@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { playLevelPass, playLevelFail, playLevelUnlock, vibrateLevelPass, vibrateLevelFail } from '../engine/audio.js'
 
 /**
- * GameContinueModal — Full-screen tropical/retro post-game modal.
+ * GameContinueModal: Full-screen tropical/retro post-game modal.
  * 
  * Shows after completing a round:
  * - PASSED → "Level Complete!" with unlock animation, CTA = "Continue →"
@@ -138,7 +138,7 @@ export default function GameContinueModal({
         <p className="gcm-message">
           {passed
             ? `Great job! You passed with ${correctCount}/${totalQuestions} correct. Level ${level + 1} is now unlocked!`
-            : `You needed ${passThreshold} correct to pass. ${needed > 0 ? `Just ${needed} more!` : ''} Try again — you've got this!`
+            : `You needed ${passThreshold} correct to pass. ${needed > 0 ? `Just ${needed} more!` : ''} Try again: you've got this!`
           }
         </p>
 

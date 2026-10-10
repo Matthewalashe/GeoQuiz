@@ -90,7 +90,7 @@ function ClaimModal({ deal, onClose }) {
 
           {claimed ? (
             <>
-              {/* QR Code Placeholder — unique per deal */}
+              {/* QR Code Placeholder, unique per deal */}
               <div className="deal-voucher">
                 <div className="deal-voucher-inner">
                   <div className="deal-qr-grid">
@@ -107,7 +107,7 @@ function ClaimModal({ deal, onClose }) {
               <div className="deal-modal-expiry">
                 <ExpiryBadge dateStr={deal.expiry} mechanic={deal.mechanic} />
               </div>
- <p className="deal-modal-tip"> Keep this screen visible — staff will scan or note your voucher code.</p>
+ <p className="deal-modal-tip"> Keep this screen visible, staff will scan or note your voucher code.</p>
             </>
           ) : deal.mechanic === 'quest_complete' ? (
             <>
@@ -118,7 +118,7 @@ function ClaimModal({ deal, onClose }) {
               <p className="deal-modal-desc">{deal.description}</p>
               <button className="deal-action-btn" style={{ background: deal.color }}
                 onClick={() => setClaimed(true)}>
-                I've completed it — Show voucher
+                I've completed it: Show voucher
               </button>
             </>
           ) : (
@@ -189,7 +189,7 @@ export default function DealsPage() {
         <div className="deals-hero-inner">
  <div className="deals-hero-badge"> GeoQuiz Deals</div>
           <h1 className="deals-hero-title">Exclusive Offers</h1>
-          <p className="deals-hero-sub">Real discounts at Lagos businesses — just for GeoQuiz players</p>
+          <p className="deals-hero-sub">Real discounts at Lagos businesses, just for GeoQuiz players</p>
           <div className="deals-stats">
             <div className="deal-stat">
               <span className="deal-stat-num">{dealsList.length}</span>

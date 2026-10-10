@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase.js'
 import { playCelebration, playXPGain, playLevelUp, playStepComplete, playPerfect, vibrate, vibrateLevelUp } from '../engine/audio.js'
 
 /**
- * ResultCard — Duolingo-style multi-step gamified result flow.
+ * ResultCard: Duolingo-style multi-step gamified result flow.
  * 6 animated full-screens: Score → Stats → Tier → SignUp (if anon) → Share → Next
  * Each screen has: sound, vibration, confetti, motion design, and a big CTA.
  */
@@ -118,7 +118,7 @@ export default function ResultCard({
     return () => clearInterval(countRef.current)
   }, [step, pct])
 
- const shareText = `I scored ${score}/${maxScore} on ${gameTitle} on Wanda — can you beat me? visitnaija.online`
+ const shareText = `I scored ${score}/${maxScore} on ${gameTitle} on Wanda: can you beat me? visitnaija.online`
 
   function handleShare(platform) {
     setShared(true)
@@ -241,7 +241,7 @@ export default function ResultCard({
  <h2 className="rc-step-heading"> Level Progress</h2>
           <div className="rc-tier-card">
             <div className="rc-tier-emoji">{title.emoji}</div>
-            <h3 className="rc-tier-title">Level {level} — {title.title}</h3>
+            <h3 className="rc-tier-title">Level {level}: {title.title}</h3>
             <div className="rc-tier-bar-wrap">
               <div className="rc-tier-bar-track">
                 <div className="rc-tier-bar-fill-animated" style={{ width: `${progress * 100}%` }} />

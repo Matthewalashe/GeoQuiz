@@ -53,7 +53,7 @@ export default function Rewards({ session, profile }) {
             <Link to="/auth?mode=signup" className="btn btn-outline" style={{ minWidth: 140 }}>Create Account</Link>
           </div>
           <div style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
- <div> Daily streak rewards — up to 7 days</div>
+ <div> Daily streak rewards: up to 7 days</div>
  <div> Compete in league leaderboards</div>
  <div> Track your XP and level progress</div>
           </div>

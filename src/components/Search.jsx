@@ -91,7 +91,7 @@ export default function Search() {
       const searchStr = `%${q}%`;
 
       try {
-        // 1. People — search username, full_name, email, bio, business_name
+        // 1. People: search username, full_name, email, bio, business_name
         let peopleData = [];
         if (supabase) {
           const { data } = await supabase
@@ -102,7 +102,7 @@ export default function Search() {
           peopleData = data || [];
         }
 
-        // 2. Businesses — search name, category, area, trade, description, products
+        // 2. Businesses: search name, category, area, trade, description, products
         let businessData = [];
         if (supabase) {
           const { data } = await supabase
@@ -374,7 +374,7 @@ export default function Search() {
 
       <style>{`
         /* ════════════════════════════════════════
-           Search Page — Wanda Design System
+           Search Page: Wanda Design System
            ════════════════════════════════════════ */
         .srch {
           min-height: 100vh;

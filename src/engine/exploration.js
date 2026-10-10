@@ -1,6 +1,6 @@
 // ============================================
 // GeoQuiz Exploration Engine
-// Phase 3, Milestone 3.1 — Fog of War
+// Phase 3, Milestone 3.1: Fog of War
 // ============================================
 
 const EXP_KEY = 'geoquiz_exploration'

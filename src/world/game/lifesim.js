@@ -7,7 +7,7 @@ import { getBalance } from '../../engine/coinEconomy.js'
  */
 const KEY = 'wanda_world_life'
 const today = () => new Date().toISOString().slice(0, 10)
-export const JOB_DAILY_CAP = 1200 // coins — job earnings are capped per day
+export const JOB_DAILY_CAP = 1200 // coins: job earnings are capped per day
 
 function read() {
   try {
@@ -62,7 +62,7 @@ export const CATALOG = {
 }
 
 /**
- * Buy an item. Returns { ok, reason?, applied } — applied effects are reported so the game
+ * Buy an item. Returns { ok, reason?, applied }: applied effects are reported so the game
  * can update meters; wardrobe items are kept forever once bought.
  */
 export function buyItem(item) {
@@ -82,7 +82,7 @@ export function buyItem(item) {
 
 // ── jobs ─────────────────────────────────────────────────
 export const JOBS = {
-  danfo: { name: 'Danfo run', icon: '🚐', blurb: 'Pick up passengers at the bus stop and get them to their stop — on time, no crashes.', needs: 'drive', base: 100 },
+  danfo: { name: 'Danfo run', icon: '🚐', blurb: 'Pick up passengers at the bus stop and get them to their stop, on time, no crashes.', needs: 'drive', base: 100 },
   dispatch: { name: 'Dispatch delivery', icon: '📦', blurb: 'Collect an order from a shop and deliver it across town before the time runs out.', needs: null, base: 80 },
   guide: { name: 'Tour guide', icon: '🧭', blurb: 'A visitor wants to see a landmark. Take them there and tell them its story.', needs: null, base: 120 },
 }

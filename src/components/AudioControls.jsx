@@ -1,4 +1,4 @@
-// AudioControls — Floating button bar for music, sound, and vibration toggles
+// AudioControls: Floating button bar for music, sound, and vibration toggles
 import { useState } from 'react'
 import { isSoundEnabled, toggleSound, isVibrationEnabled, toggleVibration } from '../engine/audio.js'
 import { isMusicEnabled, toggleMusic } from '../engine/music.js'

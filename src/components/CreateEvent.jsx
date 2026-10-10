@@ -421,13 +421,13 @@ export default function CreateEvent() {
                 onClick={() => update('visibility', 'public')}>
                 <span className="ce-vis-icon"><GlobeRegular /></span>
                 <strong>Public</strong>
-                <span>Visible on Wanda — hero, events, pass pages</span>
+                <span>Visible on Wanda: hero, events, pass pages</span>
               </button>
               <button className={`ce-vis-card ${form.visibility === 'private' ? 'selected' : ''}`}
                 onClick={() => update('visibility', 'private')}>
                 <span className="ce-vis-icon"><LockClosedRegular /></span>
                 <strong>Private</strong>
-                <span>Invite only — accessible via shareable link</span>
+                <span>Invite only: accessible via shareable link</span>
               </button>
             </div>
 
@@ -438,8 +438,8 @@ export default function CreateEvent() {
               <div className="ce-summary-row"><strong>Title:</strong> {form.title}</div>
               <div className="ce-summary-row"><strong>Category:</strong> {form.category === '_custom' ? form.customCategory : form.category}</div>
               <div className="ce-summary-row"><strong>Venue:</strong> {form.venueType === 'virtual' ? 'Online' : form.venueName || 'TBD'}</div>
-              <div className="ce-summary-row"><strong>Date:</strong> {form.startDate}{form.endDate ? ` — ${form.endDate}` : ''}</div>
-              {form.startTime && <div className="ce-summary-row"><strong>Time:</strong> {form.startTime}{form.endTime ? ` — ${form.endTime}` : ''}</div>}
+              <div className="ce-summary-row"><strong>Date:</strong> {form.startDate}{form.endDate ? ` to ${form.endDate}` : ''}</div>
+              {form.startTime && <div className="ce-summary-row"><strong>Time:</strong> {form.startTime}{form.endTime ? ` to ${form.endTime}` : ''}</div>}
  <div className="ce-summary-row"><strong>Price:</strong> {form.isFree ? 'Free ' : `${form.currency === 'NGN' ? '₦' : form.currency === 'USD' ? '$' : form.currency === 'GBP' ? '£' : '€'}${Number(form.price || 0).toLocaleString()}`}</div>
               <div className="ce-summary-row"><strong>Capacity:</strong> {form.maxCapacity || 'Unlimited'}</div>
  <div className="ce-summary-row"><strong>Visibility:</strong> {form.visibility === 'public' ? ' Public' : ' Private'}</div>

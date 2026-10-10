@@ -8,7 +8,7 @@ function formatDate(d) {
   return new Date(d).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-// Real QR code via QR Server API — returns a Promise
+// Real QR code via QR Server API, returns a Promise
 function drawQRCode(ctx, x, y, size, url) {
   return new Promise((resolve) => {
     const qrImg = new Image()
@@ -54,7 +54,7 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 2) {
       currentY += lineHeight
       linesDrawn++
       if (linesDrawn >= maxLines - 1) {
-        // Last line — join remaining words and truncate
+        // Last line: join remaining words and truncate
         const remaining = [line, ...words.slice(i + 1)].join(' ')
         if (ctx.measureText(remaining).width > maxWidth) {
           let truncated = remaining
@@ -266,7 +266,7 @@ export default function EventPass() {
     const attendeeName = profile?.display_name || profile?.full_name || 'Guest'
     ctx.fillText(attendeeName, W / 2, attendeeY + 24)
 
-    // QR Code — real scannable QR linking to event RSVP page
+    // QR Code: real scannable QR linking to event RSVP page
     const qrSize = 130
     const qrX = (W - qrSize) / 2
     const qrY = attendeeY + 44

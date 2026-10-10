@@ -23,11 +23,11 @@ export default function SignUpOnboarding({ username: initialUsername, session, o
   const [interests, setInterests] = useState([])
   const [animating, setAnimating] = useState(false)
 
-  // No avatar step — users upload profile photos instead
+  // No avatar step: users upload profile photos instead
   const STEPS = [
     { title: 'Welcome to Wanda', subtitle: 'Your guide to experiencing Nigeria', icon: <FlashRegular /> },
     { title: 'Your Explorer Name', subtitle: 'What should we call you?', icon: <PersonRegular /> },
-    { title: 'What excites you?', subtitle: 'Pick your interests — we\'ll personalize your feed', icon: <HeartRegular /> },
+    { title: 'What excites you?', subtitle: 'Pick your interests: we\'ll personalize your feed', icon: <HeartRegular /> },
     { title: 'You\'re All Set!', subtitle: 'Let the adventure begin', icon: <CheckmarkCircleRegular /> },
   ]
 
@@ -61,7 +61,7 @@ export default function SignUpOnboarding({ username: initialUsername, session, o
     localStorage.setItem('geoquiz_player', username.trim())
     localStorage.setItem('wanda_interests', JSON.stringify(interests))
     localStorage.setItem('wanda_onboarded', '1')
-    // Sync username to Supabase profiles table (no avatar — user uploads profile photo separately)
+    // Sync username to Supabase profiles table (no avatar: user uploads profile photo separately)
     if (session?.user?.id) {
       try {
         await updateProfile(session.user.id, {

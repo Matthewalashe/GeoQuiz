@@ -5,7 +5,7 @@ import { toWorld } from '../engine/geo.js'
  * Wanda business listings inside the 3D city.
  * Every approved listing appears on billboards. A listing gets a map pin only when it can be
  * placed: exact coordinates if the listing has them (lat/lng columns), otherwise the area it
- * names — matched against OSM place names — in which case the pin is marked approximate.
+ * names: matched against OSM place names, in which case the pin is marked approximate.
  */
 
 // common ways people write areas that differ from the OSM place names
@@ -97,6 +97,6 @@ export function trackAd(ad, kind) {
 /** Wanda's own adverts, mixed in so billboards never all repeat the same few listings. */
 export const HOUSE_ADS = [
   { id: 'house-list', house: true, name: 'List your business on Wanda', category: 'Get seen by players across Lagos', cta: 'wanda › list-your-business', link: '/list-your-business', color: '#0f1419', accent: '#f5c518' },
-  { id: 'house-trivia', house: true, name: 'How well do you know Naija?', category: 'Play Wanda Trivia — 3,000+ questions', cta: 'wanda › play', link: '/play', color: '#0e7c66', accent: '#ffffff' },
+  { id: 'house-trivia', house: true, name: 'How well do you know Naija?', category: 'Play Wanda Trivia: 3,000+ questions', cta: 'wanda › play', link: '/play', color: '#0e7c66', accent: '#ffffff' },
   { id: 'house-pass', house: true, name: 'Wanda Pass', category: 'Events, tickets & RSVPs in Lagos', cta: 'wanda › pass', link: '/pass', color: '#4f46e5', accent: '#ffffff' },
 ]

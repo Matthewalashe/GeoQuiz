@@ -11,6 +11,7 @@ import { trackFeature } from '../lib/analytics.js'
 import { trackAd } from './game/businesses.js'
 import { initialHudMin } from './ui/hud.js'
 import { Album } from './ui/Album.jsx'
+import WandaLogo from '../components/WandaLogo.jsx'
 
 const BusinessDetail = lazy(() => import('../components/BusinessDetail.jsx'))
 // Wanda pages that can open on top of the paused game (?page=…)
@@ -139,6 +140,11 @@ export default function WorldPage() {
       <div className="ww-attrib">Map data © OpenStreetMap contributors</div>
       <EngineContext.Provider value={engine}>
         {phase === 'loading' && <Loading />}
+        {(phase === 'loading' || phase === 'playing') && !overlayOpen && (
+          <button className="ww-exit" onClick={() => navigate('/')} aria-label="Leave Wanda World and go back to the Wanda app" title="Back to Wanda">
+            <WandaLogo size={22} wordmark={false} animate={false} label="" />
+          </button>
+        )}
         {phase === 'error' && (
           <div className="ww-error">
             <div className="ww-card">
@@ -161,7 +167,7 @@ export default function WorldPage() {
           <div className="ww-bizpage">
             <div className="ww-bizpage-bar">
               <button className="ww-btn ww-btn--primary" onClick={closeBiz}>← Back to Wanda World</button>
-              <span>{bizId ? 'Exploring a Wanda business' : PAGES[pageId].title} — your game is paused</span>
+              <span>{bizId ? 'Exploring a Wanda business' : PAGES[pageId].title}: your game is paused</span>
             </div>
             <div className="ww-bizpage-body">
               <Suspense fallback={<div className="ww-muted" style={{ padding: 24 }}>Loading…</div>}>

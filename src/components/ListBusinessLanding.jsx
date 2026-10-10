@@ -3,9 +3,9 @@ import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 
 const BENEFITS = [
-  ['Get discovered', 'Your shop appears in Explore, on the map and as a storefront in Wanda World — seen by people planning where to go in Lagos.'],
+  ['Get discovered', 'Your shop appears in Explore, on the map and as a storefront in Wanda World, seen by people planning where to go in Lagos.'],
   ['Chat and get paid on Wanda', 'Customers message you on Wanda and can pay by card, transfer or USSD. Money goes straight to your bank account; a small fee applies only when you are paid.'],
-  ['Orders in one place', 'Every paid order lands in your dashboard with the customer note, next to the conversation — no screenshots of transfers to chase.'],
+  ['Orders in one place', 'Every paid order lands in your dashboard with the customer note, next to the conversation, no screenshots of transfers to chase.'],
   ['Real foot traffic', 'Players earn rewards for visiting places and answering quizzes about them, which sends curious people to your door.'],
   ['Billboards and ads', 'Promote your shop on billboards, buses and walls in Wanda World and across the app.'],
 ]
@@ -49,7 +49,7 @@ export default function ListBusinessLanding() {
         <div className="lyb-hero-badge">FREE TO LIST</div>
         <h1 className="lyb-hero-title">Open a Shop</h1>
         <p className="lyb-hero-sub">
-          Get found by people exploring Lagos — in Explore, on the map and inside Wanda World — then chat and get paid on Wanda.
+          Get found by people exploring Lagos, in Explore, on the map and inside Wanda World, then chat and get paid on Wanda.
         </p>
       </div>
 
@@ -120,7 +120,7 @@ export default function ListBusinessLanding() {
             <div className="lyb-step-num">3</div>
             <div>
               <h3>Go live on Wanda</h3>
-              <p>Once approved, your listing appears on the Explore page, map, and search — instantly reachable by all users.</p>
+              <p>Once approved, your listing appears on the Explore page, map, and search, instantly reachable by all users.</p>
             </div>
           </div>
         </div>

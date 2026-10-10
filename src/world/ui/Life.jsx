@@ -17,7 +17,7 @@ export function EnergyChip() {
   if (travel !== 'walk') return null
   const kind = energy < 15 ? 'bad' : energy < 40 ? 'warn' : 'good'
   return (
-    <div className={`ww-panel ww-energy ww-energy--${kind}`} title="Energy — buy food or drinks in shops to refill">
+    <div className={`ww-panel ww-energy ww-energy--${kind}`} title="Energy: buy food or drinks in shops to refill">
       <span>⚡</span><div className="ww-meter-bar"><div style={{ width: `${energy}%` }} /></div><b>{energy}</b>
     </div>
   )

@@ -2,10 +2,10 @@
  * Curated Lagos landmarks for Wanda World.
  * Coordinates come from OpenStreetMap POIs in the baked world data.
  *
- * model   — custom low-poly model id (see engine/landmarkModels.js) or 'marker'
- * clear   — radius (m) in which OSM buildings are removed to make room for the custom model
- * hunter  — visually distinctive enough for Building Hunter
- * q       — station quiz questions; `a` is the index of the correct option
+ * model: custom low-poly model id (see engine/landmarkModels.js) or 'marker'
+ * clear: radius (m) in which OSM buildings are removed to make room for the custom model
+ * hunter: visually distinctive enough for Building Hunter
+ * q: station quiz questions; `a` is the index of the correct option
  */
 export const DISTRICTS = {
   'Lagos Island': { color: '#e0475b' },
@@ -34,7 +34,7 @@ export function districtAt(lat, lng) {
 export const LANDMARKS = [
   {
     id: 'national-theatre', name: 'National Arts Theatre', lat: 6.47648, lng: 3.36949, district: 'Mainland', model: 'theatre', clear: 75, height: 35, hunter: true,
-    blurb: 'Iganmu\'s iconic "military cap" — built for FESTAC \'77.',
+    blurb: 'Iganmu\'s iconic "military cap", built for FESTAC \'77.',
     q: [
       { q: 'The National Arts Theatre was built for which major 1977 event?', o: ['FESTAC \'77', 'The All-Africa Games', 'An ECOWAS summit', 'Independence Day'], a: 0, fact: 'FESTAC \'77 was the Second World Black and African Festival of Arts and Culture.' },
       { q: 'The shape of the National Theatre is famously compared to…', o: ['A military cap', 'A crown', 'A calabash', 'A talking drum'], a: 0, fact: 'Seen from above, the roof folds look like the brim of a general\'s cap.' },
@@ -45,7 +45,7 @@ export const LANDMARKS = [
     blurb: 'Where Nigeria\'s independence was celebrated in 1960.',
     q: [
       { q: 'Nigeria\'s independence ceremony on 1 October 1960 took place at the site of…', o: ['Tafawa Balewa Square', 'The National Stadium', 'Freedom Park', 'Onikan Stadium'], a: 0, fact: 'It was then known as the Lagos Race Course.' },
-      { q: 'Before it was renamed, Tafawa Balewa Square was known as…', o: ['The Race Course', 'Broad Street Prison', 'Marina Gardens', 'King\'s Field'], a: 0, fact: 'Horse racing was held here during the colonial era — hence the horse statues.' },
+      { q: 'Before it was renamed, Tafawa Balewa Square was known as…', o: ['The Race Course', 'Broad Street Prison', 'Marina Gardens', 'King\'s Field'], a: 0, fact: 'Horse racing was held here during the colonial era, hence the horse statues.' },
     ],
   },
   {
@@ -181,7 +181,7 @@ export const LANDMARKS = [
     id: 'jankara', name: 'Jankara Market', lat: 6.46105, lng: 3.39317, district: 'Lagos Island', model: 'marker', clear: 0, height: 10,
     blurb: 'One of Lagos Island\'s busiest markets.',
     q: [
-      { q: 'Jankara Market is on which island?', o: ['Lagos Island', 'Victoria Island', 'Ikoyi', 'Snake Island'], a: 0, fact: 'Lagos Island\'s markets — Jankara, Balogun, Idumota — are packed together.' },
+      { q: 'Jankara Market is on which island?', o: ['Lagos Island', 'Victoria Island', 'Ikoyi', 'Snake Island'], a: 0, fact: 'Lagos Island\'s markets: Jankara, Balogun, Idumota, are packed together.' },
     ],
   },
   {
@@ -225,7 +225,7 @@ export const LANDMARKS = [
   },
   {
     id: 'obalende', name: 'Obalende Bus Terminus', lat: 6.44957, lng: 3.40882, district: 'Lagos Island', model: 'marker', clear: 0, height: 8,
-    blurb: '"Obalende! Obalende!" — danfo conductors calling.',
+    blurb: '"Obalende! Obalende!", danfo conductors calling.',
     q: [
       { q: 'Obalende is best known as…', o: ['A major transport hub', 'A beach resort', 'An airport', 'A golf club'], a: 0, fact: 'Danfos and BRT buses fan out from here across Lagos.' },
     ],

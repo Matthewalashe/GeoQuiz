@@ -27,7 +27,7 @@ const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
 
 /**
  * A curated place (cms_listings). These have no owner account yet, so the page leads with
- * directions and invites the owner to claim it — claimed businesses get Wanda messaging and payments.
+ * directions and invites the owner to claim it, claimed businesses get Wanda messaging and payments.
  */
 export default function ListingDetail() {
   const { id } = useParams()

@@ -82,7 +82,7 @@ const GAMES = [
     engineSlug: 'postcards',
     steps: [
       { emoji: <ImageRegular />, title: 'See the postcard', desc: 'A photo of a Nigerian landmark appears.' },
-      { emoji: <TextFontRegular />, title: 'Pick your answer', desc: 'Choose from 4 options — A, B, C or D.' },
+      { emoji: <TextFontRegular />, title: 'Pick your answer', desc: 'Choose from 4 options, A, B, C or D.' },
       { emoji: <BookOpenRegular />, title: 'Learn a fact', desc: 'Get a fun fact after every answer!' },
     ],
   },
@@ -113,7 +113,7 @@ const GAMES = [
     difficulty: 'hard',
     engineSlug: 'pinpoint',
     steps: [
-      { emoji: <TargetRegular />, title: 'See the target', desc: 'A place name appears — no clues, just instinct.' },
+      { emoji: <TargetRegular />, title: 'See the target', desc: 'A place name appears, no clues, just instinct.' },
       { emoji: <MapRegular />, title: 'Drop your pin', desc: 'Tap anywhere on the map. Closer = more points.' },
       { emoji: <TrophyRegular />, title: 'Share your card', desc: 'Get a shareable score card after each round.' },
     ],
@@ -483,7 +483,7 @@ export default function CategorySelector({ session }) {
           <button type="button" className="ph-stat ph-stat--gold ph-stat--btn" onClick={() => openTopUp('coins')} title="Get coins"><small>Wanda Coins · get more</small><b><CoinIcon /> {(wallet?.coins ?? 0).toLocaleString('en-NG')}</b></button>
           <Link to="/dashboard" onClick={() => setTimeout(() => window.dispatchEvent(new CustomEvent('dashboard-tab', { detail: 'journey' })), 100)} className="ph-stat"><small>Day streak</small><b>{streak?.current_streak ?? 0}</b></Link>
           <div className="ph-stat"><small>All-time XP</small><b>{(wallet?.lifetime_coins ?? 0).toLocaleString('en-NG')}</b></div>
-          <Link to="/leaderboard" className="ph-stat"><small>Rank</small><b>{userRank?.rank ? `#${userRank.rank}` : '—'}</b></Link>
+          <Link to="/leaderboard" className="ph-stat"><small>Rank</small><b>{userRank?.rank ? `#${userRank.rank}` : '-'}</b></Link>
         </div>
       )}
       {dailyResult && !dailyResult.already_logged_in && dailyResult.daily_coins?.awarded && (

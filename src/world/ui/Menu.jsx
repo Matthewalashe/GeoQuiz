@@ -9,10 +9,10 @@ import { useWorld, worldStore } from '../store.js'
 import { useEngine } from './engineContext.js'
 
 const TIPS = [
-  'Hop into a yellow danfo with F — and yes, H honks.',
+  'Hop into a yellow danfo with F, and yes, H honks.',
   'Glowing beacons are quiz stations. Each pays coins once a day.',
   'Street Detective drops you on a real Lagos street. Read the signs… well, the roads.',
-  'Every building comes from OpenStreetMap — this is the real city layout.',
+  'Every building comes from OpenStreetMap, this is the real city layout.',
   'Press G to launch a drone and see the lagoon from above.',
 ]
 
@@ -40,7 +40,7 @@ export function Loading() {
 const MODES = [
   { id: 'explore', name: 'Explore Lagos', desc: 'Walk, drive a danfo or fly a drone through real Lagos. Find quiz stations and pick up coins on the streets.', tag: 'Free roam', icon: <PersonWalkingRegular /> },
   { id: 'detective', name: 'Street Detective', desc: 'You\'re dropped on a real street. Look around, then pin where you are on the map.', tag: '5 rounds', icon: <EyeRegular /> },
-  { id: 'pindrop', name: 'Pin Drop 3D', desc: 'Find landmarks, markets and jetties on the 3D map — no labels to help you.', tag: '5 rounds', icon: <TargetRegular /> },
+  { id: 'pindrop', name: 'Pin Drop 3D', desc: 'Find landmarks, markets and jetties on the 3D map, no labels to help you.', tag: '5 rounds', icon: <TargetRegular /> },
   { id: 'hunter', name: 'Building Hunter', desc: 'The camera circles a landmark. Name it before time runs out.', tag: '6 rounds', icon: <BuildingRegular /> },
   { id: 'flyover', name: 'Flying Car', desc: 'Take off from a Lagos street, clear the towers and masts, land on the pad and step out. Watch your battery, fuel and damage.', tag: '3 flights', icon: <AirplaneTakeOffRegular /> },
 ]
@@ -73,7 +73,7 @@ export function Menu({ onStart }) {
       </div>
       <div className="ww-menu-title">
         <h1 className="ww-head ww-menu-brand"><WandaLogo size={40} wordmark={false} animate={false} label="" /> Wanda World</h1>
-        <p>Lagos Island, Ikoyi, Victoria Island, Lekki and the mainland shore — 170,000 real buildings, the real roads, the lagoon and its bridges.</p>
+        <p>Lagos Island, Ikoyi, Victoria Island, Lekki and the mainland shore: 170,000 real buildings, the real roads, the lagoon and its bridges.</p>
       </div>
       <div className="ww-modes">
         {MODES.map((m) => (

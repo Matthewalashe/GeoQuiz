@@ -46,7 +46,7 @@ export default function Notifications({ session }) {
   }, [session])
 
   if (!session) {
-    return <SignInPrompt title="Stay in the loop" redirect="/notifications">Orders, payments, messages and rewards — everything that needs you shows up here.</SignInPrompt>
+    return <SignInPrompt title="Stay in the loop" redirect="/notifications">Orders, payments, messages and rewards, everything that needs you shows up here.</SignInPrompt>
   }
 
   const unread = (items || []).filter((n) => !n.read).length

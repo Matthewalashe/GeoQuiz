@@ -205,7 +205,7 @@ export default function AdventureGame() {
             gameType="adventure"
             onPlayAgain={() => { setPhase('pick'); setStarted(false); setSelectedStory(null) }}
           >
-            <p className="game-end-label">{story?.title} — conquered!</p>
+            <p className="game-end-label">{story?.title}: conquered!</p>
           </ResultCard>
         ) : phase === 'lost' ? (
           <ResultCard

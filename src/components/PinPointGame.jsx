@@ -92,11 +92,11 @@ function scoreFromDistance(km) {
 
 function gradeFromTotal(score, max) {
   const pct = (score / max) * 100
-  if (pct >= 90) return { label: 'S — Master Navigator', color: '#0F1419' }
-  if (pct >= 75) return { label: 'A — Expert', color: '#00c853' }
-  if (pct >= 60) return { label: 'B — Skilled', color: '#0ea5e9' }
-  if (pct >= 40) return { label: 'C — Learning', color: '#f59e0b' }
-  return { label: 'D — Keep Exploring', color: '#ef4444' }
+  if (pct >= 90) return { label: 'S: Master Navigator', color: '#0F1419' }
+  if (pct >= 75) return { label: 'A: Expert', color: '#00c853' }
+  if (pct >= 60) return { label: 'B: Skilled', color: '#0ea5e9' }
+  if (pct >= 40) return { label: 'C: Learning', color: '#f59e0b' }
+  return { label: 'D: Keep Exploring', color: '#ef4444' }
 }
 
 function formatDist(km) {
@@ -175,7 +175,7 @@ export default function PinPointGame() {
       setTimeLeft(t => {
         if (t <= 1) {
           clearInterval(timerRef.current)
-          // Time's up — auto-reveal with max distance
+          // Time's up: auto-reveal with max distance
           handleReveal(null)
           return 0
         }
@@ -197,7 +197,7 @@ export default function PinPointGame() {
     setRevealed(true)
 
     if (!usedPin) {
-      // No pin placed — 0 score
+      // No pin placed: 0 score
       const result = { place: current, distance: 9999, score: 0, playerLat: 0, playerLng: 0 }
       setResults(prev => [...prev, result])
       setFeedback('far')
@@ -232,7 +232,7 @@ export default function PinPointGame() {
 
   function handleNext() {
     if (qIndex + 1 >= TOTAL) {
-      // Round complete — show continue modal
+      // Round complete: show continue modal
       const finalResults = [...results]
       const finalTotal = finalResults.reduce((s, r) => s + r.score, 0)
       const pctForReward = Math.round((finalTotal / maxScore) * 100)

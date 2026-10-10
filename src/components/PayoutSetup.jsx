@@ -6,7 +6,7 @@ import { trackFeature } from '../lib/analytics.js'
 import './business.css'
 
 /**
- * "Get paid on Wanda" — the owner connects a bank account once. Customers' payments then
+ * "Get paid on Wanda", the owner connects a bank account once. Customers' payments then
  * settle through Paystack straight into that account; Wanda never holds the money.
  */
 export default function PayoutSetup({ listingId, accepting, onConnected }) {

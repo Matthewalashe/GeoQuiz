@@ -1,5 +1,5 @@
 // Fetches official Lagos State boundary from geoBoundaries (GRID3/CC-BY-4.0)
-// Source: https://www.geoboundaries.org/ — Nigeria ADM1 (State boundaries)
+// Source: https://www.geoboundaries.org/: Nigeria ADM1 (State boundaries)
 
 // jsDelivr CDN mirrors GitHub and has proper CORS headers
 const URLS = [

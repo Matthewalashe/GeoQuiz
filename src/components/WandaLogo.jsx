@@ -4,7 +4,7 @@ import './WandaLogo.css'
  * The Wanda mark, drawn as one rounded stroke plus the dot (traced from wanda-logo.png),
  * so it can animate: the stroke draws itself, the dot drops in, the wordmark rises,
  * and while something loads a gold glint runs along the line.
- * The same SVG is inlined in index.html for the splash screen — keep them in step.
+ * The same SVG is inlined in index.html for the splash screen, keep them in step.
  */
 const MARK = '259,424 261,642 484,284 606,566 772,185'
 

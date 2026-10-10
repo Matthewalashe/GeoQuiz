@@ -21,7 +21,7 @@ function visits() {
 }
 
 /**
- * "Get the app" card. Shown only after real use — a second visit, or a minute into the first —
+ * "Get the app" card. Shown only after real use, a second visit, or a minute into the first 
  * never on a first glance, and it stays away for two weeks once dismissed.
  */
 export default function InstallPrompt() {

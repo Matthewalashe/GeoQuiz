@@ -184,7 +184,7 @@ function buildChallenge(data) {
 
 function buildBusinessUpdate(data) {
   var name = esc(data.businessName || 'your business');
-  var subj = '🏪 Update your profile on Wanda — new features available!';
+  var subj = '🏪 Update your profile on Wanda, new features available!';
   var html = [
     '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="margin:0;padding:0;background:#f8f9fa;font-family:Arial,Helvetica,sans-serif">',
     '<div style="max-width:600px;margin:0 auto;padding:24px 16px">',

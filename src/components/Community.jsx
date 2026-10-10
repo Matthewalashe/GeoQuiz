@@ -89,7 +89,7 @@ function PostItem({ post, username, userId, profile, isAuthenticated, onLike, on
     if (navigator.share) {
       navigator.share(shareData).catch(() => {})
     } else {
-      navigator.clipboard.writeText(`${post.content}\n\n— ${post.author} on GeoQuiz\n${shareData.url}`)
+      navigator.clipboard.writeText(`${post.content}\n\n: ${post.author} on GeoQuiz\n${shareData.url}`)
         .then(() => alert('Copied to clipboard!'))
         .catch(() => {})
     }
@@ -183,7 +183,7 @@ function PostItem({ post, username, userId, profile, isAuthenticated, onLike, on
                 </div>
               )
             })}
-            {/* Reply composer — only for authenticated users */}
+            {/* Reply composer: only for authenticated users */}
             {isAuthenticated ? (
               <div className="x-reply-compose">
                 <div className="x-avatar x-avatar-sm">{displayAvatar}</div>
@@ -351,13 +351,13 @@ export default function Community({ session, profile }) {
 
       <div className="x-divider" />
 
-      {/* Feed List — visible to everyone */}
+      {/* Feed List: visible to everyone */}
       {loading ? (
         <div className="x-empty">Loading feed...</div>
       ) : posts.length === 0 ? (
         <div className="x-empty">
  <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}></div>
-          <p>No posts yet — be the first to start the conversation!</p>
+          <p>No posts yet: be the first to start the conversation!</p>
         </div>
       ) : (
         <div className="x-feed-list">

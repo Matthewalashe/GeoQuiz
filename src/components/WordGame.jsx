@@ -75,7 +75,7 @@ export default function WordGame() {
     // 1. Get words from the local bank for this difficulty
     const localWords = getWordsForLevel(lvl, config.wordsPerRound, usedIds)
 
-    // 2. Also try CMS words — normalize to uppercase + add fallback fields
+    // 2. Also try CMS words, normalize to uppercase + add fallback fields
     const normalizedCms = cmsPool.map(w => ({
       ...w,
       id: w.id || w.word,
@@ -111,7 +111,7 @@ export default function WordGame() {
   function loadWords() {
     setCmsLoading(true); setCmsError(null)
     getWordGame().then(({ data, error }) => {
-      // CMS errors are non-fatal — we have the local bank
+      // CMS errors are non-fatal, we have the local bank
       if (!error && data) setCmsWords(data)
       // Pick words for current level
       const picked = pickWordsForLevel(level, data || [])
@@ -123,7 +123,7 @@ export default function WordGame() {
       setWords(picked)
       setCmsLoading(false)
     }).catch(() => {
-      // Network error — use local bank only
+      // Network error: use local bank only
       const picked = pickWordsForLevel(level, [])
       setWords(picked)
       setCmsLoading(false)
@@ -256,7 +256,7 @@ export default function WordGame() {
 
   function next() {
     if (idx + 1 >= words.length) {
-      // Round complete — show continue modal
+      // Round complete: show continue modal
       const maxPts = words.length * 100
       // Award completion XP
       try {
@@ -409,7 +409,7 @@ export default function WordGame() {
     )
   }
 
-  // Info view — rich history
+  // Info view: rich history
   if (showInfo) {
     return (
       <section className="wg-info">

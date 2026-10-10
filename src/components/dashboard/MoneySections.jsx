@@ -58,7 +58,7 @@ export function WalletSection({ session }) {
           <button className="ui-btn ui-btn--primary" onClick={() => openTopUp('naira')}>Add money</button>
         </div>
       </div>
-      <p className="mo-note">Paying a business doesn't use this wallet — it goes through Paystack straight to them, and you'll find the receipt under Orders.</p>
+      <p className="mo-note">Paying a business doesn't use this wallet, it goes through Paystack straight to them, and you'll find the receipt under Orders.</p>
 
       <h3 className="mo-h">Recent activity</h3>
       {!activity ? <div className="mo-skel" /> : activity.length === 0 ? (

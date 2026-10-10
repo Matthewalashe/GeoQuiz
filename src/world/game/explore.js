@@ -136,7 +136,7 @@ export class ExploreMode {
     if (moving) this.energy = Math.max(0, this.energy - dt * (m.run && !p.exhausted ? 0.45 : 0.1))
     const was = p.exhausted
     p.exhausted = this.energy <= 0 ? 'empty' : this.energy < 15 ? 'tired' : null
-    if (p.exhausted && p.exhausted !== was) toast(p.exhausted === 'empty' ? 'You are exhausted — get food or a drink at a shop' : 'Low energy — too tired to run. Find something to eat', 'info')
+    if (p.exhausted && p.exhausted !== was) toast(p.exhausted === 'empty' ? 'You are exhausted: get food or a drink at a shop' : 'Low energy: too tired to run. Find something to eat', 'info')
     this.crashCd -= dt
     this.bumpCd -= dt
     const hx = Math.sin(p.heading), hz = Math.cos(p.heading)
@@ -203,7 +203,7 @@ export class ExploreMode {
     trackFeature(`world.job.${type}`)
     const e = this.engine, p = e.player.pos
     const today = jobsToday()
-    if (today.earned >= JOB_DAILY_CAP) { toast(`You've earned the ${JOB_DAILY_CAP}-coin job limit for today — come back tomorrow`, 'info'); return }
+    if (today.earned >= JOB_DAILY_CAP) { toast(`You've earned the ${JOB_DAILY_CAP}-coin job limit for today, come back tomorrow`, 'info'); return }
     let pickup = null, dropoff = null
     const farLandmark = (min, max) => {
       const c = e.landmarks.items.filter((it) => { const d = Math.hypot(it.station.x - p.x, it.station.z - p.z); return d > min && d < max })
@@ -229,7 +229,7 @@ export class ExploreMode {
       pickup = h && { x: road ? road.x : h.x, z: road ? road.z : h.z, name: h.name }
       dropoff = farLandmark(700, 3000)
     }
-    if (!pickup || !dropoff) { toast('No job available right here — try another area', 'info'); return }
+    if (!pickup || !dropoff) { toast('No job available right here, try another area', 'info'); return }
     const J = JOBS[type]
     this.job = { type, stage: 'pickup', pickup, dropoff, crashes: rideState().crashes, started: performance.now() }
     worldStore.set({ overlay: null })
@@ -248,7 +248,7 @@ export class ExploreMode {
     worldStore.setIfChanged({ job: { type: j.type, name: JOBS[j.type].name, icon: JOBS[j.type].icon, stage: j.stage, to: t.name, dist: Math.round(d / 10) * 10, dir: bearingLabel(p.x, p.z, t.x, t.z), left } })
     if (d < (this.engine.player.mode === 'drive' ? 22 : 12)) this._jobArrive()
     else if (j.deadline && performance.now() > j.deadline) {
-      toast(`${JOBS[j.type].icon} Too late — the job was given to someone else`, 'info')
+      toast(`${JOBS[j.type].icon} Too late: the job was given to someone else`, 'info')
       this.cancelJob()
     }
   }
@@ -263,7 +263,7 @@ export class ExploreMode {
       const speed = e.player.mode === 'walk' ? 5 : 11
       j.deadline = performance.now() + (d / speed + 75) * 1000
       sfx.tick()
-      toast(j.type === 'danfo' ? `"${j.dropoff.name}! ${j.dropoff.name}!" — 8 passengers aboard` : j.type === 'dispatch' ? `Order collected from ${j.pickup.name}${j.pickup.wanda ? ' (on Wanda)' : ''}` : 'Your visitor is ready — lead the way', 'info')
+      toast(j.type === 'danfo' ? `"${j.dropoff.name}! ${j.dropoff.name}!": 8 passengers aboard` : j.type === 'dispatch' ? `Order collected from ${j.pickup.name}${j.pickup.wanda ? ' (on Wanda)' : ''}` : 'Your visitor is ready, lead the way', 'info')
       return
     }
     // drop-off: pay depends on distance, minus crashes during the job
@@ -289,7 +289,7 @@ export class ExploreMode {
     const kinds = kind === 'cool' ? ['food', 'lounge'] : [kind]
     const t = e.services.nearest(kinds, p.x, p.z)
     worldStore.set({ crash: null })
-    if (!t) { toast('None nearby — try another area', 'info'); return }
+    if (!t) { toast('None nearby: try another area', 'info'); return }
     this.target = { ...t, purpose: kind }
     this._updateObjective()
   }
@@ -319,7 +319,7 @@ export class ExploreMode {
   /** Broken down: pay a tow truck to drag you to the nearest mechanic. */
   tow() {
     const e = this.engine, p = e.player
-    if (!payTow()) { toast(`A tow costs ${TOW_FEE} coins — you can also walk to a mechanic`, 'info'); return }
+    if (!payTow()) { toast(`A tow costs ${TOW_FEE} coins: you can also walk to a mechanic`, 'info'); return }
     const m = e.services.nearest('mechanic', p.pos.x, p.pos.z)
     if (m) {
       const r = e.city.nearestRoadPoint(m.x, m.z, 5, 200)
@@ -402,7 +402,7 @@ export class ExploreMode {
       if (paid) toast(`+${paid} coins`, 'coin')
     } else if (!pickupsOpen && !this.capWarned) {
       this.capWarned = true
-      toast('Daily street-pickup limit reached — try station quizzes!', 'info')
+      toast('Daily street-pickup limit reached, try station quizzes!', 'info')
     }
 
     this.hudTimer -= dt
@@ -486,7 +486,7 @@ export class ExploreMode {
     if ((worldStore.get().bizPrompt?.id ?? null) !== (bizPrompt?.id ?? null)) worldStore.set({ bizPrompt })
     this.nearBiz = biz?.biz || null
 
-    const prompt = station ? (stationDoneToday(station.lm.id) ? `${station.lm.name} — quiz done today (practice for XP)` : `Quiz station: ${station.lm.name}${station.lm.id === this.featured ? ' · Postcard of the day ×2' : ''}`) : null
+    const prompt = station ? (stationDoneToday(station.lm.id) ? `${station.lm.name}: quiz done today (practice for XP)` : `Quiz station: ${station.lm.name}${station.lm.id === this.featured ? ' · Postcard of the day ×2' : ''}`) : null
     this.station = station
     if ((worldStore.get().prompt?.text ?? null) !== prompt) worldStore.set({ prompt: prompt ? { text: prompt, id: station.lm.id } : null })
   }

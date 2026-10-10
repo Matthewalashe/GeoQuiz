@@ -16,7 +16,7 @@ function buildSlices(categoryId, poisList) {
     if (poi.sponsored) weighted.push(poi)
   })
 
-  // Deduplicate for display — but use weighted for random pick
+  // Deduplicate for display: but use weighted for random pick
   return { weighted, display: pool.slice(0, 12) }
 }
 
@@ -150,7 +150,7 @@ export default function SpinWheel({ onClose }) {
         rotRef.current = target % (2 * Math.PI)
         setSpinning(false)
 
-        // Determine winning slice — pick from weighted pool
+        // Determine winning slice: pick from weighted pool
         // (geometric calculation removed in favor of weighted random pick)
         const winner = weighted[Math.floor(Math.random() * weighted.length)]
         setResult(winner)

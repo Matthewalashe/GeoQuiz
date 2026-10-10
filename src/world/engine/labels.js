@@ -35,7 +35,7 @@ export class Labels {
     this.items.delete(item)
   }
 
-  /** views: { main: { camera, rect }, map?: { camera, rect } } — rect in CSS pixels. */
+  /** views: { main: { camera, rect }, map?: { camera, rect } }: rect in CSS pixels. */
   update(views) {
     for (const it of this.items) {
       const v = views[it.view]

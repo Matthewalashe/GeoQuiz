@@ -1,5 +1,5 @@
 /**
- * LevelSelect — 50-level progression screen for each game.
+ * LevelSelect: 50-level progression screen for each game.
  * 
  * Shows a scrollable grid of levels with:
  * - Locked/unlocked states based on user_game_progress
@@ -8,8 +8,8 @@
  * - Coin rewards preview
  * - Pass threshold from coin_config
  * 
- * ALL config values fetched from DB — zero hardcoded.
- * Username comes from profiles.username — no game-specific names.
+ * ALL config values fetched from DB, zero hardcoded.
+ * Username comes from profiles.username: no game-specific names.
  */
 
 import { useState, useEffect, useCallback } from 'react'
@@ -70,7 +70,7 @@ export default function LevelSelect({ session, gameSlug, gameName, gameColor, ga
     return parseInt(localStorage.getItem(key) || '1', 10)
   }
 
-  // Merge DB + localStorage — use whichever is higher
+  // Merge DB + localStorage, use whichever is higher
   const dbLevel = progress?.current_level || 1
   const localLevel = getLocalLevel()
   const currentLevel = Math.max(dbLevel, localLevel)
@@ -279,7 +279,7 @@ export default function LevelSelect({ session, gameSlug, gameName, gameColor, ga
             )}
             <div className="gj-modal-actions">
               <button className="gj-modal-btn primary" onClick={handleBuyLives} disabled={buyingLives || (wallet?.coins ?? 0) < getCoinValue('purchase_lives_cost', 20)}>
- {buyingLives ? 'Refilling...' : ` Refill Lives — ${getCoinValue('purchase_lives_cost', 20)} coins`}
+ {buyingLives ? 'Refilling...' : ` Refill Lives: ${getCoinValue('purchase_lives_cost', 20)} coins`}
               </button>
  <button className="gj-modal-btn secondary" disabled> Watch Ad (Coming Soon)</button>
             </div>

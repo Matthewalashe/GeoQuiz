@@ -6,7 +6,7 @@ const SITE_NAME = 'Wanda'
 const DEFAULT_IMAGE = `${BASE_URL}/og/og-home.png`
 
 /**
- * SEO — Lightweight per-route head tag manager.
+ * SEO: Lightweight per-route head tag manager.
  * 
  * Updates document.title, canonical, description, and all OG/Twitter tags
  * on mount. Restores defaults on unmount (SPA navigation).
@@ -127,8 +127,8 @@ export default function SEO({
  */
 export const SEO_PAGES = {
   home: {
-    fullTitle: "Wanda — Nigeria's #1 City Experience App | Explore Lagos, Play Games, Find Services",
-    description: "Wanda is Nigeria's all-in-one city experience app. Explore Lagos attractions, restaurants, hotels and nightlife. Find trusted artisans, sabilists, and helpmeet services. Play Wanda games, earn coins, discover events. Wanda Nigeria — your sabi guide to everything Lagos.",
+    fullTitle: "Wanda: Nigeria's #1 City Experience App | Explore Lagos, Play Games, Find Services",
+    description: "Wanda is Nigeria's all-in-one city experience app. Explore Lagos attractions, restaurants, hotels and nightlife. Find trusted artisans, sabilists, and helpmeet services. Play Wanda games, earn coins, discover events. Wanda Nigeria: your sabi guide to everything Lagos.",
     image: `${BASE_URL}/og/og-home.png`,
     jsonLd: [
       {
@@ -159,20 +159,20 @@ export const SEO_PAGES = {
     ],
   },
   explore: {
-    fullTitle: 'Explore Lagos — Attractions, Restaurants, Hotels | Wanda',
+    fullTitle: 'Explore Lagos: Attractions, Restaurants, Hotels | Wanda',
     description: "Browse restaurants, hotels, nightlife, parks, beaches, and attractions across Lagos. Find the best spots with ratings, reviews, and directions.",
     image: `${BASE_URL}/og/og-explore.png`,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
-      name: 'Explore Lagos — Attractions, Restaurants, Hotels',
+      name: 'Explore Lagos: Attractions, Restaurants, Hotels',
       description: 'Browse restaurants, hotels, nightlife, parks, beaches, and attractions across Lagos.',
       url: `${BASE_URL}/explore`,
-      isPartOf: { '@type': 'WebSite', name: 'Wanda — Experience Nigeria', url: BASE_URL },
+      isPartOf: { '@type': 'WebSite', name: 'Wanda: Experience Nigeria', url: BASE_URL },
     },
   },
   play: {
-    fullTitle: 'Play Nigerian Geography Games — 8 Modes, 260+ Questions | Wanda',
+    fullTitle: 'Play Nigerian Geography Games, 8 Modes, 260+ Questions | Wanda',
     description: "Play fun geography quiz games about Nigeria. Guess locations on the map, unscramble words, solve trivia, earn XP and coins. Test your knowledge of Lagos and Nigeria!",
     image: `${BASE_URL}/og/og-play.png`,
     jsonLd: {
@@ -181,20 +181,20 @@ export const SEO_PAGES = {
       name: 'Play Nigerian Geography Games',
       description: 'Play fun geography quiz games about Nigeria with 8 game modes and 260+ questions.',
       url: `${BASE_URL}/play`,
-      isPartOf: { '@type': 'WebSite', name: 'Wanda — Experience Nigeria', url: BASE_URL },
+      isPartOf: { '@type': 'WebSite', name: 'Wanda: Experience Nigeria', url: BASE_URL },
     },
   },
   pass: {
-    fullTitle: 'Wanda Pass — One Pass, All of Lagos | Wanda',
+    fullTitle: 'Wanda Pass: One Pass, All of Lagos | Wanda',
     description: "Discover events in Lagos and Nigeria. Create events, sell tickets, and manage your Wanda Pass for exclusive access to experiences.",
     image: `${BASE_URL}/og/og-pass.png`,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
-      name: 'Wanda Pass — Events & Experiences',
+      name: 'Wanda Pass: Events & Experiences',
       description: 'Discover events in Lagos and Nigeria. RSVP, get tickets, and access exclusive experiences.',
       url: `${BASE_URL}/pass`,
-      isPartOf: { '@type': 'WebSite', name: 'Wanda — Experience Nigeria', url: BASE_URL },
+      isPartOf: { '@type': 'WebSite', name: 'Wanda: Experience Nigeria', url: BASE_URL },
     },
   },
   listBusiness: {
@@ -207,7 +207,7 @@ export const SEO_PAGES = {
       name: 'List Your Business on Wanda',
       description: 'Get your Nigerian business discovered by thousands. List for free.',
       url: `${BASE_URL}/list-your-business`,
-      isPartOf: { '@type': 'WebSite', name: 'Wanda — Experience Nigeria', url: BASE_URL },
+      isPartOf: { '@type': 'WebSite', name: 'Wanda: Experience Nigeria', url: BASE_URL },
     },
   },
   deals: {
@@ -230,20 +230,20 @@ export const SEO_PAGES = {
       name: 'Find Trusted Handymen in Lagos',
       description: 'Find trusted handymen, electricians, plumbers, painters, and service professionals in Lagos.',
       url: `${BASE_URL}/handymen`,
-      isPartOf: { '@type': 'WebSite', name: 'Wanda — Experience Nigeria', url: BASE_URL },
+      isPartOf: { '@type': 'WebSite', name: 'Wanda: Experience Nigeria', url: BASE_URL },
     },
   },
   about: {
     title: 'About Wanda',
-    description: "Learn about Wanda — Nigeria's all-in-one city experience platform built by WhiteArts Technologies. Our mission, team, and vision for Nigerian tourism.",
+    description: "Learn about Wanda: Nigeria's all-in-one city experience platform built by WhiteArts Technologies. Our mission, team, and vision for Nigerian tourism.",
     image: `${BASE_URL}/og/og-home.png`,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'AboutPage',
       name: 'About Wanda',
-      description: "Learn about Wanda — Nigeria's all-in-one city experience platform.",
+      description: "Learn about Wanda: Nigeria's all-in-one city experience platform.",
       url: `${BASE_URL}/about`,
-      isPartOf: { '@type': 'WebSite', name: 'Wanda — Experience Nigeria', url: BASE_URL },
+      isPartOf: { '@type': 'WebSite', name: 'Wanda: Experience Nigeria', url: BASE_URL },
     },
   },
   leaderboard: {

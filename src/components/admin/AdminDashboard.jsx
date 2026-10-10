@@ -118,9 +118,9 @@ const FIELD_DEFS = {
     { key: 'color', label: 'Board colour', type: 'color' },
     { key: 'cta', label: 'Call to action', type: 'text', placeholder: 'Tap to visit' },
     { key: 'link', label: 'Link (route or https URL)', type: 'text', placeholder: '/pass/my-event or https://…' },
-    { key: 'business_id', label: 'Wanda business ID (opens the listing in-game)', type: 'text', placeholder: 'business_listings id — optional' },
+    { key: 'business_id', label: 'Wanda business ID (opens the listing in-game)', type: 'text', placeholder: 'business_listings id: optional' },
     { key: 'placement', label: 'Placement', type: 'select', options: ['rotation', 'fixed', 'storefront'] },
-    { key: 'location', label: 'Location (fixed billboard or storefront sign) — tap the map', type: 'location', full: true },
+    { key: 'location', label: 'Location (fixed billboard or storefront sign), tap the map', type: 'location', full: true },
     { key: 'heading', label: 'Faces (degrees, 0 = north; empty = nearest road)', type: 'number', step: '1', min: 0, max: 359 },
     { key: 'weight', label: 'Rotation weight (1–10)', type: 'number', min: 1, max: 10 },
     { key: 'starts_at', label: 'Starts', type: 'date' },
@@ -502,9 +502,9 @@ function CrudSection({ table, session, profile }) {
                           <span style={{ fontSize: '0.75rem', opacity: 0.7 }}>{row[c]}</span>
                         </span>
                       ) : typeof row[c] === 'boolean' ? (
-                        row[c] ? <CheckmarkCircleRegular style={{ color: 'var(--green)' }} /> : '—'
+                        row[c] ? <CheckmarkCircleRegular style={{ color: 'var(--green)' }} /> : '-'
                       ) : (
-                        String(row[c] || '—').slice(0, 60)
+                        String(row[c] || '-').slice(0, 60)
                       )}
                     </td>
                   ))}
@@ -745,7 +745,7 @@ const SETTINGS_DEFAULTS = {
   hero_slides: JSON.stringify([
  { title: 'Explore Places', subtitle: 'Attractions, restaurants, hotels & hidden gems', cta: 'Explore Now', link: '/explore', img: '/images/sites/nike-art_image_1.jpg', emoji: '' },
  { title: 'Events & Experiences', subtitle: 'Tours, concerts, cultural experiences near you', cta: 'Browse Events', link: '/explore?category=experience', img: '/images/sites/freedom-park_image_1.jpg', emoji: '' },
- { title: 'Join Wanda App', subtitle: 'Save places, earn points & compete — for free', cta: 'Join Free', link: '/auth', img: '/images/sites/lekki-conservation_image_1.jpg', emoji: '' },
+ { title: 'Join Wanda App', subtitle: 'Save places, earn points & compete, for free', cta: 'Join Free', link: '/auth', img: '/images/sites/lekki-conservation_image_1.jpg', emoji: '' },
  { title: 'List Your Business', subtitle: 'Get discovered by thousands of users', cta: 'Get Started', link: '/list-your-business', img: '/images/sites/bungalow-ikoyi_image_1.jpg', emoji: '' },
  { title: 'Play & Win', subtitle: 'Quizzes, trivia games & daily rewards', cta: 'Play Now', link: '/play', img: '/images/sites/new-afrika-shrine_image_1.jpg', emoji: '' },
  { title: 'Find a Service', subtitle: 'Artisans, plumbers, electricians & more', cta: 'Find Now', link: '/handymen', img: '/images/sites/craft-gourmet_image_1.jpg', emoji: '' },
@@ -842,7 +842,7 @@ function SettingsSection({ session }) {
 const HERO_DEFAULT_SLIDES = [
  { title: 'Explore Places', subtitle: 'Attractions, restaurants, hotels & hidden gems', cta: 'Explore Now', link: '/explore', img: '/images/sites/nike-art_image_1.jpg', emoji: '' },
  { title: 'Events & Experiences', subtitle: 'Tours, concerts, cultural experiences near you', cta: 'Browse Events', link: '/explore?category=experience', img: '/images/sites/freedom-park_image_1.jpg', emoji: '' },
- { title: 'Join Wanda App', subtitle: 'Save places, earn points & compete — for free', cta: 'Join Free', link: '/auth', img: '/images/sites/lekki-conservation_image_1.jpg', emoji: '' },
+ { title: 'Join Wanda App', subtitle: 'Save places, earn points & compete, for free', cta: 'Join Free', link: '/auth', img: '/images/sites/lekki-conservation_image_1.jpg', emoji: '' },
  { title: 'List Your Business', subtitle: 'Get discovered by thousands of users', cta: 'Get Started', link: '/list-your-business', img: '/images/sites/bungalow-ikoyi_image_1.jpg', emoji: '' },
  { title: 'Play & Win', subtitle: 'Quizzes, trivia games & daily rewards', cta: 'Play Now', link: '/play', img: '/images/sites/new-afrika-shrine_image_1.jpg', emoji: '' },
  { title: 'Find a Service', subtitle: 'Artisans, plumbers, electricians & more', cta: 'Find Now', link: '/handymen', img: '/images/sites/craft-gourmet_image_1.jpg', emoji: '' },
@@ -1051,7 +1051,7 @@ function UsersSection({ session, profile }) {
     try {
       const { data, error } = await supabase.from('staff_invitations').select('*').order('created_at', { ascending: false })
       if (error) {
-        // Table might not exist yet — silently ignore
+        // Table might not exist yet, silently ignore
         if (error.code === '42P01') return
         throw error
       }
@@ -1121,7 +1121,7 @@ function UsersSection({ session, profile }) {
 
   return (
     <>
-      {/* Invite Staff Section — Only for Super Admins */}
+      {/* Invite Staff Section, Only for Super Admins */}
       {isSuperAdmin && (
         <div className="admin-table-wrap" style={{ padding: '1.25rem', marginBottom: '1.5rem' }}>
           <h3 style={{ color: '#fff', fontSize: '0.95rem', marginBottom: '0.25rem' }}>Invite Staff / Team Member</h3>
@@ -1161,7 +1161,7 @@ function UsersSection({ session, profile }) {
           {ROLE_OPTIONS.map(role => {
             const rc = ROLE_CONFIG[role]
             const descriptions = {
-              admin: 'Full access — manage all content, users, invitations, and settings',
+              admin: 'Full access: manage all content, users, invitations, and settings',
               moderator: 'Can approve/reject submissions, edit existing content',
               editor: 'Can create and edit content, upload images',
               user: 'Regular user, no admin access',
@@ -1303,7 +1303,7 @@ function UsersSection({ session, profile }) {
                     <td>{u.level || 1}</td>
                     <td>{u.streak_days || 0}</td>
                     <td style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                      {u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}
+                      {u.created_at ? new Date(u.created_at).toLocaleDateString() : '-'}
                     </td>
                     {!isReadOnly && (
                       <td>
@@ -1469,7 +1469,7 @@ function SubmissionsSection({ session }) {
       broadcastNotification({
         type: 'new_listing',
  title: ' New business on Wanda!',
-        body: `${sub.name} in ${sub.area} just joined — check it out!`,
+        body: `${sub.name} in ${sub.area} just joined: check it out!`,
  icon: '',
         link: `/explore`,
       })
@@ -1603,7 +1603,7 @@ function SubmissionsSection({ session }) {
                     </span>
                   </td>
                   <td style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                    {sub.created_at ? new Date(sub.created_at).toLocaleDateString() : '—'}
+                    {sub.created_at ? new Date(sub.created_at).toLocaleDateString() : '-'}
                   </td>
                   <td>
                     {sub.status === 'pending' ? (
@@ -1911,7 +1911,7 @@ function HandymenCMSSection({ session }) {
                         <input type="number" placeholder="Years" value={editData.experience_years} onChange={e => editField('experience_years', e.target.value)}
                           style={{ background: 'rgba(255,255,255,0.06)', color: '#e2e8f0', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '4px', padding: '4px 6px', width: '60px', fontSize: '0.8rem' }} />
                       ) : (
-                        h.experience_years ? `${h.experience_years}+ yrs` : '—'
+                        h.experience_years ? `${h.experience_years}+ yrs` : '-'
                       )}
                     </td>
                     <td>
@@ -2540,9 +2540,9 @@ function GameConfigSection({ table, session }) {
                 <tr key={row[pk] || i}>
                   {cols.map(c => {
                     let val = row[c]
- if (typeof val === 'boolean') val = val ? '' : '—'
+ if (typeof val === 'boolean') val = val ? '' : '-'
                     if (c === 'question_text' && typeof val === 'string') val = val.slice(0, 60) + (val.length > 60 ? '…' : '')
-                    return <td key={c}>{val != null ? String(val) : '—'}</td>
+                    return <td key={c}>{val != null ? String(val) : '-'}</td>
                   })}
                   <td>
                     <button className="admin-btn admin-btn-sm" onClick={() => openEdit(row)}>Edit</button>
@@ -2569,7 +2569,7 @@ function GameConfigSection({ table, session }) {
                     <label>{f.label}{f.required && ' *'}</label>
                     {f.type === 'select' ? (
                       <select value={form[f.key] || ''} onChange={e => setForm(p => ({ ...p, [f.key]: e.target.value }))} disabled={isReadOnly}>
-                        <option value="">—</option>
+                        <option value="">-</option>
                         {(f.options || []).map(o => <option key={o} value={o}>{o}</option>)}
                       </select>
                     ) : f.type === 'checkbox' ? (
@@ -2704,7 +2704,7 @@ function AdminMessagesSection({ session }) {
         {selectedUser && (
           <>
             <p style={{ fontSize: '0.85rem', color: 'var(--admin-text-sub)', marginBottom: '0.5rem' }}>
- To: <strong>@{selectedUser.username || selectedUser.full_name}</strong> — This will appear as an official message
+ To: <strong>@{selectedUser.username || selectedUser.full_name}</strong> This will appear as an official message
             </p>
             <textarea value={msgText} onChange={e => setMsgText(e.target.value)} placeholder="Type your official message..."
               rows={3} style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--admin-border)', background: 'var(--admin-input-bg)', color: 'var(--admin-text)', fontSize: '0.88rem', resize: 'vertical', fontFamily: 'inherit', boxSizing: 'border-box' }} />

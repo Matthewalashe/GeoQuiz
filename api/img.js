@@ -1,4 +1,4 @@
-// GET /api/img?u=<image url>&w=<width>  — resized WebP copies of uploaded images.
+// GET /api/img?u=<image url>&w=<width> resized WebP copies of uploaded images.
 // Uploads in Supabase storage are often several MB; phones on mobile data gave up on them.
 // The first request resizes with sharp; the CDN then serves the copy for a year.
 // Only our own storage bucket and site images are allowed, at a fixed set of widths.

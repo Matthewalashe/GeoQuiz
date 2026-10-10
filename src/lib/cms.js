@@ -1,7 +1,7 @@
 /**
- * CMS Data Layer — Fetches content from Supabase
+ * CMS Data Layer: Fetches content from Supabase
  * All get*() functions return { data: Array, error: string|null }
- * No local fallbacks — if Supabase is unavailable, error is surfaced.
+ * No local fallbacks: if Supabase is unavailable, error is surfaced.
  */
 import { supabase } from './supabase.js'
 import { compressImage } from './imageOptimizer.js'
@@ -255,7 +255,7 @@ export async function getConfig(key) {
 }
 
 // ══════════════════════════════════════════════════════════════
-// P3 — Game Content Fetchers
+// P3: Game Content Fetchers
 // ══════════════════════════════════════════════════════════════
 
 // ---- Trivia Packs ----

@@ -250,7 +250,7 @@ export default function TriviaGame() {
   function next() {
     if (!xpCollected && pendingXP > 0) { collectXP(); return }
     if (idx + 1 >= questions.length) {
-      // Round complete — award completion rewards
+      // Round complete: award completion rewards
       const total = score
       try {
         const xpResult = addXP('GAME_WIN', total > 800 ? 200 : total > 400 ? 100 : 50)
@@ -316,7 +316,7 @@ export default function TriviaGame() {
         : shuffle([...(PACKS[selectedPack]?.questions || [])]).slice(0, getTriviaLevelConfig(nextLevel).questionsPerRound)
       setQuestions(pool.map((q, i) => ({ ...q, _id: q._id || q.q || `trivia-${i}` })))
     } else {
-      // Quick play — refetch from API
+      // Quick play: refetch from API
       startQuickPlay('mixed')
     }
   }
@@ -363,8 +363,8 @@ export default function TriviaGame() {
  <h2 className="lobby-title"> Trivia Challenge</h2>
         <p className="lobby-sub">Level {level} · Choose a category to test your knowledge</p>
 
-        {/* Quick Play — Unlimited API Questions */}
- <h3 style={{ fontFamily: 'var(--font-head)', fontSize: '0.85rem', color: 'var(--text-secondary)', margin: '1rem 0 0.5rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}> Quick Play — Unlimited</h3>
+        {/* Quick Play: Unlimited API Questions */}
+ <h3 style={{ fontFamily: 'var(--font-head)', fontSize: '0.85rem', color: 'var(--text-secondary)', margin: '1rem 0 0.5rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}> Quick Play: Unlimited</h3>
         <div className="lobby-packs">
           {QUICK_CATS.map(cat => (
             <button key={cat.id} className="lobby-pack-card"
@@ -395,7 +395,7 @@ export default function TriviaGame() {
                 style={{ '--pack-color': '#8b5cf6' }} onClick={() => setSelectedPack('all')}>
  <span className="lpc-icon"></span>
                 <span className="lpc-label">All Categories</span>
-                <span className="lpc-desc">Mix of all packs — 10 random questions</span>
+                <span className="lpc-desc">Mix of all packs, 10 random questions</span>
                 <span className="lpc-count">{PACK_LIST.reduce((s, p) => s + p.questions.length, 0)} total questions</span>
               </button>
               {PACK_LIST.map(pack => (

@@ -117,7 +117,7 @@ export default function Messages({ session }) {
   if (!session) {
     return (
       <SignInPrompt title="Your messages live here" redirect="/messages">
-        Chat with businesses, artisans and friends on Wanda — orders and payments stay in the same place.
+        Chat with businesses, artisans and friends on Wanda, orders and payments stay in the same place.
       </SignInPrompt>
     )
   }

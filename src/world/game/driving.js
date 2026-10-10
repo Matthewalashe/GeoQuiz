@@ -3,7 +3,7 @@ import { refreshBalance, sfx } from './rewards.js'
 import { RIDES } from '../engine/player.js'
 
 /**
- * Driving consequences — the "wahala" loop.
+ * Driving consequences: the "wahala" loop.
  *  - Crashes damage your ride and cost coins (settling with the other driver, the injured
  *    pedestrian's hospital bill, or the property owner).
  *  - Wahala (stress) rises with every crash and in go-slows; cool off at a food spot or lounge.
@@ -40,7 +40,7 @@ export function crash(kind, impact = 0) {
   const tough = RIDES[s.ride]?.toughness ?? 1
   const fine = Math.round(Math.min(c.cap, c.base + impact * c.perMs))
   const paid = Math.min(fine, Math.max(0, getBalance()))
-  if (paid > 0) spendCoins(paid, `Wanda World — ${kind === 'pedestrian' ? 'hospital bill' : kind === 'property' ? 'property damage' : 'accident settlement'}`)
+  if (paid > 0) spendCoins(paid, `Wanda World: ${kind === 'pedestrian' ? 'hospital bill' : kind === 'property' ? 'property damage' : 'accident settlement'}`)
   refreshBalance()
   const damage = Math.round(Math.max(3, impact * c.damage * tough))
   s.health = Math.max(0, s.health - damage)
@@ -84,7 +84,7 @@ export function repair(kind) {
   const q = repairQuote(s.health)
   const cost = kind === 'full' ? q.full : q.patch
   if (getBalance() < cost) return { ok: false, cost }
-  if (cost > 0) spendCoins(cost, `Wanda World — ${kind === 'full' ? 'full repair' : 'quick patch'}`)
+  if (cost > 0) spendCoins(cost, `Wanda World: ${kind === 'full' ? 'full repair' : 'quick patch'}`)
   s.health = kind === 'full' ? 100 : Math.min(100, s.health + Math.ceil((100 - s.health) / 2))
   write(s)
   refreshBalance()
@@ -100,7 +100,7 @@ export function buyRide(id) {
   if (!r) return { ok: false }
   if (!s.owned.includes(id)) {
     if (getBalance() < r.price) return { ok: false, short: r.price - getBalance() }
-    if (r.price) spendCoins(r.price, `Wanda World — bought a ${r.name}`)
+    if (r.price) spendCoins(r.price, `Wanda World: bought a ${r.name}`)
     s.owned.push(id)
     s.health = 100 // a new ride comes in mint condition
   }
@@ -115,7 +115,7 @@ export const speedFactor = (health) => (health <= 0 ? 0 : health < 25 ? 0.55 : h
 
 export function payTow() {
   if (getBalance() < TOW_FEE) return false
-  spendCoins(TOW_FEE, 'Wanda World — tow truck')
+  spendCoins(TOW_FEE, 'Wanda World: tow truck')
   refreshBalance()
   return true
 }

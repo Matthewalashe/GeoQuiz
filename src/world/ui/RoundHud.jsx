@@ -207,8 +207,8 @@ export function RoundHud({ onMenu }) {
       {r.kind === 'detective' && !narrow && (
         <>
           <div className="ww-split-divider" />
-          <div className="ww-panel ww-split-tag" style={{ left: 14 }}><EyeRegular /> Street view — drag to look, WASD to walk</div>
-          <div className="ww-panel ww-split-tag" style={{ right: 14 }}><MapRegular /> Map — drag to pan, scroll to zoom, click to pin</div>
+          <div className="ww-panel ww-split-tag" style={{ left: 14 }}><EyeRegular /> Street view: drag to look, WASD to walk</div>
+          <div className="ww-panel ww-split-tag" style={{ right: 14 }}><MapRegular /> Map: drag to pan, scroll to zoom, click to pin</div>
         </>
       )}
       {r.kind === 'detective' && narrow && (
@@ -271,7 +271,7 @@ export function RoundHud({ onMenu }) {
   )
 }
 
-/** End of a round game: score, payout, and everything learned — places and the businesses around them. */
+/** End of a round game: score, payout, and everything learned, places and the businesses around them. */
 export function Results({ onAgain, onMenu }) {
   const res = useWorld((s) => s.results)
   const { openBusiness } = useWandaOverlay()
@@ -284,7 +284,7 @@ export function Results({ onAgain, onMenu }) {
       <div className="ww-card ww-summary">
         <div className="ww-eyebrow">{res.title} · complete</div>
         <div className="ww-results-score ww-head">{res.score.toLocaleString()}<small style={{ fontSize: 18, color: 'var(--muted)' }}> / {res.max.toLocaleString()}</small></div>
-        <div style={{ color: 'var(--muted)' }}>{pct >= 80 ? 'Omo! You know Lagos well.' : pct >= 50 ? 'Solid — Lagos is starting to know you too.' : 'Lagos is big. Keep exploring!'}</div>
+        <div style={{ color: 'var(--muted)' }}>{pct >= 80 ? 'Omo! You know Lagos well.' : pct >= 50 ? 'Solid: Lagos is starting to know you too.' : 'Lagos is big. Keep exploring!'}</div>
         <div className="ww-results-row">
           <div className="ww-stat"><small>Coins earned</small><b style={{ color: 'var(--gold)' }}><Coins n={res.coins} sign="+" /></b></div>
           <div className="ww-stat"><small>XP</small><b>+{res.xp}</b></div>

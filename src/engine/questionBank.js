@@ -1,10 +1,10 @@
 /**
  * QUESTION BANK SERVICE
  * Provides 5,000,000+ unique questions by combining:
- * 1. Local curated questions (questions.js — 3,000+ handwritten Lagos/Nigeria)
- * 2. REST Countries API — auto-generated geography questions (~1,200)
- * 3. Open Trivia Database API — general trivia
- * 4. Procedural generation — millions of unique variations from templates + data
+ * 1. Local curated questions (questions.js: 3,000+ handwritten Lagos/Nigeria)
+ * 2. REST Countries API: auto-generated geography questions (~1,200)
+ * 3. Open Trivia Database API, general trivia
+ * 4. Procedural generation: millions of unique variations from templates + data
  *
  * Curated questions: 3,000+ across 14 categories
  * Procedural pool: ~5,000,000 unique question permutations
@@ -20,7 +20,7 @@ const cache = {
 }
 
 // ═══════════════════════════════════════════
-// 1. REST COUNTRIES — Auto-generated geography questions
+// 1. REST COUNTRIES: Auto-generated geography questions
 // ═══════════════════════════════════════════
 const COUNTRIES_API = 'https://restcountries.com/v3.1/all?fields=name,capital,region,subregion,population,area,flags,cca2,currencies,languages,borders,continents,timezones,latlng'
 
@@ -140,7 +140,7 @@ function generateCountryQuestions(countries, count = 50) {
 }
 
 // ═══════════════════════════════════════════
-// 2. OPEN TRIVIA DB — General knowledge trivia
+// 2. OPEN TRIVIA DB: General knowledge trivia
 // ═══════════════════════════════════════════
 const TRIVIA_API = 'https://opentdb.com/api.php'
 
@@ -204,7 +204,7 @@ async function fetchTriviaQuestions(category = 'general', count = 20, difficulty
 }
 
 // ═══════════════════════════════════════════
-// 3. NIGERIAN TRIVIA — Procedurally generated
+// 3. NIGERIAN TRIVIA: Procedurally generated
 // ═══════════════════════════════════════════
 const NIGERIA_FACTS = [
   { q: 'What is the largest city in Nigeria?', a: 'Lagos', opts: ['Lagos', 'Abuja', 'Kano', 'Ibadan'], fact: 'Lagos has over 21 million people.' },
@@ -218,7 +218,7 @@ const NIGERIA_FACTS = [
   { q: 'What is the name of Nigeria\'s tallest waterfall?', a: 'Erin Ijesha', opts: ['Erin Ijesha', 'Gurara Falls', 'Kainji Falls', 'Agbokim Falls'], fact: 'Erin Ijesha waterfall has 7 levels.' },
   { q: 'Which ethnic group is the largest in Nigeria?', a: 'Hausa-Fulani', opts: ['Hausa-Fulani', 'Yoruba', 'Igbo', 'Ijaw'], fact: 'Nigeria has over 250 ethnic groups.' },
   { q: 'What is Nollywood?', a: 'Nigerian film industry', opts: ['Nigerian film industry', 'Ghanaian music', 'South African TV', 'Kenyan cinema'], fact: 'Nollywood is the second-largest film industry by volume.' },
-  { q: 'Which Nigerian won the Nobel Prize in Literature?', a: 'Wole Soyinka', opts: ['Wole Soyinka', 'Chinua Achebe', 'Ben Okri', 'Chimamanda Adichie'], fact: 'Soyinka won in 1986 — the first African Nobel laureate in literature.' },
+  { q: 'Which Nigerian won the Nobel Prize in Literature?', a: 'Wole Soyinka', opts: ['Wole Soyinka', 'Chinua Achebe', 'Ben Okri', 'Chimamanda Adichie'], fact: 'Soyinka won in 1986, the first African Nobel laureate in literature.' },
   { q: 'What is Jollof Rice?', a: 'A West African rice dish', opts: ['A West African rice dish', 'A Nigerian currency', 'A traditional dance', 'A type of fabric'], fact: 'Nigeria and Ghana have a friendly rivalry over who makes better Jollof.' },
   { q: 'Which bridge is the longest in Africa?', a: 'Third Mainland Bridge', opts: ['Third Mainland Bridge', 'Carter Bridge', 'Eko Bridge', 'Lekki-Ikoyi Bridge'], fact: 'Third Mainland Bridge is 11.8 km long.' },
   { q: 'What is Suya?', a: 'Grilled spiced meat', opts: ['Grilled spiced meat', 'A type of soup', 'A musical instrument', 'A festival'], fact: 'Suya is a popular street food originating from northern Nigeria.' },
@@ -251,7 +251,7 @@ function generateNigeriaQuestions(count = 25) {
 }
 
 // ═══════════════════════════════════════════
-// 4. AFRICAN GEOGRAPHY — Procedurally generated
+// 4. AFRICAN GEOGRAPHY: Procedurally generated
 // ═══════════════════════════════════════════
 const AFRICA_DATA = [
   { country: 'Nigeria', capital: 'Abuja', pop: '223M', currency: 'Naira', lang: 'English' },
@@ -318,7 +318,7 @@ function generateAfricaQuestions(count = 40) {
 }
 
 // ═══════════════════════════════════════════
-// PUBLIC API — Main entry points
+// PUBLIC API: Main entry points
 // ═══════════════════════════════════════════
 
 /**

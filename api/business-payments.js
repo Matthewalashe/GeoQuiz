@@ -1,4 +1,4 @@
-// /api/business-payments?action=…  — paying businesses through Paystack, straight to their bank.
+// /api/business-payments?action=…: paying businesses through Paystack, straight to their bank.
 //   GET  banks                                    → Nigerian banks for the payout form
 //   POST resolve  { bank_code, account_number }   → the account name (owner confirms it)
 //   POST connect  { listing_id, bank_code, account_number } → creates/updates the Paystack subaccount

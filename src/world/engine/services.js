@@ -4,10 +4,10 @@ import { workshopGeometry, showroomGeometry, modelMaterial } from './models.js'
 
 /**
  * Everyday places the driving loop sends players to after a crash:
- *   mechanic  — roadside workshops (generated along the road network, like Lagos "mechanic villages")
- *   showroom  — car dealers (OSM car shops + a few named showrooms)
- *   food / lounge — places to cool off (OSM restaurants, cafés, bars)
- *   fuel, police — from OSM
+ *   mechanic: roadside workshops (generated along the road network, like Lagos "mechanic villages")
+ *   showroom: car dealers (OSM car shops + a few named showrooms)
+ *   food / lounge: places to cool off (OSM restaurants, cafés, bars)
+ *   fuel, police: from OSM
  * Mechanics and showrooms get 3D models; everything gets a label when the player is close.
  */
 export const SERVICE_META = {

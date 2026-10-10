@@ -16,7 +16,7 @@ const MILESTONE_REWARD = 400
 
 const CULTURE = {
   eyo: { title: 'Eyo Festival', caption: 'Masquerades in flowing white parade across Lagos Island to honour the city\'s heritage.' },
-  danfo: { title: 'The Danfo', caption: 'Yellow, black-striped and always in a hurry — the minibus that moves Lagos.' },
+  danfo: { title: 'The Danfo', caption: 'Yellow, black-striped and always in a hurry, the minibus that moves Lagos.' },
   'makoko-canoe': { title: 'Life on the Lagoon', caption: 'In Makoko, canoes are the streets and the lagoon is the road.' },
   'national-stadium-1973': { title: 'All-Africa Games, 1973', caption: 'Athletes at the starting line in Surulere\'s brand-new National Stadium.' },
   'federal-palace-1960': { title: 'Independence Banquet, 1960', caption: 'A state banquet at the Federal Palace Hotel in November 1960.' },
@@ -137,7 +137,7 @@ export function nextTrailStop() {
   return t.stops[p.visited.length] || null
 }
 
-/** A different landmark is "postcard of the day" each day — its station pays double. */
+/** A different landmark is "postcard of the day" each day: its station pays double. */
 export function featuredLandmarkId(date = new Date()) {
   const day = Math.floor(date.getTime() / 86400000)
   const pool = LANDMARKS.filter((l) => STORIES[l.id]?.cards.length)

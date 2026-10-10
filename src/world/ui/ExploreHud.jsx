@@ -272,7 +272,7 @@ function QuizCard({ quiz }) {
           <>
             <div className="ww-question">You got {correct} of {quiz.questions.length} right.</div>
             <UnlockStrip cards={cards} onOpen={setView} />
-            {correct < quiz.questions.length && <div className="ww-muted" style={{ fontSize: 13, marginTop: 10 }}>{correct === 0 ? 'Get at least one answer right to collect this place’s postcard — read the story and try again.' : `Score ${quiz.questions.length}/${quiz.questions.length} to unlock this place's archive postcards and the people behind its story.`}</div>}
+            {correct < quiz.questions.length && <div className="ww-muted" style={{ fontSize: 13, marginTop: 10 }}>{correct === 0 ? 'Get at least one answer right to collect this place’s postcard, read the story and try again.' : `Score ${quiz.questions.length}/${quiz.questions.length} to unlock this place's archive postcards and the people behind its story.`}</div>}
             <div className="ww-eyebrow" style={{ marginTop: 16 }}>The story of {quiz.name}</div>
             <StoryPanel landmarkId={quiz.id} compact />
             <div className="ww-card-foot">

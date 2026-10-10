@@ -2,28 +2,28 @@
  * The stories behind Wanda World's landmarks and the people connected to them.
  *
  * STORIES[id]
- *   story     — short chapters (shown after a station quiz and in the postcard album)
- *   timeline  — [year, event]
- *   people    — FIGURES ids
+ *   story: short chapters (shown after a station quiz and in the postcard album)
+ *   timeline: [year, event]
+ *   people: FIGURES ids
  *   didYouKnow
- *   cards     — postcard ids (photos in /images/world/postcards, credits in postcardCredits.json)
- *   more      — extra station questions { q, o, a, fact } (a = index of the correct option)
+ *   cards: postcard ids (photos in /images/world/postcards, credits in postcardCredits.json)
+ *   more: extra station questions { q, o, a, fact } (a = index of the correct option)
  *
  * Keep it accurate: when a detail is disputed or uncertain, leave it out.
  */
 export const STORIES = {
   'national-theatre': {
     story: [
-      'Nigeria built the National Arts Theatre to host FESTAC \'77 — the Second World Black and African Festival of Arts and Culture. For a month in early 1977, artists, musicians, dancers and writers from across Africa and the African diaspora gathered in Lagos for one of the largest cultural festivals the continent had ever seen.',
-      'The building\'s sweeping, folded roof is why Lagosians say it looks like a military officer\'s cap — a fitting nickname for a project completed under military rule. Its design was based on the Palace of Culture and Sports in Varna, Bulgaria, and it was built by a Bulgarian construction company.',
+      'Nigeria built the National Arts Theatre to host FESTAC \'77: the Second World Black and African Festival of Arts and Culture. For a month in early 1977, artists, musicians, dancers and writers from across Africa and the African diaspora gathered in Lagos for one of the largest cultural festivals the continent had ever seen.',
+      'The building\'s sweeping, folded roof is why Lagosians say it looks like a military officer\'s cap: a fitting nickname for a project completed under military rule. Its design was based on the Palace of Culture and Sports in Varna, Bulgaria, and it was built by a Bulgarian construction company.',
       'Inside are a main hall seating about 5,000 people, cinema halls, exhibition galleries and conference rooms. After years of decline, the complex was restored and in 2023 renamed the Wole Soyinka Centre for Culture and the Creative Arts, after Nigeria\'s Nobel laureate.',
     ],
-    timeline: [['1973', 'Construction begins at Iganmu'], ['1977', 'FESTAC \'77 opens — the theatre is its centrepiece'], ['2023', 'Renamed after Wole Soyinka following restoration']],
+    timeline: [['1973', 'Construction begins at Iganmu'], ['1977', 'FESTAC \'77 opens: the theatre is its centrepiece'], ['2023', 'Renamed after Wole Soyinka following restoration']],
     people: ['soyinka', 'fela'],
     didYouKnow: ['FESTAC Town, a whole new neighbourhood west of the theatre, was built to house festival participants.', 'From the air the roof\'s folds form a near-perfect ring around the central hall.'],
     cards: ['national-theatre'],
     more: [
-      { q: 'In 2023 the National Theatre was renamed after which Nobel laureate?', o: ['Wole Soyinka', 'Chinua Achebe', 'Fela Kuti', 'Ken Saro-Wiwa'], a: 0, fact: 'Wole Soyinka won the Nobel Prize in Literature in 1986 — the first African to do so.' },
+      { q: 'In 2023 the National Theatre was renamed after which Nobel laureate?', o: ['Wole Soyinka', 'Chinua Achebe', 'Fela Kuti', 'Ken Saro-Wiwa'], a: 0, fact: 'Wole Soyinka won the Nobel Prize in Literature in 1986, the first African to do so.' },
       { q: 'The National Theatre\'s design was based on a building in which country?', o: ['Bulgaria', 'Brazil', 'Egypt', 'Japan'], a: 0, fact: 'Its model was the Palace of Culture and Sports in Varna, Bulgaria.' },
     ],
   },
@@ -32,11 +32,11 @@ export const STORIES = {
     story: [
       'Before it had its current name, this open ground was the Lagos Race Course, where colonial-era horse races drew crowds to the edge of Lagos Island. The white horse statues at the gate are a nod to that past.',
       'At midnight on 1 October 1960, the Union Jack was lowered here and Nigeria\'s green-white-green flag was raised for the first time. Princess Alexandra represented Queen Elizabeth II, and Prime Minister Sir Abubakar Tafawa Balewa addressed a nation that was now independent.',
-      'The square was later renamed in honour of Tafawa Balewa, who was killed in the coup of January 1966. Its grandstands still host national celebrations, parades, concerts and religious gatherings — and the Independence Building, once one of the tallest towers in Lagos, looks over it.',
+      'The square was later renamed in honour of Tafawa Balewa, who was killed in the coup of January 1966. Its grandstands still host national celebrations, parades, concerts and religious gatherings, and the Independence Building, once one of the tallest towers in Lagos, looks over it.',
     ],
     timeline: [['Colonial era', 'Lagos Race Course hosts horse racing'], ['1 Oct 1960', 'Independence flag raised here'], ['1966', 'Tafawa Balewa killed in the January coup; the square later bears his name']],
     people: ['balewa', 'azikiwe'],
-    didYouKnow: ['Nigeria\'s flag was designed by a student, Michael Taiwo Akinkunmi, in 1958.', 'The square is surrounded by Onikan, Marina and the Cathedral — the heart of colonial Lagos.'],
+    didYouKnow: ['Nigeria\'s flag was designed by a student, Michael Taiwo Akinkunmi, in 1958.', 'The square is surrounded by Onikan, Marina and the Cathedral, the heart of colonial Lagos.'],
     cards: ['tbs'],
     more: [
       { q: 'Who represented Queen Elizabeth II at Nigeria\'s independence ceremony?', o: ['Princess Alexandra', 'Prince Philip', 'Prince Charles', 'Princess Margaret'], a: 0, fact: 'Princess Alexandra of Kent handed over the instruments of independence.' },
@@ -76,7 +76,7 @@ export const STORIES = {
 
   'freedom-park': {
     story: [
-      'For about a century this was Her Majesty\'s Broad Street Prison, built by the colonial government in the late 19th century. Nationalists who challenged British rule — including Herbert Macaulay — were among its prisoners.',
+      'For about a century this was Her Majesty\'s Broad Street Prison, built by the colonial government in the late 19th century. Nationalists who challenged British rule, including Herbert Macaulay, were among its prisoners.',
       'The prison was demolished in the late 1970s. In 2010, for Nigeria\'s 50th independence anniversary, the site reopened as Freedom Park, designed by architect Theo Lawson to remember the past while celebrating freedom.',
       'Old prison walls and cell outlines are kept as memorials, surrounded by gardens, ponds, an amphitheatre and food courts. Today it hosts concerts, art fairs, book readings and the Lagos Black Heritage Festival.',
     ],
@@ -140,7 +140,7 @@ export const STORIES = {
     ],
     timeline: [['2013', 'Bridge opens to traffic']],
     people: [],
-    didYouKnow: ['Pedestrians and cyclists share the bridge with cars — it is a favourite weekend workout route.'],
+    didYouKnow: ['Pedestrians and cyclists share the bridge with cars, it is a favourite weekend workout route.'],
     cards: ['link-bridge'],
     more: [],
   },
@@ -160,7 +160,7 @@ export const STORIES = {
 
   'carter-bridge': {
     story: [
-      'The first Carter Bridge opened in 1901, linking Lagos Island to Iddo — and to the new railway terminus there that connected Lagos with the interior.',
+      'The first Carter Bridge opened in 1901, linking Lagos Island to Iddo, and to the new railway terminus there that connected Lagos with the interior.',
       'It was named after Sir Gilbert Thomas Carter, Governor of the Lagos Colony in the 1890s. The original bridge was later replaced by the wider concrete bridge that carries traffic today.',
     ],
     timeline: [['1901', 'First Carter Bridge opens']],
@@ -173,7 +173,7 @@ export const STORIES = {
   falomo: {
     story: [
       'Falomo Bridge crosses Five Cowries Creek between Ikoyi and Victoria Island, carrying one of the busiest routes in the city.',
-      'Under the bridge, Lagos State turned a neglected space into the Falomo Roundabout Park, with painted pillars, gardens and walkways — an example of the city reclaiming its "under-bridges".',
+      'Under the bridge, Lagos State turned a neglected space into the Falomo Roundabout Park, with painted pillars, gardens and walkways, an example of the city reclaiming its "under-bridges".',
     ],
     timeline: [],
     people: [],
@@ -197,7 +197,7 @@ export const STORIES = {
   'federal-palace': {
     story: [
       'The Federal Palace Hotel opened in 1960, just in time for Nigeria\'s independence celebrations. Its rooms looked out over the lagoon towards Lagos Island.',
-      'In November 1960 it hosted a state banquet for the new nation — the old photograph in this postcard set captures that night. For decades it was where diplomats, politicians and visiting stars stayed.',
+      'In November 1960 it hosted a state banquet for the new nation, the old photograph in this postcard set captures that night. For decades it was where diplomats, politicians and visiting stars stayed.',
     ],
     timeline: [['1960', 'Opens for the independence celebrations']],
     people: ['azikiwe', 'balewa'],
@@ -209,7 +209,7 @@ export const STORIES = {
   silverbird: {
     story: [
       'Silverbird Galleria on Ahmadu Bello Way brought the modern multiplex cinema to Lagos in the 2000s. It helped a new generation of Nollywood films reach big screens.',
-      'Nollywood — Nigeria\'s film industry — is one of the most productive in the world by number of films made, and Lagos is its home.',
+      'Nollywood: Nigeria\'s film industry: is one of the most productive in the world by number of films made, and Lagos is its home.',
     ],
     timeline: [],
     people: [],
@@ -249,7 +249,7 @@ export const STORIES = {
   lcc: {
     story: [
       'The Lekki Conservation Centre protects a patch of the swamp forest and savanna that once covered the Lekki peninsula. It was set up in 1990 by the Nigerian Conservation Foundation.',
-      'Its canopy walkway — about 400 m long — opened in 2015 and was the longest in Africa. Walking it, you sway above the treetops looking for mona monkeys, monitor lizards, crocodiles and colourful birds.',
+      'Its canopy walkway: about 400 m long, opened in 2015 and was the longest in Africa. Walking it, you sway above the treetops looking for mona monkeys, monitor lizards, crocodiles and colourful birds.',
     ],
     timeline: [['1990', 'Conservation centre established'], ['2015', 'Canopy walkway opens']],
     people: [],
@@ -260,9 +260,9 @@ export const STORIES = {
 
   'tinubu-square': {
     story: [
-      'Tinubu Square, formerly Independence Square, is named after Madam Efunroye Tinubu, one of the most powerful businesswomen in 19th-century West Africa. She traded in Badagry, Lagos and Abeokuta and became deeply involved in Lagos politics — so much so that she was exiled from the city in 1856.',
-      'She moved to Abeokuta, helped defend the town in war, and was made Iyalode of the Egba — the title for the leading woman of the community.',
-      'Around the square is the old Brazilian Quarter, built by freed Africans who returned from Brazil and Cuba in the 1800s. Their ornate two-storey houses with carved balconies — like the famous Water House on Kakawa Street — gave old Lagos its unique look.',
+      'Tinubu Square, formerly Independence Square, is named after Madam Efunroye Tinubu, one of the most powerful businesswomen in 19th-century West Africa. She traded in Badagry, Lagos and Abeokuta and became deeply involved in Lagos politics, so much so that she was exiled from the city in 1856.',
+      'She moved to Abeokuta, helped defend the town in war, and was made Iyalode of the Egba, the title for the leading woman of the community.',
+      'Around the square is the old Brazilian Quarter, built by freed Africans who returned from Brazil and Cuba in the 1800s. Their ornate two-storey houses with carved balconies, like the famous Water House on Kakawa Street, gave old Lagos its unique look.',
     ],
     timeline: [['1856', 'Madam Tinubu exiled from Lagos'], ['1887', 'Madam Tinubu dies in Abeokuta'], ['1800s', 'Brazilian returnees build the Popo Aguda quarter']],
     people: ['tinubu'],
@@ -277,7 +277,7 @@ export const STORIES = {
   balogun: {
     story: [
       'Balogun Market spills across the streets just north of Tinubu Square and is one of the largest markets in West Africa. Fabrics, shoes, jewellery, electronics and everything in between change hands here.',
-      'It is part of a dense knot of Lagos Island markets — Balogun, Idumota, Jankara and more — that have made the island a trading hub for centuries.',
+      'It is part of a dense knot of Lagos Island markets, Balogun, Idumota, Jankara and more, that have made the island a trading hub for centuries.',
     ],
     timeline: [],
     people: [],
@@ -288,7 +288,7 @@ export const STORIES = {
 
   jankara: {
     story: [
-      'Jankara is one of the oldest markets on Lagos Island. It is known for traditional goods — dyes, pots, herbs and fabrics — alongside everyday household items.',
+      'Jankara is one of the oldest markets on Lagos Island. It is known for traditional goods, dyes, pots, herbs and fabrics, alongside everyday household items.',
       'Like its neighbours Balogun and Idumota, Jankara grew because Lagos Island was for centuries the meeting point of lagoon, river and ocean trade routes.',
     ],
     timeline: [],
@@ -300,8 +300,8 @@ export const STORIES = {
 
   'iga-idunganran': {
     story: [
-      'Iga Idunganran is the palace of the Oba of Lagos, the traditional ruler of the city. Royal tradition holds that the land was once the pepper farm of Aromire, one of the first settlers of Lagos — "Idunganran" refers to that pepper farm.',
-      'The palace has been the seat of the Obas for centuries. It was an Oba of Lagos, Dosunmu, who signed the 1861 treaty ceding Lagos to Britain — the start of Lagos as a colony.',
+      'Iga Idunganran is the palace of the Oba of Lagos, the traditional ruler of the city. Royal tradition holds that the land was once the pepper farm of Aromire, one of the first settlers of Lagos, "Idunganran" refers to that pepper farm.',
+      'The palace has been the seat of the Obas for centuries. It was an Oba of Lagos, Dosunmu, who signed the 1861 treaty ceding Lagos to Britain, the start of Lagos as a colony.',
       'The Oba is closely tied to the Eyo festival, when masquerades dressed in flowing white parade through Lagos Island to honour the city\'s heritage.',
     ],
     timeline: [['1861', 'Oba Dosunmu signs the Treaty of Cession'], ['2003', 'Oba Rilwan Akiolu becomes Oba of Lagos']],
@@ -316,7 +316,7 @@ export const STORIES = {
   makoko: {
     story: [
       'Makoko began as a fishing village built by Egun-speaking families from the Badagry coast and the Republic of Benin. Today much of it stands on stilts over the lagoon, with canoes as its streets.',
-      'Fishing, smoking fish and sawmilling are the main trades. Population estimates vary widely, but tens of thousands of people — perhaps many more — call it home.',
+      'Fishing, smoking fish and sawmilling are the main trades. Population estimates vary widely, but tens of thousands of people, perhaps many more, call it home.',
       'In 2013 the architect Kunlé Adeyemi built the Makoko Floating School here, a triangular wooden building on plastic barrels that drew world attention to the community before it collapsed in a storm in 2016.',
     ],
     timeline: [['1800s', 'Fishing settlement grows on the lagoon'], ['2013', 'Makoko Floating School built'], ['2016', 'Floating school collapses in a storm']],
@@ -329,7 +329,7 @@ export const STORIES = {
   unilag: {
     story: [
       'The University of Lagos was founded in 1962, two years after independence, as one of Nigeria\'s first-generation universities. Its main campus at Akoka sits on the edge of the lagoon.',
-      'Its slogan — "University of First Choice and the Nation\'s Pride" — reflects how many students compete to get in. Its alumni include leaders in government, business, arts and science.',
+      'Its slogan: "University of First Choice and the Nation\'s Pride", reflects how many students compete to get in. Its alumni include leaders in government, business, arts and science.',
     ],
     timeline: [['1962', 'University founded']],
     people: [],
@@ -352,8 +352,8 @@ export const STORIES = {
 
   obalende: {
     story: [
-      'Obalende is where Lagos Island, Ikoyi and the bridges to the mainland meet — so it became one of the city\'s busiest transport hubs. "Obalende! Obalende!" is one of the most familiar cries of danfo conductors.',
-      'Danfos — the yellow minibuses with black stripes — carry millions of Lagosians every day. Lagos also launched one of Africa\'s first bus rapid transit systems, the BRT, in 2008, with blue buses on dedicated lanes.',
+      'Obalende is where Lagos Island, Ikoyi and the bridges to the mainland meet, so it became one of the city\'s busiest transport hubs. "Obalende! Obalende!" is one of the most familiar cries of danfo conductors.',
+      'Danfos: the yellow minibuses with black stripes, carry millions of Lagosians every day. Lagos also launched one of Africa\'s first bus rapid transit systems, the BRT, in 2008, with blue buses on dedicated lanes.',
     ],
     timeline: [['2008', 'Lagos BRT launches']],
     people: [],
@@ -418,11 +418,11 @@ export const STORIES = {
   elegushi: {
     story: [
       'Elegushi Beach belongs to the Elegushi royal family of Ikate, whose traditional ruler is the Elegushi of Ikate-Elegushi Kingdom.',
-      'It is one of the liveliest beaches in Lagos — horse rides, music, suya, coconuts and crowds every weekend and on public holidays.',
+      'It is one of the liveliest beaches in Lagos, horse rides, music, suya, coconuts and crowds every weekend and on public holidays.',
     ],
     timeline: [],
     people: [],
-    didYouKnow: ['The Atlantic waves on the Lekki coast are strong — swimming is risky.'],
+    didYouKnow: ['The Atlantic waves on the Lekki coast are strong, swimming is risky.'],
     cards: ['elegushi'],
     more: [],
   },
@@ -440,7 +440,7 @@ export const STORIES = {
   },
 }
 
-/** Historic figures — unlocked as postcards through their linked landmarks. */
+/** Historic figures: unlocked as postcards through their linked landmarks. */
 export const FIGURES = {
   macaulay: {
     name: 'Herbert Macaulay', years: '1864–1946', role: 'Father of Nigerian nationalism', card: 'f-macaulay',

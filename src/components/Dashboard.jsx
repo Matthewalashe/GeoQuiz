@@ -746,7 +746,7 @@ function AccountSection({ session, profile }) {
         <div className="user-account-rows">
           <div className="user-account-row"><span className="user-account-label">Email</span><span className="user-account-value">{session?.user?.email}</span></div>
           <div className="user-account-row"><span className="user-account-label">Role</span><span className="user-account-value">{profile?.role || 'user'}</span></div>
-          <div className="user-account-row"><span className="user-account-label">Member Since</span><span className="user-account-value">{profile?.created_at ? new Date(profile.created_at).toLocaleDateString() : '—'}</span></div>
+          <div className="user-account-row"><span className="user-account-label">Member Since</span><span className="user-account-value">{profile?.created_at ? new Date(profile.created_at).toLocaleDateString() : '-'}</span></div>
         </div>
       </div>
       <div className="user-account-actions">
@@ -1342,7 +1342,7 @@ function MyEventsSection({ session }) {
                       </div>
                       {rsvpList.map(r => {
                         const name = r.guest_name || r.profiles?.full_name || r.profiles?.username || 'Anonymous'
-                        const contact = r.guest_email || r.profiles?.email || r.guest_phone || '—'
+                        const contact = r.guest_email || r.profiles?.email || r.guest_phone || '-'
                         return (
                           <div key={r.id} style={{
                             display: 'flex', justifyContent: 'space-between', alignItems: 'center',

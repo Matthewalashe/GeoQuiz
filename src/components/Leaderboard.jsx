@@ -73,7 +73,7 @@ export default function Leaderboard({ isEmbedded = false }) {
         const created = new Date(e.created_at).getTime()
         if (now - created > 90 * 24 * 60 * 60 * 1000) return false
       }
-      // Game filter — currently leaderboard data is XP-based from profiles
+      // Game filter: currently leaderboard data is XP-based from profiles
       // Game-specific filtering will work once per-game scores are tracked
       return true
     }).slice(0, 30)
@@ -141,7 +141,7 @@ export default function Leaderboard({ isEmbedded = false }) {
       </div>
 
       {timeFilter === 'week' && (
-        <div className="lb-reset-hint">Resets every Monday — climb to #1!</div>
+        <div className="lb-reset-hint">Resets every Monday: climb to #1!</div>
       )}
       {timeFilter === 'season' && (
         <div className="lb-reset-hint">Season resets every 90 days. Compete for the top!</div>
@@ -171,7 +171,7 @@ export default function Leaderboard({ isEmbedded = false }) {
         </div>
       ) : (
         <div className="lb-list">
-          {/* Podium — Top 3 */}
+          {/* Podium: Top 3 */}
           {podium.length >= 3 && (
             <div className="lb-podium">
               {[1, 0, 2].map(idx => {

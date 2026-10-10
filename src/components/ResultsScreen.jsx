@@ -52,9 +52,9 @@ function getRank(pct, totalPerfects) {
 }
 
 function getEncouragement(pct) {
-  if (pct >= 90) return 'Outstanding! Try Expert difficulty with a 30s timer — the ultimate challenge.'
+  if (pct >= 90) return 'Outstanding! Try Expert difficulty with a 30s timer, the ultimate challenge.'
   if (pct >= 70) return "You're close to gold! Push harder on the tougher categories."
-  if (pct >= 50) return 'Great progress! Keep grinding — gold is within reach.'
+  if (pct >= 50) return 'Great progress! Keep grinding: gold is within reach.'
   return 'Every game makes you better! Try Beginner difficulty to build confidence.'
 }
 
@@ -159,7 +159,7 @@ export default function ResultsScreen() {
     }
   }
 
-  // Auto-fetch profile username — no manual input
+  // Auto-fetch profile username: no manual input
   useEffect(() => {
     async function loadProfile() {
       if (!supabase) return
@@ -226,7 +226,7 @@ export default function ResultsScreen() {
       if (data.totalScore === data.maxScore) setShowAchievement({ type: 'gold' })
     } catch (err) {
       console.warn('Save score error (non-fatal):', err)
-      // Don't show error banner — just mark saved so user can continue
+      // Don't show error banner, just mark saved so user can continue
       setSaved(true)
     } finally { setSaving(false) }
   }

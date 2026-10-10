@@ -36,7 +36,7 @@ export default function Flyer() {
   function handleShare() {
     if (navigator.share) {
       navigator.share({
-        title: 'Wanda — Experience Nigeria',
+        title: 'Wanda: Experience Nigeria',
         text: shareText,
         url: 'https://visitnaija.online'
       }).catch(() => {})
@@ -77,7 +77,7 @@ export default function Flyer() {
         <p className="flyer-hero-tagline">Experience Nigeria Like Never Before</p>
         <div className="flyer-hero-badges">
           <span className="flyer-badge">🇳🇬 Made in Nigeria</span>
- <span className="flyer-badge"> PWA — Works Offline</span>
+ <span className="flyer-badge"> PWA: Works Offline</span>
           <span className="flyer-badge">🆓 100% Free</span>
         </div>
       </div>
@@ -128,7 +128,7 @@ export default function Flyer() {
 
       {/* Sitemap */}
       <div className="flyer-section">
-        <h2 className="flyer-section-title">App Sitemap — Where to Find Everything</h2>
+        <h2 className="flyer-section-title">App Sitemap: Where to Find Everything</h2>
         <div className="flyer-sitemap-grid">
           {sitemap.map((s, i) => (
             <a key={i} href={s.path} className="flyer-sitemap-item">

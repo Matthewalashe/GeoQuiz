@@ -3,7 +3,7 @@ import { globalUniforms } from './materials.js'
 import { toWorld } from './geo.js'
 
 /**
- * Shop signboards over street-facing awnings — the city's small ad spaces.
+ * Shop signboards over street-facing awnings, the city's small ad spaces.
  * Every sign samples one cell of a shared 4×16 texture atlas, so a whole chunk of signs is a
  * single instanced draw. Cells: Wanda listings and CMS storefront ads first, then everyday
  * Lagos shop names. Wanda signs carry a gold "ON WANDA" tag and open the listing when tapped.

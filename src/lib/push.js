@@ -106,7 +106,7 @@ export function notifyLevelUp(userId, level, title) {
   return createNotification(userId, {
     type: 'level_up',
  title: `⬆ Level ${level}!`,
-    body: `You're now "${title}" — keep exploring Lagos!`,
+    body: `You're now "${title}", keep exploring Lagos!`,
  icon: '⬆',
     link: '/dashboard',
   })
@@ -198,7 +198,7 @@ export function showBrowserNotification(title, body, icon) {
       tag: `wanda-${Date.now()}`,
     })
   } catch {
-    // Mobile Safari doesn't support new Notification() — ignore
+    // Mobile Safari doesn't support new Notification(): ignore
   }
 }
 
@@ -208,7 +208,7 @@ export async function registerPushSubscription(userId) {
   try {
     const registration = await navigator.serviceWorker.ready
     // For now, just ensure SW is registered. Full VAPID push
-    // requires a server-side key pair — will be added when backend is ready.
+    // requires a server-side key pair, will be added when backend is ready.
     return registration
   } catch (e) {
     console.warn('Push registration failed:', e)

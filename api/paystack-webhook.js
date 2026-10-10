@@ -1,4 +1,4 @@
-// POST /api/paystack-webhook — Paystack calls this for every successful charge, so a top-up
+// POST /api/paystack-webhook: Paystack calls this for every successful charge, so a top-up
 // is credited even if the player closed the app before /api/paystack-verify ran.
 // Set the webhook URL in the Paystack dashboard to https://<your-domain>/api/paystack-webhook
 import crypto from 'crypto'

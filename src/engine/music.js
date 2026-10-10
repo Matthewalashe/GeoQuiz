@@ -1,4 +1,4 @@
-// Wanda Background Music Engine — Web Audio API procedural looping music
+// Wanda Background Music Engine, Web Audio API procedural looping music
 // Generates ambient game music using oscillators (no external files needed)
 
 const AudioCtx = window.AudioContext || window.webkitAudioContext
@@ -30,7 +30,7 @@ export function toggleMusic() {
 // Each style defines a chord progression, tempo, and tone color
 
 const MUSIC_STYLES = {
-  // Calm ambient — for puzzles, crosswords
+  // Calm ambient: for puzzles, crosswords
   ambient: {
     chords: [
       [261.6, 329.6, 392.0],  // C major
@@ -47,7 +47,7 @@ const MUSIC_STYLES = {
     volume: 0.04,
     padVolume: 0.02,
   },
-  // Upbeat tropical — for trivia, postcards, flagstack
+  // Upbeat tropical: for trivia, postcards, flagstack
   tropical: {
     chords: [
       [349.2, 440.0, 523.3],  // F major
@@ -64,7 +64,7 @@ const MUSIC_STYLES = {
     volume: 0.035,
     padVolume: 0.018,
   },
-  // Adventurous — for pinpoint, word game
+  // Adventurous: for pinpoint, word game
   adventure: {
     chords: [
       [293.7, 370.0, 440.0],  // D minor
@@ -81,7 +81,7 @@ const MUSIC_STYLES = {
     volume: 0.04,
     padVolume: 0.02,
   },
-  // Arcade — for flagstack fast levels
+  // Arcade: for flagstack fast levels
   arcade: {
     chords: [
       [329.6, 415.3, 493.9],  // E minor

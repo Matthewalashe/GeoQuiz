@@ -1,18 +1,18 @@
 /**
- * Game Service — Client-side interface to the Wanda Game Engine
+ * Game Service: Client-side interface to the Wanda Game Engine
  * 
  * CRITICAL: This service NEVER writes directly to wallets, coin_transactions,
  * user_lives, or user_streaks. ALL writes go through Supabase RPC calls to
  * SECURITY DEFINER functions that run server-side.
  * 
  * ALL coin amounts, game config, store prices, and level config are fetched
- * from the database at runtime — ZERO hardcoded values.
+ * from the database at runtime, ZERO hardcoded values.
  */
 
 import { supabase } from './supabase.js'
 
 // ═══════════════════════════════════════════════════════════
-// CONFIG CACHE — loaded once per session, refreshed on demand
+// CONFIG CACHE: loaded once per session, refreshed on demand
 // ═══════════════════════════════════════════════════════════
 
 let _coinConfig = null
@@ -22,7 +22,7 @@ let _storeItems = null
 let _configLoaded = false
 
 /** Load all config tables once. Call on app boot.
- *  Gracefully handles missing tables (404) — game engine SQL may not be applied yet. */
+ *  Gracefully handles missing tables (404): game engine SQL may not be applied yet. */
 export async function loadGameConfig() {
   if (!supabase) return
   try {
@@ -35,7 +35,7 @@ export async function loadGameConfig() {
 
     // Silently skip if tables don't exist (404 / PGRST error)
     if (coins.error?.code === '42P01' || games.error?.code === '42P01') {
-      console.info('[GameService] Game engine tables not found — run game-engine-essential.sql in Supabase')
+      console.info('[GameService] Game engine tables not found, run game-engine-essential.sql in Supabase')
       _configLoaded = true
       return
     }
@@ -48,7 +48,7 @@ export async function loadGameConfig() {
     _storeItems = store.data || []
     _configLoaded = true
   } catch (err) {
-    // Network error or tables missing — don't crash the app
+    // Network error or tables missing, don't crash the app
     console.info('[GameService] Config load skipped:', err.message || 'tables not available')
     _configLoaded = true
   }
@@ -79,7 +79,7 @@ export async function refreshConfig() {
 
 
 // ═══════════════════════════════════════════════════════════
-// GAME PROFILE — Wallet, Lives, Streaks
+// GAME PROFILE: Wallet, Lives, Streaks
 // ═══════════════════════════════════════════════════════════
 
 /** Ensure game profile exists (wallet + lives + streaks). Call on login.
@@ -123,7 +123,7 @@ export async function getTransactions(userId, limit = 50) {
 
 
 // ═══════════════════════════════════════════════════════════
-// LIVES — Read state + server actions
+// LIVES: Read state + server actions
 // ═══════════════════════════════════════════════════════════
 
 /** Regenerate lives on app load (server-side calculation) */
@@ -155,7 +155,7 @@ export async function buyLives(userId) {
 // STREAKS & DAILY LOGIN
 // ═══════════════════════════════════════════════════════════
 
-/** Process daily login — updates streak + awards daily coins (server-side).
+/** Process daily login, updates streak + awards daily coins (server-side).
  *  Silently skips if the RPC function doesn't exist yet. */
 export async function processDailyLogin(userId) {
   if (!supabase || !userId) return null
@@ -188,7 +188,7 @@ export async function getStreak(userId) {
 // ═══════════════════════════════════════════════════════════
 
 /**
- * Complete a level — THE main game action.
+ * Complete a level: THE main game action.
  * Server validates everything, awards coins, deducts lives if failed.
  * @param {string} userId
  * @param {string} gameType - 'map_quiz', 'trivia', etc.
@@ -236,7 +236,7 @@ export async function getGameProgressForType(userId, gameType) {
 
 
 // ═══════════════════════════════════════════════════════════
-// QUESTIONS — Fetch from bank with 30-day dedup
+// QUESTIONS: Fetch from bank with 30-day dedup
 // ═══════════════════════════════════════════════════════════
 
 /**
@@ -297,10 +297,10 @@ export async function getQuestionsForLevel(userId, gameType, level, count = 10) 
 
 
 // ═══════════════════════════════════════════════════════════
-// STORE — Purchase items
+// STORE: Purchase items
 // ═══════════════════════════════════════════════════════════
 
-/** Purchase a store item (server-side — validates balance, deducts, records) */
+/** Purchase a store item (server-side: validates balance, deducts, records) */
 export async function purchaseStoreItem(userId, itemSlug) {
   if (!supabase || !userId) return null
   const { data, error } = await supabase.rpc('purchase_store_item', {
@@ -336,7 +336,7 @@ export async function ownsItem(userId, itemSlug) {
 
 
 // ═══════════════════════════════════════════════════════════
-// COIN AWARDS (via server RPC — never direct writes)
+// COIN AWARDS (via server RPC: never direct writes)
 // ═══════════════════════════════════════════════════════════
 
 /** Award coins for sharing a result */
@@ -441,7 +441,7 @@ export async function getUserRank(userId) {
 
 
 // ═══════════════════════════════════════════════════════════
-// COMMUNITY QUESTIONS — Submit from app
+// COMMUNITY QUESTIONS: Submit from app
 // ═══════════════════════════════════════════════════════════
 
 /** Submit a community question (goes to questions table with is_active=false) */

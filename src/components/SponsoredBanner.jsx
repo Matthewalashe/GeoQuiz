@@ -21,7 +21,7 @@ function SponsorLogo({ sponsor, size = 36 }) {
   )
 }
 
-// In-game sponsored banner — shows below funFact during feedback
+// In-game sponsored banner: shows below funFact during feedback
 export function SponsoredBanner({ questionId }) {
   const [sponsor, setSponsor] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -58,7 +58,7 @@ export function SponsoredBanner({ questionId }) {
   )
 }
 
-// Results page Journey Card — shows nearby sponsors based on quiz areas
+// Results page Journey Card, shows nearby sponsors based on quiz areas
 export function JourneyCard({ results }) {
   const [sponsorsList, setSponsorsList] = useState([])
   const [loading, setLoading] = useState(true)

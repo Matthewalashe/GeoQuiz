@@ -1,6 +1,6 @@
 /**
  * Deals & Offers Data
- * Milestone 3.5 — Business-specific deals near quiz/discovery locations
+ * Milestone 3.5: Business-specific deals near quiz/discovery locations
  */
 
 export const DEAL_CATEGORIES = [

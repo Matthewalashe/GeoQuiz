@@ -1,5 +1,5 @@
 // ============================================
-// City Discovery POI Dataset — Lagos
+// City Discovery POI Dataset, Lagos
 // Phase 3, Milestone 3.3
 // ============================================
 

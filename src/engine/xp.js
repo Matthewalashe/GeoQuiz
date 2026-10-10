@@ -341,7 +341,7 @@ export function claimDailyReward() {
   if (rewards.lastClaimDate === yesterday || rewards.currentDay === 0) {
     rewards.currentDay = (rewards.currentDay % 7) + 1
   } else {
-    // Missed a day — reset cycle
+    // Missed a day: reset cycle
     rewards.currentDay = 1
     rewards.claimedDays = []
     rewards.cycleStart = today
@@ -371,7 +371,7 @@ export function claimDailyReward() {
     if (unowned.length > 0) {
       data.mapSkins.push(unowned[0])
     } else {
-      // All skins owned — grant bonus XP instead
+      // All skins owned: grant bonus XP instead
       xpAwarded += 50
       data.totalXP += 50
     }

@@ -1,4 +1,4 @@
-// Vercel Serverless Function — OG Meta Tag Server
+// Vercel Serverless Function: OG Meta Tag Server
 // Returns crawler-friendly HTML with OG tags for social sharing.
 // Called by proxy.js when a bot is detected.
 

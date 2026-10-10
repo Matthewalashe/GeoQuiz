@@ -81,7 +81,7 @@ export async function downloadPostcard(card, opts) {
   const name = `wanda-postcard-${card.id}.jpg`
   const file = typeof File !== 'undefined' ? new File([blob], name, { type: 'image/jpeg' }) : null
   if (opts?.share && file && navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: card.title, text: `${card.title} — collected in Wanda World` }); return 'shared' } catch { /* cancelled → fall through to download */ }
+    try { await navigator.share({ files: [file], title: card.title, text: `${card.title}: collected in Wanda World` }); return 'shared' } catch { /* cancelled → fall through to download */ }
   }
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')

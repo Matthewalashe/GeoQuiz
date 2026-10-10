@@ -9,7 +9,7 @@ import {
   CheckmarkCircleRegular
 } from '@fluentui/react-icons'
 
-// App version — visible on auth page so we can verify PWA received the update
+// App version: visible on auth page so we can verify PWA received the update
 const APP_VERSION = 'v5.6'
 
 // Google Client ID for in-app sign-in (no browser redirect)
@@ -68,7 +68,7 @@ export default function Auth() {
       const { data } = supabase.auth.onAuthStateChange(async (event, session) => {
         try {
           if (event === 'PASSWORD_RECOVERY') {
-            // User clicked reset link in email — show the reset form
+            // User clicked reset link in email, show the reset form
             setMode('reset')
             setSuccess('Enter your new password below.')
             setLoading(false)
@@ -161,7 +161,7 @@ export default function Auth() {
     }
   }, [mode, googleReady])
 
-  // Google credential callback — no browser involved
+  // Google credential callback: no browser involved
   async function handleGoogleCredential(response) {
     if (!response?.credential) {
       setError('Google sign-in was cancelled.')
@@ -180,7 +180,7 @@ export default function Auth() {
       authError = result.error
 
       // If database trigger failed, the auth user may still have been created.
-      // Retry signInWithIdToken — on second call Supabase won't re-trigger creation.
+      // Retry signInWithIdToken: on second call Supabase won't re-trigger creation.
       if (authError && authError.message?.toLowerCase().includes('database error')) {
         console.warn('[Auth] Google DB trigger failed, retrying...')
         await new Promise(r => setTimeout(r, 2000))
@@ -195,7 +195,7 @@ export default function Auth() {
       if (authError) throw authError
 
       if (data?.user) {
-        // Profile creation is non-blocking — never let it stop Google login
+        // Profile creation is non-blocking, never let it stop Google login
         try { await ensureProfile(data.user) } catch (e) { console.warn('[Auth] ensureProfile:', e.message) }
         // Welcome email ONLY for brand-new users (created < 60s ago)
         const createdAt = new Date(data.user.created_at || 0)
@@ -263,11 +263,11 @@ export default function Auth() {
     if (m.includes('already registered') || m.includes('already been registered') || m.includes('already exists')) return 'This email is already registered. Try signing in instead.'
     if (m.includes('password should be') || m.includes('at least')) return 'Password must be at least 6 characters.'
     if (m.includes('rate limit') || m.includes('too many') || m.includes('exceeded') || m.includes('security purposes')) return 'Too many attempts. Please wait a minute and try again.'
-    if (m.includes('email not confirmed')) return 'Please wait a moment and try again — your account is being confirmed.'
+    if (m.includes('email not confirmed')) return 'Please wait a moment and try again, your account is being confirmed.'
     if (m.includes('user not found')) return 'No account found with this email. Try signing up instead.'
     if (m.includes('network') || m.includes('fetch') || m.includes('failed to fetch')) return 'Network error. Check your connection.'
     if (m.includes('duplicate')) return 'This email is already registered. Try signing in instead.'
-    if (m.includes('database error')) return 'Account setup encountered an issue. Please try signing in — your account may already be created.'
+    if (m.includes('database error')) return 'Account setup encountered an issue. Please try signing in, your account may already be created.'
     return msg
   }
 
@@ -289,7 +289,7 @@ export default function Auth() {
       })
 
       if (signUpError) {
-        // Database trigger failure — user was created in auth but trigger failed
+        // Database trigger failure: user was created in auth but trigger failed
         // Try to sign in directly, the user may actually exist
         if (signUpError.message?.toLowerCase().includes('database error')) {
           try {
@@ -500,7 +500,7 @@ export default function Auth() {
 
         {error && <div className="auth-alert auth-alert-error">{error}</div>}
 
-        {/* GOOGLE SIGN-IN — in-app only, NO browser opens */}
+        {/* GOOGLE SIGN-IN: in-app only, NO browser opens */}
         {(mode === 'login' || mode === 'signup') && GOOGLE_CLIENT_ID && (
           <>
             <div
@@ -594,7 +594,7 @@ export default function Auth() {
         <div className="auth-visual-content">
           <img src="/wanda-logo.png" alt="" style={{ height: 56, marginBottom: '1.5rem', filter: 'brightness(10)' }} />
           <div className="auth-quote">"The world is a book and those who do not travel read only one page."</div>
-          <div className="auth-quote-author">— Augustine of Hippo</div>
+          <div className="auth-quote-author"> Augustine of Hippo</div>
           <div style={{ marginTop: '2rem', display: 'flex', gap: '1.5rem', fontSize: '0.85rem', opacity: 0.8 }}>
  <span> Explore Nigeria</span>
  <span> Earn Rewards</span>

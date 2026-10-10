@@ -1,4 +1,4 @@
-/** Wanda Coins — the game currency (₦1 buys 10 coins; coins never turn back into Naira). */
+/** Wanda Coins: the game currency (₦1 buys 10 coins; coins never turn back into Naira). */
 export function CoinIcon({ size = '1.05em' }) {
   return (
     <svg className="coin-icon" width={size} height={size} viewBox="0 0 20 20" aria-hidden="true">

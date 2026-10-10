@@ -193,7 +193,7 @@ export class StreetDetectiveMode extends RoundMode {
     const points = Number.isFinite(d) ? distanceScore(d, 900) : 0
     const place = nearestPlaceName(e.city, this.truth.x, this.truth.z) || districtOf(this.truth.x, this.truth.z)
     const where = this.street ? `${this.street}, ${place}` : place
-    this.recordPoints(points, `${where} — ${Number.isFinite(d) ? formatDistance(d) + ' off' : 'no guess'}`)
+    this.recordPoints(points, `${where}: ${Number.isFinite(d) ? formatDistance(d) + ' off' : 'no guess'}`)
     this.history[this.history.length - 1].at = this.truth.clone()
     e.markers.addPin(this.truth, 0x22c55e)
     if (this.guessPoint) e.markers.setArc(this.guessPoint, this.truth)
@@ -276,7 +276,7 @@ export class PinDropMode extends RoundMode {
     const base = Number.isFinite(d) ? distanceScore(d, 700) : 0
     const points = Math.max(0, base - this.penalty)
     const info = placeInfo(e, this.target.id)
-    this.recordPoints(points, `${this.target.name} — ${Number.isFinite(d) ? formatDistance(d) + ' off' : 'no guess'}`, info)
+    this.recordPoints(points, `${this.target.name}: ${Number.isFinite(d) ? formatDistance(d) + ' off' : 'no guess'}`, info)
     e.markers.addPin(t, 0x22c55e)
     if (this.guessPoint) e.markers.setArc(this.guessPoint, t)
     e.landmarks.setMapLabels(true) // now the answer can be named too

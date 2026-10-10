@@ -69,7 +69,7 @@ export default function StoryMode() {
           <p>{ch.intro}</p>
         </div>
 
-        {/* Stages — Candy Crush path */}
+        {/* Stages: Candy Crush path */}
         <div className="sm-path">
           {ch.stages.map((stage, i) => {
             const sp = prog.stages[i]
@@ -122,7 +122,7 @@ export default function StoryMode() {
         {prog.badgeEarned && (
           <div className="sm-badge-earned" style={{ borderColor: ch.color }}>
             <span className="sm-badge-icon">{ch.badgeEmoji}</span>
-            <span>{ch.title} — Badge Earned!</span>
+            <span>{ch.title}: Badge Earned!</span>
           </div>
         )}
       </section>

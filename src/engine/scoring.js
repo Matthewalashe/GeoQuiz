@@ -9,7 +9,7 @@ export function haversineDistance(lat1, lng1, lat2, lng2) {
 
 function toRad(deg) { return (deg * Math.PI) / 180; }
 
-// Score based on distance (Lagos scale — city-level precision)
+// Score based on distance (Lagos scale: city-level precision)
 // tolerance: extra km allowed for large-area features
 export function calculateScore(distanceKm, tolerance = 0) {
   const d = Math.max(0, distanceKm - tolerance);

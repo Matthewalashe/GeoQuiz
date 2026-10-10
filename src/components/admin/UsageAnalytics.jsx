@@ -112,7 +112,7 @@ export default function UsageAnalytics() {
     ['App installs', fmt(t.installs), `${fmt(t.installed_all)} installed in total`],
     ['Signed-in users', fmt(t.signed_in), 'with an account'],
     ['Visits', fmt(t.sessions), `${fmt(t.page_views)} page views`],
-    ['Time spent', minutes(t.active_minutes), t.sessions ? `${(t.active_minutes / t.sessions).toFixed(1)} min per visit` : '—'],
+    ['Time spent', minutes(t.active_minutes), t.sessions ? `${(t.active_minutes / t.sessions).toFixed(1)} min per visit` : '-'],
     ['Daily / weekly / monthly', `${fmt(t.dau)} / ${fmt(t.wau)} / ${fmt(t.mau)}`, 'active devices'],
     ['Errors', fmt(t.errors), 'reported by browsers'],
   ]
@@ -122,7 +122,7 @@ export default function UsageAnalytics() {
       <header className="ua-head">
         <div>
           <h2>Usage</h2>
-          <p>Installs, visits, time spent, regions and features — first-party, no IP addresses stored.</p>
+          <p>Installs, visits, time spent, regions and features, first-party, no IP addresses stored.</p>
         </div>
         <div className="ua-range" role="tablist">
           {RANGES.map(([d, l]) => <button key={d} role="tab" aria-selected={days === d} className={days === d ? 'on' : ''} onClick={() => { setLoading(true); setDays(d) }}>{l}</button>)}
@@ -165,7 +165,7 @@ export default function UsageAnalytics() {
             {Array.from({ length: 24 }, (_, h) => {
               const v = data?.hours?.find((x) => x.hour === h)?.views || 0
               const max = Math.max(1, ...(data?.hours || []).map((x) => x.views))
-              return <span key={h} title={`${h}:00 — ${v} views`}><i style={{ height: `${(100 * v) / max}%` }} /><small>{h % 6 === 0 ? h : ''}</small></span>
+              return <span key={h} title={`${h}:00 · ${v} views`}><i style={{ height: `${(100 * v) / max}%` }} /><small>{h % 6 === 0 ? h : ''}</small></span>
             })}
           </div>
         </section>
@@ -182,7 +182,7 @@ export default function UsageAnalytics() {
                   <td title={new Date(d.last_seen).toLocaleString('en-NG')}>{when(d.last_seen)}</td>
                   <td>{d.username || d.full_name || <span className="ua-muted">Guest</span>}</td>
                   <td>{place(d)}</td>
-                  <td>{d.platform || '—'}{d.installed && <em className="ua-tag">App</em>}</td>
+                  <td>{d.platform || '-'}{d.installed && <em className="ua-tag">App</em>}</td>
                   <td>{fmt(d.sessions)}</td>
                   <td>{ms(d.active_ms)}</td>
                   <td className="ua-path">{d.last_path}</td>
@@ -201,7 +201,7 @@ export default function UsageAnalytics() {
           {log.map((e) => (
             <li key={e.id} className={e.event === 'error' ? 'err' : ''}>
               <time title={new Date(e.at).toLocaleString('en-NG')}>{when(e.at)}</time>
-              <span>{EVENT_NAMES[e.event] || e.event} <b>{e.feature || e.path}</b>{e.duration_ms ? ` · ${Math.round(e.duration_ms / 1000)} s` : ''}{e.event === 'error' && e.props?.message ? ` — ${e.props.message}` : ''}</span>
+              <span>{EVENT_NAMES[e.event] || e.event} <b>{e.feature || e.path}</b>{e.duration_ms ? ` · ${Math.round(e.duration_ms / 1000)} s` : ''}{e.event === 'error' && e.props?.message ? `: ${e.props.message}` : ''}</span>
               <small>{[e.city, e.country].filter(Boolean).join(', ')}{e.standalone ? ' · app' : ''}</small>
             </li>
           ))}

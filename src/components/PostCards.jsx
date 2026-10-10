@@ -219,7 +219,7 @@ export default function PostCards() {
 
   function next() {
     if (idx + 1 >= questions.length) {
-      // Round complete — show continue modal
+      // Round complete: show continue modal
       const finalScore = score
       const maxScore = questions.length * 100
       // Award completion XP

@@ -82,10 +82,10 @@ const TRADES = [
 ]
 
 const PRICE_OPTIONS = [
-  { value: '₦', label: '₦ — Budget' },
-  { value: '₦5,000', label: '₦5,000 — Mid-range' },
-  { value: '₦15,000', label: '₦15,000 — Premium' },
-  { value: '₦30,000', label: '₦30,000 — Luxury' },
+  { value: '₦', label: '₦: Budget' },
+  { value: '₦5,000', label: '₦5,000: Mid-range' },
+  { value: '₦15,000', label: '₦15,000: Premium' },
+  { value: '₦30,000', label: '₦30,000: Luxury' },
 ]
 
 const BUSINESS_STEPS = [
@@ -685,7 +685,7 @@ export default function ListBusiness({ embedded = false }) {
             </label>
 
             <div className="lb-label">
-              Pin your exact location <span style={{ fontWeight: 400, opacity: 0.7 }}>(optional — puts you on the Wanda map and in Wanda World)</span>
+              Pin your exact location <span style={{ fontWeight: 400, opacity: 0.7 }}>(optional: puts you on the Wanda map and in Wanda World)</span>
               <Suspense fallback={<div style={{ height: 240 }} />}>
                 <LocationPicker value={{ lat: form.lat, lng: form.lng }} onChange={({ lat, lng }) => setForm(prev => ({ ...prev, lat, lng }))}
                   hint={listingType === 'handyman' ? 'Tap where your workshop or base is.' : 'Tap where customers can find you.'} />

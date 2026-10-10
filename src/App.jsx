@@ -5,7 +5,7 @@ import { Routes, Route, useLocation, Link } from 'react-router-dom'
 import { useState, useEffect, Component } from 'react'
 import {
   HomeRegular, CompassNorthwestRegular, PlayCircleRegular,
-  TicketDiagonalRegular, PersonRegular, GlobeRegular, WrenchRegular, StoreMicrosoftRegular
+  TicketDiagonalRegular, PersonRegular, WrenchRegular, StoreMicrosoftRegular
 } from '@fluentui/react-icons'
 import { createNotification, broadcastToBusinessUsers } from './lib/push.js'
 
@@ -100,7 +100,7 @@ import { trackPage, setAnalyticsToken } from './lib/analytics.js'
 // import { CelebrationOverlay, useCelebrations, checkMilestones } from './engine/celebrations.jsx'
 // import { getBalance } from './engine/coinEconomy.js'
 
-// Dark mode hook — monochrome theme (black/white, no gold)
+// Dark mode hook: monochrome theme (black/white, no gold)
 function useTheme() {
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem('geoquiz_theme')
@@ -115,7 +115,7 @@ function useTheme() {
   return { theme, toggle }
 }
 
-// Splash screen removed — was causing a brief flash before app loads (bad UX)
+// Splash screen removed: was causing a brief flash before app loads (bad UX)
 
 export default function App() {
   const location = useLocation()
@@ -152,7 +152,7 @@ export default function App() {
     }
 
     if (!supabase) {
-      // No Supabase configured — skip auth, dismiss splash
+      // No Supabase configured: skip auth, dismiss splash
       markReady()
       return
     }
@@ -186,7 +186,7 @@ export default function App() {
 
   /**
    * Called after ANY successful auth. Guarantees a profile exists.
-   * This is the safety net — if the DB trigger failed, this creates the profile.
+   * This is the safety net, if the DB trigger failed, this creates the profile.
    */
    async function handleAuthUser(user) {
     try {
@@ -238,7 +238,7 @@ export default function App() {
       }
 
       // One-time broadcast: notify all business users to update profiles
-      // This runs once per device after deploy — the first admin/user who loads triggers it
+      // This runs once per device after deploy, the first admin/user who loads triggers it
       const broadcastKey = 'wanda_biz_broadcast_v5'
       if (!localStorage.getItem(broadcastKey) && p?.role === 'admin') {
         localStorage.setItem(broadcastKey, '1')
@@ -246,7 +246,7 @@ export default function App() {
       }
     } catch (err) {
       console.warn('handleAuthUser error:', err.message)
-      // Last resort fallback — at least show something
+      // Last resort fallback: at least show something
       setProfile({
         id: user.id,
         email: user.email || '',
@@ -299,7 +299,7 @@ export default function App() {
 
       {!isGamePage && !isStandalonePage && <Header theme={theme} toggleTheme={toggleTheme} session={session} profile={profile} />}
       {!isStandalonePage && location.pathname !== '/world' && <InstallPrompt />}
-      {/* ═══ APP NAVIGATION — shows on ALL pages except games/admin ═══ */}
+      {/* ═══ APP NAVIGATION, shows on ALL pages except games/admin ═══ */}
       {!isGamePage && !isStandalonePage && (
         <nav className="mobile-tab-bar" aria-label="Main navigation">
           <Link to="/" className="tab-brand" aria-label="Wanda home">
@@ -313,15 +313,12 @@ export default function App() {
             <span className="tab-icon"><CompassNorthwestRegular fontSize={24} /></span>
             <span className="tab-label">Explore</span>
           </Link>
-          <Link to="/world" className="tab-item tab-item--world">
-            <span className="tab-icon"><GlobeRegular fontSize={24} /></span>
-            <span className="tab-label">World</span>
-          </Link>
-          <Link to="/play" className={`tab-item ${location.pathname === '/play' ? 'active' : ''}`}>
+          {/* Games and Wanda World share one button; the Play hub opens both */}
+          <Link to="/play" className={`tab-item tab-item--world ${location.pathname === '/play' ? 'active' : ''}`}>
             <span className="tab-icon"><PlayCircleRegular fontSize={24} /></span>
-            <span className="tab-label">Games</span>
+            <span className="tab-label">Play</span>
           </Link>
-          <Link to="/pass" className={`tab-item tab-desktop ${location.pathname === '/pass' || location.pathname.startsWith('/pass/') ? 'active' : ''}`}>
+          <Link to="/pass" className={`tab-item ${location.pathname === '/pass' || location.pathname.startsWith('/pass/') ? 'active' : ''}`}>
             <span className="tab-icon"><TicketDiagonalRegular fontSize={24} /></span>
             <span className="tab-label">Events</span>
           </Link>
@@ -360,7 +357,7 @@ export default function App() {
             <Route path="/postcards" element={<><SEO title="Postcards" description="Collect beautiful digital postcards of Nigerian landmarks and places." /><PostCards /></>} />
             {/* <Route path="/wordgame" element={<><SEO {...SEO_PAGES.wordGame} /><WordGame /></>} /> */}
             <Route path="/trivia" element={<><SEO {...SEO_PAGES.trivia} /><TriviaGame /></>} />
-            <Route path="/world" element={<><SEO title="Wanda World" description="Explore real Lagos in 3D — walk, drive a danfo, fly a drone, and play quiz games across the city." /><WorldPage /></>} />
+            <Route path="/world" element={<><SEO title="Wanda World" description="Explore real Lagos in 3D, walk, drive a danfo, fly a drone, and play quiz games across the city." /><WorldPage /></>} />
             <Route path="/pinpoint" element={<><SEO title="PinPoint" description="How precisely can you locate places on the map? Test your accuracy!" /><PinPointGame /></>} />
             {/* <Route path="/flagstack" element={<><SEO title="Flag Stack" description="Match flags to their Nigerian states and African countries." /><FlagStackGame /></>} /> */}
             {/* <Route path="/puzzle" element={<><SEO title="Puzzle" description="Solve visual puzzles featuring Nigerian landmarks and scenery." /><PuzzleGame /></>} /> */}
