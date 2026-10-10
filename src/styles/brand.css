@@ -212,3 +212,7 @@ h1, h2, h3, h4 { font-weight: 800; letter-spacing: -0.02em; }
 .ld-back-btn, .ld-icon-btn { background: rgba(15, 20, 25, 0.55) !important; color: #fff !important; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .ld-back-btn:hover, .ld-icon-btn:hover { background: rgba(15, 20, 25, 0.75) !important; }
 .ld-gallery-counter { top: auto !important; bottom: 12px !important; right: 12px !important; background: rgba(15, 20, 25, 0.6) !important; color: #fff !important; }
+
+/* index.css forces every <span> to 13px (an old "minimum size" rule). Redesigned components
+   size their own text, so their spans inherit; :where() keeps this weaker than any class rule. */
+:where(.coins, .xp, .bz-page, .ar, .ms, .cv, .mo, .nt, .wt-sheet, .install-card, .ui-empty, .ui-page-head, .ui-seg) span { font-size: inherit; }

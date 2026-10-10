@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { WalletSection, OrdersSection } from './dashboard/MoneySections.jsx'
 import {
   getXPData, getLevel, getLevelProgress, getLevelTitle, getXPToNextLevel,
   getCurrentLeague,
@@ -20,7 +21,7 @@ import {
   SignOutRegular, ChevronRightRegular, CameraRegular, DismissRegular,
   NavigationRegular, SaveRegular, ImageRegular, ArrowLeftRegular,
   ShieldCheckmarkRegular, StarRegular, DeleteRegular, CalendarRegular,
-  ShareRegular, CopyRegular, PeopleRegular, GlobeRegular
+  ShareRegular, CopyRegular, PeopleRegular, GlobeRegular, WalletRegular, ReceiptRegular
 } from '@fluentui/react-icons'
 
 import { DashboardPosts } from './SellerPosts.jsx'
@@ -55,6 +56,8 @@ const JOURNEY_STOPS = [
 
 const SIDEBAR_SECTIONS = [
   { id: 'overview', label: 'Overview', icon: <EarthRegular /> },
+  { id: 'wallet', label: 'Wallet', icon: <WalletRegular /> },
+  { id: 'orders', label: 'Orders', icon: <ReceiptRegular /> },
   { id: 'posts', label: 'Updates', icon: <ShareRegular /> },
   { id: 'events', label: 'My Events', icon: <CalendarRegular /> },
   { id: 'listings', label: 'My Shop', icon: <StoreMicrosoftRegular /> },
@@ -76,7 +79,8 @@ const AREAS = [
 // ─── MAIN DASHBOARD ───────────────────────────────────────
 export default function Dashboard({ session: sessionProp, profile: profileProp }) {
   const navigate = useNavigate()
-  const [active, setActive] = useState('overview')
+  const [params] = useSearchParams()
+  const [active, setActive] = useState(() => (SIDEBAR_SECTIONS.some((s) => s.id === params.get('tab')) ? params.get('tab') : 'overview'))
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [profile, setProfile] = useState(profileProp)
   const [session, setSession] = useState(sessionProp)
@@ -247,6 +251,8 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
         </div>
 
         <div className="user-content">
+          {active === 'wallet' && <WalletSection session={session} />}
+          {active === 'orders' && <OrdersSection session={session} />}
           {active === 'overview' && <OverviewSection profile={profile} session={session} xp={xp} onNav={handleNav} onRefresh={refreshProfile} />}
           {active === 'posts' && (
             <PostsTab session={session} />

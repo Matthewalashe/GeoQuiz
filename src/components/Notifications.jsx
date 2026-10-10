@@ -1,171 +1,120 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { getNotifications, markRead, markAllRead, deleteNotification, requestPushPermission, pushSupported } from '../lib/push.js'
 import {
-  CheckmarkCircleRegular, DeleteRegular, AlertRegular,
+  CheckmarkCircleRegular, DismissRegular, AlertRegular, ReceiptRegular, PaymentRegular, ChatRegular, FireRegular,
+  TrophyRegular, StoreMicrosoftRegular, GiftRegular, PeopleRegular, InfoRegular, AlertOnRegular,
 } from '@fluentui/react-icons'
+import { getNotifications, markRead, markAllRead, deleteNotification, requestPushPermission, pushSupported } from '../lib/push.js'
+import { PageHeader, EmptyState, SignInPrompt } from './ui/index.jsx'
+import './notifications.css'
 
-function timeAgo(date) {
-  const s = Math.floor((Date.now() - new Date(date).getTime()) / 1000)
-  if (s < 60) return 'just now'
-  const m = Math.floor(s / 60)
-  if (m < 60) return `${m}m ago`
-  const h = Math.floor(m / 60)
-  if (h < 24) return `${h}h ago`
-  const d = Math.floor(h / 24)
-  if (d < 7) return `${d}d ago`
-  return new Date(date).toLocaleDateString()
+const ICON = {
+  order: <ReceiptRegular />, payment: <PaymentRegular />, message: <ChatRegular />, streak: <FireRegular />,
+  level_up: <TrophyRegular />, achievement: <TrophyRegular />, daily_reward: <GiftRegular />, deal: <GiftRegular />,
+  listing: <StoreMicrosoftRegular />, listing_approved: <StoreMicrosoftRegular />, new_listing: <StoreMicrosoftRegular />,
+  business_update: <StoreMicrosoftRegular />, community: <PeopleRegular />, challenge: <TrophyRegular />,
+}
+// money-related notifications get the gold highlight
+const GOLD = new Set(['order', 'payment', 'daily_reward', 'level_up'])
+
+function ago(d) {
+  const s = Math.floor((Date.now() - new Date(d)) / 1000)
+  if (s < 60) return 'now'
+  if (s < 3600) return `${Math.floor(s / 60)}m`
+  if (s < 86400) return `${Math.floor(s / 3600)}h`
+  if (s < 604800) return `${Math.floor(s / 86400)}d`
+  return new Date(d).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })
 }
 
-function groupByDate(items) {
-  const today = new Date(); today.setHours(0,0,0,0)
-  const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1)
-  const groups = { today: [], yesterday: [], earlier: [] }
-  items.forEach(n => {
-    const d = new Date(n.created_at); d.setHours(0,0,0,0)
-    if (d.getTime() === today.getTime()) groups.today.push(n)
-    else if (d.getTime() === yesterday.getTime()) groups.yesterday.push(n)
-    else groups.earlier.push(n)
-  })
-  return groups
+function groupOf(d) {
+  const day = new Date(d); day.setHours(0, 0, 0, 0)
+  const today = new Date(); today.setHours(0, 0, 0, 0)
+  const diff = (today - day) / 864e5
+  return diff <= 0 ? 'Today' : diff <= 1 ? 'Yesterday' : diff < 7 ? 'This week' : 'Earlier'
 }
 
 export default function Notifications({ session }) {
   const navigate = useNavigate()
-  const [items, setItems] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [pushStatus, setPushStatus] = useState(null)
-
-  const load = useCallback(async () => {
-    setLoading(true)
-    const data = await getNotifications(100)
-    setItems(data)
-    setLoading(false)
-  }, [])
-
-  useEffect(() => { load() }, [load])
+  const [items, setItems] = useState(null)
+  const [push, setPush] = useState(() => (pushSupported() ? Notification.permission : null))
 
   useEffect(() => {
-    if (pushSupported()) setPushStatus(Notification.permission)
-  }, [])
+    if (!session) return
+    let live = true
+    getNotifications(100).then((d) => { if (live) setItems(d || []) }).catch(() => { if (live) setItems([]) })
+    return () => { live = false }
+  }, [session])
 
-  async function handleMarkAll() {
-    if (!session?.user?.id) return
-    await markAllRead(session.user.id)
-    setItems(prev => prev.map(n => ({ ...n, read: true })))
+  if (!session) {
+    return <SignInPrompt title="Stay in the loop" redirect="/notifications">Orders, payments, messages and rewards — everything that needs you shows up here.</SignInPrompt>
   }
 
-  async function handleTap(n) {
+  const unread = (items || []).filter((n) => !n.read).length
+
+  async function open(n) {
     if (!n.read) {
-      await markRead(n.id)
-      setItems(prev => prev.map(x => x.id === n.id ? { ...x, read: true } : x))
+      markRead(n.id)
+      setItems((list) => list.map((x) => (x.id === n.id ? { ...x, read: true } : x)))
     }
     if (n.link) navigate(n.link)
   }
 
-  async function handleDelete(e, id) {
+  async function remove(e, id) {
     e.stopPropagation()
-    await deleteNotification(id)
-    setItems(prev => prev.filter(n => n.id !== id))
+    setItems((list) => list.filter((n) => n.id !== id))
+    deleteNotification(id)
   }
 
-  async function handleEnablePush() {
-    const result = await requestPushPermission()
-    setPushStatus(result)
+  async function readAll() {
+    setItems((list) => list.map((n) => ({ ...n, read: true })))
+    markAllRead(session.user.id)
   }
 
-  const unread = items.filter(n => !n.read).length
-  const groups = groupByDate(items)
-
+  // label the first notification of each day group
+  const heads = (items || []).map((n, i, arr) => { const g = groupOf(n.created_at); return i === 0 || groupOf(arr[i - 1].created_at) !== g ? g : null })
   return (
-    <div className="notif-page">
-      <div className="notif-header">
-        <div>
-          <h1 className="notif-title">Notifications</h1>
-          {unread > 0 && <span className="notif-unread-count">{unread} unread</span>}
-        </div>
-        {unread > 0 && (
-          <button className="notif-mark-all" onClick={handleMarkAll}>
-            <CheckmarkCircleRegular fontSize={16} /> Mark all read
-          </button>
-        )}
-      </div>
+    <section className="nt">
+      <PageHeader title="Notifications" subtitle={unread ? `${unread} unread` : null}
+        actions={unread > 0 && <button className="ui-btn" onClick={readAll}><CheckmarkCircleRegular /> Mark all read</button>} />
 
-      {/* Push permission banner */}
-      {pushStatus === 'default' && (
-        <button className="notif-push-banner" onClick={handleEnablePush}>
-          <AlertRegular fontSize={18} />
-          <div>
-            <strong>Enable push notifications</strong>
-            <span>Get notified about streaks, rewards, and deals</span>
-          </div>
+      {push === 'default' && (
+        <button className="nt-push" onClick={async () => setPush(await requestPushPermission())}>
+          <AlertOnRegular />
+          <span><b>Turn on notifications</b><small>Know the moment an order is paid or a message arrives.</small></span>
+          <span className="ui-btn ui-btn--primary">Turn on</span>
         </button>
       )}
 
-      {loading ? (
-        <div className="notif-loading">
-          {[...Array(5)].map((_, i) => (
-            <div key={i} className="notif-skeleton">
-              <div className="notif-skel-icon" />
-              <div className="notif-skel-lines">
-                <div className="notif-skel-line" style={{ width: '70%' }} />
-                <div className="notif-skel-line" style={{ width: '90%' }} />
-              </div>
-            </div>
-          ))}
-        </div>
+      {!items ? (
+        <div className="nt-list" aria-busy="true">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="nt-item nt-skel"><span className="nt-icon" /><span><i /><i /></span></div>)}</div>
       ) : items.length === 0 ? (
-        <div className="notif-empty">
- <div className="notif-empty-icon"></div>
-          <h3>You're all caught up!</h3>
-          <p>No new notifications. Go explore Lagos!</p>
-          <Link to="/explore" className="notif-explore-btn">Explore →</Link>
-        </div>
+        <EmptyState icon={<AlertRegular />} title="You're all caught up" action={<Link className="ui-btn ui-btn--primary" to="/explore">Explore Lagos</Link>}>
+          New orders, payments, messages and rewards will appear here.
+        </EmptyState>
       ) : (
-        <div className="notif-list">
-          {groups.today.length > 0 && (
-            <>
-              <div className="notif-group-label">Today</div>
-              {groups.today.map(n => (
-                <NotifItem key={n.id} n={n} onTap={handleTap} onDelete={handleDelete} />
-              ))}
-            </>
-          )}
-          {groups.yesterday.length > 0 && (
-            <>
-              <div className="notif-group-label">Yesterday</div>
-              {groups.yesterday.map(n => (
-                <NotifItem key={n.id} n={n} onTap={handleTap} onDelete={handleDelete} />
-              ))}
-            </>
-          )}
-          {groups.earlier.length > 0 && (
-            <>
-              <div className="notif-group-label">Earlier</div>
-              {groups.earlier.map(n => (
-                <NotifItem key={n.id} n={n} onTap={handleTap} onDelete={handleDelete} />
-              ))}
-            </>
-          )}
+        <div className="nt-list">
+          {items.map((n, i) => {
+            const head = heads[i]
+            return (
+              <div key={n.id}>
+                {head && <div className="nt-group">{head}</div>}
+                <div role="button" tabIndex={0} className={`nt-item ${n.read ? '' : 'nt-item--unread'}`} onClick={() => open(n)} onKeyDown={(e) => { if (e.key === 'Enter') open(n) }}>
+                  <span className={`nt-icon ${GOLD.has(n.type) ? 'nt-icon--gold' : ''}`}>{ICON[n.type] || <InfoRegular />}</span>
+                  <span className="nt-text">
+                    <b>{n.title}</b>
+                    {n.body && <small>{n.body}</small>}
+                  </span>
+                  <span className="nt-side">
+                    <small>{ago(n.created_at)}</small>
+                    {!n.read && <i className="nt-dot" aria-label="Unread" />}
+                  </span>
+                  <button className="nt-x" onClick={(e) => remove(e, n.id)} aria-label="Delete notification"><DismissRegular /></button>
+                </div>
+              </div>
+            )
+          })}
         </div>
       )}
-    </div>
-  )
-}
-
-function NotifItem({ n, onTap, onDelete }) {
-  return (
-    <div className={`notif-item ${n.read ? '' : 'notif-unread'}`} onClick={() => onTap(n)}>
- <div className="notif-icon">{n.icon || ''}</div>
-      <div className="notif-content">
-        <div className="notif-item-title">{n.title}</div>
-        <div className="notif-item-body">{n.body}</div>
-        <div className="notif-item-time">{timeAgo(n.created_at)}</div>
-      </div>
-      {!n.read && <div className="notif-dot" />}
-      <button className="notif-delete" onClick={e => onDelete(e, n.id)} aria-label="Delete">
-        <DeleteRegular fontSize={14} />
-      </button>
-    </div>
+    </section>
   )
 }
