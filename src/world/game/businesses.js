@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase.js'
+import { isLive } from '../../lib/plans.js'
 import { toWorld } from '../engine/geo.js'
 
 /**
@@ -30,8 +31,9 @@ let cache = null
 
 export async function loadBusinesses(meta) {
   if (cache) return cache
-  const { data, error } = await supabase.from('business_listings').select('*').eq('status', 'approved')
+  const { data: rows, error } = await supabase.from('business_listings').select('*').eq('status', 'approved')
   if (error) { console.warn('[Wanda World] business listings unavailable:', error.message); return (cache = []) }
+  const data = (rows || []).filter(isLive)
   const places = new Map(meta.places.map((p) => [p.name.toLowerCase(), p]))
   const b = meta.bounds
   const inside = (w) => w.x > b.minX + 50 && w.x < b.maxX - 50 && w.z > b.minZ + 50 && w.z < b.maxZ - 50

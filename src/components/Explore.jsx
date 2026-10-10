@@ -10,6 +10,7 @@ import { supabase } from '../lib/supabase.js'
 import { parseStringArray } from '../lib/cms.js'
 import { img } from '../lib/imageOptimizer.js'
 import { trackFeature } from '../lib/analytics.js'
+import { isLive } from '../lib/plans.js'
 import TransitLayers from './TransitLayers.jsx'
 import { EmptyState } from './ui/index.jsx'
 import './explore.css'
@@ -62,7 +63,7 @@ async function loadPlaces() {
     photos: parseStringArray(d.photos),
     tags: parseStringArray(d.tags),
   }))
-  const businesses = (biz.data || []).map((b) => {
+  const businesses = (biz.data || []).filter(isLive).map((b) => {
     const photos = parseStringArray(b.photos)
     return {
       ...b,

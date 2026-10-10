@@ -4,6 +4,7 @@ import { SearchRegular, CallRegular, ChevronRightRegular, DismissRegular, AddReg
 import { supabase } from '../lib/supabase.js'
 import { parseStringArray } from '../lib/cms.js'
 import { trackFeature } from '../lib/analytics.js'
+import { isLive } from '../lib/plans.js'
 import { img } from '../lib/imageOptimizer.js'
 import { PageHeader, EmptyState } from './ui/index.jsx'
 import './explore.css'
@@ -34,7 +35,7 @@ export default function Handymen() {
       const { data, error: err } = await supabase.from('business_listings').select('*')
         .eq('listing_type', 'handyman').eq('status', 'approved').order('name')
       if (err) throw err
-      return (data || []).map((p) => ({ ...p, photos: parseStringArray(p.photos), service_areas: parseStringArray(p.service_areas) }))
+      return (data || []).filter(isLive).map((p) => ({ ...p, photos: parseStringArray(p.photos), service_areas: parseStringArray(p.service_areas) }))
     }
     load()
       .then((d) => { if (live) { setPeople(d); setError(null) } })

@@ -11,9 +11,11 @@ import PhotoGallery, { FullscreenViewer } from './PhotoGallery.jsx'
 import { ListingPostFeed } from './SellerPosts.jsx'
 import PayBusiness from './PayBusiness.jsx'
 import PayoutSetup from './PayoutSetup.jsx'
+import ShopPlan from './ShopPlan.jsx'
+import { isLive, isVerified } from '../lib/plans.js'
 import { EmptyState, Segmented } from './ui/index.jsx'
 import {
-  ArrowLeftRegular, CallRegular, ShareRegular, CheckmarkRegular, CheckmarkCircleFilled,
+  ArrowLeftRegular, CallRegular, ShareRegular, CheckmarkRegular, CheckmarkCircleFilled, CheckmarkStarburstFilled,
   ChevronRightRegular, EditRegular, ChatRegular,
   LocationRegular, StarFilled, ClockRegular, PaymentRegular, DirectionsRegular, GlobeRegular,
 } from '@fluentui/react-icons'
@@ -130,6 +132,15 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
     )
   }
 
+  const isOwnerView = !!currentUserId && currentUserId === listing.submitted_by
+  if (!isOwnerView && !isLive(listing)) {
+    return (
+      <EmptyState mark title={`${listing.name} isn't open on Wanda right now`} action={<button className="ui-btn ui-btn--primary" onClick={goBack}>Go back</button>}>
+        The shop's plan has ended. Try again later, or explore similar places.
+      </EmptyState>
+    )
+  }
+
   const allPhotos = []
   if (listing.logo_url) allPhotos.push(listing.logo_url)
   if (Array.isArray(listing.photos)) allPhotos.push(...listing.photos)
@@ -170,7 +181,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
         <header className="bz-head">
           <div className="bz-head-main">
             <div className="ui-eyebrow">{isHandyman ? (listing.trade || 'Artisan') : (listing.subcategory || listing.category || 'Business')}</div>
-            <h1>{listing.name}</h1>
+            <h1>{listing.name}{(isVerified(listing) || listing.verified_brand) && <CheckmarkStarburstFilled className="bz-verified" aria-label="Verified business" />}</h1>
             {(listing.area || listing.address) && (
               <p className="bz-loc"><LocationRegular /> {[listing.area, listing.address].filter(Boolean).join(' · ')}</p>
             )}
@@ -179,6 +190,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
         </header>
 
         <div className="bz-chips">
+          {listing.verified_brand && listing.brand_slug && <Link to={`/brand/${listing.brand_slug}`} className="bz-chip bz-chip--gold"><CheckmarkStarburstFilled /> Official brand page</Link>}
           {listing.accepts_payments && <span className="bz-chip bz-chip--gold"><CheckmarkCircleFilled /> Pays on Wanda</span>}
           {listing.hours && <span className="bz-chip"><ClockRegular /> {listing.hours}</span>}
           {/[0-9A-Za-z]/.test(listing.price_range || '') && <span className="bz-chip">{listing.price_range}</span>}
@@ -217,6 +229,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
         {isOwner && (
           <div className="bz-owner">
             <button className="ui-btn" onClick={() => navigate(`/list-your-business/form?edit=${listing.id}`)}><EditRegular /> Edit listing</button>
+            <ShopPlan listing={listing} onChange={(patch) => setListing((l) => ({ ...l, ...patch }))} />
             {!isHandyman && <PayoutSetup listingId={listing.id} accepting={listing.accepts_payments} onConnected={() => setListing((l) => ({ ...l, accepts_payments: true }))} />}
           </div>
         )}

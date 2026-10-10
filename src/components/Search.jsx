@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { isLive } from '../lib/plans.js'
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase.js';
 import { getListings, getDiscoveryPOIs } from '../lib/cms.js';
@@ -107,10 +108,11 @@ export default function Search() {
         if (supabase) {
           const { data } = await supabase
             .from('business_listings')
-            .select('id, name, category, area, trade, listing_type, logo_url, description')
+            .select('*')
+            .eq('status', 'approved')
             .or(`name.ilike.${searchStr},category.ilike.${searchStr},area.ilike.${searchStr},trade.ilike.${searchStr},description.ilike.${searchStr}`)
             .limit(20);
-          businessData = data || [];
+          businessData = (data || []).filter(isLive);
         }
         const shops = businessData.filter(b => b.listing_type !== 'handyman');
         const services = businessData.filter(b => b.listing_type === 'handyman');

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { isLive } from '../lib/plans.js'
 import { Link } from 'react-router-dom'
 import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker, useMap } from 'react-leaflet'
 import L from 'leaflet'
@@ -154,7 +155,7 @@ export default function WandaMap() {
           .select('*')
           .eq('status', 'approved')
         // Geocode businesses that don't have coordinates using area lookup
-        const geocoded = (data || []).map(b => {
+        const geocoded = (data || []).filter(isLive).map(b => {
           if (b.lat && b.lng) return b
           const coords = areaToCoords(b.area || b.address || '')
           if (coords) return { ...b, lat: coords[0], lng: coords[1] }

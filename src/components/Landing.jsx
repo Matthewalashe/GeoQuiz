@@ -5,6 +5,7 @@ import { getListings, getConfig, parseStringArray } from '../lib/cms.js'
 import { supabase } from '../lib/supabase.js'
 import { getRecentPosts } from '../lib/sellerPosts.js'
 import { img } from '../lib/imageOptimizer.js'
+import { isLive } from '../lib/plans.js'
 import {
   ChevronRightRegular, ChevronLeftRegular,
   LocationRegular, StarRegular,
@@ -109,14 +110,14 @@ export default function Landing({ session, profile }) {
 
     // Fetch latest shops (newest approved business listings)
     supabase?.from('business_listings')
-      .select('id, name, category, subcategory, area, logo_url, photos, listing_type, trade, created_at')
+      .select('*')
       .eq('status', 'approved')
       .order('created_at', { ascending: false })
-      .limit(8)
+      .limit(16)
       .then(({ data }) => {
         if (data) {
           // Parse photos arrays from Postgres format
-          const parsed = data.map(d => ({ ...d, photos: parseStringArray(d.photos) }))
+          const parsed = data.filter(isLive).slice(0, 8).map(d => ({ ...d, photos: parseStringArray(d.photos) }))
           setLatestShops(parsed)
         }
       })
@@ -137,13 +138,13 @@ export default function Landing({ session, profile }) {
 
     // Fetch handymen/service providers
     supabase?.from('business_listings')
-      .select('id, name, trade, area, logo_url, photos, listing_type')
+      .select('*')
       .eq('status', 'approved')
       .eq('listing_type', 'handyman')
       .order('created_at', { ascending: false })
-      .limit(6)
+      .limit(12)
       .then(({ data }) => {
-        if (data) setHandymen(data.map(d => ({ ...d, photos: parseStringArray(d.photos) })))
+        if (data) setHandymen(data.filter(isLive).slice(0, 6).map(d => ({ ...d, photos: parseStringArray(d.photos) })))
       })
       .catch(() => {})
   }, [])
