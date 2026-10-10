@@ -41,3 +41,84 @@ create unique index if not exists post_likes_one_per_user on public.post_likes (
 update public.seller_posts p set
   like_count = (select count(*) from public.post_likes l where l.post_id = p.id),
   comment_count = (select count(*) from public.post_comments c where c.post_id = p.id);
+
+-- ═══════════════════════════════════════════════════════════════
+-- Notifications created by the database, so they arrive even if the other person's app is
+-- closed when it happens (they appear in the bell and as a browser alert on next open).
+-- ═══════════════════════════════════════════════════════════════
+alter table public.notifications drop constraint if exists notifications_type_check;
+alter table public.notifications add constraint notifications_type_check check (type in (
+  'streak', 'level_up', 'achievement', 'listing', 'deal', 'community', 'daily_reward', 'info', 'challenge',
+  'business_update', 'listing_approved', 'new_listing', 'order', 'payment', 'message', 'like', 'comment', 'rsvp',
+  'billing', 'brand'
+)) not valid;
+
+create or replace function public.display_name(p_user uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce(nullif(full_name, ''), nullif(username, ''), 'Someone') from profiles where id = p_user
+$$;
+
+-- someone liked your update
+create or replace function public.notify_post_like() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_owner uuid;
+begin
+  select user_id into v_owner from seller_posts where id = new.post_id;
+  if v_owner is not null and v_owner <> new.user_id then
+    insert into notifications (user_id, type, title, body, link)
+    values (v_owner, 'like', display_name(new.user_id) || ' liked your update', '', '/profile/' || v_owner);
+  end if;
+  return new;
+end; $$;
+drop trigger if exists trg_notify_post_like on public.post_likes;
+create trigger trg_notify_post_like after insert on public.post_likes for each row execute function public.notify_post_like();
+
+-- someone commented on your update
+create or replace function public.notify_post_comment() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_owner uuid;
+begin
+  select user_id into v_owner from seller_posts where id = new.post_id;
+  if v_owner is not null and v_owner <> new.user_id then
+    insert into notifications (user_id, type, title, body, link)
+    values (v_owner, 'comment', display_name(new.user_id) || ' commented on your update', left(new.body, 140), '/profile/' || v_owner);
+  end if;
+  return new;
+end; $$;
+drop trigger if exists trg_notify_post_comment on public.post_comments;
+create trigger trg_notify_post_comment after insert on public.post_comments for each row execute function public.notify_post_comment();
+
+-- a new message (one notification per conversation until the person reads it)
+create or replace function public.notify_message() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare r record;
+begin
+  if new.is_official then return new; end if;
+  for r in select user_id from conversation_participants where conversation_id = new.conversation_id and user_id <> new.sender_id loop
+    if not exists (
+      select 1 from notifications where user_id = r.user_id and type = 'message' and read = false
+        and link = '/messages/' || new.conversation_id
+    ) then
+      insert into notifications (user_id, type, title, body, link)
+      values (r.user_id, 'message', 'New message from ' || display_name(new.sender_id), left(new.content, 140), '/messages/' || new.conversation_id);
+    end if;
+  end loop;
+  return new;
+end; $$;
+drop trigger if exists trg_notify_message on public.messages;
+create trigger trg_notify_message after insert on public.messages for each row execute function public.notify_message();
+
+-- someone is going to your event
+create or replace function public.notify_rsvp() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare e record;
+begin
+  select organizer_id, title, slug into e from events where id = new.event_id;
+  if e.organizer_id is not null and e.organizer_id is distinct from new.user_id then
+    insert into notifications (user_id, type, title, body, link)
+    values (e.organizer_id, 'rsvp', coalesce(display_name(new.user_id), new.guest_name, 'Someone') || ' is interested in ' || e.title, '', '/pass/' || e.slug);
+  end if;
+  return new;
+end; $$;
+drop trigger if exists trg_notify_rsvp on public.event_rsvps;
+create trigger trg_notify_rsvp after insert on public.event_rsvps for each row execute function public.notify_rsvp();

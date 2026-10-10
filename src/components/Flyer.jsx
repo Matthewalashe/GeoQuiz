@@ -119,7 +119,7 @@ export default function Flyer() {
             <ShareRegular fontSize={20} />
             Share App Link
           </button>
-          <a href="/images/wanda-flyer.png" download="wanda-advertising-flyer.png" className="btn btn-outline flyer-action-btn download-btn">
+          <a href="/wanda-logo.png" download="wanda-logo.png" className="btn btn-outline flyer-action-btn download-btn">
             <ArrowDownloadRegular fontSize={20} />
             Download Flyer Image
           </a>

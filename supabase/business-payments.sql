@@ -73,5 +73,6 @@ grant execute on function public.order_set_status(uuid, text) to authenticated;
 alter table public.notifications drop constraint if exists notifications_type_check;
 alter table public.notifications add constraint notifications_type_check check (type in (
   'streak', 'level_up', 'achievement', 'listing', 'deal', 'community', 'daily_reward', 'info', 'challenge',
-  'business_update', 'listing_approved', 'new_listing', 'order', 'payment', 'message'
+  'business_update', 'listing_approved', 'new_listing', 'order', 'payment', 'message', 'like', 'comment', 'rsvp',
+  'billing', 'brand'
 )) not valid;

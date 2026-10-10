@@ -19,6 +19,7 @@ function allowed(u, req) {
 export default async function handler(req, res) {
   const raw = String(req.query.u || '')
   const w = WIDTHS.find((x) => x >= Number(req.query.w || 640)) || 1600
+  const jpeg = req.query.f === 'jpg' // link previews: some apps (WhatsApp) prefer JPEG
   let src
   try { src = new URL(raw, `https://${req.headers.host}`) } catch { res.status(400).end(); return }
   if (!allowed(src, req)) { res.status(400).end(); return }
@@ -36,12 +37,10 @@ export default async function handler(req, res) {
       return
     }
     const input = Buffer.from(await r.arrayBuffer())
-    const out = await sharp(input, { failOn: 'none', animated: false })
-      .rotate()
-      .resize({ width: w, withoutEnlargement: true })
-      .webp({ quality: w <= 160 ? 70 : 76 })
-      .toBuffer()
-    res.setHeader('Content-Type', 'image/webp')
+    let pipe = sharp(input, { failOn: 'none', animated: false }).rotate().resize({ width: w, withoutEnlargement: true })
+    pipe = jpeg ? pipe.flatten({ background: '#ffffff' }).jpeg({ quality: 80, mozjpeg: true }) : pipe.webp({ quality: w <= 160 ? 70 : 76 })
+    const out = await pipe.toBuffer()
+    res.setHeader('Content-Type', jpeg ? 'image/jpeg' : 'image/webp')
     res.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable')
     res.setHeader('Vary', 'Accept')
     res.status(200).send(out)

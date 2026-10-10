@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import {
   CheckmarkCircleRegular, DismissRegular, AlertRegular, ReceiptRegular, PaymentRegular, ChatRegular, FireRegular,
   TrophyRegular, StoreMicrosoftRegular, GiftRegular, PeopleRegular, InfoRegular, AlertOnRegular,
+  HeartRegular, CommentRegular, TicketDiagonalRegular, CheckmarkStarburstRegular,
 } from '@fluentui/react-icons'
 import { getNotifications, markRead, markAllRead, deleteNotification, requestPushPermission, pushSupported } from '../lib/push.js'
 import { PageHeader, EmptyState, SignInPrompt } from './ui/index.jsx'
@@ -13,6 +14,7 @@ const ICON = {
   level_up: <TrophyRegular />, achievement: <TrophyRegular />, daily_reward: <GiftRegular />, deal: <GiftRegular />,
   listing: <StoreMicrosoftRegular />, listing_approved: <StoreMicrosoftRegular />, new_listing: <StoreMicrosoftRegular />,
   business_update: <StoreMicrosoftRegular />, community: <PeopleRegular />, challenge: <TrophyRegular />,
+  like: <HeartRegular />, comment: <CommentRegular />, rsvp: <TicketDiagonalRegular />, billing: <ReceiptRegular />, brand: <CheckmarkStarburstRegular />,
 }
 // money-related notifications get the gold highlight
 const GOLD = new Set(['order', 'payment', 'daily_reward', 'level_up'])

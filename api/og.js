@@ -1,211 +1,126 @@
-// Vercel Serverless Function: OG Meta Tag Server
-// Returns crawler-friendly HTML with OG tags for social sharing.
-// Called by proxy.js when a bot is detected.
+// GET /api/og?path=/business/123  Link previews for WhatsApp, X, Facebook and other crawlers.
+// middleware.js sends bots here; people get the app. Pages without their own picture use the
+// image set in the CMS (SEO / OG Images), falling back to the Wanda logo.
 
 const SITE_URL = 'https://visitnaija.online'
-const SITE_NAME = 'Wanda \u00b7 Discover Nigeria'
-const DEFAULT_IMAGE = `${SITE_URL}/wanda-logo.png`
+const SITE_NAME = 'Wanda'
+const LOGO = `${SITE_URL}/wanda-logo.png`
+const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://xyfqpnveymkpizltwsdo.supabase.co'
+// the public anon key (safe to ship; row security protects data)
+const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_ZUVjfpO9kPvpzjng_XUwYw_Ov6lcoSA'
 
-const SUPABASE_URL = 'https://xyfqpnveymkpizltwsdo.supabase.co'
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5ZnFwbnZleW1rcGl6bHR3c2RvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDQ2NjAxNjIsImV4cCI6MjA2MDIzNjE2Mn0.aB2XJXvIouqU-0h0GZ0JHaYO25PPkzYG1BzFjnJFdFk'
-
-
+// CMS keys (see AdminDashboard SEO section) for each static page
 const STATIC_ROUTES = {
-  '/': {
-    title: 'Wanda \u00b7 Discover Nigeria',
-    description: "Discover the best of Nigeria. Attractions, restaurants, hotels, events, handymen, and experiences. Play geography games and explore Lagos.",
-    image: DEFAULT_IMAGE,
-  },
-  '/explore': {
-    title: 'Explore Lagos \u2014 Attractions, Restaurants, Hotels | Wanda',
-    description: "Browse restaurants, hotels, nightlife, parks, beaches, and attractions across Lagos.",
-    image: DEFAULT_IMAGE,
-  },
-  '/play': {
-    title: 'Play Nigerian Geography Games \u2014 560+ Questions | Wanda',
-    description: "Play fun geography quiz games about Nigeria. Guess locations, unscramble words, solve trivia, earn XP.",
-    image: DEFAULT_IMAGE,
-  },
-  '/pass': {
-    title: 'Wanda Pass \u2014 Events in Lagos | Wanda',
-    description: "Discover events in Lagos and Nigeria. Create events, get tickets, and access exclusive experiences.",
-    image: DEFAULT_IMAGE,
-  },
-  '/list-your-business': {
-    title: "List Your Business Free on Wanda",
-    description: "Get your Nigerian business discovered by thousands. List your restaurant, hotel, service, or experience on Wanda for free.",
-    image: DEFAULT_IMAGE,
-  },
-  '/handymen': {
-    title: 'Find Trusted Handymen in Lagos | Wanda',
-    description: "Find trusted handymen, electricians, plumbers, painters, and service professionals in Lagos.",
-    image: DEFAULT_IMAGE,
-  },
-  '/about': {
-    title: 'About Wanda \u00b7 Discover Nigeria',
-    description: "Learn about Wanda, Nigeria's city experience platform built by WhiteArts Technologies.",
-    image: DEFAULT_IMAGE,
-  },
-  '/leaderboard': {
-    title: 'Leaderboard \u2014 Top Players | Wanda',
-    description: "See who's the top geography champion! View global and weekly leaderboards.",
-    image: DEFAULT_IMAGE,
-  },
-  '/discovery': {
-    title: 'Discovery \u2014 Hidden Gems in Lagos | Wanda',
-    description: "Discover curated places, hidden gems, and sponsored experiences across Lagos.",
-    image: DEFAULT_IMAGE,
-  },
+  '/': { key: 'home', title: 'Wanda: Discover Nigeria', description: 'Discover the best of Lagos: places, food, shops, artisans and events. Play games, explore Wanda World and support local businesses.' },
+  '/explore': { key: 'explore', title: 'Explore Lagos | Wanda', description: 'Restaurants, hotels, nightlife, parks, beaches and attractions across Lagos.' },
+  '/play': { key: 'play', title: 'Play on Wanda | Games and Wanda World', description: 'Quizzes, word games, trivia and Wanda World: real Lagos in 3D. Earn Wanda Coins as you play.' },
+  '/world': { key: 'play', title: 'Wanda World | Real Lagos in 3D', description: 'Walk, drive a danfo or fly over 170,000 real buildings. Quiz stations, postcards and real businesses on every street.' },
+  '/pass': { key: 'pass', title: 'Events in Lagos | Wanda', description: 'Concerts, festivals, food fairs and meetups across Lagos. Create events and sell tickets.' },
+  '/list-your-business': { key: 'listBusiness', title: 'Open a shop on Wanda', description: 'Get found by people exploring Lagos, chat with customers and get paid on Wanda.' },
+  '/handymen': { key: 'handymen', title: 'Artisans in Lagos | Wanda', description: 'Plumbers, electricians, tailors and more. Message them on Wanda.' },
+  '/about': { key: 'about', title: 'About Wanda', description: "Wanda is Nigeria's city experience app, built by WhiteArts Technologies." },
+  '/leaderboard': { key: 'leaderboard', title: 'Leaderboard | Wanda', description: 'Top explorers on Wanda this week and all time.' },
 }
 
-function escapeHtml(str) {
-  if (!str) return ''
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/'/g, '&#39;')
+const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&#39;')
+const clip = (s, n = 160) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t }
+const firstPhoto = (p) => {
+  if (Array.isArray(p)) return p[0]
+  if (typeof p === 'string' && p.trim().startsWith('[')) { try { return JSON.parse(p)[0] } catch { return null } }
+  if (typeof p === 'string' && p.startsWith('{')) return p.slice(1, -1).split(',')[0]?.replace(/^"|"$/g, '')
+  return p || null
+}
+// a light JPEG copy so previews load (multi-MB originals often show no image at all)
+const previewImage = (url) => {
+  if (!url || !/^(https?:\/\/|\/)/.test(url)) return null // some profiles store an emoji, not a picture
+  const abs = url.startsWith('http') ? url : `${SITE_URL}${url.startsWith('/') ? '' : '/'}${url}`
+  if (abs.includes('/storage/v1/object/public/') || abs.startsWith(`${SITE_URL}/images/`)) return `${SITE_URL}/api/img?f=jpg&w=1280&u=${encodeURIComponent(abs)}`
+  return abs
 }
 
-async function supabaseFetch(table, column, value, select) {
-  const url = `${SUPABASE_URL}/rest/v1/${table}?${column}=eq.${encodeURIComponent(value)}&select=${encodeURIComponent(select)}&limit=1`
+async function rest(path) {
+  if (!SUPABASE_KEY) return null
   try {
-    const res = await fetch(url, {
-      headers: {
-        'apikey': SUPABASE_KEY,
-        'Authorization': `Bearer ${SUPABASE_KEY}`,
-      },
-    })
-    if (!res.ok) return null
-    const data = await res.json()
-    return data?.[0] || null
-  } catch {
-    return null
-  }
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } })
+    return r.ok ? r.json() : null
+  } catch { return null }
+}
+const one = async (path) => (await rest(path))?.[0] || null
+
+async function cmsImage(key) {
+  const row = await one('cms_config?key=eq.seo_og_images&select=value')
+  const img = row?.value?.[key]
+  return img && !/\/og\/og-/.test(img) ? img : null // the old generated banners are retired
 }
 
-async function getDynamicOG(path) {
-  // /business/:id
-  const bizMatch = path.match(/^\/business\/([a-f0-9-]+)$/i)
-  if (bizMatch) {
-    const biz = await supabaseFetch('business_listings', 'id', bizMatch[1], 'name,description,logo_url,photos,trade,area')
-    if (biz) {
-      const image = biz.logo_url || (Array.isArray(biz.photos) && biz.photos[0]) || DEFAULT_IMAGE
-      return {
-        title: `${biz.name || 'Business'} | Wanda`,
-        description: biz.description ? biz.description.slice(0, 160) : `${biz.name || 'Business'}${biz.trade ? ' \u2014 ' + biz.trade : ''}${biz.area ? ' in ' + biz.area : ''} on Wanda`,
-        image,
-      }
+async function dynamicRoute(path) {
+  let m = path.match(/^\/business\/([a-f0-9-]{36})$/i)
+  if (m) {
+    const b = await one(`business_listings?id=eq.${m[1]}&select=name,description,logo_url,photos,trade,category,subcategory,area`)
+    if (b) return { title: `${b.name} | Wanda`, description: clip(b.description || `${b.subcategory || b.trade || b.category || 'Business'}${b.area ? ` in ${b.area}` : ''}. Message and pay on Wanda.`), image: firstPhoto(b.photos) || b.logo_url, large: true }
+  }
+  m = path.match(/^\/brand\/([a-z0-9-]+)$/i)
+  if (m) {
+    const b = await one(`business_listings?brand_slug=eq.${encodeURIComponent(m[1])}&select=name,description,logo_url,cover_url,photos,area`)
+    if (b) return { title: `${b.name} | Official on Wanda`, description: clip(b.description || `${b.name} on Wanda.`), image: b.cover_url || firstPhoto(b.photos) || b.logo_url, large: true }
+  }
+  m = path.match(/^\/explore\/([a-z0-9_-]+)$/i)
+  if (m) {
+    const l = await one(`cms_listings?id=eq.${encodeURIComponent(m[1])}&select=name,description,photos,area,subcategory`)
+    if (l) return { title: `${l.name} | Wanda`, description: clip(l.description || `${l.subcategory || 'Place'} in ${l.area || 'Lagos'}`), image: firstPhoto(l.photos), large: true }
+  }
+  m = path.match(/^\/profile\/([a-f0-9-]{36})$/i)
+  if (m) {
+    const u = await one(`profiles?id=eq.${m[1]}&select=username,full_name,avatar_url,bio`)
+    if (u) {
+      const name = u.full_name || u.username || 'Explorer'
+      return { title: `${name} on Wanda`, description: clip(u.bio || `Updates and shops from ${name} on Wanda.`), image: u.avatar_url }
     }
   }
-
-  // /profile/:userId
-  const profileMatch = path.match(/^\/profile\/([a-f0-9-]+)$/i)
-  if (profileMatch) {
-    const user = await supabaseFetch('profiles', 'id', profileMatch[1], 'username,full_name,avatar_url,bio')
-    if (user) {
-      const name = user.full_name || user.username || 'Explorer'
-      return {
-        title: `${name} on Wanda`,
-        description: user.bio ? user.bio.slice(0, 160) : `Check out ${name}'s profile on Wanda. Discover Nigeria together.`,
-        image: user.avatar_url || DEFAULT_IMAGE,
-      }
+  m = path.match(/^\/pass\/([a-zA-Z0-9_-]+)$/)
+  if (m && m[1] !== 'create') {
+    const e = await one(`events?slug=eq.${encodeURIComponent(m[1])}&select=title,description,image_url,venue_name,start_date`)
+    if (e) {
+      const when = e.start_date ? new Date(e.start_date).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' }) : ''
+      return { title: `${e.title} | Wanda`, description: clip([when, e.venue_name].filter(Boolean).join(' · ') + (e.description ? `. ${e.description}` : '')), image: e.image_url, large: true }
     }
   }
-
-  // /pass/:slug
-  const passMatch = path.match(/^\/pass\/([a-zA-Z0-9_-]+)$/i)
-  if (passMatch && passMatch[1] !== 'create') {
-    const event = await supabaseFetch('events', 'slug', passMatch[1], 'title,description,cover_image,venue')
-    if (event) {
-      return {
-        title: `${event.title || 'Event'} | Wanda`,
-        description: event.description ? event.description.slice(0, 160) : `${event.title || 'Event'}${event.venue ? ' at ' + event.venue : ''} on Wanda`,
-        image: event.cover_image || DEFAULT_IMAGE,
-      }
-    }
-  }
-
-  // /post/:postId
-  const postMatch = path.match(/^\/post\/([a-f0-9-]+)$/i)
-  if (postMatch) {
-    const post = await supabaseFetch('seller_posts', 'id', postMatch[1], 'body,image_url')
-    if (post) {
-      return {
-        title: 'Status Update | Wanda',
-        description: post.body ? post.body.slice(0, 160) : 'Check out this update on Wanda',
-        image: post.image_url || DEFAULT_IMAGE,
-      }
-    }
-  }
-
   return null
 }
 
-function buildOgHtml({ title, description, image, canonicalUrl }) {
-  const t = escapeHtml(title)
-  const d = escapeHtml(description)
-  const img = escapeHtml(image)
-  const url = escapeHtml(canonicalUrl)
-
+function page({ title, description, image, url, large }) {
+  const card = large && image ? 'summary_large_image' : 'summary'
   return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <title>${t}</title>
-  <meta name="description" content="${d}" />
-  <link rel="canonical" href="${url}" />
-  <meta property="og:title" content="${t}" />
-  <meta property="og:description" content="${d}" />
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="${url}" />
-  <meta property="og:image" content="${img}" />
-  <meta property="og:image:width" content="1024" />
-  <meta property="og:image:height" content="1024" />
-  <meta property="og:site_name" content="${escapeHtml(SITE_NAME)}" />
-  <meta property="og:locale" content="en_NG" />
-  <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="${t}" />
-  <meta name="twitter:description" content="${d}" />
-  <meta name="twitter:image" content="${img}" />
-  <meta http-equiv="refresh" content="0;url=${url}" />
-</head>
-<body>
-  <h1>${t}</h1>
-  <p>${d}</p>
-  <a href="${url}">Visit page</a>
-</body>
-</html>`
+<html lang="en"><head>
+<meta charset="UTF-8" />
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}" />
+<link rel="canonical" href="${esc(url)}" />
+<meta property="og:site_name" content="${SITE_NAME}" />
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="en_NG" />
+<meta property="og:title" content="${esc(title)}" />
+<meta property="og:description" content="${esc(description)}" />
+<meta property="og:url" content="${esc(url)}" />
+<meta property="og:image" content="${esc(image)}" />
+<meta property="og:image:alt" content="${esc(title)}" />
+<meta name="twitter:card" content="${card}" />
+<meta name="twitter:title" content="${esc(title)}" />
+<meta name="twitter:description" content="${esc(description)}" />
+<meta name="twitter:image" content="${esc(image)}" />
+</head><body><h1>${esc(title)}</h1><p>${esc(description)}</p><a href="${esc(url)}">Open on Wanda</a></body></html>`
 }
 
 export default async function handler(req, res) {
-  const reqPath = req.query.path || '/'
-
-  // Try static routes first
-  const staticRoute = STATIC_ROUTES[reqPath]
-  if (staticRoute) {
-    const canonicalUrl = reqPath === '/' ? SITE_URL : `${SITE_URL}${reqPath}`
-    const html = buildOgHtml({ ...staticRoute, canonicalUrl })
-    res.setHeader('Content-Type', 'text/html; charset=utf-8')
-    res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600')
-    return res.status(200).send(html)
+  const path = String(req.query.path || '/').split('?')[0].replace(/\/+$/, '') || '/'
+  const url = `${SITE_URL}${path === '/' ? '' : path}`
+  let meta = await dynamicRoute(path)
+  if (!meta) {
+    const s = STATIC_ROUTES[path] || STATIC_ROUTES['/']
+    meta = { ...s, image: await cmsImage(s.key) }
   }
-
-  // Try dynamic routes
-  const dynamicOG = await getDynamicOG(reqPath)
-  if (dynamicOG) {
-    const canonicalUrl = `${SITE_URL}${reqPath}`
-    const html = buildOgHtml({ ...dynamicOG, canonicalUrl })
-    res.setHeader('Content-Type', 'text/html; charset=utf-8')
-    res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=600')
-    return res.status(200).send(html)
-  }
-
-  // Fallback: default OG for any unknown path
-  const canonicalUrl = `${SITE_URL}${reqPath}`
-  const html = buildOgHtml({ ...STATIC_ROUTES['/'], canonicalUrl })
+  const image = previewImage(meta.image) || LOGO
   res.setHeader('Content-Type', 'text/html; charset=utf-8')
-  res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600')
-  return res.status(200).send(html)
+  res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=600, stale-while-revalidate=86400')
+  res.status(200).send(page({ ...meta, image, url, large: meta.large && image !== LOGO }))
 }

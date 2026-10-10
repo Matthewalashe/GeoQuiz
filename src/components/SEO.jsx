@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom'
 
 const BASE_URL = 'https://visitnaija.online'
 const SITE_NAME = 'Wanda'
-const DEFAULT_IMAGE = `${BASE_URL}/og/og-home.png`
+const DEFAULT_IMAGE = `${BASE_URL}/wanda-logo.png`
 
 /**
  * SEO: Lightweight per-route head tag manager.

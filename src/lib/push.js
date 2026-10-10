@@ -187,19 +187,14 @@ export async function requestPushPermission() {
 }
 
 /** Show a browser notification (if granted) */
-export function showBrowserNotification(title, body, icon) {
+export function showBrowserNotification(title, body) {
   if (!pushSupported()) return
   if (Notification.permission !== 'granted') return
-  try {
-    new Notification(title, {
-      body,
-      icon: '/wanda-logo.png',
-      badge: '/wanda-logo.png',
-      tag: `wanda-${Date.now()}`,
-    })
-  } catch {
-    // Mobile Safari doesn't support new Notification(): ignore
-  }
+  const options = { body, icon: '/icon-192.png', badge: '/icon-192.png', tag: `wanda-${Date.now()}` }
+  // Android Chrome only allows notifications through the service worker
+  navigator.serviceWorker?.ready
+    .then((reg) => reg.showNotification(title, options))
+    .catch(() => { try { new Notification(title, options) } catch { /* not supported here */ } })
 }
 
 /** Register service worker and subscribe to push (future use) */
