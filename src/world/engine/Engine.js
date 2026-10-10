@@ -86,6 +86,9 @@ export class Engine {
     this.city = city
     this.quality = quality
     this.renderer = new THREE.WebGLRenderer({ antialias: quality !== 'low', powerPreference: 'high-performance', stencil: false })
+    // Reading every shader's info log blocks until it has compiled, which serialises the parallel
+    // compile and cost ~5 s of the load. Keep the checks while developing only.
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV
     // Khronos PBR Neutral keeps the stylised palette saturated (ACES greys it out)
     this.renderer.toneMapping = THREE.NeutralToneMapping
     this.renderer.shadowMap.enabled = true

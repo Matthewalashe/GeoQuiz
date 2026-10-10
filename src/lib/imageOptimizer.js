@@ -6,7 +6,6 @@
 
 const MAX_WIDTH = 1200
 const MAX_HEIGHT = 1200
-const THUMB_WIDTH = 400
 const QUALITY = 0.82
 
 /**
@@ -84,7 +83,9 @@ export async function compressImages(files, opts = {}) {
 export function optimizedUrl(url, width, height) {
   if (!url || typeof url !== 'string') return url || ''
   
-  // Only transform Supabase storage URLs
+  // Image transforms are a paid Supabase feature (the endpoint answers 403 without it):
+  // only rewrite URLs once it is switched on with VITE_SUPABASE_IMAGE_TRANSFORMS=1.
+  if (import.meta.env.VITE_SUPABASE_IMAGE_TRANSFORMS !== '1') return url
   if (!url.includes('supabase.co/storage/')) return url
 
   // Replace /object/public/ with /render/image/public/ for transforms

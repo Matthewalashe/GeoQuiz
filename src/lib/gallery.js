@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js'
+import { compressImage } from './imageOptimizer.js'
 
 // ═══════════════════════════════════════════════════════════════════
 // GALLERY SERVICE LAYER
@@ -94,6 +95,7 @@ export async function uploadGalleryFile(listingId, userId, file, caption = '') {
 
   const category = getFileCategory(file.type)
   if (!category) throw new Error('Unsupported file type')
+  if (category === 'image') file = await compressImage(file, { maxWidth: 1600, maxHeight: 1600 })
 
   // Upload to Supabase storage
   const ext = file.name.split('.').pop()?.toLowerCase() || 'bin'

@@ -4,6 +4,7 @@
  * No local fallbacks — if Supabase is unavailable, error is surfaced.
  */
 import { supabase } from './supabase.js'
+import { compressImage } from './imageOptimizer.js'
 
 /**
  * Convert raw fetch/Supabase errors into user-friendly messages.
@@ -605,6 +606,7 @@ export async function adminUpdateConfig(key, value, userId) {
 // ---- File Upload ----
 export async function uploadFile(file, folder = 'images') {
   if (!supabase) throw new Error('No Supabase connection')
+  file = await compressImage(file, { maxWidth: 1600, maxHeight: 1600 })
   const ext = file.name.split('.').pop()
   const name = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2,8)}.${ext}`
   const { error } = await supabase.storage.from('media').upload(name, file)

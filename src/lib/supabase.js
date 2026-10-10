@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { compressImage } from './imageOptimizer.js'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || ''
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || ''
@@ -534,6 +535,7 @@ export async function syncLocalProgress(userId) {
 // ---- Profile Image Upload ----
 export async function uploadProfileImage(userId, file) {
   if (!supabase) throw new Error('Supabase not configured')
+  file = await compressImage(file, { maxWidth: 512, maxHeight: 512 })
   const ext = file.name.split('.').pop()
   const path = `avatars/${userId}_${Date.now()}.${ext}`
   const { error: uploadErr } = await supabase.storage.from('media').upload(path, file, { upsert: true })
@@ -547,6 +549,7 @@ export async function uploadProfileImage(userId, file) {
 // ---- Business Listing Image Upload ----
 export async function uploadBusinessFile(file, prefix = 'photo') {
   if (!supabase) throw new Error('Supabase not configured')
+  file = await compressImage(file, prefix === 'logo' ? { maxWidth: 512, maxHeight: 512 } : { maxWidth: 1600, maxHeight: 1600 })
   const ext = file.name.split('.').pop()
   const path = `business/${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`
   const { error: uploadErr } = await supabase.storage.from('media').upload(path, file, { upsert: true })
@@ -558,6 +561,7 @@ export async function uploadBusinessFile(file, prefix = 'photo') {
 // ---- Cover / Banner Image Upload ----
 export async function uploadCoverImage(userId, file) {
   if (!supabase) throw new Error('Supabase not configured')
+  file = await compressImage(file, { maxWidth: 1600, maxHeight: 1600 })
   const ext = file.name.split('.').pop()
   const path = `covers/${userId}_${Date.now()}.${ext}`
   const { error: uploadErr } = await supabase.storage.from('media').upload(path, file, { upsert: true })
