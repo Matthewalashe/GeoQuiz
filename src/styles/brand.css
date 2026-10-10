@@ -216,3 +216,4 @@ h1, h2, h3, h4 { font-weight: 800; letter-spacing: -0.02em; }
 /* index.css forces every <span> to 13px (an old "minimum size" rule). Redesigned components
    size their own text, so their spans inherit; :where() keeps this weaker than any class rule. */
 :where(.coins, .xp, .bz-page, .ar, .ms, .cv, .mo, .nt, .wt-sheet, .install-card, .ui-empty, .ui-page-head, .ui-seg) span { font-size: inherit; }
+.pi-initial { color: var(--bg) !important; }

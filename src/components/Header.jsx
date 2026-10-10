@@ -15,13 +15,9 @@ import {
   ChatRegular
 } from '@fluentui/react-icons'
 
-/** Generate a consistent gradient from a string (username) */
-function nameGradient(name) {
-  let hash = 0
-  for (let i = 0; i < (name || '').length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash)
-  const h1 = Math.abs(hash) % 360
-  const h2 = (h1 + 40) % 360
-  return `linear-gradient(135deg, hsl(${h1},70%,55%), hsl(${h2},80%,45%))`
+// Initial avatars are monochrome (brand): black on light, white on dark. Kept as a function for callers.
+function nameGradient() {
+  return 'var(--text)'
 }
 
 /** Get first letter of name, uppercase */
