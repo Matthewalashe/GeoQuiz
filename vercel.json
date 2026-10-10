@@ -18,7 +18,7 @@
       ]
     },
     {
-      "source": "/((?!assets/|images/|world/|data/|og/|icon-|favicon|apple-touch-icon|wanda-logo|wanda-model-photo).*)",
+      "source": "/((?!assets/|images/|world/|data/|og/|api/img|icon-|favicon|apple-touch-icon|wanda-logo|wanda-model-photo).*)",
       "headers": [
         {
           "key": "Cache-Control",
