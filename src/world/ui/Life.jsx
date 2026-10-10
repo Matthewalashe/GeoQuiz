@@ -66,13 +66,13 @@ export function ShopOverlay() {
             {products.length > 0 && (
               <div className="ww-shop-items">
                 {products.slice(0, 6).map((p) => (
-                  <div key={p} className="ww-shop-item"><span><b>{p}</b><small>Ask the seller for price & delivery</small></span></div>
+                  <div key={p} className="ww-shop-item"><span><b>{p}</b><small>Ask the seller on Wanda for price & delivery</small></span></div>
                 ))}
               </div>
             )}
             <div className="ww-crash-actions">
-              {biz && <button className="ww-action" onClick={() => openBusiness(biz.id)}><OpenRegular /><span><b>Visit their Wanda page</b><small>Photos, prices, reviews and contact</small></span></button>}
-              {whatsapp && <a className="ww-action" href={`https://wa.me/${String(whatsapp).replace(/\D/g, '').replace(/^0/, '234')}?text=${encodeURIComponent(`Hi ${shop.name}, I found you in Wanda World!`)}`} target="_blank" rel="noreferrer"><ChatRegular /><span><b>Order on WhatsApp</b><small>Chat with the seller directly</small></span></a>}
+              {biz && <button className="ww-action ww-action--primary" onClick={() => openBusiness(biz.id)}><ChatRegular /><span><b>Message or pay on Wanda</b><small>Chat with the seller, see prices and pay safely</small></span></button>}
+              {whatsapp && <a className="ww-link" href={`https://wa.me/${String(whatsapp).replace(/\D/g, '').replace(/^0/, '234')}?text=${encodeURIComponent(`Hi ${shop.name}, I found you in Wanda World!`)}`} target="_blank" rel="noreferrer">or contact them on WhatsApp</a>}
               {shop.ad && !biz && <button className="ww-action" onClick={() => engine.onBusiness?.(shop.ad)}><OpenRegular /><span><b>{shop.ad.cta || 'Learn more'}</b><small>Sponsored</small></span></button>}
             </div>
           </>

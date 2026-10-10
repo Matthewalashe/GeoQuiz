@@ -473,3 +473,6 @@ a.ww-action { text-decoration: none; }
   .ww-shop { padding: 0; align-items: flex-end; }
   .ww-shop-panel { width: 100%; max-height: 62vh; border-radius: 22px 22px 0 0; }
 }
+.ww-action--primary { background: #fff !important; color: #0f1419 !important; }
+.ww-action--primary small { color: rgba(15, 20, 25, 0.65) !important; }
+.ww-link { display: block; text-align: center; margin-top: 4px; color: var(--muted); font-size: 13px; text-decoration: underline; }
