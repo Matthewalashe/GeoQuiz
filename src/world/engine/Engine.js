@@ -8,6 +8,8 @@ import { Traffic } from './traffic.js'
 import { Ambient } from './ambient.js'
 import { Services } from './services.js'
 import { Storefronts } from './storefronts.js'
+import { PlaceLabels } from './placeLabels.js'
+import { Masts } from './masts.js'
 import { Billboards, BusinessPins } from './business3d.js'
 import { Labels } from './labels.js'
 import { LandmarkLayer, landmarkExclusions } from './landmarkLayer.js'
@@ -108,6 +110,9 @@ export class Engine {
     this.ambient = new Ambient(this.scene, city, { quality })
     this.services = new Services(this.scene, city, this.labels)
     this.storefronts = new Storefronts(this.scene, city)
+    this.traffic.setBusAds(this.storefronts)
+    this.placeLabels = new PlaceLabels(this.labels, city)
+    this.masts = new Masts(this.scene, city)
     this.billboards = new Billboards(this.scene, city)
     this.bizPins = new BusinessPins(this.scene, this.labels, (b) => this.onBusiness?.(b))
     this.businesses = []
@@ -152,6 +157,8 @@ export class Engine {
   // HUD hooks (touch controls and the minimap canvas live in React)
   setJoystick(x, y) { this.input.joystick = { x, y } }
   setVertical(v) { this.input.joyUp = v }
+  /** Second (left) stick for flying: x = yaw, y = climb / descend. */
+  setJoystick2(x, y) { this.input.stick2 = { x, y } }
   setMinimapCanvas(canvas) { this.minimapCanvas = canvas }
   /** Called with a listing (or Wanda house ad) when the player taps a billboard or business pin. */
   setBusinessHandler(fn) { this.onBusiness = fn }
@@ -267,6 +274,7 @@ export class Engine {
     this.ambient.update(dt, this.focus, alt)
     this.billboards.update(dt, this.camera.position)
     this.services.update(dt, this.focus)
+    this.masts.update(dt)
     this.storefronts.update(this.camera.position, this.quality !== 'low')
     this.bizPins.update(dt)
 
@@ -339,6 +347,8 @@ export class Engine {
     this.billboards.dispose()
     this.services.dispose()
     this.storefronts.dispose()
+    this.placeLabels.dispose()
+    this.masts.dispose()
     this.bizPins.dispose()
     this.coins.dispose()
     this.markers.dispose()

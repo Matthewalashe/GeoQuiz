@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { PersonWalkingRegular, VehicleBusRegular, AirplaneTakeOffRegular, MapRegular, HomeRegular, DismissRegular, ArrowUpRegular, ArrowDownRegular, ImageMultipleRegular, DirectionsRegular, BuildingShopRegular, StarFilled } from '@fluentui/react-icons'
+import { PersonWalkingRegular, VehicleBusRegular, AirplaneTakeOffRegular, MapRegular, HomeRegular, DismissRegular, ArrowUpRegular, ArrowDownRegular, ImageMultipleRegular, DirectionsRegular, BuildingShopRegular, StarFilled, ChevronDownRegular, ChevronUpRegular } from '@fluentui/react-icons'
 import { useWorld, worldStore } from '../store.js'
 import { useEngine } from './engineContext.js'
 import { formatDistance } from '../engine/geo.js'
@@ -7,6 +7,7 @@ import { Album, TrailsPanel, ChapterCard, StoryPanel, UnlockStrip, PostcardViewe
 import { LANDMARKS } from '../game/landmarks.js'
 import { cardCount } from '../game/album.js'
 import { RideHud, ObjectiveChip, CrashCard, ServiceCard } from './Driving.jsx'
+import { HudToggle } from './Declutter.jsx'
 
 const isTouch = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
 
@@ -27,6 +28,8 @@ export function ExploreHud({ onMenu }) {
   const overlay = useWorld((s) => s.overlay)
   const bizPrompt = useWorld((s) => s.bizPrompt)
   const featured = useWorld((s) => s.featured)
+  const hudMin = useWorld((s) => s.hudMin)
+  const objective = useWorld((s) => s.objective)
   const minimapRef = useRef(null)
   const touch = isTouch()
 
@@ -41,7 +44,17 @@ export function ExploreHud({ onMenu }) {
 
   const mode = engine.mode
   return (
-    <div className="ww-hud">
+    <div className={`ww-hud ${hudMin ? 'ww-hud--min' : ''}`}>
+      {hudMin ? (
+        <div className="ww-hud-tl">
+          {/* one compact line: where you are and where you're heading */}
+          <div className="ww-panel ww-pill">
+            <span className="ww-district-dot" style={{ background: districtColor }} />
+            <b>{district || 'Lagos'}</b>
+            {(objective || trail) && <span className="ww-pill-sub">→ {objective ? `${objective.icon} ${formatDistance(objective.dist)} ${objective.dir}` : `${trail.stop} · ${formatDistance(trail.dist)}`}</span>}
+          </div>
+        </div>
+      ) : (
       <div className="ww-hud-tl">
         <div className="ww-panel ww-district">
           <span className="ww-district-dot" style={{ background: districtColor }} />
@@ -63,12 +76,16 @@ export function ExploreHud({ onMenu }) {
         )}
         {featured && !trail && <FeaturedChip id={featured} />}
       </div>
+      )}
 
       <div className="ww-hud-tr">
         <div className="ww-panel ww-balance">₦ <b>{balance.toLocaleString('en-NG')}</b></div>
+        <HudToggle />
+        {!hudMin && <>
         <button className="ww-btn ww-hudbtn" title="Postcard album" onClick={() => worldStore.set({ overlay: 'album' })}><ImageMultipleRegular /><span>{cardCount()}</span></button>
         <button className="ww-btn ww-btn--icon" title="Story trails" onClick={() => worldStore.set({ overlay: 'trails' })}><DirectionsRegular /></button>
         <button className="ww-btn ww-btn--icon" title="Map (M)" onClick={() => mode?.toggleMap?.()}><MapRegular /></button>
+        </>}
         <button className="ww-btn ww-btn--icon" title="Menu" onClick={onMenu}><HomeRegular /></button>
       </div>
 
@@ -95,7 +112,7 @@ export function ExploreHud({ onMenu }) {
         ))}
       </div>
 
-      {!touch && (
+      {!touch && !hudMin && (
         <div className="ww-panel ww-controls-hint">
           <span className="ww-kbd">WASD</span>move · <span className="ww-kbd">Shift</span>run<br />
           <span className="ww-kbd">F</span>danfo · <span className="ww-kbd">G</span>drone · <span className="ww-kbd">M</span>map<br />
@@ -107,7 +124,7 @@ export function ExploreHud({ onMenu }) {
       {touch && travel === 'drone' && !quiz && !mapOpen && !overlay && <UpDown />}
       {quiz && <QuizCard quiz={quiz} />}
       {chapter && !quiz && <ChapterCard chapter={chapter} />}
-      <RideHud />
+      <RideHud compact={hudMin} />
       <CrashCard />
       <ServiceCard />
       {mapOpen && <MapOverlay />}
@@ -122,8 +139,10 @@ function FeaturedChip({ id }) {
   return <div className="ww-panel ww-nearest ww-featured"><StarFilled style={{ color: 'var(--gold)' }} /> Postcard of the day: <b>{LM_NAME[id]}</b> pays ×2</div>
 }
 
-export function Joystick({ high = false }) {
+/** Virtual stick. `stick`: 'move' (default, right-hand) or 'left' (flight: yaw + climb). */
+export function Joystick({ high = false, stick = 'move', label = null }) {
   const engine = useEngine()
+  const set = (x, y) => (stick === 'left' ? engine.setJoystick2(x, y) : engine.setJoystick(x, y))
   const ref = useRef(null)
   const [knob, setKnob] = useState({ x: 0, y: 0 })
   const active = useRef(null)
@@ -134,12 +153,13 @@ export function Joystick({ high = false }) {
     const l = Math.hypot(x, y)
     if (l > 1) { x /= l; y /= l }
     setKnob({ x, y })
-    engine.setJoystick(x, -y)
+    set(x, -y)
   }
-  const end = () => { active.current = null; setKnob({ x: 0, y: 0 }); engine.setJoystick(0, 0) }
-  useEffect(() => () => engine.setJoystick(0, 0), [engine])
+  const end = () => { active.current = null; setKnob({ x: 0, y: 0 }); set(0, 0) }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => () => set(0, 0), [engine])
   return (
-    <div ref={ref} className={`ww-joy ${high ? 'ww-joy--high' : ''}`}
+    <div ref={ref} className={`ww-joy ${high ? 'ww-joy--high' : ''} ${stick === 'left' ? 'ww-joy--left' : ''}`} data-label={label || undefined}
       onPointerDown={(e) => { e.stopPropagation(); active.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); update(e) }}
       onPointerMove={(e) => { if (active.current === e.pointerId) update(e) }}
       onPointerUp={end} onPointerCancel={end}>
@@ -171,6 +191,7 @@ function QuizCard({ quiz }) {
   const [correct, setCorrect] = useState(0)
   const [cards, setCards] = useState(null)
   const [view, setView] = useState(null)
+  const [min, setMin] = useState(false)
   const q = quiz.questions[i]
   const done = i >= quiz.questions.length
 
@@ -197,6 +218,15 @@ function QuizCard({ quiz }) {
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  if (min) {
+    return (
+      <div className="ww-panel ww-minibar ww-minibar--bottom">
+        <button className="ww-minibar-expand" onClick={() => setMin(false)} aria-label="Expand"><ChevronUpRegular /></button>
+        <div className="ww-minibar-body"><b>{quiz.name}</b> · {done ? 'results' : `question ${i + 1}/${quiz.questions.length}`}</div>
+        <button className="ww-btn ww-chip ww-btn--primary" onClick={() => setMin(false)}>Continue</button>
+      </div>
+    )
+  }
   return (
     <div className="ww-modal">
       <div className="ww-card" style={{ borderTop: `4px solid ${quiz.color}` }}>
@@ -205,7 +235,10 @@ function QuizCard({ quiz }) {
             <div className="ww-eyebrow">Quiz station {done ? '' : `· ${i + 1} of ${quiz.questions.length}`}</div>
             <h2 className="ww-head">{quiz.name}</h2>
           </div>
-          <button className="ww-btn ww-btn--icon" onClick={close} aria-label="Close"><DismissRegular /></button>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button className="ww-btn ww-btn--icon" onClick={() => setMin(true)} aria-label="Minimise" title="Minimise to look around"><ChevronDownRegular /></button>
+            <button className="ww-btn ww-btn--icon" onClick={close} aria-label="Close"><DismissRegular /></button>
+          </div>
         </div>
         {!done ? (
           <>

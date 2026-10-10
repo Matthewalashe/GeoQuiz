@@ -1,11 +1,11 @@
-import { addCoins, getBalance } from '../../engine/coinEconomy.js'
+import { addCoins, getBalance, spendCoins } from '../../engine/coinEconomy.js'
 import { addXP } from '../../engine/xp.js'
 import { autoSubmitScore } from '../../engine/leaderboard.js'
 import { playCorrect, playWrong, playTick, playCelebration } from '../../engine/audio.js'
 import { worldStore } from '../store.js'
 
 /**
- * Bridges Wanda World to the app's wallet (shown as e-Naira), XP and leaderboard.
+ * Bridges Wanda World to the app's wallet (shown in Naira), XP and leaderboard.
  * Repeatable sources (street pickups, station quizzes) are capped per day so the economy
  * can't be farmed by walking in circles.
  */
@@ -33,6 +33,14 @@ export function awardNaira(amount, reason) {
   addCoins(amount, `Wanda World — ${reason}`)
   refreshBalance()
   return amount
+}
+
+/** Pay ₦ from the wallet for something in Wanda World. Returns false if the balance is short. */
+export function spendNaira(amount, reason) {
+  if (amount <= 0) return true
+  const r = spendCoins(amount, `Wanda World — ${reason}`)
+  refreshBalance()
+  return !!r.success
 }
 
 /** Street pickups: ₦ per coin, until the daily cap. Returns ₦ actually paid. */

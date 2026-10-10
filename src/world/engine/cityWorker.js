@@ -164,6 +164,7 @@ function build({ buffer, meta, exclusions = [] }) {
     const segs = new Grow(Float32Array, 4096)
     const props = new Grow(Float32Array, 1024) // rooftop clutter: x, y, z, rot, type (chunk-local)
     const signs = new Grow(Float32Array, 1024) // shop signboards over awnings: x, y, z, rot, width (chunk-local)
+    const walls = new Grow(Float32Array, 256) // big advert spaces on tall street-facing walls: x, y, z, rot, width (chunk-local)
     for (const b of decoded[ci]) {
       // make room for hand-built landmark models
       const r0 = b.rings[0]
@@ -172,7 +173,7 @@ function build({ buffer, meta, exclusions = [] }) {
       bx = bx / (r0.length / 2) + ox; bz = bz / (r0.length / 2) + oz
       if (exclusions.some((e) => (bx - e.x) ** 2 + (bz - e.z) ** 2 < e.r * e.r)) { b.skip = true; continue }
       const minor = b.area < 150 && b.h < 10
-      addBuilding(minor ? groups[1] : groups[0], b, ox, oz, props, signs)
+      addBuilding(minor ? groups[1] : groups[0], b, ox, oz, props, signs, walls)
       // collision segments (world space) + occupancy
       for (const r of b.rings) {
         const n = r.length / 2
@@ -183,7 +184,7 @@ function build({ buffer, meta, exclusions = [] }) {
       }
       occPolygon(b.rings[0], ox, oz, OCC_BUILDING)
     }
-    chunkOut.push({ cx: c.cx, cz: c.cz, ox, oz, major: groupOut(groups[0]), minor: groupOut(groups[1]), segs: segs.out(), props: props.out(), signs: signs.out() })
+    chunkOut.push({ cx: c.cx, cz: c.cz, ox, oz, major: groupOut(groups[0]), minor: groupOut(groups[1]), segs: segs.out(), props: props.out(), signs: signs.out(), walls: walls.out() })
     if (ci % 20 === 0) progress(0.12 + 0.45 * ci / chunks.length, 'Raising the skyline…')
   }
 
@@ -227,6 +228,7 @@ function build({ buffer, meta, exclusions = [] }) {
     transfer.push(c.segs.buffer)
     if (c.props) transfer.push(c.props.buffer)
     if (c.signs) transfer.push(c.signs.buffer)
+    if (c.walls) transfer.push(c.walls.buffer)
     if (c.trees) transfer.push(c.trees.data.buffer)
   }
   const walk = roads.walk
@@ -350,7 +352,7 @@ function hipRoof(g, box, eaveY, rgb, info) {
  * Building shell: walls (+ parapet), roof (hipped for simple houses, flat otherwise),
  * awnings on street-facing shop walls and rooftop clutter for flat roofs.
  */
-function addBuilding(g, b, ox, oz, props, signs) {
+function addBuilding(g, b, ox, oz, props, signs, walls) {
   const { style, wall, roof, seed, r, r2 } = buildingStyle(b)
   const floorH = style === 4 ? 6 : 3.3
   // align the roofline with the floor grid so the façade never ends in half a window
@@ -431,6 +433,27 @@ function addBuilding(g, b, ox, oz, props, signs) {
         props.push(x, h, z, hash(b.id + t) * Math.PI * 2, type)
         placed++
       }
+    }
+  }
+  // wallscape advert on the longest street-facing wall of tall blocks
+  if (h >= 15 && style >= 1 && style <= 3 && b.minH <= 1.5 && walls) {
+    const ring = rings[0], n = ring.length / 2
+    let best = null
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n
+      const x0 = ring[i * 2], z0 = ring[i * 2 + 1], x1 = ring[j * 2], z1 = ring[j * 2 + 1]
+      const len = Math.hypot(x1 - x0, z1 - z0)
+      if (len < 9 || (best && len <= best.len)) continue
+      const dx = (x1 - x0) / len, dz = (z1 - z0) / len
+      let nx = -dz, nz = dx
+      const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2
+      if (pointInRing(ring, mx + nx * 0.3, mz + nz * 0.3)) { nx = -nx; nz = -nz }
+      const road = [6, 12, 20].some((d) => occAt(mx + nx * d + ox, mz + nz * d + oz) & OCC_ROAD)
+      if (road) best = { len, mx, mz, nx, nz }
+    }
+    if (best) {
+      const w = Math.min(best.len * 0.8, 18, h * 0.9)
+      walls.push(best.mx + best.nx * 0.1, Math.max(w / 4 + 4, h - w / 4 - 2.5), best.mz + best.nz * 0.1, Math.atan2(best.nx, best.nz), w)
     }
   }
   // shop awnings along street-facing walls of low/mid-rise blocks

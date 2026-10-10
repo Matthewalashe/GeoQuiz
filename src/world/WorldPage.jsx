@@ -8,6 +8,7 @@ import { ExploreHud } from './ui/ExploreHud.jsx'
 import { RoundHud, Results } from './ui/RoundHud.jsx'
 import { refreshBalance } from './game/rewards.js'
 import { trackAd } from './game/businesses.js'
+import { initialHudMin } from './ui/hud.js'
 import { Album } from './ui/Album.jsx'
 
 const BusinessDetail = lazy(() => import('../components/BusinessDetail.jsx'))
@@ -60,7 +61,7 @@ export default function WorldPage() {
     let cancelled = false
     let created = null
     const quality = defaultQuality()
-    worldStore.set({ phase: 'loading', loadProgress: 0, error: null, quality, mode: null, round: null, results: null, quiz: null })
+    worldStore.set({ hudMin: initialHudMin(), phase: 'loading', loadProgress: 0, error: null, quality, mode: null, round: null, results: null, quiz: null })
     refreshBalance()
     Promise.all([import('./engine/Engine.js'), import('./game/common.js')]).then(async ([{ Engine }, { AttractMode }]) => {
       const eng = await Engine.create(stageRef.current, {

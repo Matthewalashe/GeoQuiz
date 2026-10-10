@@ -11,6 +11,7 @@ export class Input {
     this.zoom = 0
     this.joystick = { x: 0, y: 0 }
     this.joyUp = 0
+    this.stick2 = { x: 0, y: 0 } // left stick when flying (yaw, throttle)
     this.listeners = new Set()
     this.pointers = new Map()
     this.dragMode = 'look' // look | pan
@@ -109,6 +110,23 @@ export class Input {
   /** Vertical intent for flying: +1 up, -1 down. */
   vertical() {
     return (this.down(' ', 'e') ? 1 : 0) - (this.down('c', 'q', 'Control') ? 1 : 0) + this.joyUp
+  }
+
+  /**
+   * Drone-style controls (mode 2). Right stick: forward/back + strafe (WASD).
+   * Left stick: climb/descend (Space-E / C-Q) + yaw (←/→ or Z/X).
+   */
+  flight() {
+    let fwd = 0, side = 0
+    if (this.down('w')) fwd += 1
+    if (this.down('s')) fwd -= 1
+    if (this.down('d')) side += 1
+    if (this.down('a')) side -= 1
+    fwd += this.joystick.y; side += this.joystick.x
+    const climb = (this.down(' ', 'e', 'ArrowUp') ? 1 : 0) - (this.down('c', 'q', 'Control', 'ArrowDown') ? 1 : 0) + this.stick2.y
+    const yaw = (this.down('ArrowRight', 'x') ? 1 : 0) - (this.down('ArrowLeft', 'z') ? 1 : 0) + this.stick2.x
+    const clamp = (v) => Math.max(-1, Math.min(1, v))
+    return { fwd: clamp(fwd), side: clamp(side), climb: clamp(climb), yaw: clamp(yaw), boost: this.down('Shift') }
   }
 
   consumeLook() { const l = { ...this.look }; this.look.dx = 0; this.look.dy = 0; return l }

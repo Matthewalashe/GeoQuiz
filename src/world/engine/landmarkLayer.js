@@ -98,6 +98,18 @@ export class LandmarkLayer {
   setBeaconsVisible(v) { for (const it of this.items) it.beacon.visible = v }
   setLabelsVisible(v) { for (const it of this.items) it.label.visible = v }
 
+  /**
+   * Map mode: landmark names readable from high above (except `hideId`, the answer of the
+   * current round). view: which viewport the labels belong to ('main' or 'map').
+   */
+  setMapLabels(on, { hideId = null, view = 'main' } = {}) {
+    for (const it of this.items) {
+      it.label.maxDist = on ? 22000 : 1400
+      it.label.view = on ? view : 'main'
+      it.label.visible = on ? it.lm.id !== hideId : false
+    }
+  }
+
   /** Dim the beacon of a station whose quiz has been completed today. */
   setDone(id, done) {
     const it = this.items.find((i) => i.lm.id === id)

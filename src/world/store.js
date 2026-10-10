@@ -36,6 +36,8 @@ let state = {
 
   // full-screen panels: album | trails | null (business pages use the ?biz= URL param)
   overlay: null,
+  hudMin: false,          // decluttered HUD (set from Declutter.initialHudMin on start)
+  promptMin: false,       // round prompt / quiz collapsed to a one-line bar
 
   // shared overlays
   quiz: null,             // active station quiz definition

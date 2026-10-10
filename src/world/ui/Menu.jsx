@@ -7,7 +7,7 @@ import { useEngine } from './engineContext.js'
 
 const TIPS = [
   'Hop into a yellow danfo with F — and yes, H honks.',
-  'Glowing beacons are quiz stations. Each pays e-Naira once a day.',
+  'Glowing beacons are quiz stations. Each pays Naira once a day.',
   'Street Detective drops you on a real Lagos street. Read the signs… well, the roads.',
   'Every building comes from OpenStreetMap — this is the real city layout.',
   'Press G to launch a drone and see the lagoon from above.',
@@ -22,7 +22,7 @@ export function Loading() {
     <div className="ww-loading">
       <div className="ww-loading-card">
         <h1 className="ww-logo ww-head">Wanda <span>World</span></h1>
-        <p className="ww-sub">Real Lagos, in 3D. Explore it, quiz it, earn e-Naira.</p>
+        <p className="ww-sub">Real Lagos, in 3D. Explore it, quiz it, earn Naira.</p>
         <div className="ww-progress" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}>
           <div style={{ width: `${Math.round(progress * 100)}%` }} />
         </div>
@@ -38,7 +38,7 @@ const MODES = [
   { id: 'detective', name: 'Street Detective', desc: 'You\'re dropped on a real street. Look around, then pin where you are on the map.', tag: '5 rounds', icon: <EyeRegular />, color: '#e0475b' },
   { id: 'pindrop', name: 'Pin Drop 3D', desc: 'Find landmarks, markets and jetties on the 3D map — no labels to help you.', tag: '5 rounds', icon: <TargetRegular />, color: '#14a3a6' },
   { id: 'hunter', name: 'Building Hunter', desc: 'The camera circles a landmark. Name it before time runs out.', tag: '6 rounds', icon: <BuildingRegular />, color: '#3a6df0' },
-  { id: 'flyover', name: 'Flyover Challenge', desc: 'Pilot a drone to three landmarks as fast as you can.', tag: '3 legs', icon: <AirplaneTakeOffRegular />, color: '#e07b2e' },
+  { id: 'flyover', name: 'Flying Car', desc: 'Take off from a Lagos street, clear the towers and masts, land on the pad and step out. Watch your battery, fuel and damage.', tag: '3 flights', icon: <AirplaneTakeOffRegular />, color: '#e07b2e' },
 ]
 
 const TIMES = [['Morning', 9], ['Afternoon', 16.5], ['Sunset', 17.6], ['Night', 20.5]]
@@ -64,7 +64,7 @@ export function Menu({ onStart }) {
         <button className="ww-btn" onClick={() => navigate('/play')}><ArrowLeftRegular /> Back to Wanda</button>
         <div className="ww-menu-top-r">
           <button className="ww-btn" onClick={() => worldStore.set({ overlay: 'album' })}><ImageMultipleRegular /> Album {cardCount()}/{POSTCARDS.length}</button>
-          <div className="ww-panel ww-balance">e-Naira <b>₦{balance.toLocaleString('en-NG')}</b></div>
+          <div className="ww-panel ww-balance">Wallet <b>₦{balance.toLocaleString('en-NG')}</b></div>
         </div>
       </div>
       <div className="ww-menu-title">

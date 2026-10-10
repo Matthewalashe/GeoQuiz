@@ -197,7 +197,51 @@ export class Billboards {
     })
   }
 
+  /**
+   * Wallscapes: big posters on the street-facing walls of tall buildings (slots found by the
+   * city worker). A small pool of panels is moved onto the walls nearest the camera.
+   */
+  _updateWalls(camPos) {
+    if (!this.ads.length) return
+    if (!this.wallPool) {
+      this.wallPool = []
+      const geo = new THREE.PlaneGeometry(1, 0.5)
+      for (let i = 0; i < 18; i++) {
+        const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0.1 }))
+        m.visible = false
+        this.group.add(m)
+        this.wallPool.push(m)
+      }
+    }
+    const near = []
+    for (const ch of this.city.chunks) {
+      const w = ch.walls
+      if (!w || !w.length || Math.hypot(ch.x - camPos.x, ch.z - camPos.z) > 1500) continue
+      for (let i = 0; i < w.length / 5; i++) {
+        const x = w[i * 5] + ch.x, z = w[i * 5 + 2] + ch.z
+        const d = (x - camPos.x) ** 2 + (z - camPos.z) ** 2
+        if (d < 750 * 750) near.push([d, x, w[i * 5 + 1], z, w[i * 5 + 3], w[i * 5 + 4], (ch.cx * 7919 + ch.cz * 104729 + i * 31) >>> 0])
+      }
+    }
+    near.sort((a, b) => a[0] - b[0])
+    const glow = 0.12 + globalUniforms.uNight.value * 0.8
+    this.wallPool.forEach((m, k) => {
+      const s = near[k]
+      m.visible = !!s
+      if (!s) return
+      const [, x, y, z, rot, w, key] = s
+      m.position.set(x, y, z); m.rotation.y = rot; m.scale.set(w, w, 1)
+      const ad = this.ads[key % this.ads.length]
+      const tex = this._texture(ad)
+      if (m.material.map !== tex) { m.material.map = m.material.emissiveMap = tex; m.material.needsUpdate = true }
+      m.material.emissiveIntensity = glow
+      m.userData.ad = ad
+    })
+  }
+
   update(dt, camPos) {
+    this.wallTimer = (this.wallTimer || 0) - dt
+    if (this.wallTimer <= 0) { this.wallTimer = 0.5; this._updateWalls(camPos) }
     if (!this.boards.length) return
     this.timer += dt
     if (this.timer > 45) { this.timer = 0; this._shuffle() }
@@ -214,8 +258,10 @@ export class Billboards {
   /** Board under a ray (THREE.Raycaster) → { ad, distance } or null. */
   pick(raycaster) {
     const faces = this.boards.filter((b) => b.face.visible).map((b) => b.face)
-    const hit = raycaster.intersectObjects(faces, false)[0]
+    const walls = (this.wallPool || []).filter((m) => m.visible)
+    const hit = raycaster.intersectObjects([...faces, ...walls], false)[0]
     if (!hit) return null
+    if (hit.object.userData.ad) return { ad: hit.object.userData.ad, distance: hit.distance }
     const b = this.boards.find((bb) => bb.face === hit.object)
     return { ad: b.ad, distance: hit.distance }
   }

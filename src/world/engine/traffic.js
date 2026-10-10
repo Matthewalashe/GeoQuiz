@@ -108,6 +108,24 @@ export class Traffic {
   }
 
   /**
+   * Advert panels on both sides of every BRT bus, drawn from the storefront atlas
+   * (Wanda listings and CMS ads first). Call once the storefronts exist.
+   */
+  setBusAds(storefronts) {
+    const n = (this.types.brt.mesh?.instanceMatrix.count || 0) * 2
+    if (!n) return
+    const geo = new THREE.PlaneGeometry(3.6, 0.9)
+    geo.setAttribute('iCell', new THREE.InstancedBufferAttribute(new Float32Array(n), 1))
+    this.busAds = new THREE.InstancedMesh(geo, storefronts.material, n)
+    this.busAds.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+    this.busAds.frustumCulled = false
+    this.busAds.count = 0
+    this.storefronts = storefronts
+    this.types.brt.mesh.parent.add(this.busAds)
+    this._side = new THREE.Matrix4()
+  }
+
+  /**
    * The player as an obstacle AI drivers must respect: { x, z, half } or null.
    * (Set every frame by the game mode.)
    */
@@ -166,6 +184,7 @@ export class Traffic {
     let spawned = 0
     const cells = this._hash()
     this.honk = null
+    let busAdN = 0
     // visible vehicles are packed into the front of each instanced mesh; only those are drawn
     for (const T of Object.values(this.types)) { T.k = 0; T.j = 0 }
     for (const v of this.vehicles) {
@@ -222,8 +241,24 @@ export class Traffic {
       this._q.setFromAxisAngle(this._up, Math.atan2(hx, hz))
       this._m.compose(this._p, this._q, this._s)
       const T = this.types[v.type]
-      if ((x - eye.x) ** 2 + (z - eye.z) ** 2 < LOD_DIST * LOD_DIST) { T.mesh.setMatrixAt(T.k, this._m); T.mesh.setColorAt(T.k++, v.color) }
+      const nearEye = (x - eye.x) ** 2 + (z - eye.z) ** 2 < LOD_DIST * LOD_DIST
+      if (nearEye && v.type === 'brt' && this.busAds) {
+        // two side panels, a stable ad per bus
+        const sf = this.storefronts, cells = sf.wandaCells || 64
+        const cell = (this.vehicles.indexOf(v) * 7) % cells
+        for (const side of [1, -1]) {
+          this._side.makeRotationY(side * Math.PI / 2).setPosition(side * 1.29, 0.86, 0)
+          this.busAds.setMatrixAt(busAdN, this._m.clone().multiply(this._side))
+          this.busAds.geometry.attributes.iCell.setX(busAdN++, cell)
+        }
+      }
+      if (nearEye) { T.mesh.setMatrixAt(T.k, this._m); T.mesh.setColorAt(T.k++, v.color) }
       else { T.lodMesh.setMatrixAt(T.j, this._m); T.lodMesh.setColorAt(T.j++, v.color) }
+    }
+    if (this.busAds) {
+      this.busAds.count = busAdN
+      this.busAds.instanceMatrix.needsUpdate = true
+      this.busAds.geometry.attributes.iCell.needsUpdate = true
     }
     for (const T of Object.values(this.types)) {
       if (!T.mesh) continue

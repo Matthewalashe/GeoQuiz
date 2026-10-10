@@ -3,12 +3,16 @@ import { worldStore } from '../store.js'
 import { formatDistance, bearingLabel } from '../engine/geo.js'
 import { LANDMARKS } from './landmarks.js'
 import { shuffle, distanceScore, landmarkWorld, nearestPlaceName, framePoints, districtOf } from './common.js'
-import { awardNaira, xp, submitScore, sfx, refreshBalance } from './rewards.js'
+import { awardNaira, spendNaira, xp, submitScore, sfx, refreshBalance } from './rewards.js'
+import { placeInfo, placePhotos, PHOTO_LANDMARKS } from './places.js'
+import { toast } from '../store.js'
+
+export const HINT_NAIRA = 5 // ₦ to open a photo hint without losing points
 
 const OVERVIEW = { target: new THREE.Vector3(-2800, 0, 300), distance: 11000, pitch: 1.25, yaw: 0 }
 
 /**
- * Shared flow for round-based modes: N rounds → results with e-Naira payout.
+ * Shared flow for round-based modes: N rounds → results with Naira payout.
  * Subclasses implement `setupRound(i)` and set `this.roundState` via `publish`.
  */
 class RoundMode {
@@ -43,9 +47,29 @@ class RoundMode {
     worldStore.set({ round: { kind: this.kind, title: this.title, index: this.index, total: this.rounds, score: this.total, ...(prev?.kind === this.kind && prev.index === this.index ? prev : {}), ...patch } })
   }
 
-  recordPoints(points, line) {
+  recordPoints(points, line, info = null) {
     this.total += points
-    this.history.push({ points, line })
+    this.history.push({ points, line, info })
+  }
+
+  // ── photo hints (shared by Pin Drop and Building Hunter) ──
+  setHints(landmarkId) {
+    this.hints = placePhotos(landmarkId).map((p) => ({ ...p, unlocked: false }))
+    this.penalty = 0
+    return this.hints
+  }
+
+  /** Open photo hint k, paid with points (default) or ₦. */
+  revealHint(k, method = 'points') {
+    const h = this.hints?.[k]
+    const r = worldStore.get().round
+    if (!h || h.unlocked || r?.phase !== 'guess') return
+    if (method === 'naira') {
+      if (!spendNaira(HINT_NAIRA, `${this.title} photo hint`)) { toast(`You need ₦${HINT_NAIRA} for that`, 'info'); return }
+    } else this.penalty += this.hintCost
+    h.unlocked = true
+    sfx.tick()
+    this.publish({ hints: this.hints.map((x) => ({ ...x })), penalty: this.penalty })
   }
 
   next() {
@@ -65,6 +89,8 @@ class RoundMode {
     if (ratio > 0.9) sfx.celebrate()
     submitScore(this.gameType, this.total, max, this.rounds)
     worldStore.set({ round: null, results: { kind: this.kind, title: this.title, score: this.total, max, naira, xp: x?.xpAdded ?? 0, lines: this.history } })
+    this.engine.landmarks.setMapLabels(false)
+    this.engine.placeLabels.setVisible(false)
   }
 }
 
@@ -85,7 +111,10 @@ export class StreetDetectiveMode extends RoundMode {
     this.engine.setMobileSplit('street')
     worldStore.set({ splitView: 'street' })
     super.start()
+    this.engine.placeLabels.setVisible(true, 'map')
   }
+
+  stop() { this.engine.placeLabels.setVisible(false); super.stop() }
 
   _pickLocation() {
     const city = this.engine.city
@@ -179,43 +208,44 @@ export class StreetDetectiveMode extends RoundMode {
 }
 
 // ─── Pin Drop 3D ──────────────────────────────────────────
-const POI_LABEL = { stadium: 'Stadium', hospital: 'Hospital', college: 'Campus', museum: 'Museum', theatre: 'Theatre', cinema: 'Cinema', grocery: 'Market', place_of_worship: 'Place of worship', lodging: 'Hotel', shop: 'Mall', ferry_terminal: 'Jetty', railway: 'Rail station', bus: 'Bus terminal', park: 'Park', golf: 'Golf club', toll_booth: 'Toll gate' }
-
+/**
+ * Find a named Lagos landmark on a labelled 3D map. Real photos can be opened as hints
+ * (costing points or ₦); after each pin the place's story and nearby Wanda businesses are shown.
+ */
 export class PinDropMode extends RoundMode {
+  hintCost = 600
+
   constructor(engine) {
     super(engine, { kind: 'pindrop', title: 'Pin Drop 3D', rounds: 5, maxPerRound: 5000, nairaPerPoints: 450, gameType: 'wanda-world-pindrop' })
   }
 
   start() {
-    // only notable, unambiguous places: skip chains/acronyms, clinics and names used more than once
-    const all = this.engine.city.meta.pois
-    const count = new Map()
-    for (const p of all) count.set(p.name, (count.get(p.name) || 0) + 1)
-    const NOTABLE = new Set(['stadium', 'museum', 'theatre', 'cinema', 'grocery', 'shop', 'ferry_terminal', 'railway', 'bus', 'golf', 'college', 'park', 'toll_booth'])
-    const pois = all.filter((p) => NOTABLE.has(p.cls) && count.get(p.name) === 1 && p.name.length >= 6 && p.name.length < 40 &&
-      !/^[A-Z0-9 .&-]+$/.test(p.name) && !/health|clinic|phc|school|nursery|church|mosque|boutique|checkpoint|^sports complex$/i.test(p.name))
-    const lms = shuffle(LANDMARKS).slice(0, 3).map((l) => ({ name: l.name, hint: l.blurb, pos: landmarkWorld(l) }))
-    const extra = shuffle(pois).slice(0, 2).map((p) => {
-      const w = landmarkWorld(p)
-      return { name: p.name, hint: POI_LABEL[p.cls], pos: w }
-    })
-    this.targets = shuffle([...lms, ...extra])
+    this.targets = shuffle(PHOTO_LANDMARKS).slice(0, this.rounds).map((l) => ({ id: l.id, name: l.name, hint: l.blurb, pos: landmarkWorld(l) }))
     this.engine.setView('single')
     super.start()
+    this.engine.placeLabels.setVisible(true)
   }
 
   setupRound(i) {
     const e = this.engine
     this.target = this.targets[i]
     this.guessPoint = null
+    // a labelled map: every landmark except the answer, plus neighbourhood names
+    e.landmarks.setMapLabels(true, { hideId: this.target.id })
     const pose = e.rig.mapPose(OVERVIEW.target, 9000, 1.15, 0)
     e.rig.setMode('map', { target: OVERVIEW.target.clone(), distance: 9000, pitch: 1.15, yaw: 0, minDist: 250, maxDist: 16000, keyboard: true })
     e.rig.flyTo(pose.pos, OVERVIEW.target, i === 0 ? 1.8 : 1.2)
     e.input.dragMode = 'pan'
-    this.publish({ phase: 'guess', prompt: `Where is ${this.target.name}?`, hint: this.target.hint, canGuess: false, deadline: Date.now() + 60000, duration: 60000, result: null })
+    const hints = this.setHints(this.target.id)
+    this.publish({ phase: 'guess', prompt: `Where is ${this.target.name}?`, hint: this.target.hint, hints, penalty: 0, hintCost: this.hintCost, canGuess: false, deadline: Date.now() + 75000, duration: 75000, result: null })
   }
 
-  stop() { this.engine.input.dragMode = 'look'; super.stop() }
+  stop() {
+    this.engine.input.dragMode = 'look'
+    this.engine.landmarks.setMapLabels(false)
+    this.engine.placeLabels.setVisible(false)
+    super.stop()
+  }
 
   update(dt) {
     const r = worldStore.get().round
@@ -243,16 +273,20 @@ export class PinDropMode extends RoundMode {
   guess(timeout = false) {
     const e = this.engine, t = this.target.pos
     const d = this.guessPoint ? Math.hypot(this.guessPoint.x - t.x, this.guessPoint.z - t.z) : Infinity
-    const points = Number.isFinite(d) ? distanceScore(d, 700) : 0
-    this.recordPoints(points, `${this.target.name} — ${Number.isFinite(d) ? formatDistance(d) + ' off' : 'no guess'}`)
+    const base = Number.isFinite(d) ? distanceScore(d, 700) : 0
+    const points = Math.max(0, base - this.penalty)
+    const info = placeInfo(e, this.target.id)
+    this.recordPoints(points, `${this.target.name} — ${Number.isFinite(d) ? formatDistance(d) + ' off' : 'no guess'}`, info)
     e.markers.addPin(t, 0x22c55e)
     if (this.guessPoint) e.markers.setArc(this.guessPoint, t)
-    const frame = this.guessPoint ? framePoints(this.guessPoint, t) : { target: t.clone(), distance: 900 }
-    const pose = e.rig.mapPose(frame.target, frame.distance, 0.95, e.rig.yaw)
-    e.rig.flyTo(pose.pos, frame.target, 1.5)
+    e.landmarks.setMapLabels(true) // now the answer can be named too
+    // swoop down so the place itself (and the ads around it) are visible
+    const pose = e.rig.mapPose(t, 520, 0.55, e.rig.yaw)
+    e.rig.setMode('map', { target: t.clone(), distance: 520, pitch: 0.55, yaw: e.rig.yaw, minDist: 120, maxDist: 16000, keyboard: true })
+    e.rig.flyTo(pose.pos, t.clone(), 1.8)
     if (points > 3500) sfx.correct(); else if (points < 800) sfx.wrong()
     const dir = this.guessPoint && Number.isFinite(d) && d > 200 ? `It's ${bearingLabel(this.guessPoint.x, this.guessPoint.z, t.x, t.z)} of your pin.` : ''
-    this.publish({ phase: 'reveal', canGuess: false, deadline: null, score: this.total, result: { points, distance: Number.isFinite(d) ? formatDistance(d) : null, where: this.target.name, note: dir, timeout } })
+    this.publish({ phase: 'reveal', canGuess: false, deadline: null, score: this.total, hints: this.hints.map((h) => ({ ...h, unlocked: true })), result: { points, penalty: this.penalty, distance: Number.isFinite(d) ? formatDistance(d) : null, where: this.target.name, note: dir, timeout, info } })
   }
 }
 

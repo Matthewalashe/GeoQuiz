@@ -45,11 +45,20 @@ function Meter({ value, label, kind }) {
 }
 
 /** Condition of your ride + your wahala level (shown while driving or when something is wrong). */
-export function RideHud() {
+export function RideHud({ compact = false }) {
   const engine = useEngine()
   const ride = useWorld((s) => s.ride)
   const travel = useWorld((s) => s.travel)
   if (!ride || (travel !== 'drive' && ride.health >= 100 && ride.wahala < 30)) return null
+  if (compact && !ride.broken) {
+    // two slim bars only
+    return (
+      <div className="ww-panel ww-ridehud ww-ridehud--compact" title={`${ride.name}: condition ${ride.health}, wahala ${ride.wahala}`}>
+        <Meter value={ride.health} label="🔧" kind={ride.health < 25 ? 'bad' : ride.health < 60 ? 'warn' : 'good'} />
+        <Meter value={ride.wahala} label="😤" kind={ride.wahala > 70 ? 'bad' : ride.wahala > 35 ? 'warn' : 'calm'} />
+      </div>
+    )
+  }
   return (
     <div className="ww-panel ww-ridehud">
       <div className="ww-ridehud-title"><VehicleCarRegular /> {ride.name}</div>

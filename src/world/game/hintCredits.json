@@ -1,0 +1,362 @@
+{
+ "national-theatre-1": {
+  "author": "dotun55",
+  "license": "CC BY-SA 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:National_arts_theatre_(19038069404).jpg"
+ },
+ "national-theatre-2": {
+  "author": "S.aderogba",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:National-arts-theatre-lagos.jpg"
+ },
+ "national-theatre-3": {
+  "author": "Juganutt",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:National_Arts_Theatre_Iganmu,_Lagos.jpg"
+ },
+ "tbs-1": {
+  "author": "Isaacayodele32",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Tafawa_Balewa_Square_Onikan_Lagos_-_2024.jpg"
+ },
+ "tbs-2": {
+  "author": "Isaacayodele32",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Tafawa_Balewa_Square_Onikan_-_11-15-24.jpg"
+ },
+ "tbs-3": {
+  "author": "Ready Street",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Back_of_Tafawa_Balewa_Square_Lagos_01.jpg"
+ },
+ "cathedral-1": {
+  "author": "PHOTOMORA",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Cathedral_Church_of_Christ,_Marina_20025.jpg"
+ },
+ "cathedral-2": {
+  "author": "Godiva Omoruyi",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Cathedral_Church_of_Christ,_Marina,_Lagos,_Island.jpg"
+ },
+ "cathedral-3": {
+  "author": "dotun55",
+  "license": "CC BY-SA 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Cathedral_church_of_christ_(19172528434).jpg"
+ },
+ "central-mosque-1": {
+  "author": "Sir Demo",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:LAGOS_CENTRAL_MOSQUE.jpg"
+ },
+ "central-mosque-2": {
+  "author": "Chukwuka Tolulope Obu",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Lagos_Central_Mosque.jpg"
+ },
+ "central-mosque-3": {
+  "author": "Beendy234",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Lagos_Central_Mosque,_Lagos_Island.jpg"
+ },
+ "freedom-park-1": {
+  "author": "Folu Oyefeso",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Freedom_Park_Obelisk.jpg"
+ },
+ "freedom-park-2": {
+  "author": "Agbaje Isabella",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Freedom_Park_Festival_2.jpg"
+ },
+ "freedom-park-3": {
+  "author": "Solasly",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Freedom_Park,_Lagos_inscription_on_the_wall.jpg"
+ },
+ "national-museum-1": {
+  "author": "crashdburnd",
+  "license": "CC BY-SA 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Garden_in_front_of_museum_(6349971557).jpg"
+ },
+ "national-museum-2": {
+  "author": "King ChristLike",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:National_Museum,_Lagos,_Nigeria_01.jpg"
+ },
+ "national-museum-3": {
+  "author": "Beendy234",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:National_Museum_Lagos,_Nigeria.jpg"
+ },
+ "onikan-1": {
+  "author": "Comradeayobami",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Onikan_Arena_back_view.jpg"
+ },
+ "national-stadium-1": {
+  "author": "S.aderogba",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Main-bowl-national-stadium-surulere-lagos.jpg"
+ },
+ "national-stadium-2": {
+  "author": "Isaacayodele32",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:National_Stadium,_Surulere_-_2024.jpg"
+ },
+ "link-bridge-1": {
+  "author": "Chippla",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Lekki_Ikoyi_Link_Bridge.jpg"
+ },
+ "link-bridge-2": {
+  "author": "dotun55",
+  "license": "CC BY-SA 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Lekki-ikoyi_link_bridge_(20500110192).jpg"
+ },
+ "link-bridge-3": {
+  "author": "AbrahamHaruna",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Lagos_Lekki-Ikoyi_Link_Bridge.jpg"
+ },
+ "third-mainland-1": {
+  "author": "Zouzou Wizman",
+  "license": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Third_Mainland_Bridge.jpg"
+ },
+ "third-mainland-2": {
+  "author": "Oritsetsemaye Jemide",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Third_Mainland_Bridge_1.jpg"
+ },
+ "third-mainland-3": {
+  "author": "T. Obi",
+  "license": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Sunset,_Third_Mainland_Bridge,_Lagos,_Nigeria.jpg"
+ },
+ "carter-bridge-1": {
+  "author": "Sir Demo",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:New_Carter_Bridge,_Lagos.jpg"
+ },
+ "carter-bridge-2": {
+  "author": "Omoeko Media",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Eko_cater_bridge_in_Lagos_State-Nigeria.jpg"
+ },
+ "carter-bridge-3": {
+  "author": "OPNPhotography",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Carter_Bridge.jpg"
+ },
+ "falomo-1": {
+  "author": "Omoeko Media",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Under_Falomo_Bridge_Ikoyi,_Lagos-Nigeria.jpg"
+ },
+ "falomo-2": {
+  "author": "ReoMartins",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Falomo_Roundabout_Park_20.jpg"
+ },
+ "eko-hotel-1": {
+  "author": "Kaizenify",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Eko_Hotels_%26_Suites_Building.jpg"
+ },
+ "eko-hotel-2": {
+  "author": "Kaizenify",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Eko_Hotels_%26_Suites,_Lagos.jpeg"
+ },
+ "eko-hotel-3": {
+  "author": "Ade Marquis",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Eko_Hotel_Roundabout,_Lagos_Nigeria.jpg"
+ },
+ "federal-palace-1": {
+  "author": "Unknown author",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:State_Banquet_at_the_Federal_Palace_Hotel,_Lagos_on_14th_November,_1960.jpg"
+ },
+ "silverbird-1": {
+  "author": "Yufifalato722",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Silverbird_Galleria_Cinemas.jpg"
+ },
+ "silverbird-2": {
+  "author": "Omoeko Media",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Silverbird_galleria,_Ahmadu_Bello_way,_Lagos.jpg"
+ },
+ "eko-atlantic-1": {
+  "author": "Heinrich-Böll-Stiftung from Berlin, Deutschland",
+  "license": "CC BY-SA 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Eko_Atlantic_City_(5209072338).jpg"
+ },
+ "eko-atlantic-2": {
+  "author": "Heinrich-Böll-Stiftung from Berlin, Deutschland",
+  "license": "CC BY-SA 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Eko_Atlantic_City_(5208474385).jpg"
+ },
+ "eko-atlantic-3": {
+  "author": "Kaizenify",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Eko_Atlantic_City_Entrance,_Lagos.jpeg"
+ },
+ "admiralty-toll-1": {
+  "author": "AttahJO",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Lekki_Toll_Gate_Lagos.jpg"
+ },
+ "admiralty-toll-2": {
+  "author": "Kaizen Photography",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Lekki_Toll_Gate.jpg"
+ },
+ "admiralty-toll-3": {
+  "author": "User: Kaizenify",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:2nd_Toll_Gate_at_Lekki.jpg"
+ },
+ "lcc-1": {
+  "author": "Ashinze",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:LEKKI_CONSERVATION_CENTRE_LAGOS,_NIGERIA_(LCC)_12.jpg"
+ },
+ "lcc-2": {
+  "author": "James Moore200",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Monkey_at_Lekki_Conservation_Centre_01.jpg"
+ },
+ "lcc-3": {
+  "author": "Ashinze",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Koi_Pond_at_LEKKI_CONSERVATION_CENTRE_LAGOS,_NIGERIA_(LCC)_15.jpg"
+ },
+ "tinubu-square-1": {
+  "author": "Omoeko Media",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:An_old_Brazilian_building_at_Tinubu_square,_Lagos.jpg"
+ },
+ "tinubu-square-2": {
+  "author": "Jeremy Weate from Abuja, Nigeria",
+  "license": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:2014_Tinubu_Square_Lagos_Nigeria_14640600637.jpg"
+ },
+ "tinubu-square-3": {
+  "author": "Kaizen Photography",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Tinubu_Square,_Lagos_Island.jpg"
+ },
+ "balogun-1": {
+  "author": "Yellowcrunchy",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Balogun_Market,_Lagos_Island_2.jpg"
+ },
+ "balogun-2": {
+  "author": "Seattle Globalist",
+  "license": "CC BY-SA 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:2007_Balogun_Market_Lagos_Nigeria_9395578408.jpg"
+ },
+ "balogun-3": {
+  "author": "Judah Creates",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:BALOGUN_MARKET.jpg"
+ },
+ "makoko-1": {
+  "author": "Omoeko Media",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Canoe_peddlers_in_makoko,_Lagos_state-Nigeria.jpg"
+ },
+ "makoko-2": {
+  "author": "Omoeko Media",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:A_happy_fishseller_in_makoko,_Lagos_state-Nigeria.jpg"
+ },
+ "makoko-3": {
+  "author": "Omoeko Media",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Fishermen_in_Makoko,Bariga,_Lagos_State-Nigeria.jpg"
+ },
+ "unilag-1": {
+  "author": "ReoMartins",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Green_Spaces_in_University_of_Lagos_34.jpg"
+ },
+ "unilag-2": {
+  "author": "ReoMartins",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Green_Spaces_in_University_of_Lagos_33.jpg"
+ },
+ "unilag-3": {
+  "author": "ReoMartins",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Green_Spaces_in_University_of_Lagos_02.jpg"
+ },
+ "yabatech-1": {
+  "author": "Official alade",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:School_of_environmental_studiesSchool_of_environmental_studies,_YabaTech.jpg"
+ },
+ "yabatech-2": {
+  "author": "Abiolakintrunde",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:New_Building,_Yabatech.jpg"
+ },
+ "yabatech-3": {
+  "author": "Abiolakintrunde",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Yabatech_Library.jpg"
+ },
+ "obalende-1": {
+  "author": "Yufifalato722",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Obalende.jpg"
+ },
+ "obalende-2": {
+  "author": "Omoeko Media",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Church_of_Assumptions,_Ikoyi_Obalende_Lagos-Nigeria.jpg"
+ },
+ "obalende-3": {
+  "author": "Omoeko Media",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Under_bridge_Obalende,_Lagos.jpg"
+ },
+ "muson-1": {
+  "author": "Beendy234",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Muson_Centre.jpg"
+ },
+ "elegushi-1": {
+  "author": "S.aderogba",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Horse-coalition-at-elegushi-beach-lagos.jpg"
+ },
+ "elegushi-2": {
+  "author": "S.aderogba",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:The-elegushi-beach-lagos.jpg"
+ },
+ "elegushi-3": {
+  "author": "S.aderogba",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Entrance-gate-of-the-elegushi-beach.jpg"
+ },
+ "tarkwa-bay-1": {
+  "author": "Liesel81",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Tarkwa_Bay_Beach_Front.jpg"
+ },
+ "tarkwa-bay-2": {
+  "author": "Liesel81",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Tarkwa_Bay_-_Jetty_Station.jpg"
+ },
+ "tarkwa-bay-3": {
+  "author": "Liesel81",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Tarkwa_Bay_-_Entrance_tires.jpg"
+ }
+}

@@ -165,7 +165,7 @@ export function TrailsPanel({ onClose }) {
         <div>
           <div className="ww-eyebrow">Story trails</div>
           <h2 className="ww-head">Walk through Lagos history</h2>
-          <small className="ww-muted">Visit each stop in order to hear its chapter. Finish a trail for e-Naira and a special postcard.</small>
+          <small className="ww-muted">Visit each stop in order to hear its chapter. Finish a trail for Naira and a special postcard.</small>
         </div>
         <button className="ww-btn ww-btn--icon" onClick={onClose} aria-label="Close trails"><DismissRegular /></button>
       </div>

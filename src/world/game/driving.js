@@ -4,7 +4,7 @@ import { RIDES } from '../engine/player.js'
 
 /**
  * Driving consequences — the "wahala" loop.
- *  - Crashes damage your ride and cost e-Naira (settling with the other driver, the injured
+ *  - Crashes damage your ride and cost Naira (settling with the other driver, the injured
  *    pedestrian's hospital bill, or the property owner).
  *  - Wahala (stress) rises with every crash and in go-slows; cool off at a food spot or lounge.
  *  - A damaged ride loses top speed and finally breaks down: visit a mechanic (or pay for a tow).
