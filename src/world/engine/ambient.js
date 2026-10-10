@@ -108,6 +108,15 @@ export class Ambient {
         if (spawned < 8 && this._spawnPed(st, i, focus)) spawned++
         else continue
       }
+      if (st.down > 0) {
+        // knocked down by the player: lie on the ground, then get up and walk on
+        st.down -= dt
+        _p.set(st.x, 0.25, st.z)
+        _q.setFromEuler(_eu.set(-Math.PI / 2, st.fallYaw, 0))
+        this.peds.setMatrixAt(i, _m.compose(_p, _q, _s))
+        if (st.down <= 0) { this.pedWalk.setY(i, st.speed / 1.4); this.pedWalk.needsUpdate = true }
+        continue
+      }
       st.s += st.speed * st.dir * dt
       st.life -= dt
       if (st.s < 0 || st.s > st.line.len || st.life < 0) { st.active = false; this.peds.setMatrixAt(i, HIDE); continue }
@@ -115,11 +124,33 @@ export class Ambient {
       const hx = Math.sin(p.heading), hz = Math.cos(p.heading)
       const x = p.x + hz * st.lane * st.side, z = p.z - hx * st.lane * st.side
       if ((x - focus.x) ** 2 + (z - focus.z) ** 2 > 340 * 340) { st.active = false; this.peds.setMatrixAt(i, HIDE); continue }
+      st.x = x; st.z = z
       _p.set(x, 0.12, z)
       _q.setFromAxisAngle(_up, p.heading + (st.dir < 0 ? Math.PI : 0) + (st.speed ? 0 : i))
       this.peds.setMatrixAt(i, _m.compose(_p, _q, _s))
     }
     this.peds.instanceMatrix.needsUpdate = true
+  }
+
+  /** First pedestrian touching the player's vehicle capsule (only those standing), or null. */
+  hitPedestrian(x, z, hx, hz, half, radius) {
+    for (let i = 0; i < this.pedCount; i++) {
+      const st = this.pedState[i]
+      if (!st.active || st.down > 0 || st.x === undefined) continue
+      const rx = st.x - x, rz = st.z - z
+      if (rx * rx + rz * rz > (half + radius + 2) ** 2) continue
+      const t = Math.max(-half, Math.min(half, rx * hx + rz * hz))
+      if (Math.hypot(rx - hx * t, rz - hz * t) < radius + 0.35) return { index: i, state: st }
+    }
+    return null
+  }
+
+  knockDown(hit, yaw) {
+    hit.state.down = 6
+    hit.state.fallYaw = yaw
+    hit.state.life = Math.max(hit.state.life, 12)
+    this.pedWalk.setY(hit.index, 0)
+    this.pedWalk.needsUpdate = true
   }
 
   // ── boats: wander between open-water points with a clear straight course ──

@@ -235,7 +235,7 @@ export class City {
     for (const ch of chunks) {
       const group = new THREE.Group()
       group.position.set(ch.ox, 0, ch.oz)
-      const entry = { cx: ch.cx, cz: ch.cz, x: ch.ox, z: ch.oz, group, major: null, minor: null, treesNear: [], treesFar: null, props: [], segs: ch.segs, grid: null }
+      const entry = { cx: ch.cx, cz: ch.cz, x: ch.ox, z: ch.oz, group, major: null, minor: null, treesNear: [], treesFar: null, props: [], signs: ch.signs || null, segs: ch.segs, grid: null }
       // rooftop clutter (near LOD only)
       if (ch.props && ch.props.length) {
         const P = ch.props, byType = [[], [], [], []]

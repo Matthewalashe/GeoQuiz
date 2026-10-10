@@ -179,6 +179,8 @@ const ground = [] // { cls, rings (world) }
 const water = []
 const lines = []   // { cls, bridge, tunnel, construction, layer, pts }
 const pois = []
+const services = [] // [name, kind, lat, lng]
+const SERVICE_KIND = { car: 'garage', fuel: 'fuel', restaurant: 'food', fast_food: 'food', cafe: 'food', bakery: 'food', ice_cream: 'food', bar: 'lounge', police: 'police', clothing_store: 'shop', grocery: 'shop', pharmacy: 'shop' }
 const places = []
 const streets = new Map() // name -> [{cls, pts}]
 
@@ -270,6 +272,12 @@ for (const f of files) {
     'shop', 'ferry_terminal', 'railway', 'bus', 'park', 'golf', 'toll_booth', 'attraction', 'town_hall', 'library', 'harbor', 'zoo', 'monument'])
   each('poi', (ft) => {
     const p = ft.properties
+    // everyday services for Wanda World's driving loop (mechanics, fuel, places to cool off, police)
+    const kind = SERVICE_KIND[p.class]
+    if (kind) {
+      const [lng, lat] = ft.toGeoJSON(tx, ty, Z).geometry.coordinates
+      if (lng >= bounds[0] && lng < bounds[2] && lat >= bounds[1] && lat < bounds[3]) services.push([p.name || '', kind, +lat.toFixed(5), +lng.toFixed(5)])
+    }
     if (!p.name || !POI_CLASSES.has(p.class) || p.name.length < 4) return
     if (p.class === 'bus' && p.subclass !== 'bus_station') return
     if (p.class === 'shop' && p.subclass !== 'mall') return
@@ -422,6 +430,12 @@ for (const [name, arr] of Object.entries(sections)) Buffer.from(arr.buffer, arr.
 const [wx0, wz0] = toWorld(tile2lng(TILES_X[0]), tile2lat(TILES_Y[0]))
 const [wx1, wz1] = toWorld(tile2lng(TILES_X[1] + 1), tile2lat(TILES_Y[1] + 1))
 
+/** Drop exact duplicates that appear in several overlapping tiles. */
+function dedupeServices(list) {
+  const seen = new Set()
+  return list.filter((s) => { const k = s.join(); if (seen.has(k)) return false; seen.add(k); return true })
+}
+
 // dedupe POIs by name within 150m
 const poiOut = []
 for (const p of pois.sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99))) {
@@ -440,7 +454,7 @@ const meta = {
   origin: ORIGIN, chunkSize: CHUNK, bounds: { minX: wx0, minZ: wz0, maxX: wx1, maxZ: wz1 },
   classes: { ground: GROUND, water: WATER, road: ROAD },
   layout, chunks: chunkIndex,
-  pois: poiOut, places: placeOut, streets: streetOut,
+  pois: poiOut, places: placeOut, streets: streetOut, services: dedupeServices(services),
 }
 
 fs.mkdirSync(OUT_DIR, { recursive: true })

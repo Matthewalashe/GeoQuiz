@@ -6,6 +6,8 @@ import { CameraRig } from './cameraRig.js'
 import { Player } from './player.js'
 import { Traffic } from './traffic.js'
 import { Ambient } from './ambient.js'
+import { Services } from './services.js'
+import { Storefronts } from './storefronts.js'
 import { Billboards, BusinessPins } from './business3d.js'
 import { Labels } from './labels.js'
 import { LandmarkLayer, landmarkExclusions } from './landmarkLayer.js'
@@ -13,7 +15,8 @@ import { Coins, Markers, MARKER_LAYER } from './props.js'
 import { Minimap } from './minimap.js'
 import { globalUniforms } from './materials.js'
 import { LANDMARKS } from '../game/landmarks.js'
-import { loadBusinesses, HOUSE_ADS } from '../game/businesses.js'
+import { loadBusinesses, loadWorldAds, trackAd, HOUSE_ADS } from '../game/businesses.js'
+import { toWorld } from './geo.js'
 
 /**
  * Wanda World engine. Owns the renderer and every 3D system; game modes plug in through
@@ -39,10 +42,26 @@ export class Engine {
   /** Listings arrive after the world is up; billboards show Wanda house ads until then. */
   async _loadBusinesses() {
     this.billboards.setAds(HOUSE_ADS)
-    const list = await loadBusinesses(this.city.meta).catch(() => [])
+    this.billboards.onImpression = (ad) => trackAd(ad, 'impression')
+    const [list, ads] = await Promise.all([loadBusinesses(this.city.meta).catch(() => []), loadWorldAds().catch(() => [])])
     if (this._disposed) return
     this.businesses = list
-    this.billboards.setAds([...list, ...HOUSE_ADS])
+    this.worldAds = ads
+    // fixed bookings get their own board, facing the given heading or the nearest road
+    const b = this.city.bounds
+    for (const ad of ads.filter((a) => a.placement === 'fixed' && Number.isFinite(a.lat) && Number.isFinite(a.lng))) {
+      const w = toWorld(ad.lat, ad.lng)
+      if (w.x < b.minX || w.x > b.maxX || w.z < b.minZ || w.z > b.maxZ) continue
+      let rot
+      if (Number.isFinite(ad.heading)) rot = Math.PI - ad.heading * Math.PI / 180 // compass → world yaw (0° = north = −z)
+      else {
+        const r = this.city.nearestRoadPoint(w.x, w.z, 5, 300)
+        rot = r ? Math.atan2(r.x - w.x, r.z - w.z) : 0
+      }
+      this.billboards.addFixed(ad, w.x, w.z, rot)
+    }
+    this.billboards.setAds([...list, ...HOUSE_ADS, ...ads.filter((a) => a.placement === 'rotation')])
+    this.storefronts.setContent(list, ads.filter((a) => a.placement === 'storefront'))
     this.bizPins.setBusinesses(list)
     this.bizPins.setVisible(!!this.mode?.businessTaps)
   }
@@ -87,6 +106,8 @@ export class Engine {
     this.player = new Player(this.scene, city)
     this.traffic = new Traffic(this.scene, city, quality === 'low' ? { counts: { danfo: 32, korope: 12, car: 45, keke: 20, brt: 5 }, radius: 450 } : undefined)
     this.ambient = new Ambient(this.scene, city, { quality })
+    this.services = new Services(this.scene, city, this.labels)
+    this.storefronts = new Storefronts(this.scene, city)
     this.billboards = new Billboards(this.scene, city)
     this.bizPins = new BusinessPins(this.scene, this.labels, (b) => this.onBusiness?.(b))
     this.businesses = []
@@ -203,7 +224,8 @@ export class Engine {
     const ray = new THREE.Raycaster()
     ray.setFromCamera(new THREE.Vector2(((x - rect.x) / rect.w) * 2 - 1, -((y - rect.y) / rect.h) * 2 + 1), this.camera)
     const hit = this.billboards.pick(ray)
-    return hit && hit.distance < 600 ? hit.ad : null
+    if (hit && hit.distance < 600) return hit.ad
+    return this.storefronts.pick(ray)
   }
 
   _onInput(ev) {
@@ -244,6 +266,8 @@ export class Engine {
     else this.traffic.setVisible(false)
     this.ambient.update(dt, this.focus, alt)
     this.billboards.update(dt, this.camera.position)
+    this.services.update(dt, this.focus)
+    this.storefronts.update(this.camera.position, this.quality !== 'low')
     this.bizPins.update(dt)
 
     this.lodTimer -= dt
@@ -313,6 +337,8 @@ export class Engine {
     this.traffic.dispose()
     this.ambient.dispose()
     this.billboards.dispose()
+    this.services.dispose()
+    this.storefronts.dispose()
     this.bizPins.dispose()
     this.coins.dispose()
     this.markers.dispose()

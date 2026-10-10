@@ -6,6 +6,7 @@ import { formatDistance } from '../engine/geo.js'
 import { Album, TrailsPanel, ChapterCard, StoryPanel, UnlockStrip, PostcardViewer } from './Album.jsx'
 import { LANDMARKS } from '../game/landmarks.js'
 import { cardCount } from '../game/album.js'
+import { RideHud, ObjectiveChip, CrashCard, ServiceCard } from './Driving.jsx'
 
 const isTouch = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
 
@@ -49,6 +50,7 @@ export function ExploreHud({ onMenu }) {
             <div className="ww-district-sub">Discovered {discovered}/{total} landmarks</div>
           </div>
         </div>
+        <ObjectiveChip />
         {trail ? (
           <button className="ww-panel ww-objective" onClick={() => worldStore.set({ overlay: 'trails' })}>
             <span className="ww-eyebrow">{trail.name} · {trail.step}/{trail.total}</span>
@@ -105,6 +107,9 @@ export function ExploreHud({ onMenu }) {
       {touch && travel === 'drone' && !quiz && !mapOpen && !overlay && <UpDown />}
       {quiz && <QuizCard quiz={quiz} />}
       {chapter && !quiz && <ChapterCard chapter={chapter} />}
+      <RideHud />
+      <CrashCard />
+      <ServiceCard />
       {mapOpen && <MapOverlay />}
       {overlay === 'album' && <Album onClose={() => worldStore.set({ overlay: null })} />}
       {overlay === 'trails' && <TrailsPanel onClose={() => worldStore.set({ overlay: null })} />}

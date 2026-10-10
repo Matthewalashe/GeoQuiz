@@ -150,7 +150,8 @@ export default function WandaMap() {
       try {
         const { data } = await supabase
           .from('business_listings')
-          .select('id,name,trade,category,listing_type,area,address,photos,logo_url,lat,lng,status')
+          // '*' keeps working before and after the lat/lng columns exist (see supabase/wanda-world.sql)
+          .select('*')
           .eq('status', 'approved')
         // Geocode businesses that don't have coordinates using area lookup
         const geocoded = (data || []).map(b => {

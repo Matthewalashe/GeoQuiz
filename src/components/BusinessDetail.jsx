@@ -243,9 +243,19 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
         <FullscreenViewer images={allPhotos} startIndex={fullscreenIdx} onClose={() => setFullscreenIdx(null)} />
       )}
 
-      {/* Photo gallery */}
-      <div className="ld-hero">
-        <PhotoGallery photos={allPhotos.length > 0 ? allPhotos : null} name={listing.name} onPhotoClick={(i) => setFullscreenIdx(i)} />
+      {/* Photo gallery (or a branded header when the listing has no photos yet) */}
+      <div className="ld-hero" style={allPhotos.length ? undefined : { height: 'auto' }}>
+        {allPhotos.length > 0 ? (
+          <PhotoGallery photos={allPhotos} name={listing.name} onPhotoClick={(i) => setFullscreenIdx(i)} />
+        ) : (
+          <div className="bd-brandhero" style={{ paddingTop: 64 }}>
+            <span className="bd-brandhero-ini">{(listing.name || '?').trim().charAt(0).toUpperCase()}</span>
+            <div>
+              <small>{isHandyman ? (listing.trade || 'Artisan') : (listing.category || 'Business')}</small>
+              <h2 style={{ margin: '2px 0 0' }}>{listing.name}</h2>
+            </div>
+          </div>
+        )}
         <div className="ld-hero-overlay">
           <button className="ld-back-btn" onClick={goBack}>
             <ArrowLeftRegular fontSize={20} />

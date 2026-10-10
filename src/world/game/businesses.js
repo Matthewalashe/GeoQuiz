@@ -68,6 +68,31 @@ export async function loadBusinesses(meta) {
   return cache
 }
 
+/**
+ * Adverts booked through Admin → World Billboards (cms_world_ads). Returns the live ones:
+ * published, active and inside their date window. Missing table → no ads (not an error).
+ */
+export async function loadWorldAds() {
+  const { data, error } = await supabase.from('cms_world_ads').select('*').eq('status', 'published').eq('active', true)
+  if (error) { if (error.code !== '42P01' && error.code !== 'PGRST205') console.warn('[Wanda World] world ads unavailable:', error.message); return [] }
+  const today = new Date().toISOString().slice(0, 10)
+  return (data || [])
+    .filter((a) => (!a.starts_at || a.starts_at <= today) && (!a.ends_at || a.ends_at >= today))
+    .map((a) => ({
+      id: `ad-${a.id}`, adId: a.id, cms: true, name: a.title, category: a.subtitle || '', area: '',
+      logo: a.full_artwork ? null : a.image, artwork: a.full_artwork ? a.image : null,
+      color: a.color || undefined, cta: a.cta || 'Tap to visit', link: a.link || null, businessId: a.business_id || null,
+      placement: a.placement || 'rotation', weight: Math.max(1, Math.min(10, a.weight || 1)),
+      lat: a.lat, lng: a.lng, heading: a.heading,
+    }))
+}
+
+/** Count an impression or a tap on a CMS advert (fire-and-forget). */
+export function trackAd(ad, kind) {
+  if (!ad?.cms) return
+  supabase.rpc('world_ad_event', { ad_id: ad.adId, kind }).then(() => {}, () => {})
+}
+
 /** Wanda's own adverts, mixed in so billboards never all repeat the same few listings. */
 export const HOUSE_ADS = [
   { id: 'house-list', house: true, name: 'List your business on Wanda', category: 'Get seen by players across Lagos', cta: 'wanda › list-your-business', link: '/list-your-business', color: '#0f1419', accent: '#f5c518' },

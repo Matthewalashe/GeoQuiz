@@ -45,6 +45,16 @@ function posterTexture(ad) {
   tex.anisotropy = 4
   const base = ad.color || PALETTE[hashStr(ad.category || ad.name) % PALETTE.length]
   const draw = (img) => {
+    if (ad.artwork) {
+      // advertiser-supplied 2:1 artwork fills the board as-is
+      g.fillStyle = base; g.fillRect(0, 0, 1024, 512)
+      if (img) {
+        const s = Math.max(1024 / img.width, 512 / img.height)
+        g.drawImage(img, (1024 - img.width * s) / 2, (512 - img.height * s) / 2, img.width * s, img.height * s)
+      }
+      tex.needsUpdate = true
+      return
+    }
     const grad = g.createLinearGradient(0, 0, 1024, 512)
     grad.addColorStop(0, base); grad.addColorStop(1, '#0b0f14')
     g.fillStyle = grad; g.fillRect(0, 0, 1024, 512)
@@ -87,13 +97,13 @@ function posterTexture(ad) {
     // footer strip
     g.fillStyle = '#f5c518'; roundRect(g, textX, 400, 300, 64, 32); g.fill()
     g.fillStyle = '#0f1419'; g.font = '800 30px system-ui, sans-serif'
-    g.fillText(ad.house ? 'Open on Wanda' : 'Find us on Wanda', textX + 28, 443)
+    g.fillText(ad.house ? 'Open on Wanda' : ad.cms ? 'On Wanda' : 'Find us on Wanda', textX + 28, 443)
     g.fillStyle = 'rgba(255,255,255,0.7)'; g.font = '600 26px system-ui, sans-serif'
-    g.fillText('Tap to visit', textX + 324, 443)
+    g.fillText(ad.cta || 'Tap to visit', textX + 324, 443)
     tex.needsUpdate = true
   }
   draw(null)
-  if (!ad.house) loadImage(ad.logo || ad.photo).then((img) => { if (img) draw(img) })
+  if (!ad.house) loadImage(ad.artwork || ad.logo || ad.photo).then((img) => { if (img) draw(img) })
   return tex
 }
 
@@ -109,9 +119,14 @@ export class Billboards {
     this.group = new THREE.Group()
     scene.add(this.group)
     this.boards = []
+    this.textures = new Map()
+    this.ads = []
+    this.timer = 0
+    this.structGeo = billboardGeometry()
+    this.structMat = modelMaterial({ roughness: 0.6, metalness: 0.3 })
+    const faceGeo = this.faceGeo = new THREE.PlaneGeometry(10, 5)
     if (!this.n) return
-    const structs = new THREE.InstancedMesh(billboardGeometry(), modelMaterial({ roughness: 0.6, metalness: 0.3 }), this.n)
-    const faceGeo = new THREE.PlaneGeometry(10, 5)
+    const structs = new THREE.InstancedMesh(this.structGeo, this.structMat, this.n)
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0)
     for (let i = 0; i < this.n; i++) {
       const x = sites[i * 4], z = sites[i * 4 + 1], rot = sites[i * 4 + 2]
@@ -129,14 +144,34 @@ export class Billboards {
     structs.castShadow = true
     this.group.add(structs)
     this.structs = structs
-    this.textures = new Map()
-    this.ads = []
-    this.timer = 0
   }
 
+  /** Rotation pool. An ad with weight w gets w times the share of an ordinary listing. */
   setAds(ads) {
-    this.ads = ads
+    this.ads = ads.flatMap((a) => Array(a.weight || 1).fill(a))
     this._shuffle()
+  }
+
+  /** A billboard booked at a specific spot (Admin → World Billboards, placement "fixed"). */
+  addFixed(ad, x, z, rot) {
+    const mesh = new THREE.Mesh(this.structGeo, this.structMat)
+    mesh.position.set(x, 0, z); mesh.rotation.y = rot
+    mesh.castShadow = true
+    this.group.add(mesh)
+    const face = new THREE.Mesh(this.faceGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, emissive: 0xffffff, emissiveIntensity: 0.1 }))
+    face.position.set(x + Math.sin(rot) * 0.1, 12.2, z + Math.cos(rot) * 0.1)
+    face.rotation.y = rot
+    face.material.map = face.material.emissiveMap = this._texture(ad)
+    this.group.add(face)
+    this.boards.push({ x, z, rot, face, ad, fixed: true, extra: mesh })
+  }
+
+  clearFixed() {
+    this.boards = this.boards.filter((b) => {
+      if (!b.fixed) return true
+      b.face.material.dispose(); this.group.remove(b.face, b.extra)
+      return false
+    })
   }
 
   _texture(ad) {
@@ -153,8 +188,9 @@ export class Billboards {
       for (let i = round.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [round[i], round[j]] = [round[j], round[i]] }
       deck.push(...round)
     }
-    this.boards.forEach((b, i) => {
+    this.boards.filter((b) => !b.fixed).forEach((b, i) => {
       b.ad = deck[i]
+      b.seen = false
       b.face.material.map = this._texture(b.ad)
       b.face.material.emissiveMap = b.face.material.map
       b.face.material.needsUpdate = true
@@ -170,6 +206,8 @@ export class Billboards {
       const d2 = (b.x - camPos.x) ** 2 + (b.z - camPos.z) ** 2
       b.face.visible = !!b.ad && d2 < 1800 * 1800
       if (b.face.visible) b.face.material.emissiveIntensity = glow
+      // an impression = the board came within 150 m of the camera
+      if (b.ad?.cms && !b.seen && d2 < 150 * 150) { b.seen = true; this.onImpression?.(b.ad) }
     }
   }
 

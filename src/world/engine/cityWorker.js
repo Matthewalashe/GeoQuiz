@@ -163,6 +163,7 @@ function build({ buffer, meta, exclusions = [] }) {
     const groups = [makeGroup(), makeGroup()] // major, minor
     const segs = new Grow(Float32Array, 4096)
     const props = new Grow(Float32Array, 1024) // rooftop clutter: x, y, z, rot, type (chunk-local)
+    const signs = new Grow(Float32Array, 1024) // shop signboards over awnings: x, y, z, rot, width (chunk-local)
     for (const b of decoded[ci]) {
       // make room for hand-built landmark models
       const r0 = b.rings[0]
@@ -171,7 +172,7 @@ function build({ buffer, meta, exclusions = [] }) {
       bx = bx / (r0.length / 2) + ox; bz = bz / (r0.length / 2) + oz
       if (exclusions.some((e) => (bx - e.x) ** 2 + (bz - e.z) ** 2 < e.r * e.r)) { b.skip = true; continue }
       const minor = b.area < 150 && b.h < 10
-      addBuilding(minor ? groups[1] : groups[0], b, ox, oz, props)
+      addBuilding(minor ? groups[1] : groups[0], b, ox, oz, props, signs)
       // collision segments (world space) + occupancy
       for (const r of b.rings) {
         const n = r.length / 2
@@ -182,7 +183,7 @@ function build({ buffer, meta, exclusions = [] }) {
       }
       occPolygon(b.rings[0], ox, oz, OCC_BUILDING)
     }
-    chunkOut.push({ cx: c.cx, cz: c.cz, ox, oz, major: groupOut(groups[0]), minor: groupOut(groups[1]), segs: segs.out(), props: props.out() })
+    chunkOut.push({ cx: c.cx, cz: c.cz, ox, oz, major: groupOut(groups[0]), minor: groupOut(groups[1]), segs: segs.out(), props: props.out(), signs: signs.out() })
     if (ci % 20 === 0) progress(0.12 + 0.45 * ci / chunks.length, 'Raising the skyline…')
   }
 
@@ -225,6 +226,7 @@ function build({ buffer, meta, exclusions = [] }) {
     for (const g of [c.major, c.minor]) if (g) transfer.push(g.pos.buffer, g.fac.buffer, g.bd.buffer, g.idx.buffer)
     transfer.push(c.segs.buffer)
     if (c.props) transfer.push(c.props.buffer)
+    if (c.signs) transfer.push(c.signs.buffer)
     if (c.trees) transfer.push(c.trees.data.buffer)
   }
   const walk = roads.walk
@@ -348,7 +350,7 @@ function hipRoof(g, box, eaveY, rgb, info) {
  * Building shell: walls (+ parapet), roof (hipped for simple houses, flat otherwise),
  * awnings on street-facing shop walls and rooftop clutter for flat roofs.
  */
-function addBuilding(g, b, ox, oz, props) {
+function addBuilding(g, b, ox, oz, props, signs) {
   const { style, wall, roof, seed, r, r2 } = buildingStyle(b)
   const floorH = style === 4 ? 6 : 3.3
   // align the roofline with the floor grid so the façade never ends in half a window
@@ -457,6 +459,13 @@ function addBuilding(g, b, ox, oz, props) {
       // valance
       const V = [P[3], P[2], [P[2][0], P[2][1] - 0.35, P[2][2]], [P[3][0], P[3][1] - 0.35, P[3][2]]]
       poly(g, V, [nx, 0, nz], aRGB, ainfo, uvOf)
+      // signboard slot on the wall above the awning (faces the street)
+      const sw = Math.min(len - inset * 2 - 0.4, 7.5)
+      if (sw > 2.4) {
+        // on the wall above the awning, or (single-storey shops) standing on the roof edge
+        if (h > ay + 1.6) signs.push(mx + nx * 0.06, ay + 0.75, mz + nz * 0.06, Math.atan2(nx, nz), sw)
+        else signs.push(mx + nx * 0.6, h + 0.55, mz + nz * 0.6, Math.atan2(nx, nz), sw)
+      }
     }
   }
 }

@@ -15,7 +15,7 @@ import {
   TimerRegular, QuestionCircleRegular,
   CalendarLtrRegular, FlashRegular,
   TargetRegular, PaintBrushRegular,
-  GlobeRegular, VehicleBusRegular, EyeRegular
+  GlobeRegular, VehicleBusRegular, EyeRegular, PlayRegular
 } from '@fluentui/react-icons'
 
 const QUESTION_COUNTS = [10, 15, 20, 25, 30]
@@ -118,39 +118,6 @@ const GAMES = [
 ]
 
 
-
-
-// ═══════════════════════════════════════════
-// GAME JOURNEY — progress cards per game
-// ═══════════════════════════════════════════
-function GameJourney({ progress, games }) {
-  if (!progress || progress.length === 0) return null
-
-  return (
-    <div className="gj-progress-grid">
-      {progress.map(p => {
-        const game = games.find(g => g.engineSlug === p.game_type) || GAMES.find(g => g.engineSlug === p.game_type)
-        const pct = Math.min(100, Math.round((p.highest_level_reached / 50) * 100))
-        return (
-          <div key={p.game_type} className="gj-progress-card">
-            <div className="gj-prog-icon" style={{ color: game?.color || '#888' }}>
-              {game?.icon || ''}
-            </div>
-            <div className="gj-prog-info">
-              <span className="gj-prog-name">{game?.name || p.game_type}</span>
-              <div className="gj-prog-bar-track">
-                <div className="gj-prog-bar-fill" style={{ width: `${pct}%`, background: game?.color || '#888' }} />
-              </div>
-              <span className="gj-prog-detail">
-                Level {p.highest_level_reached} · {p.total_coins_earned_here} coins
-              </span>
-            </div>
-          </div>
-        )
-      })}
-    </div>
-  )
-}
 
 
 // ═══════════════════════════════════════════
@@ -486,117 +453,81 @@ export default function CategorySelector({ session }) {
   // ══════════════════════════════════════════
   // GAME HUB (default)
   // ══════════════════════════════════════════
+  const world = mergedGames.find((g) => g.id === 'world')
+  const others = mergedGames.filter((g) => g.id !== 'world')
   return (
-    <section className="play-page">
-      {/* ── Game Journey Dashboard ── */}
-      {userId && (
-        <div className="gj-dashboard">
-          {/* ── Unified Stats Bar (Glassmorphism) ── */}
-          <div className="stats-bar glass">
-            <div className="stats-bar-item" title="Coins earned">
-              <span className="stats-bar-icon stats-bar-coins">C</span>
-              <span className="stats-bar-value">{wallet?.coins ?? 0}</span>
-              <span className="stats-bar-label">Coins</span>
+    <section className="play-page ph">
+      {/* ── Wanda World: the flagship ── */}
+      {world && (
+        <Link to="/world" className="ph-world">
+          <img className="ph-world-img" src={world.image || '/images/world-cover.jpg'} alt="" />
+          <div className="ph-world-body">
+            <span className="ph-badge"><GlobeRegular /> New · 3D Lagos</span>
+            <h1>Wanda World</h1>
+            <p>Walk, drive a danfo or fly a drone through real Lagos. Learn the stories behind its landmarks, collect postcards, and find Wanda businesses on every street.</p>
+            <div className="ph-world-feats">
+              <span>170,000 real buildings</span><span>Story trails</span><span>Postcard album</span><span>Earn e-Naira</span>
             </div>
-            <div className="stats-bar-divider" />
-            <Link to="/dashboard" onClick={() => setTimeout(() => window.dispatchEvent(new CustomEvent('dashboard-tab', { detail: 'journey' })), 100)} className="stats-bar-item" title="Game Journey">
-              <span className="stats-bar-icon stats-bar-streak">S</span>
-              <span className="stats-bar-value">{streak?.current_streak ?? 0}</span>
-              <span className="stats-bar-label">Streak</span>
-            </Link>
-            <div className="stats-bar-divider" />
-            <div className="stats-bar-item" title="All-time XP">
-              <span className="stats-bar-icon stats-bar-alltime">XP</span>
-              <span className="stats-bar-value">{wallet?.lifetime_coins ?? 0}</span>
-              <span className="stats-bar-label">All-time</span>
-            </div>
-            <div className="stats-bar-divider" />
-            <Link to="/leaderboard" className="stats-bar-item" title="Leaderboard">
-              <span className="stats-bar-icon stats-bar-rank">#</span>
-              <span className="stats-bar-value">{userRank?.rank ? `#${userRank.rank}` : '—'}</span>
-              <span className="stats-bar-label">Rank</span>
-            </Link>
+            <span className="btn-gold">Enter Wanda World <PlayRegular /></span>
           </div>
+        </Link>
+      )}
 
-          {/* Daily login celebration */}
-          {dailyResult && !dailyResult.already_logged_in && dailyResult.daily_coins?.awarded && (
-            <div className="gj-daily-toast">
-              <span>Daily login! +{dailyResult.daily_coins.amount} coins</span>
-              {dailyResult.milestone && (
-                <span className="gj-daily-streak"> · {dailyResult.milestone === '7_day' ? '7-day' : dailyResult.milestone === '30_day' ? '30-day' : '100-day'} streak bonus!</span>
-              )}
-            </div>
-          )}
-
-          {/* Game progress */}
-          {progress.length > 0 && (
-            <>
-              <h3 className="gj-section-label">Your Progress</h3>
-              <GameJourney progress={progress} games={mergedGames} />
-            </>
-          )}
+      {/* ── Your numbers ── */}
+      {userId && (
+        <div className="ph-stats">
+          <div className="ph-stat ph-stat--gold"><small>e-Naira</small><b>₦{(wallet?.coins ?? 0).toLocaleString('en-NG')}</b></div>
+          <Link to="/dashboard" onClick={() => setTimeout(() => window.dispatchEvent(new CustomEvent('dashboard-tab', { detail: 'journey' })), 100)} className="ph-stat"><small>Day streak</small><b>{streak?.current_streak ?? 0}</b></Link>
+          <div className="ph-stat"><small>All-time XP</small><b>{(wallet?.lifetime_coins ?? 0).toLocaleString('en-NG')}</b></div>
+          <Link to="/leaderboard" className="ph-stat"><small>Rank</small><b>{userRank?.rank ? `#${userRank.rank}` : '—'}</b></Link>
+        </div>
+      )}
+      {dailyResult && !dailyResult.already_logged_in && dailyResult.daily_coins?.awarded && (
+        <div className="gj-daily-toast">
+          <span>Daily login! +{dailyResult.daily_coins.amount} e-Naira</span>
+          {dailyResult.milestone && <span className="gj-daily-streak"> · {dailyResult.milestone === '7_day' ? '7-day' : dailyResult.milestone === '30_day' ? '30-day' : '100-day'} streak bonus!</span>}
         </div>
       )}
 
-      {/* ── Game Hub Header ── */}
-      <div className="gh-header">
-        <h1 className="gh-title">Choose Your Game</h1>
-        <p className="gh-subtitle">{mergedGames.length} ways to explore Nigeria</p>
+      {/* ── More games ── */}
+      <div className="ph-head">
+        <div>
+          <h2>More ways to play</h2>
+          <p>Quick games about Nigerian places, culture and history</p>
+        </div>
+        <Link to="/leaderboard" className="lp-see-all">Leaderboard</Link>
       </div>
-
-      {/* ── Game Cards Grid ── */}
-      <div className="gh-grid">
-        {mergedGames.map(game => {
+      <div className="ph-grid">
+        {others.map((game) => {
           const isComingSoon = game.status === 'coming_soon'
-          const prog = progress.find(p => p.game_type === game.engineSlug)
+          const prog = progress.find((p) => p.game_type === game.engineSlug)
           return (
-            <button
-              key={game.id}
-              className={`gh-card ${isComingSoon ? 'game-card-coming-soon' : ''}`}
-              onClick={() => !isComingSoon && handlePlayClick(game.id)}
-              style={isComingSoon ? { cursor: 'default' } : {}}
-            >
-              {isComingSoon && (
-                <div className="game-coming-soon-overlay">
-                  <span className="cs-icon">{game.icon}</span>
-                  <span>Coming Soon</span>
+            <button key={game.id} className="ph-card" disabled={isComingSoon} onClick={() => !isComingSoon && handlePlayClick(game.id)}>
+              <div className="ph-card-img">
+                {game.image ? <img src={game.image} alt="" loading="lazy" /> : null}
+                <span className="ph-card-icon">{game.icon}</span>
+                {game.difficulty && <span className="ph-card-level">{game.difficulty === 'easy' ? 'Beginner' : game.difficulty === 'medium' ? 'Intermediate' : 'Expert'}</span>}
+              </div>
+              <div className="ph-card-body">
+                <h3>{game.name}</h3>
+                <p>{game.tagline}</p>
+                {prog && <div className="ph-prog"><div style={{ width: `${Math.min(100, (prog.highest_level_reached / 50) * 100)}%` }} /></div>}
+                <div className="ph-card-foot">
+                  <span>{prog ? <>Level <b>{prog.highest_level_reached}</b> · {prog.total_coins_earned_here} e-Naira</> : isComingSoon ? 'Coming soon' : 'New'}</span>
+                  {!isComingSoon && <span className="ph-card-play">Play →</span>}
                 </div>
-              )}
-              <div className="gh-card-img-wrap">
-                <img src={game.image} alt={game.name} className="gh-card-img" loading="lazy" />
-                <div className="gh-card-img-overlay" />
-                <span className="gh-card-icon">{game.icon}</span>
-                {game.difficulty && (
-                  <span className={`gh-card-badge ${game.difficulty}`}>
-                    {game.difficulty === 'easy' ? 'Beginner' : game.difficulty === 'medium' ? 'Intermediate' : 'Expert'}
-                  </span>
-                )}
               </div>
-              <div className="gh-card-body">
-                <h3 className="gh-card-name">{game.name}</h3>
-                <p className="gh-card-tag">{game.tagline}</p>
-                {/* Show level progress if user has played this game */}
-                {prog ? (
-                  <div className="gh-card-progress">
-                    <div className="gh-card-prog-bar">
-                      <div className="gh-card-prog-fill" style={{ width: `${Math.min(100, (prog.highest_level_reached / 50) * 100)}%`, background: game.color }} />
-                    </div>
-                    <span className="gh-card-prog-text">Lvl {prog.highest_level_reached} · {prog.total_coins_earned_here} coins</span>
-                  </div>
-                ) : (
-                  <div className="gh-card-steps">
-                    {game.steps.map((s, i) => (
-                      <span key={i} className="gh-card-step">{s.emoji}</span>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <div className="gh-card-accent" style={{ background: game.color }} />
             </button>
           )
         })}
       </div>
 
+      {/* ── How the rewards work ── */}
+      <div className="ph-earn">
+        <div><i>₦</i><b>Earn e-Naira</b><p>Every correct answer, discovery and finished trail pays into your Wanda wallet.</p></div>
+        <div><i>🏪</i><b>Spend it locally</b><p>Use it with Nigerian businesses and made-in-Nigeria products on Wanda.</p></div>
+        <div><i>🗺️</i><b>Go for real</b><p>Every game place is a real place. Visit, check in and tell your friends.</p></div>
+      </div>
     </section>
   )
 }

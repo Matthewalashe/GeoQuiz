@@ -66,7 +66,7 @@ export default function InstallPrompt() {
         <div className="install-content">
  <span className="install-icon"></span>
           <div>
-            <strong>Install GeoQuiz</strong>
+            <strong>Install Wanda</strong>
             <p>Add to home screen for the best experience</p>
           </div>
         </div>
@@ -85,7 +85,7 @@ export default function InstallPrompt() {
         <div className="install-content">
  <span className="install-icon"></span>
           <div>
-            <strong>Install GeoQuiz</strong>
+            <strong>Install Wanda</strong>
             <p className="ios-steps">
               Tap <span className="ios-share-icon">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: 'middle', margin: '0 2px' }}>

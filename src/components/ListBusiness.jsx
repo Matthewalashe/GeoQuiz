@@ -1,7 +1,10 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, uploadBusinessFile } from '../lib/supabase.js'
 import { compressImage } from '../lib/imageOptimizer.js'
+
+// Leaflet is heavy: load the map picker only when the form needs it
+const LocationPicker = lazy(() => import('./LocationPicker.jsx'))
 
 // ─── Expanded categories for informal sector ───
 const CATS = [
@@ -120,7 +123,7 @@ export default function ListBusiness({ embedded = false }) {
   const STEPS = listingType === 'handyman' ? HANDYMAN_STEPS : BUSINESS_STEPS
 
   const [form, setForm] = useState({
-    name: '', category: '', subcategory: '', area: '', address: '',
+    name: '', category: '', subcategory: '', area: '', address: '', lat: null, lng: null,
     phone: '', whatsapp: '', website: '', instagram: '',
     hours: '', priceRange: '', description: '',
     products: [''], // array of product/service strings
@@ -208,6 +211,8 @@ export default function ListBusiness({ embedded = false }) {
           subcategory: data.subcategory || '',
           area: data.area || '',
           address: data.address || '',
+          lat: data.lat ?? null,
+          lng: data.lng ?? null,
           phone: data.phone || '',
           whatsapp: data.whatsapp || '',
           website: data.website || '',
@@ -420,22 +425,27 @@ export default function ListBusiness({ embedded = false }) {
         experience_years: listingType === 'handyman' && form.experienceYears ? parseInt(form.experienceYears, 10) : null,
         service_areas: serviceAreas.length > 0 ? serviceAreas : null,
       }
+      if (Number.isFinite(form.lat) && Number.isFinite(form.lng)) { rowData.lat = form.lat; rowData.lng = form.lng }
+      // until the location columns exist in the database, save everything else
+      const withoutLocation = (e) => e && /column .*(lat|lng)|'(lat|lng)' column/i.test(e.message || '') && ('lat' in rowData)
 
       if (isEditMode) {
         // Update existing listing (keep status as-is)
-        const { error: updateError } = await supabase
+        const save = (row) => supabase
           .from('business_listings')
-          .update(rowData)
+          .update(row)
           .eq('id', editId)
           .eq('submitted_by', session?.user?.id) // ownership guard
+        let { error: updateError } = await save(rowData)
+        if (withoutLocation(updateError)) { delete rowData.lat; delete rowData.lng; ({ error: updateError } = await save(rowData)) }
         if (updateError) throw new Error(updateError.message || 'Failed to update.')
       } else {
         // Insert new listing
         rowData.status = 'pending'
         rowData.submitted_by = session?.user?.id || null
-        const { error: insertError } = await supabase
-          .from('business_listings')
-          .insert([rowData])
+        const save = (row) => supabase.from('business_listings').insert([row])
+        let { error: insertError } = await save(rowData)
+        if (withoutLocation(insertError)) { delete rowData.lat; delete rowData.lng; ({ error: insertError } = await save(rowData)) }
         if (insertError) throw new Error(insertError.message || 'Failed to submit.')
       }
 
@@ -476,7 +486,7 @@ export default function ListBusiness({ embedded = false }) {
             {!isEditMode && (
               <button className="lb-another-btn" onClick={() => {
                 setDone(false); setStep(0)
-                setForm({ name: '', category: '', subcategory: '', area: '', address: '', phone: '', whatsapp: '', website: '', instagram: '', hours: '', priceRange: '', description: '', products: [''], trade: '', experienceYears: '', serviceAreas: [''] })
+                setForm({ name: '', category: '', subcategory: '', area: '', address: '', lat: null, lng: null, phone: '', whatsapp: '', website: '', instagram: '', hours: '', priceRange: '', description: '', products: [''], trade: '', experienceYears: '', serviceAreas: [''] })
                 setListingType('business')
                 removeLogo(); setPhotoFiles([]); setPhotoPreviews([])
               }}>Submit another listing</button>
@@ -672,6 +682,14 @@ export default function ListBusiness({ embedded = false }) {
               <input type="text" value={form.address} onChange={e => update('address', e.target.value)}
                 placeholder="Street address" />
             </label>
+
+            <div className="lb-label">
+              Pin your exact location <span style={{ fontWeight: 400, opacity: 0.7 }}>(optional — puts you on the Wanda map and in Wanda World)</span>
+              <Suspense fallback={<div style={{ height: 240 }} />}>
+                <LocationPicker value={{ lat: form.lat, lng: form.lng }} onChange={({ lat, lng }) => setForm(prev => ({ ...prev, lat, lng }))}
+                  hint={listingType === 'handyman' ? 'Tap where your workshop or base is.' : 'Tap where customers can find you.'} />
+              </Suspense>
+            </div>
 
             {/* Service areas (handyman) */}
             {listingType === 'handyman' && (

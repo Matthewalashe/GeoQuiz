@@ -7,9 +7,15 @@ import { Loading, Menu, Toast } from './ui/Menu.jsx'
 import { ExploreHud } from './ui/ExploreHud.jsx'
 import { RoundHud, Results } from './ui/RoundHud.jsx'
 import { refreshBalance } from './game/rewards.js'
+import { trackAd } from './game/businesses.js'
 import { Album } from './ui/Album.jsx'
 
 const BusinessDetail = lazy(() => import('../components/BusinessDetail.jsx'))
+// Wanda pages that can open on top of the paused game (?page=…)
+const PAGES = {
+  handymen: { title: 'Artisans on Wanda', C: lazy(() => import('../components/Handymen.jsx')) },
+  explore: { title: 'Places on Wanda', C: lazy(() => import('../components/Explore.jsx')) },
+}
 
 function hasWebGL2() {
   try { return !!document.createElement('canvas').getContext('webgl2') } catch { return false }
@@ -42,6 +48,8 @@ export default function WorldPage() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const bizId = params.get('biz')
+  const pageId = PAGES[params.get('page')] ? params.get('page') : null
+  const overlayOpen = !!(bizId || pageId)
   const overlay = useWorld((s) => s.overlay)
 
   useEffect(() => {
@@ -89,20 +97,24 @@ export default function WorldPage() {
     if (!engine) return
     engine.setBusinessHandler((b) => {
       if (!b) return
-      if (b.house) { navigate(b.link); return }
-      setParams((p) => { const n = new URLSearchParams(p); n.set('biz', b.id); return n })
+      trackAd(b, 'tap')
+      const bizId = b.cms ? b.businessId : b.house ? null : b.id
+      if (bizId) { setParams((p) => { const n = new URLSearchParams(p); n.set('biz', bizId); return n }); return }
+      if (!b.link) return
+      if (/^https?:\/\//i.test(b.link)) window.open(b.link, '_blank', 'noopener,noreferrer')
+      else navigate(b.link)
     })
     return () => engine.setBusinessHandler(null)
   }, [engine, navigate, setParams])
   useEffect(() => {
     if (!engine) return
-    if (bizId) engine.pause()
+    if (overlayOpen) engine.pause()
     else engine.start()
-  }, [engine, bizId])
+  }, [engine, overlayOpen])
   const closeBiz = useCallback(() => {
     // came from the game → go back; opened straight from a link → just drop the param
     if ((window.history.state?.idx ?? 0) > 0) navigate(-1)
-    else setParams((p) => { const n = new URLSearchParams(p); n.delete('biz'); return n }, { replace: true })
+    else setParams((p) => { const n = new URLSearchParams(p); n.delete('biz'); n.delete('page'); return n }, { replace: true })
   }, [navigate, setParams])
 
   const toMenu = useCallback(async () => {
@@ -137,15 +149,15 @@ export default function WorldPage() {
         {engine && phase === 'playing' && <Results onAgain={() => start(mode)} onMenu={toMenu} />}
         {engine && phase === 'menu' && overlay === 'album' && <Album onClose={() => worldStore.set({ overlay: null })} />}
         {engine && <Toast />}
-        {bizId && (
+        {overlayOpen && (
           <div className="ww-bizpage">
             <div className="ww-bizpage-bar">
               <button className="ww-btn ww-btn--primary" onClick={closeBiz}>← Back to Wanda World</button>
-              <span>Exploring a Wanda business — your game is paused</span>
+              <span>{bizId ? 'Exploring a Wanda business' : PAGES[pageId].title} — your game is paused</span>
             </div>
             <div className="ww-bizpage-body">
               <Suspense fallback={<div className="ww-muted" style={{ padding: 24 }}>Loading…</div>}>
-                <BusinessDetail id={bizId} onBack={closeBiz} />
+                {bizId ? <BusinessDetail id={bizId} onBack={closeBiz} /> : (() => { const P = PAGES[pageId].C; return <P /> })()}
               </Suspense>
             </div>
           </div>

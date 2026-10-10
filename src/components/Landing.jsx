@@ -280,6 +280,18 @@ export default function Landing({ session, profile }) {
         </div>
       </div>
 
+      {/* ── WANDA WORLD: play the city ── */}
+      <div className="lp-section">
+        <Link to="/world" className="home-world">
+          <img src="/images/world-cover.jpg" alt="" loading="lazy" />
+          <div>
+            <b>Play real Lagos in 3D</b>
+            <p>Drive a danfo, hear the stories behind the landmarks, collect postcards — and find Wanda businesses on every street.</p>
+          </div>
+          <span className="btn-gold">Enter Wanda World</span>
+        </Link>
+      </div>
+
       {/* ── POPULAR LISTINGS ── */}
       <div ref={listingsRef} className={`lp-section lp-reveal ${listingsVisible ? 'in-view' : ''}`}>
         <div className="lp-section-head">

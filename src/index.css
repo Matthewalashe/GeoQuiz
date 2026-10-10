@@ -3,7 +3,7 @@
    Warm earthy palette Â· Material shape Â· Adire motifs
    ============================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+/* Fonts are loaded in index.html (Public Sans); see src/styles/brand.css for the design system. */
 
 :root {
   /* â”€â”€ Clean White Palette (like X/Twitter) â”€â”€ */

@@ -1,0 +1,179 @@
+/* ════════════════════════════════════════════════════════════════════
+   Wanda design system v4
+   Black and white, with gold used sparingly: rewards, live/featured
+   badges, the Wanda World entry point and active highlights.
+   Typeface: Public Sans (Chirp is X's proprietary face and cannot be
+   licensed; Public Sans is the closest open alternative).
+   Loaded after index.css — it overrides tokens and key components.
+   ════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --font-head: 'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --wanda-gold: #F5C518;
+  --wanda-gold-strong: #D9A900;
+  --wanda-gold-soft: rgba(245, 197, 24, 0.16);
+  --on-gold: #0F1419;
+
+  /* the old teal accent is retired: interactive accents are black (white in dark mode) */
+  --teal: var(--text);
+  --teal-light: var(--primary-light);
+
+  --radius-card: 16px;
+  --ring: 0 0 0 3px var(--wanda-gold-soft);
+}
+
+body { letter-spacing: -0.003em; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4 { font-weight: 800; letter-spacing: -0.02em; }
+::selection { background: var(--wanda-gold); color: var(--on-gold); }
+:focus-visible { outline: 2px solid var(--wanda-gold-strong); outline-offset: 2px; }
+
+/* ── Buttons & chips: pills, black primary ───────────────────────────── */
+.btn-primary, .lp-hero-cta, .ld-cta-primary, .play-start-btn {
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+}
+.btn-gold, .wanda-gold-btn {
+  background: var(--wanda-gold); color: var(--on-gold); border: 0; border-radius: 999px;
+  font-weight: 800; padding: 0.7rem 1.3rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem;
+  text-decoration: none;
+}
+.btn-gold:hover, .wanda-gold-btn:hover { background: var(--wanda-gold-strong); text-decoration: none; }
+
+.ex-cat-chip.active, .play-chip.active {
+  background: var(--text) !important; color: var(--bg) !important; border-color: var(--text) !important;
+}
+.ex-cat-chip:hover, .ex-near-me-btn:hover, .ex-view-toggle:hover { border-color: var(--text); color: var(--text); }
+.ex-near-me-btn.active { border-color: var(--text); background: var(--primary-light); color: var(--text); box-shadow: none; }
+.ex-search-bar:focus-within { border-color: var(--text); box-shadow: var(--ring); }
+.ld-cta-primary { background: var(--text) !important; color: var(--bg) !important; }
+.ex-dist-badge { background: var(--wanda-gold-soft) !important; color: var(--text) !important; }
+
+/* ── Desktop shell: X-style left rail ────────────────────────────────── */
+.tab-brand, .tab-cta, .tab-desktop { display: none; }
+@media (min-width: 769px) {
+  .mobile-tab-bar { width: 248px !important; padding: 12px 14px 16px !important; gap: 4px !important; }
+  .tab-brand { display: flex; align-items: center; gap: 10px; padding: 10px 14px 18px; text-decoration: none !important; color: var(--text); }
+  .tab-brand img { width: 34px; height: 34px; object-fit: contain; }
+  [data-theme="dark"] .tab-brand img { filter: invert(1); }
+  .tab-brand b { font-size: 1.25rem; font-weight: 900; letter-spacing: 0.04em; }
+  .tab-desktop { display: flex !important; }
+  .tab-item { font-size: 1.05rem !important; padding: 11px 16px !important; border-radius: 999px !important; }
+  .tab-item .tab-label { font-size: 1.05rem !important; }
+  .tab-item.active { background: transparent !important; color: var(--text) !important; font-weight: 800 !important; }
+  .tab-item:hover { background: var(--surface-container) !important; }
+  .tab-item--world .tab-icon { color: var(--wanda-gold-strong); }
+  .tab-cta {
+    display: flex; align-items: center; justify-content: center; gap: 8px; margin: 14px 4px 0;
+    padding: 13px 16px; border-radius: 999px; background: var(--text); color: var(--bg) !important;
+    font-weight: 800; text-decoration: none !important;
+  }
+  .tab-cta:hover { opacity: 0.9; }
+  .tab-spacer { flex: 1; }
+  .header { margin-left: 248px !important; }
+  .app-main { margin-left: 248px !important; }
+  .app-footer { margin-left: 248px !important; }
+  .fullscreen-game .app-main-full, .fullscreen-game .header { margin-left: 0 !important; }
+}
+/* Mobile tab bar: Wanda World in the middle, in gold */
+@media (max-width: 768px) {
+  .tab-item--world .tab-icon {
+    background: var(--wanda-gold) !important; color: var(--on-gold) !important;
+    border-radius: 14px; padding: 4px 12px !important;
+  }
+  .tab-item--world .tab-label { font-weight: 800; color: var(--text); }
+}
+
+/* ── Cards ───────────────────────────────────────────────────────────── */
+.lp-card, .ex-card { border-radius: var(--radius-card) !important; }
+
+/* ── Games hub ───────────────────────────────────────────────────────── */
+.gh-card-img-overlay { background: linear-gradient(180deg, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.55) 100%) !important; }
+
+.ph { max-width: 1120px; margin: 0 auto; padding: 0.5rem 0 3rem; }
+.ph-world {
+  position: relative; display: grid; grid-template-columns: 1.25fr 1fr; min-height: 340px; border-radius: 24px; overflow: hidden;
+  background: #0b0f14; color: #fff; text-decoration: none !important; isolation: isolate;
+}
+.ph-world-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform 6s ease; }
+.ph-world:hover .ph-world-img { transform: scale(1.04); }
+.ph-world::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(5, 8, 12, 0.92) 0%, rgba(5, 8, 12, 0.7) 45%, rgba(5, 8, 12, 0.05) 100%); }
+.ph-world-body { padding: 2.2rem; display: flex; flex-direction: column; justify-content: center; gap: 0.75rem; }
+.ph-badge { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--wanda-gold); color: var(--on-gold); font-size: 0.75rem; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; }
+.ph-world h1 { margin: 0; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.02; color: #fff; }
+.ph-world p { margin: 0; max-width: 460px; color: rgba(255, 255, 255, 0.82); font-size: 1rem; line-height: 1.5; }
+.ph-world-feats { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; }
+.ph-world-feats span { padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); font-size: 0.8rem; font-weight: 600; }
+.ph-world .btn-gold { align-self: flex-start; font-size: 1rem; padding: 0.85rem 1.5rem; }
+
+.ph-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 18px 0 0; }
+.ph-stat { padding: 14px 16px; border-radius: var(--radius-card); border: 1px solid var(--border); background: var(--surface); text-decoration: none !important; color: var(--text); }
+.ph-stat small { display: block; color: var(--text-secondary); font-size: 0.78rem; font-weight: 600; }
+.ph-stat b { font-size: 1.4rem; font-weight: 900; }
+.ph-stat--gold b { color: var(--wanda-gold-strong); }
+
+.ph-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin: 30px 0 14px; }
+.ph-head h2 { margin: 0; font-size: 1.45rem; }
+.ph-head p { margin: 2px 0 0; color: var(--text-secondary); font-size: 0.92rem; }
+.ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.ph-card {
+  display: flex; flex-direction: column; text-align: left; padding: 0; border-radius: var(--radius-card); overflow: hidden; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+}
+.ph-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: transparent; }
+.ph-card-img { position: relative; aspect-ratio: 16 / 10; background: var(--surface-container); overflow: hidden; }
+.ph-card-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s; }
+.ph-card:hover .ph-card-img img { transform: scale(1.05); }
+.ph-card-icon { position: absolute; left: 12px; bottom: 12px; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--surface); color: var(--text); font-size: 1.25rem; box-shadow: var(--shadow-sm); }
+.ph-card-level { position: absolute; right: 10px; top: 10px; padding: 3px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 0.7rem; font-weight: 700; }
+.ph-card-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.ph-card-body h3 { margin: 0; font-size: 1.08rem; }
+.ph-card-body p { margin: 0; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.4; }
+.ph-card-foot { margin-top: auto; padding-top: 10px; display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--text-secondary); }
+.ph-card-foot b { color: var(--text); }
+.ph-card-play { font-weight: 800; color: var(--text); }
+.ph-prog { height: 4px; border-radius: 4px; background: var(--surface-container); overflow: hidden; margin-top: 8px; }
+.ph-prog > div { height: 100%; background: var(--text); }
+.ph-earn { margin-top: 30px; padding: 20px 22px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.ph-earn div b { display: block; font-size: 1rem; margin-bottom: 4px; }
+.ph-earn div p { margin: 0; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.45; }
+.ph-earn i { font-style: normal; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--wanda-gold-soft); margin-bottom: 8px; }
+@media (max-width: 860px) {
+  .ph-world { grid-template-columns: 1fr; min-height: 380px; }
+  .ph-world::after { background: linear-gradient(0deg, rgba(5, 8, 12, 0.95) 10%, rgba(5, 8, 12, 0.5) 60%, rgba(5, 8, 12, 0.15) 100%); }
+  .ph-world-body { justify-content: flex-end; padding: 1.4rem; }
+  .ph-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ph-earn { grid-template-columns: 1fr; }
+}
+
+/* ── Home: Wanda World promo band + made-in-Nigeria strip ─────────────── */
+.home-world {
+  display: flex; align-items: center; gap: 18px; margin: 1.25rem 0; padding: 14px; border-radius: 20px;
+  background: #0b0f14; color: #fff; text-decoration: none !important; overflow: hidden; position: relative;
+}
+.home-world img { width: 150px; height: 96px; object-fit: cover; border-radius: 14px; flex: none; }
+.home-world b { display: block; font-size: 1.15rem; font-weight: 900; }
+.home-world p { margin: 3px 0 0; color: rgba(255, 255, 255, 0.75); font-size: 0.9rem; line-height: 1.4; }
+.home-world .btn-gold { margin-left: auto; flex: none; }
+@media (max-width: 640px) {
+  .home-world { flex-wrap: wrap; }
+  .home-world img { width: 100%; height: 140px; }
+  .home-world .btn-gold { margin-left: 0; }
+}
+
+/* ── Business page: branded header when a listing has no photos ───────── */
+.bd-brandhero {
+  display: flex; align-items: center; gap: 18px; padding: 28px 20px; border-radius: 0 0 20px 20px;
+  background: radial-gradient(800px 260px at 0% 0%, var(--wanda-gold-soft), transparent 70%), var(--surface-container);
+}
+.bd-brandhero img, .bd-brandhero-ini { width: 92px; height: 92px; border-radius: 22px; object-fit: cover; background: #fff; flex: none; box-shadow: var(--shadow); }
+.bd-brandhero-ini { display: grid; place-items: center; font-size: 2.2rem; font-weight: 900; background: var(--text); color: var(--bg); }
+.bd-brandhero small { display: block; color: var(--text-secondary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.72rem; }
+.bd-world-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 14px; border-radius: 999px; background: var(--wanda-gold); color: var(--on-gold) !important; font-weight: 800; font-size: 0.85rem; text-decoration: none !important; }
+
+/* ── Photo overlays: these were solid fills that hid every hero photo ─── */
+.ld-hero-overlay { background: linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0) 32%) !important; }
+.gi-hero-overlay { background: linear-gradient(180deg, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.72) 100%) !important; color: #fff; }
+.deal-img-overlay { background: linear-gradient(180deg, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.5) 100%) !important; }
+.ed-hero-overlay { background: linear-gradient(180deg, rgba(0, 0, 0, 0.4) 0%, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.65) 100%) !important; }

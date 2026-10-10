@@ -301,3 +301,46 @@
 @media (pointer: coarse) and (max-width: 760px) {
   .ww-prompt { bottom: 236px; }
 }
+
+/* ── driving: ride condition, crashes, services ── */
+.ww-label--service { border-left: 4px solid var(--accent, #fff); }
+.ww-ridehud { position: absolute; left: 14px; bottom: 112px; width: 230px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.ww-ridehud-title { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; }
+.ww-ridehud-broken { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 6px; border-top: 1px solid var(--line); color: var(--bad); font-weight: 700; font-size: 13px; }
+.ww-meter { display: grid; grid-template-columns: 74px 1fr 28px; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.ww-meter b { color: #fff; text-align: right; }
+.ww-meter-bar { height: 6px; border-radius: 6px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.ww-meter-bar > div { height: 100%; transition: width .4s ease; }
+.ww-meter--good .ww-meter-bar > div { background: var(--good); }
+.ww-meter--warn .ww-meter-bar > div { background: var(--gold); }
+.ww-meter--bad .ww-meter-bar > div { background: var(--bad); }
+.ww-meter--calm .ww-meter-bar > div { background: #5fb3c9; }
+.ww-crash { border-top: 4px solid var(--bad); }
+.ww-crash .ww-meter { margin: 6px 0; }
+.ww-crash-who { margin: 12px 0 10px; font-size: 15px; }
+.ww-crash-fine { color: var(--bad); font-size: 18px; }
+.ww-crash-actions { display: grid; gap: 8px; margin-top: 14px; }
+.ww-action { display: flex; gap: 12px; align-items: center; width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .06); color: #fff; text-align: left; cursor: pointer; font: inherit; }
+.ww-action:hover { background: rgba(255, 255, 255, .12); border-color: rgba(242, 194, 48, .5); }
+.ww-action > svg { font-size: 22px; color: var(--gold); flex: none; }
+.ww-action b { display: block; font-size: 14px; }
+.ww-action small { color: var(--muted); font-size: 12px; }
+.ww-objective { position: relative; padding-right: 36px; }
+.ww-objective-x { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .1); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.ww-picks { margin-top: 14px; display: grid; gap: 6px; }
+.ww-pick { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .05); color: #fff; text-align: left; cursor: pointer; font: inherit; }
+.ww-pick:hover { border-color: var(--gold); }
+.ww-pick img, .ww-pick-ini { width: 38px; height: 38px; border-radius: 10px; object-fit: cover; flex: none; background: #fff; }
+.ww-pick-ini { display: grid; place-items: center; background: var(--gold); color: #0f1419; font-weight: 800; }
+.ww-pick b { display: block; font-size: 13px; }
+.ww-pick small { color: var(--muted); font-size: 11.5px; }
+.ww-rides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.ww-ride { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .05); }
+.ww-ride--current { border-color: var(--gold); }
+.ww-ride small { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.ww-ride-stats { display: flex; gap: 8px; font-size: 11px; color: var(--gold); }
+.ww-ride .ww-btn { align-self: flex-start; }
+@media (max-width: 760px) {
+  .ww-ridehud { bottom: auto; top: 150px; left: 14px; width: 200px; }
+  .ww-rides { grid-template-columns: 1fr; }
+}

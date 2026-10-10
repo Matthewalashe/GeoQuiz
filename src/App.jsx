@@ -5,7 +5,7 @@ import { Routes, Route, useLocation, Link } from 'react-router-dom'
 import { useState, useEffect, Component } from 'react'
 import {
   HomeRegular, CompassNorthwestRegular, PlayCircleRegular,
-  TicketDiagonalRegular, PersonRegular
+  TicketDiagonalRegular, PersonRegular, GlobeRegular, WrenchRegular, StoreMicrosoftRegular
 } from '@fluentui/react-icons'
 import { createNotification, broadcastToBusinessUsers } from './lib/push.js'
 
@@ -288,6 +288,9 @@ export default function App() {
       {/* ═══ APP NAVIGATION — shows on ALL pages except games/admin ═══ */}
       {!isGamePage && !isStandalonePage && (
         <nav className="mobile-tab-bar" aria-label="Main navigation">
+          <Link to="/" className="tab-brand" aria-label="Wanda home">
+            <img src="/wanda-logo.png" alt="" /><b>WANDA</b>
+          </Link>
           <Link to="/" className={`tab-item ${location.pathname === '/' ? 'active' : ''}`}>
             <span className="tab-icon"><HomeRegular fontSize={24} /></span>
             <span className="tab-label">Home</span>
@@ -296,18 +299,27 @@ export default function App() {
             <span className="tab-icon"><CompassNorthwestRegular fontSize={24} /></span>
             <span className="tab-label">Explore</span>
           </Link>
+          <Link to="/world" className="tab-item tab-item--world">
+            <span className="tab-icon"><GlobeRegular fontSize={24} /></span>
+            <span className="tab-label">World</span>
+          </Link>
           <Link to="/play" className={`tab-item ${location.pathname === '/play' ? 'active' : ''}`}>
             <span className="tab-icon"><PlayCircleRegular fontSize={24} /></span>
             <span className="tab-label">Games</span>
           </Link>
-          <Link to="/pass" className={`tab-item ${location.pathname === '/pass' || location.pathname.startsWith('/pass/') ? 'active' : ''}`}>
+          <Link to="/pass" className={`tab-item tab-desktop ${location.pathname === '/pass' || location.pathname.startsWith('/pass/') ? 'active' : ''}`}>
             <span className="tab-icon"><TicketDiagonalRegular fontSize={24} /></span>
             <span className="tab-label">Events</span>
+          </Link>
+          <Link to="/handymen" className={`tab-item tab-desktop ${location.pathname === '/handymen' ? 'active' : ''}`}>
+            <span className="tab-icon"><WrenchRegular fontSize={24} /></span>
+            <span className="tab-label">Artisans</span>
           </Link>
           <Link to="/dashboard" className={`tab-item ${location.pathname === '/dashboard' ? 'active' : ''}`}>
             <span className="tab-icon"><PersonRegular fontSize={24} /></span>
             <span className="tab-label">Me</span>
           </Link>
+          <Link to="/list-your-business" className="tab-cta"><StoreMicrosoftRegular fontSize={20} /> List your business</Link>
         </nav>
       )}
       {/* <CelebrationOverlay {...celebrationProps} /> */}

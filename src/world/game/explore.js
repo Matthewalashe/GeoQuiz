@@ -6,6 +6,9 @@ import { prepareQuestion, nearestPlaceName, districtOf, shuffle } from './common
 import { awardNaira, awardPickup, pickupsLeftToday, stationDoneToday, markStationDone, discoveredSet, markDiscovered, xp, refreshBalance, sfx } from './rewards.js'
 import { STORIES } from './stories.js'
 import { cardsForQuiz, unlockCards, visitTrailStop, nextTrailStop, activeTrail, featuredLandmarkId } from './album.js'
+import { crash, rideState, tickWahala, speedFactor, coolOff, payTow, TOW_FEE } from './driving.js'
+import { SERVICE_META } from '../engine/services.js'
+import { RIDES } from '../engine/player.js'
 
 const POS_KEY = 'wanda_world_pos'
 const STATION_REWARD = 15   // ₦ per correct station answer (once per station per day)
@@ -32,6 +35,9 @@ export class ExploreMode {
     this.saveTimer = 0
     this.minimapTimer = 0
     this.capWarned = false
+    this.crashCd = 0
+    this.honkCd = 0
+    this.target = null // service the player is being guided to
   }
 
   start() {
@@ -49,11 +55,13 @@ export class ExploreMode {
     const tbs = e.landmarks.byId('tbs')
     if (!spawn || !Number.isFinite(spawn.x) || e.city.isWater(spawn.x, spawn.z)) spawn = { x: tbs.station.x + 4, z: tbs.station.z + 3, h: Math.PI }
     e.player.setMode('walk')
+    e.player.setRide(rideState().ride)
+    e.services.setVisible(true)
     e.player.teleport(spawn.x, spawn.z, spawn.h ?? 0)
     e.player.setVisible(true)
     this._followCamera(true)
     this.featured = featuredLandmarkId()
-    worldStore.set({ travel: 'walk', totalLandmarks: LANDMARKS.length, discovered: discoveredSet().size, quiz: null, mapOpen: false, prompt: null, featured: this.featured, trail: this._trailState() })
+    worldStore.set({ travel: 'walk', totalLandmarks: LANDMARKS.length, discovered: discoveredSet().size, quiz: null, mapOpen: false, prompt: null, featured: this.featured, trail: this._trailState(), crash: null, service: null, objective: null, ride: this._rideHud() })
     refreshBalance()
   }
 
@@ -63,7 +71,102 @@ export class ExploreMode {
     e.player.setVisible(false)
     e.coins.setVisible(false)
     e.coins.clear()
-    worldStore.set({ prompt: null, nearestLandmark: null, quiz: null, mapOpen: false, trail: null, chapter: null, bizPrompt: null })
+    e.services.setVisible(false)
+    e.traffic.setPlayerObstacle(null)
+    worldStore.set({ prompt: null, nearestLandmark: null, quiz: null, mapOpen: false, trail: null, chapter: null, bizPrompt: null, crash: null, service: null, objective: null })
+  }
+
+  _rideHud() {
+    const r = rideState()
+    return { id: r.ride, name: RIDES[r.ride]?.name || 'Danfo', health: Math.round(r.health), wahala: Math.round(r.wahala), broken: r.health <= 0 }
+  }
+
+  // ─── driving consequences ─────────────────────────────
+  /** Collisions with traffic, pedestrians and buildings while driving. */
+  _driveRisk(dt) {
+    const e = this.engine, p = e.player, R = p.ride
+    this.crashCd -= dt
+    const hx = Math.sin(p.heading), hz = Math.cos(p.heading)
+    let report = null
+    const hit = e.traffic.hitTest(p.pos.x, p.pos.z, hx, hz, R.half, R.radius, p.vel.x, p.vel.z)
+    if (hit) {
+      // push apart so vehicles never sit inside each other
+      p.pos.x += hit.nx * hit.depth; p.pos.z += hit.nz * hit.depth
+      if (hit.closing > 2.5 && this.crashCd <= 0) {
+        e.traffic.stun(hit.vehicle, 5)
+        p.speed *= -0.25
+        report = crash('vehicle', hit.closing)
+      }
+    }
+    if (!report && Math.abs(p.speed) > 2) {
+      const ped = e.ambient.hitPedestrian(p.pos.x, p.pos.z, hx, hz, R.half, R.radius)
+      if (ped && this.crashCd <= 0) {
+        e.ambient.knockDown(ped, p.heading)
+        p.speed *= 0.3
+        report = crash('pedestrian', Math.abs(p.speed))
+      }
+    }
+    if (!report && p.wallImpact > 6 && this.crashCd <= 0) report = crash('property', p.wallImpact)
+    p.wallImpact = 0
+    if (report) {
+      this.crashCd = 2.5
+      worldStore.set({ crash: report, ride: this._rideHud() })
+    }
+    const st = rideState()
+    p.topFactor = speedFactor(st.health)
+    p.brokenDown = st.health <= 0
+  }
+
+  /** Guide the player to the nearest service of a kind (mechanic, food/lounge, showroom). */
+  goTo(kind) {
+    const e = this.engine, p = e.player.pos
+    const kinds = kind === 'cool' ? ['food', 'lounge'] : [kind]
+    const t = e.services.nearest(kinds, p.x, p.z)
+    worldStore.set({ crash: null })
+    if (!t) { toast('None nearby — try another area', 'info'); return }
+    this.target = { ...t, purpose: kind }
+    this._updateObjective()
+  }
+
+  cancelTarget() { this.target = null; worldStore.set({ objective: null }) }
+
+  _updateObjective() {
+    const t = this.target
+    if (!t) return
+    const p = this.engine.player.pos
+    const dist = Math.hypot(t.x - p.x, t.z - p.z)
+    const meta = SERVICE_META[t.kind]
+    worldStore.setIfChanged({ objective: { name: t.name, icon: meta.icon, color: meta.color, dist: Math.round(dist / 10) * 10, dir: bearingLabel(p.x, p.z, t.x, t.z), kind: t.kind } })
+    if (dist < (this.engine.player.mode === 'drive' ? 26 : 16)) {
+      const purpose = t.purpose
+      this.target = null
+      worldStore.set({ objective: null })
+      if (purpose === 'cool') {
+        const was = coolOff()
+        xp('CHECK_IN')
+        sfx.celebrate()
+        worldStore.set({ service: { kind: 'cool', name: t.name, was: Math.round(was) }, ride: this._rideHud() })
+      } else worldStore.set({ service: { kind: purpose, name: t.name } })
+    }
+  }
+
+  /** Broken down: pay a tow truck to drag you to the nearest mechanic. */
+  tow() {
+    const e = this.engine, p = e.player
+    if (!payTow()) { toast(`A tow costs ₦${TOW_FEE} — you can also walk to a mechanic`, 'info'); return }
+    const m = e.services.nearest('mechanic', p.pos.x, p.pos.z)
+    if (m) {
+      const r = e.city.nearestRoadPoint(m.x, m.z, 5, 200)
+      p.teleport(r ? r.x : m.x, r ? r.z : m.z, r ? r.heading : p.heading, r ? r.y : null)
+      this._followCamera(true)
+      worldStore.set({ crash: null, service: { kind: 'mechanic', name: m.name } })
+    }
+  }
+
+  refreshRide() {
+    const st = rideState()
+    this.engine.player.setRide(st.ride)
+    worldStore.set({ ride: this._rideHud() })
   }
 
   /** HUD state for the active story trail: next stop, distance and direction. */
@@ -102,13 +205,23 @@ export class ExploreMode {
     }
   }
 
-  get busy() { const s = worldStore.get(); return !!s.quiz || s.mapOpen || !!s.chapter || !!s.overlay }
+  get busy() { const s = worldStore.get(); return !!s.quiz || s.mapOpen || !!s.chapter || !!s.overlay || !!s.crash || !!s.service }
 
   update(dt) {
     const e = this.engine, p = e.player
     const input = this.busy || e.rig.flying ? null : e.input
     p.update(dt, input, e.rig)
     e.rig.update(dt, input, { moving: p.moving, groundY: p.pos.y })
+
+    // traffic treats the player as an obstacle (and honks when you block it)
+    e.traffic.setPlayerObstacle(p.mode === 'drone' ? null : { x: p.pos.x, z: p.pos.z, half: p.mode === 'drive' ? p.ride.half : 0.4 })
+    if (p.mode === 'drive') this._driveRisk(dt)
+    this.honkCd -= dt
+    const honker = e.traffic.honk
+    if (honker && this.honkCd <= 0 && Math.hypot(honker.x - p.pos.x, honker.z - p.pos.z) < 40) { this.honkCd = 2.2; this.horn(0.06) }
+    // go-slow stress: pressing on but going nowhere
+    const pressing = p.mode === 'drive' && input && input.move().y > 0.3
+    tickWahala(dt, { stuck: pressing && Math.abs(p.speed) < 1.5 })
 
     // ₦ pickups
     this.coinTimer -= dt
@@ -144,6 +257,9 @@ export class ExploreMode {
 
   _updateHud() {
     const e = this.engine, p = e.player.pos
+    const rh = this._rideHud(), prev = worldStore.get().ride
+    if (!prev || prev.health !== rh.health || prev.wahala !== rh.wahala || prev.id !== rh.id) worldStore.set({ ride: rh })
+    this._updateObjective()
     const district = districtOf(p.x, p.z)
     const onWater = e.city.isWater(p.x, p.z) && p.y > 2
     const place = nearestPlaceName(e.city, p.x, p.z) || district
@@ -223,14 +339,14 @@ export class ExploreMode {
 
   toggleMap() { worldStore.set({ mapOpen: !worldStore.get().mapOpen }) }
 
-  horn() {
+  horn(volume = 0.12) {
     try {
       const ctx = this._audio || (this._audio = new (window.AudioContext || window.webkitAudioContext)())
       const t = ctx.currentTime
       for (const [f, d] of [[392, 0], [494, 0.18]]) {
         const o = ctx.createOscillator(), g = ctx.createGain()
         o.type = 'square'; o.frequency.value = f
-        g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.12, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.16)
+        g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(volume, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.16)
         o.connect(g).connect(ctx.destination); o.start(t + d); o.stop(t + d + 0.18)
       }
     } catch { /* audio unavailable */ }

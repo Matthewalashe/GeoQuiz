@@ -1,11 +1,22 @@
 import * as THREE from 'three'
-import { createAvatar, danfoGeometry, droneGeometry, modelMaterial } from './models.js'
+import { createAvatar, danfoGeometry, koropeGeometry, carGeometry, kekeGeometry, droneGeometry, modelMaterial } from './models.js'
+
+/**
+ * Rides the player can own. top = top speed (m/s), accel, steer = turn rate, half/radius = collision
+ * capsule, toughness scales crash damage (lower = takes less).
+ */
+export const RIDES = {
+  danfo: { name: 'Danfo', geo: danfoGeometry, color: 0xffffff, top: 25, accel: 9, steer: 1.5, half: 1.6, radius: 0.95, toughness: 1.0, price: 0, blurb: 'The yellow workhorse of Lagos. Seats 14, takes a beating.' },
+  keke: { name: 'Keke', geo: kekeGeometry, color: 0xf5c518, top: 16, accel: 8, steer: 2.3, half: 0.8, radius: 0.65, toughness: 1.5, price: 150, blurb: 'Nimble in go-slows, squeezes through anything. Fragile.' },
+  korope: { name: 'Korope', geo: koropeGeometry, color: 0xf4f4f2, top: 27, accel: 9.5, steer: 1.4, half: 1.8, radius: 0.95, toughness: 0.85, price: 300, blurb: 'The sturdy Hiace minibus. Faster than a danfo, stronger too.' },
+  car: { name: 'Saloon car', geo: carGeometry, color: 0x8b1e24, top: 33, accel: 12, steer: 1.8, half: 1.4, radius: 0.9, toughness: 0.9, price: 500, blurb: 'Quick and comfortable for the Lekki–Epe Expressway.' },
+}
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 
 /**
- * The player in Explore / Flyover: walking avatar, a danfo to drive, or a drone camera.
+ * The player in Explore / Flyover: walking avatar, a vehicle to drive (see RIDES), or a drone.
  * Heading h faces (sin h, 0, cos h).
  */
 export class Player {
@@ -25,10 +36,15 @@ export class Player {
     this.limbs = avatar.limbs
     scene.add(this.avatar)
 
-    this.danfo = new THREE.Mesh(danfoGeometry(), modelMaterial({ roughness: 0.45 }))
-    this.danfo.castShadow = true
-    this.danfo.visible = false
-    scene.add(this.danfo)
+    this.vehicle = new THREE.Mesh(danfoGeometry(), modelMaterial({ roughness: 0.45 }))
+    this.vehicle.castShadow = true
+    this.vehicle.visible = false
+    scene.add(this.vehicle)
+    this.ride = RIDES.danfo
+    this.rideId = 'danfo'
+    this.topFactor = 1   // reduced when the vehicle is badly damaged
+    this.brokenDown = false
+    this.wallImpact = 0  // speed of the last hard hit against a wall / building (m/s)
 
     // drone: body + four spinning rotors, banking with its velocity
     const d = droneGeometry()
@@ -52,10 +68,21 @@ export class Player {
     this.setVisible(false)
   }
 
+  /** Swap the vehicle the player drives (see RIDES). */
+  setRide(id) {
+    const r = RIDES[id] || RIDES.danfo
+    if (this.rideId === id && this.ride === r) return
+    this.vehicle.geometry.dispose()
+    this.vehicle.geometry = r.geo()
+    this.vehicle.material.color.set(r.color)
+    this.ride = r
+    this.rideId = id
+  }
+
   setVisible(v) {
     this.visible = v
     this.avatar.visible = v && this.mode === 'walk'
-    this.danfo.visible = v && this.mode === 'drive'
+    this.vehicle.visible = v && this.mode === 'drive'
     this.drone.visible = v && this.mode === 'drone'
   }
 
@@ -133,22 +160,28 @@ export class Player {
       this.avatar.position.set(this.pos.x, this.pos.y, this.pos.z)
       this.avatar.rotation.y = this.heading
     } else if (this.mode === 'drive') {
-      const throttle = m.y, steer = m.x
-      const accel = throttle * this.speed < 0 ? 18 : 9
+      const R = this.ride
+      const throttle = this.brokenDown ? 0 : m.y, steer = m.x
+      const accel = throttle * this.speed < 0 ? R.accel * 2 : R.accel
       this.speed += throttle * accel * dt
       if (!throttle) this.speed *= Math.exp(-0.7 * dt)
-      this.speed = clamp(this.speed, -7, m.run ? 34 : 25)
+      const top = R.top * this.topFactor * (m.run ? 1.3 : 1)
+      this.speed = clamp(this.speed, -7, top)
       const grip = clamp(Math.abs(this.speed) / 7, 0, 1) * Math.sign(this.speed)
-      this.heading -= steer * 1.5 * grip * dt
+      this.heading -= steer * R.steer * grip * dt
       const nx = this.pos.x + Math.sin(this.heading) * this.speed * dt, nz = this.pos.z + Math.cos(this.heading) * this.speed * dt
-      if (Math.abs(this.speed) > 0.05 && this._move(nx, nz, 1.3)) this.speed *= 0.45
+      if (Math.abs(this.speed) > 0.05 && this._move(nx, nz, R.radius + 0.35)) {
+        if (Math.abs(this.speed) > 6) this.wallImpact = Math.abs(this.speed)
+        this.speed *= 0.45
+      }
+      this.vel.set(Math.sin(this.heading) * this.speed, 0, Math.cos(this.heading) * this.speed)
       this.moving = Math.abs(this.speed) > 1
-      this.danfo.position.copy(this.pos)
-      this.danfo.rotation.set(0, this.heading, 0)
+      this.vehicle.position.copy(this.pos)
+      this.vehicle.rotation.set(0, this.heading, 0)
       // pitch on bridge ramps
       const front = this.groundAt(this.pos.x + Math.sin(this.heading) * 2, this.pos.z + Math.cos(this.heading) * 2, this.pos.y)
       const back = this.groundAt(this.pos.x - Math.sin(this.heading) * 2, this.pos.z - Math.cos(this.heading) * 2, this.pos.y)
-      this.danfo.rotation.x = -Math.atan2(front - back, 4)
+      this.vehicle.rotation.x = -Math.atan2(front - back, 4)
     } else if (this.mode === 'drone') {
       const boost = m.run ? 3 : 1
       const base = (22 + this.pos.y * 0.25) * boost
@@ -204,7 +237,7 @@ export class Player {
 
   dispose() {
     this.avatar.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose() } })
-    this.danfo.geometry.dispose(); this.danfo.material.dispose()
+    this.vehicle.geometry.dispose(); this.vehicle.material.dispose()
     this.drone.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose() } })
   }
 }

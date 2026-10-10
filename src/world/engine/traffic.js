@@ -19,11 +19,11 @@ export class Traffic {
     this.radius = radius
     const mat = modelMaterial({ roughness: 0.5 })
     this.types = {
-      danfo: { geo: danfoGeometry(), lod: vehicleLodGeometry(4.6, 1.86, 2.0, 0xf5c518), maxCls: 4, speed: 1.0 },
-      korope: { geo: koropeGeometry(), lod: vehicleLodGeometry(5.0, 1.9, 2.05), maxCls: 4, speed: 1.0 },
-      car: { geo: carGeometry(), lod: vehicleLodGeometry(4.3, 1.76, 1.4), maxCls: 5, speed: 1.05 },
-      keke: { geo: kekeGeometry(), lod: vehicleLodGeometry(2.6, 1.3, 1.9), maxCls: 5, minCls: 3, speed: 0.6 },
-      brt: { geo: brtGeometry(), lod: vehicleLodGeometry(12, 2.55, 3.1, 0x1d5aa8), maxCls: 2, speed: 0.9 },
+      danfo: { geo: danfoGeometry(), lod: vehicleLodGeometry(4.6, 1.86, 2.0, 0xf5c518), half: 1.6, width: 0.95, maxCls: 4, speed: 1.0 },
+      korope: { geo: koropeGeometry(), lod: vehicleLodGeometry(5.0, 1.9, 2.05), half: 1.8, width: 0.95, maxCls: 4, speed: 1.0 },
+      car: { geo: carGeometry(), lod: vehicleLodGeometry(4.3, 1.76, 1.4), half: 1.4, width: 0.9, maxCls: 5, speed: 1.05 },
+      keke: { geo: kekeGeometry(), lod: vehicleLodGeometry(2.6, 1.3, 1.9), half: 0.8, width: 0.65, maxCls: 5, minCls: 3, speed: 0.6 },
+      brt: { geo: brtGeometry(), lod: vehicleLodGeometry(12, 2.55, 3.1, 0x1d5aa8), half: 4.8, width: 1.3, maxCls: 2, speed: 0.9 },
     }
     this.meshes = []
     this.vehicles = []
@@ -43,7 +43,7 @@ export class Traffic {
       for (let i = 0; i < n; i++) {
         c.set(type === 'car' ? CAR_COLORS[i % CAR_COLORS.length] : type === 'keke' ? KEKE_COLORS[i % KEKE_COLORS.length] : type === 'korope' ? KOROPE_COLORS[i % KOROPE_COLORS.length] : 0xffffff)
         mesh.setColorAt(i, c); lod.setColorAt(i, c)
-        this.vehicles.push({ type, color: c.clone(), line: null, seg: 0, t: 0, dir: 1, speed: 0, lane: 0, active: false })
+        this.vehicles.push({ type, color: c.clone(), half: T.half, width: T.width, line: null, seg: 0, t: 0, dir: 1, speed: 0, cur: 0, lane: 0, active: false })
       }
       mesh.count = 0; lod.count = 0
     }
@@ -107,19 +107,88 @@ export class Traffic {
     return true
   }
 
+  /**
+   * The player as an obstacle AI drivers must respect: { x, z, half } or null.
+   * (Set every frame by the game mode.)
+   */
+  setPlayerObstacle(o) { this.player = o }
+
+  /** Spatial hash of last frame's vehicle positions (25 m cells). */
+  _hash() {
+    const h = this._cells || (this._cells = new Map())
+    for (const l of h.values()) l.length = 0
+    for (const v of this.vehicles) {
+      if (!v.active || v.x === undefined) continue
+      const k = Math.floor(v.x / 25) * 100003 + Math.floor(v.z / 25)
+      let l = h.get(k)
+      if (!l) { l = []; h.set(k, l) }
+      l.push(v)
+    }
+    return h
+  }
+
+  /** Distance to the nearest thing in this vehicle's lane ahead (Infinity when clear). */
+  _gapAhead(v, cells) {
+    let gap = Infinity, byPlayer = false
+    const look = 10 + v.speed * 1.6
+    const cx = Math.floor(v.x / 25), cz = Math.floor(v.z / 25)
+    for (let gx = cx - 1; gx <= cx + 1; gx++) for (let gz = cz - 1; gz <= cz + 1; gz++) {
+      const l = cells.get(gx * 100003 + gz)
+      if (!l) continue
+      for (const o of l) {
+        if (o === v) continue
+        const rx = o.x - v.x, rz = o.z - v.z
+        const along = rx * v.hx + rz * v.hz
+        if (along <= 0 || along > look) continue
+        const lat = Math.abs(rx * v.hz - rz * v.hx)
+        if (lat > 1.9) continue
+        // vehicles crossing a junction count too; oncoming traffic in the other lane does not
+        if (o.hx * v.hx + o.hz * v.hz < -0.5) continue
+        const g = along - v.half - o.half
+        if (g < gap) gap = g
+      }
+    }
+    const p = this.player
+    if (p) {
+      const rx = p.x - v.x, rz = p.z - v.z
+      const along = rx * v.hx + rz * v.hz
+      if (along > 0 && along < look && Math.abs(rx * v.hz - rz * v.hx) < 2.4) {
+        const g = along - v.half - p.half
+        if (g < gap) { gap = g; byPlayer = true }
+      }
+    }
+    return { gap, byPlayer }
+  }
+
   update(dt, focus, eye = focus) {
     const P = this.city.drivePts
     const r2 = (this.radius + 200) ** 2
     let spawned = 0
+    const cells = this._hash()
+    this.honk = null
     // visible vehicles are packed into the front of each instanced mesh; only those are drawn
     for (const T of Object.values(this.types)) { T.k = 0; T.j = 0 }
     for (const v of this.vehicles) {
       if (!v.active) {
-        if (spawned < 6 && this._spawn(v, focus)) spawned++
-        else continue
+        if (spawned < 6 && this._spawn(v, focus)) { spawned++; v.cur = v.speed * 0.6; v.wait = 0; v.stun = 0; v.ghost = 0 } else continue
       }
+      // car-following: brake for whatever is ahead, queue up in go-slows, honk at a blocking player
+      let target = v.speed
+      if (v.stun > 0) { v.stun -= dt; target = 0 }
+      else if (v.x !== undefined && v.ghost <= 0) {
+        const { gap, byPlayer } = this._gapAhead(v, cells)
+        if (gap < Infinity) target = Math.min(target, Math.max(0, (gap - 2) * 1.2))
+        if (target < 0.5) {
+          v.wait += dt
+          if (byPlayer && v.wait > 2.5 && !this.honk) { this.honk = v; v.wait = 0.5 }
+          // nobody waits forever at a tangled junction (but they never drive through the player)
+          if (v.wait > 9 && !byPlayer) { v.ghost = 2.5; v.wait = 0 }
+        } else v.wait = 0
+      }
+      if (v.ghost > 0) v.ghost -= dt
+      v.cur += Math.max(-9 * dt, Math.min(3.5 * dt, target - v.cur))
       // move along current segment
-      let remaining = v.speed * dt
+      let remaining = v.cur * dt
       let guard = 0
       while (remaining > 0 && guard++ < 8) {
         const a = (v.line.start + v.seg) * 3, b = a + 3
@@ -139,7 +208,7 @@ export class Traffic {
           }
         }
       }
-      if (!v.active) continue
+      if (!v.active) { v.x = undefined; continue }
       const a = (v.line.start + v.seg) * 3, b = a + 3
       let hx = P[b] - P[a], hz = P[b + 2] - P[a + 2]
       const hl = Math.hypot(hx, hz) || 1; hx /= hl; hz /= hl
@@ -147,7 +216,8 @@ export class Traffic {
       const x = P[a] + (P[b] - P[a]) * v.t + (-hz) * v.lane
       const z = P[a + 2] + (P[b + 2] - P[a + 2]) * v.t + hx * v.lane
       const y = P[a + 1] + (P[b + 1] - P[a + 1]) * v.t
-      if ((x - focus.x) ** 2 + (z - focus.z) ** 2 > r2) { v.active = false; continue }
+      if ((x - focus.x) ** 2 + (z - focus.z) ** 2 > r2) { v.active = false; v.x = undefined; continue }
+      v.x = x; v.y = y; v.z = z; v.hx = hx; v.hz = hz
       this._p.set(x, y, z)
       this._q.setFromAxisAngle(this._up, Math.atan2(hx, hz))
       this._m.compose(this._p, this._q, this._s)
@@ -162,7 +232,48 @@ export class Traffic {
     }
   }
 
+  /**
+   * Collision between the player's vehicle (a capsule along its heading) and traffic.
+   * Returns { vehicle, nx, nz, depth, closing } for the deepest overlap, or null.
+   * (nx, nz) points from the other vehicle towards the player; closing = impact speed in m/s.
+   */
+  hitTest(x, z, hx, hz, half, radius, vx = 0, vz = 0) {
+    let best = null
+    const cells = this._cells
+    if (!cells) return null
+    const cx = Math.floor(x / 25), cz = Math.floor(z / 25)
+    for (let gx = cx - 1; gx <= cx + 1; gx++) for (let gz = cz - 1; gz <= cz + 1; gz++) {
+      for (const o of cells.get(gx * 100003 + gz) || []) {
+        if (!o.active || o.x === undefined) continue
+        const d = segSegDist(x - hx * half, z - hz * half, x + hx * half, z + hz * half,
+          o.x - o.hx * o.half, o.z - o.hz * o.half, o.x + o.hx * o.half, o.z + o.hz * o.half)
+        const pen = radius + o.width - d.dist
+        if (pen <= 0 || (best && pen < best.depth)) continue
+        const nl = Math.hypot(d.nx, d.nz) || 1
+        const nx = d.nx / nl, nz = d.nz / nl
+        const closing = -((vx - o.hx * o.cur) * nx + (vz - o.hz * o.cur) * nz)
+        best = { vehicle: o, nx, nz, depth: pen, closing }
+      }
+    }
+    return best
+  }
+
+  /** Knock a vehicle out of traffic for a few seconds (after a crash). */
+  stun(v, seconds = 4) { v.stun = seconds; v.cur = 0 }
+
   dispose() {
     for (const m of this.meshes) { m.geometry.dispose(); m.dispose() }
   }
+}
+
+/** Closest distance between segments AB and CD (2D); (nx, nz) runs from CD's closest point to AB's. */
+function segSegDist(ax, az, bx, bz, cx, cz, dx, dz) {
+  const ux = bx - ax, uz = bz - az, vx = dx - cx, vz = dz - cz, wx = ax - cx, wz = az - cz
+  const a = ux * ux + uz * uz, b = ux * vx + uz * vz, c = vx * vx + vz * vz, d = ux * wx + uz * wz, e = vx * wx + vz * wz
+  const D = a * c - b * b
+  let s = D > 1e-9 ? Math.max(0, Math.min(1, (b * e - c * d) / D)) : 0
+  let t = c > 1e-9 ? (b * s + e) / c : 0
+  if (t < 0) { t = 0; s = a > 1e-9 ? Math.max(0, Math.min(1, -d / a)) : 0 } else if (t > 1) { t = 1; s = a > 1e-9 ? Math.max(0, Math.min(1, (b - d) / a)) : 0 }
+  const px = ax + ux * s, pz = az + uz * s, qx = cx + vx * t, qz = cz + vz * t
+  return { dist: Math.hypot(px - qx, pz - qz), nx: px - qx, nz: pz - qz }
 }

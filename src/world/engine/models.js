@@ -43,6 +43,13 @@ export function part(geo, color, { pos = [0, 0, 0], rot = [0, 0, 0], scale = [1,
   return g
 }
 
+/** A transformed copy of an already-coloured model (keeps its own colours). */
+export function place(geo, { pos = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1] } = {}) {
+  const g = geo.clone()
+  _m.compose(new THREE.Vector3(...pos), _q.setFromEuler(_e.set(...rot)), new THREE.Vector3(...scale))
+  return g.applyMatrix4(_m)
+}
+
 export function merge(parts) {
   const list = parts.flat().filter(Boolean)
   const g = mergeGeometries(list, false)
@@ -382,6 +389,40 @@ export function billboardGeometry() {
     box(10.8, 0.12, 1.2, 0x3a4048, [0, 9.35, 0.4]),
     ...[-3, 0, 3].map((x) => box(0.08, 0.5, 0.08, 0x3a4048, [x, 9.6, 0.95])),
     ...[-4, 0, 4].map((x) => box(0.12, 0.35, 0.5, 0x2b3036, [x, 15.1, 0.3])),
+  ])
+}
+
+/**
+ * Roadside mechanic workshop: open shed with a rusty zinc roof, a car up on blocks, a tyre stack
+ * and an oil drum. The painted sign is a separate plane (faces +Z, centre at y = 4.3).
+ */
+export function workshopGeometry() {
+  const posts = [[-4, -3], [4, -3], [-4, 3], [4, 3]].map(([x, z]) => cyl(0.1, 0.12, 3.6, 6, 0x5a4a3a, { pos: [x, 1.8, z] }))
+  const tyres = [0, 1, 2, 3].map((i) => part(new THREE.TorusGeometry(0.32, 0.13, 6, 12), 0x1b1c1e, { pos: [5.2, 0.15 + i * 0.27, 1.6], rot: [Math.PI / 2, 0, 0] }))
+  return merge([
+    box(9, 0.12, 7, 0x6b6a66, [0, 0.06, 0]),                                // oil-stained slab
+    ...posts,
+    box(9.4, 0.12, 7.6, [0x8a5a44, 0xa8724f], [0, 3.75, 0], [0.12, 0, 0]),  // rusty zinc roof, sloped
+    box(9, 1.6, 0.12, 0xc9b49a, [0, 0.8, -3.4]),                           // low back wall
+    box(5.2, 1.0, 0.25, 0x0f1419, [0, 4.3, 3.2]),                          // sign board frame
+    ...tyres,
+    cyl(0.32, 0.32, 0.9, 10, 0x1d5aa8, { pos: [-4.6, 0.45, 2.2] }),          // oil drum
+    box(1.6, 0.8, 0.6, 0x3a3d42, [-3, 0.4, -2.6]),                         // tool bench
+    ...[[-0.9, 1.1], [0.9, 1.1], [-0.9, -1.1], [0.9, -1.1]].map(([x, z]) => box(0.35, 0.4, 0.35, 0x8a8f96, [x, 0.2, z])), // blocks
+    place(carGeometry(), { pos: [0, 0.35, 0], rot: [0, 0.3, 0] }),
+  ])
+}
+
+/** Car showroom: a glass box with a forecourt; two cars on display. Sign plane faces +Z at y = 6.2. */
+export function showroomGeometry() {
+  return merge([
+    box(18, 0.2, 14, 0x9c9a96, [0, 0.1, 0]),
+    box(16, 5, 10, [0x2f4a5c, 0x6f9fb8], [0, 2.6, -1.5]),
+    box(16.4, 0.5, 10.4, 0xf2f2f2, [0, 5.3, -1.5]),
+    box(6, 1.3, 0.3, 0x0f1419, [0, 6.2, 3.6]),
+    place(carGeometry(), { pos: [-3.5, 0.2, 5], rot: [0, 0.6, 0] }),
+    place(koropeGeometry(), { pos: [3.5, 0.2, 4.6], rot: [0, -0.6, 0] }),
+    ...[-7, -3.5, 0, 3.5, 7].map((x) => cyl(0.05, 0.05, 6, 4, 0xdddddd, { pos: [x, 3, 6.6] })),
   ])
 }
 

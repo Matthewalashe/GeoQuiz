@@ -5,6 +5,7 @@ import { supabase, signOut } from '../../lib/supabase.js'
 import { broadcastNotification, notifyListingApproved } from '../../lib/push.js'
 import { searchUsers, sendOfficialMessage, broadcastOfficialMessage } from '../../lib/messaging.js'
 import AdminGuard from './AdminGuard.jsx'
+import LocationPicker from '../LocationPicker.jsx'
 import {
   DataBarVerticalRegular, LocationRegular, GiftRegular, DiamondRegular,
   MapRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular,
@@ -21,6 +22,7 @@ const SECTIONS = [
   { id: 'listings', label: 'Listings', icon: <LocationRegular />, table: 'cms_listings' },
   { id: 'deals', label: 'Deals', icon: <GiftRegular />, table: 'cms_deals' },
   { id: 'sponsors', label: 'Sponsors', icon: <DiamondRegular />, table: 'cms_sponsors' },
+  { id: 'world_ads', label: 'World Billboards', icon: <ImageRegular />, table: 'cms_world_ads' },
   { id: 'discovery', label: 'Discovery', icon: <MapRegular />, table: 'cms_discovery' },
   { id: 'questions', label: 'Questions', icon: <QuestionRegular />, table: 'cms_questions' },
   { id: 'wordgame', label: 'Word Game', icon: <TextFontRegular />, table: 'cms_wordgame' },
@@ -101,6 +103,25 @@ const FIELD_DEFS = {
     { key: 'cta', label: 'CTA Label', type: 'text' },
     { key: 'url', label: 'CTA URL', type: 'text' },
     { key: 'tier', label: 'Tier', type: 'select', options: ['bronze','silver','gold'] },
+    { key: 'active', label: 'Active', type: 'checkbox' },
+    { key: 'status', label: 'Status', type: 'select', options: ['draft','published','archived'] },
+  ],
+  cms_world_ads: [
+    { key: 'id', label: 'Ad ID', type: 'text', required: true, placeholder: 'e.g. indomie-oct-2026' },
+    { key: 'title', label: 'Headline', type: 'text', required: true, placeholder: 'Shown big on the billboard' },
+    { key: 'subtitle', label: 'Second line', type: 'text', placeholder: 'e.g. Now in every Lagos market' },
+    { key: 'image', label: 'Logo or artwork', type: 'image', full: true, placeholder: 'Logo (square) or full artwork (2:1, e.g. 2048×1024)' },
+    { key: 'full_artwork', label: 'Artwork fills the whole board (no text drawn)', type: 'checkbox' },
+    { key: 'color', label: 'Board colour', type: 'color' },
+    { key: 'cta', label: 'Call to action', type: 'text', placeholder: 'Tap to visit' },
+    { key: 'link', label: 'Link (route or https URL)', type: 'text', placeholder: '/pass/my-event or https://…' },
+    { key: 'business_id', label: 'Wanda business ID (opens the listing in-game)', type: 'text', placeholder: 'business_listings id — optional' },
+    { key: 'placement', label: 'Placement', type: 'select', options: ['rotation', 'fixed', 'storefront'] },
+    { key: 'location', label: 'Location (fixed billboard or storefront sign) — tap the map', type: 'location', full: true },
+    { key: 'heading', label: 'Faces (degrees, 0 = north; empty = nearest road)', type: 'number', step: '1', min: 0, max: 359 },
+    { key: 'weight', label: 'Rotation weight (1–10)', type: 'number', min: 1, max: 10 },
+    { key: 'starts_at', label: 'Starts', type: 'date' },
+    { key: 'ends_at', label: 'Ends', type: 'date' },
     { key: 'active', label: 'Active', type: 'checkbox' },
     { key: 'status', label: 'Status', type: 'select', options: ['draft','published','archived'] },
   ],
@@ -252,6 +273,7 @@ const TABLE_COLS = {
   cms_listings: ['name','category','area','rating','is_featured','sort_order','status'],
   cms_deals: ['business','offer','category','expiry','featured','status'],
   cms_sponsors: ['brand','tier','active','status'],
+  cms_world_ads: ['image','title','placement','weight','impressions','taps','active','status'],
   cms_discovery: ['name','category','area','rating','sponsored','status'],
   cms_questions: ['question','category','difficulty','region','status'],
   cms_wordgame: ['word','clue','category','sort_order'],
@@ -351,6 +373,11 @@ function CrudSection({ table, session, profile }) {
       // ONLY send fields that exist in the FIELD_DEFS schema for this table.
       // This prevents "column not found" errors on tables with different schemas.
       const knownKeys = new Set((FIELD_DEFS[table] || []).map(f => f.key))
+      // a map picker edits lat/lng
+      if (knownKeys.delete('location')) { knownKeys.add('lat'); knownKeys.add('lng') }
+      for (const k of ['weight', 'heading']) if (k in record) record[k] = record[k] === '' || record[k] == null ? null : Number(record[k])
+      for (const k of ['starts_at', 'ends_at', 'business_id']) if (record[k] === '') record[k] = null
+      if (table === 'cms_world_ads') { record.weight = record.weight || 1; record.placement = record.placement || 'rotation' }
       // Always include id and updated_at
       knownKeys.add('id')
       knownKeys.add('updated_at')
@@ -519,6 +546,8 @@ function CrudSection({ table, session, profile }) {
                         <input type="checkbox" checked={!!form[f.key]} onChange={e => setForm(prev => ({ ...prev, [f.key]: e.target.checked }))} />
                         {form[f.key] ? 'Yes' : 'No'}
                       </label>
+                    ) : f.type === 'location' ? (
+                      <LocationPicker value={{ lat: form.lat, lng: form.lng }} onChange={({ lat, lng }) => setForm(prev => ({ ...prev, lat, lng }))} hint="Tap the map to place it in Wanda World." />
                     ) : f.type === 'color' ? (
                       <input type="color" value={form[f.key] || '#0ea5e9'} onChange={e => setForm(prev => ({ ...prev, [f.key]: e.target.value }))} />
                     ) : f.type === 'image' ? (

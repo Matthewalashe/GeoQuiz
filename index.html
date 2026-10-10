@@ -146,10 +146,10 @@
     }
     </script>
 
-    <!-- Google Fonts: Space Grotesk + Inter -->
+    <!-- Google Fonts: Public Sans (Wanda brand typeface) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet" />
 
     <!-- Preconnect to critical third-party origins -->
     <link rel="preconnect" href="https://xyfqpnveymkpizltwsdo.supabase.co" />
@@ -163,7 +163,7 @@
   </head>
   <body>
     <!-- Splash screen — X-style clean white logo animation -->
-    <div id="splash" style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#FFFFFF;font-family:'Space Grotesk','Inter',sans-serif;transition:opacity 0.4s ease,visibility 0.4s ease">
+    <div id="splash" style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#FFFFFF;font-family:'Public Sans',sans-serif;transition:opacity 0.4s ease,visibility 0.4s ease">
       <div style="text-align:center;animation:splashIn 0.6s ease forwards">
         <img src="/wanda-logo.png" alt="Wanda" style="width:80px;height:80px;object-fit:contain" />
       </div>
@@ -235,7 +235,7 @@
       setTimeout(function() {
         var root = document.getElementById('root');
         if (root && root.children.length === 0) {
-          root.innerHTML = '<div style="padding:2rem;text-align:center;font-family:Inter,sans-serif;color:#fff;background:#1a1a2e;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center">'
+          root.innerHTML = '<div style="padding:2rem;text-align:center;font-family:Public Sans,sans-serif;color:#fff;background:#1a1a2e;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center">'
             + '<h2 style="color:#C8963E;margin-bottom:1rem">App is taking too long</h2>'
             + '<p style="color:#aaa;margin-bottom:1.5rem;max-width:350px">The app is still loading. This usually means a network issue or a JavaScript error. Check the browser console (F12) for details.</p>'
             + '<button onclick="location.reload()" style="padding:12px 32px;border-radius:25px;background:#C8963E;color:#fff;border:none;font-size:16px;cursor:pointer;margin-bottom:0.75rem">Reload</button>'
