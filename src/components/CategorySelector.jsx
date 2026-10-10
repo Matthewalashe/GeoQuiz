@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import LevelSelect from './LevelSelect.jsx'
 import { getGameCards } from '../lib/cms.js'
 import { CATEGORIES, REGIONS, getQuestionsByRegion } from '../data/questions.js'
+import { openTopUp } from '../lib/topup.js'
 import {
   getWallet, getStreak, getGameProgress,
   getGames, loadGameConfig,
@@ -476,7 +477,7 @@ export default function CategorySelector({ session }) {
       {/* ── Your numbers ── */}
       {userId && (
         <div className="ph-stats">
-          <div className="ph-stat ph-stat--gold"><small>Naira</small><b>₦{(wallet?.coins ?? 0).toLocaleString('en-NG')}</b></div>
+          <button type="button" className="ph-stat ph-stat--gold ph-stat--btn" onClick={openTopUp} title="Add money"><small>Naira · Add money</small><b>₦{(wallet?.coins ?? 0).toLocaleString('en-NG')}</b></button>
           <Link to="/dashboard" onClick={() => setTimeout(() => window.dispatchEvent(new CustomEvent('dashboard-tab', { detail: 'journey' })), 100)} className="ph-stat"><small>Day streak</small><b>{streak?.current_streak ?? 0}</b></Link>
           <div className="ph-stat"><small>All-time XP</small><b>{(wallet?.lifetime_coins ?? 0).toLocaleString('en-NG')}</b></div>
           <Link to="/leaderboard" className="ph-stat"><small>Rank</small><b>{userRank?.rank ? `#${userRank.rank}` : '—'}</b></Link>

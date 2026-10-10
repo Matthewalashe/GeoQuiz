@@ -259,7 +259,7 @@ export default function TriviaGame() {
       try {
         const pct = Math.round((total / (questions.length * 150)) * 100)
         const coins = calculateGameReward(pct)
-        if (coins > 0) { addCoins(coins, 'Trivia game reward'); setEarnedCoins(coins) }
+        if (coins > 0) { addCoins(coins, 'Trivia game reward', { serverAwarded: true }); setEarnedCoins(coins) }
       } catch {}
       autoSubmitScore({ gameType: 'trivia', score: total, maxScore: questions.length * 150, questionCount: questions.length })
       // Track used question IDs

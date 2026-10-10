@@ -242,7 +242,7 @@ export default function PinPointGame() {
       } catch {}
       try {
         const coins = calculateGameReward(pctForReward)
-        if (coins > 0) { addCoins(coins, 'PinPoint game reward'); setCoinsEarned(coins) }
+        if (coins > 0) { addCoins(coins, 'PinPoint game reward', { serverAwarded: true }); setCoinsEarned(coins) }
       } catch {}
       autoSubmitScore({ gameType: 'pinpoint', score: finalTotal, maxScore })
       // Track used place indices

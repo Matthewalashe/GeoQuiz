@@ -231,7 +231,7 @@ export default function PostCards() {
       try {
         const coins = calculateGameReward(finalScore, maxScore)
         if (coins > 0) {
-          addCoins(coins, 'PostCards reward')
+          addCoins(coins, 'PostCards reward', { serverAwarded: true })
           setEarnedCoins(coins)
         }
       } catch {}

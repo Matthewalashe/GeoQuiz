@@ -58,6 +58,7 @@ const Dashboard = lazy(() => import('./components/Dashboard.jsx'))
 // const Achievements = lazy(() => import('./components/Achievements.jsx'))
 // const Community = lazy(() => import('./components/Community.jsx'))
 const PostCards = lazy(() => import('./components/PostCards.jsx'))
+const WalletTopUp = lazy(() => import('./components/WalletTopUp.jsx'))
 // const WordGame = lazy(() => import('./components/WordGame.jsx'))
 // const Rewards = lazy(() => import('./components/Rewards.jsx'))
 const TriviaGame = lazy(() => import('./components/TriviaGame.jsx'))
@@ -94,6 +95,7 @@ import { processDailyLogin, getXPData, getLevel, getLevelTitle, getCurrentLeague
 import { preloadQuestionBank } from './engine/questionBank.js'
 import { scheduleNotifChecks, getNotifPermission } from './engine/notifications.js'
 import { supabase, getProfile, ensureProfile, syncLocalProgress } from './lib/supabase.js'
+import { getServerBalance, resetGuestWallet } from './engine/coinEconomy.js'
 // import { CelebrationOverlay, useCelebrations, checkMilestones } from './engine/celebrations.jsx'
 // import { getBalance } from './engine/coinEconomy.js'
 
@@ -124,6 +126,14 @@ export default function App() {
 
   const [dailyToast, setDailyToast] = useState(null)
   const [session, setSession] = useState(null)
+  const [topupOpen, setTopupOpen] = useState(false)
+
+  // "Add money" can be opened from anywhere via openTopUp() (src/lib/topup.js)
+  useEffect(() => {
+    const open = () => setTopupOpen(true)
+    window.addEventListener('wanda:topup', open)
+    return () => window.removeEventListener('wanda:topup', open)
+  }, [])
   const [profile, setProfile] = useState(null)
 
   // Auth & Profile management
@@ -163,6 +173,7 @@ export default function App() {
         handleAuthUser(session.user)
       } else {
         setProfile(null)
+        if (event === 'SIGNED_OUT') resetGuestWallet()
       }
     })
 
@@ -177,6 +188,7 @@ export default function App() {
     try {
       // ensureProfile: checks if profile exists, creates it if not
       const p = await ensureProfile(user)
+      getServerBalance() // the server wallet replaces any guest play balance
       setProfile(p)
 
       // Send welcome notifications for brand-new users
@@ -323,6 +335,7 @@ export default function App() {
         </nav>
       )}
       {/* <CelebrationOverlay {...celebrationProps} /> */}
+      {topupOpen && <Suspense fallback={null}><WalletTopUp onClose={() => setTopupOpen(false)} /></Suspense>}
       {session && profile && <ProfileCompletePrompt session={session} profile={profile} />}
       <main className={isGamePage ? 'app-main-full' : isStandalonePage ? '' : 'app-main'}>
         <PageTransition>

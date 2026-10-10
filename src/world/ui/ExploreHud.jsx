@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { PersonWalkingRegular, VehicleBusRegular, AirplaneTakeOffRegular, MapRegular, HomeRegular, DismissRegular, ArrowUpRegular, ArrowDownRegular, ImageMultipleRegular, DirectionsRegular, BuildingShopRegular, StarFilled, ChevronDownRegular, ChevronUpRegular, BriefcaseRegular } from '@fluentui/react-icons'
+import { PersonWalkingRegular, VehicleBusRegular, AirplaneTakeOffRegular, MapRegular, HomeRegular, DismissRegular, ArrowUpRegular, ArrowDownRegular, ImageMultipleRegular, DirectionsRegular, BuildingShopRegular, StarFilled, ChevronDownRegular, ChevronUpRegular, BriefcaseRegular, AddRegular } from '@fluentui/react-icons'
+import { openTopUp } from '../../lib/topup.js'
 import { useWorld, worldStore } from '../store.js'
 import { useEngine } from './engineContext.js'
 import { formatDistance } from '../engine/geo.js'
@@ -86,7 +87,7 @@ export function ExploreHud({ onMenu }) {
       )}
 
       <div className="ww-hud-tr">
-        <div className="ww-panel ww-balance">₦ <b>{balance.toLocaleString('en-NG')}</b></div>
+        <button className="ww-panel ww-balance" title="Add money" onClick={openTopUp}>₦ <b>{balance.toLocaleString('en-NG')}</b><AddRegular className="ww-balance-add" /></button>
         <HudToggle />
         {!hudMin && <>
         <button className="ww-btn ww-hudbtn" title="Postcard album" onClick={() => worldStore.set({ overlay: 'album' })}><ImageMultipleRegular /><span>{cardCount()}</span></button>

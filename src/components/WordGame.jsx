@@ -267,7 +267,7 @@ export default function WordGame() {
       try {
         const coins = calculateGameReward(score, maxPts)
         if (coins > 0) {
-          addCoins(coins, 'Word Game reward')
+          addCoins(coins, 'Word Game reward', { serverAwarded: true })
           setEarnedCoins(coins)
         }
       } catch {}

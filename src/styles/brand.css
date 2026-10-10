@@ -112,6 +112,8 @@ h1, h2, h3, h4 { font-weight: 800; letter-spacing: -0.02em; }
 .ph-stat small { display: block; color: var(--text-secondary); font-size: 0.78rem; font-weight: 600; }
 .ph-stat b { font-size: 1.4rem; font-weight: 900; }
 .ph-stat--gold b { color: var(--wanda-gold-strong); }
+.ph-stat--btn { font: inherit; text-align: left; cursor: pointer; }
+.ph-stat--btn:hover { border-color: var(--wanda-gold-strong); }
 
 .ph-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin: 30px 0 14px; }
 .ph-head h2 { margin: 0; font-size: 1.45rem; }

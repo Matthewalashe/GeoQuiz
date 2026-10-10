@@ -1,91 +1,159 @@
 /**
- * COIN ECONOMY ENGINE
- * Local coin wallet with transaction history.
- * Rule: Coins are earned through gameplay, spent in the store.
+ * NAIRA WALLET
+ * One spendable balance in whole Naira (₦). No withdrawals.
  *
- * Earning:
- * - Game completion: 5-50 coins based on score
- * - Daily login streak: 5-25 coins
- * - Achievement milestones: 10-100 coins
+ * Signed in: the server wallet (wallets.coins) is the source of truth. Changes apply locally
+ * at once so the UI stays snappy, then the server answers with the real balance and we
+ * reconcile to it. Rewards go through wallet_reward (capped per day on the server), spending
+ * through wallet_spend, and real-money top-ups only through Paystack + /api/paystack-verify.
  *
- * Spending:
- * - Store items (themes, power-ups, badges)
+ * Guests: a local play balance (starts at ₦100) that is replaced by the server balance on sign-in.
  */
 
 const STORAGE_KEY = 'wanda_coins'
 const TX_KEY = 'wanda_coin_tx'
+const GUEST_START = 100
 
 // ── Wallet ──
 
 export function getBalance() {
-  // Sync balance is from localStorage, but we also check server
-  return parseInt(localStorage.getItem(STORAGE_KEY) || '100', 10)
-}
-
-// Async version that checks server wallet first
-export async function getServerBalance() {
-  try {
-    const { supabase } = await import('../lib/supabase.js')
-    if (!supabase) return getBalance()
-    const { data: { session } } = await supabase.auth.getSession()
-    if (!session?.user?.id) return getBalance()
-    const { data } = await supabase.from('wallets').select('balance').eq('user_id', session.user.id).single()
-    if (data?.balance !== undefined) {
-      // Sync localStorage with server
-      localStorage.setItem(STORAGE_KEY, String(data.balance))
-      return data.balance
-    }
-  } catch (e) {
-    console.warn('Server balance check failed, using local:', e.message)
-  }
-  return getBalance()
+  return parseInt(localStorage.getItem(STORAGE_KEY) || String(GUEST_START), 10)
 }
 
 function setBalance(amount) {
   localStorage.setItem(STORAGE_KEY, String(Math.max(0, amount)))
 }
 
-export function addCoins(amount, reason = 'earned') {
-  const bal = getBalance()
-  const newBal = bal + amount
-  setBalance(newBal)
-  logTransaction(amount, reason, newBal)
-  window.dispatchEvent(new CustomEvent('wanda:wallet-changed', { detail: { coins: newBal, delta: amount, reason } }))
-
-  // Also sync to server if authenticated
-  syncToServer(amount, reason).catch(() => {})
-
-  return newBal
+function announce(coins, delta, reason) {
+  window.dispatchEvent(new CustomEvent('wanda:wallet-changed', { detail: { coins, delta, reason } }))
 }
 
-async function syncToServer(amount, reason) {
+/** Supabase client + signed-in user id, or null for guests / no backend. */
+async function serverUser() {
   try {
     const { supabase } = await import('../lib/supabase.js')
-    if (!supabase) return
+    if (!supabase) return null
     const { data: { session } } = await supabase.auth.getSession()
-    if (!session?.user?.id) return
-    await supabase.rpc('award_coins', {
-      p_user_id: session.user.id,
-      p_source: reason,
-      p_desc: reason
-    })
-  } catch (e) {
-    console.warn('Server coin sync failed:', e.message)
+    return session?.user?.id ? { supabase, userId: session.user.id, email: session.user.email, token: session.access_token } : null
+  } catch {
+    return null
   }
 }
 
+/** Adopt the server's figure as the local balance. */
+function reconcile(serverBalance, reason) {
+  if (typeof serverBalance !== 'number' || !Number.isFinite(serverBalance)) return
+  const before = getBalance()
+  if (before === serverBalance) return
+  setBalance(serverBalance)
+  announce(serverBalance, serverBalance - before, reason || 'sync')
+}
+
+/** Fetch the server wallet (signed in) and sync the local balance to it. */
+export async function getServerBalance() {
+  const s = await serverUser()
+  if (!s) return getBalance()
+  try {
+    const { data, error } = await s.supabase.from('wallets').select('coins').eq('user_id', s.userId).maybeSingle()
+    if (error) throw error
+    reconcile(data?.coins ?? 0, 'sync')
+  } catch (e) {
+    console.warn('Wallet sync failed, using local balance:', e.message)
+  }
+  return getBalance()
+}
+
+/**
+ * Credit the wallet. `serverAwarded: true` means the server already credits this reward
+ * itself (via complete_level), so we only show it locally and then resync.
+ */
+export function addCoins(amount, reason = 'earned', { serverAwarded = false } = {}) {
+  amount = Math.floor(amount)
+  if (!(amount > 0)) return getBalance()
+  const newBal = getBalance() + amount
+  setBalance(newBal)
+  logTransaction(amount, reason, newBal)
+  announce(newBal, amount, reason)
+  serverReward(amount, reason, serverAwarded).catch(() => {})
+  return newBal
+}
+
+async function serverReward(amount, reason, serverAwarded) {
+  const s = await serverUser()
+  if (!s) return
+  if (serverAwarded) {
+    // give complete_level a moment to land, then take the server's figure
+    setTimeout(() => { getServerBalance() }, 2500)
+    return
+  }
+  const { data, error } = await s.supabase.rpc('wallet_reward', { p_amount: Math.min(amount, 100), p_reason: String(reason).slice(0, 120) })
+  if (error) { console.warn('wallet_reward failed:', error.message); getServerBalance(); return }
+  reconcile(data?.new_balance, data?.reason === 'daily_cap' ? 'daily_cap' : 'sync')
+}
+
 export function spendCoins(amount, reason = 'purchase') {
+  amount = Math.ceil(amount)
   const bal = getBalance()
-  if (bal < amount) return { success: false, balance: bal, error: 'Insufficient coins' }
+  if (!(amount > 0)) return { success: true, balance: bal }
+  if (bal < amount) return { success: false, balance: bal, error: 'Not enough Naira in your wallet' }
   const newBal = bal - amount
   setBalance(newBal)
   logTransaction(-amount, reason, newBal)
-  window.dispatchEvent(new CustomEvent('wanda:wallet-changed', { detail: { coins: newBal, delta: -amount, reason } }))
+  announce(newBal, -amount, reason)
+  serverSpend(amount, reason).catch(() => {})
   return { success: true, balance: newBal }
+}
+
+async function serverSpend(amount, reason) {
+  const s = await serverUser()
+  if (!s) return
+  const { data, error } = await s.supabase.rpc('wallet_spend', { p_amount: amount, p_reason: String(reason).slice(0, 120) })
+  if (error || !data?.success) {
+    if (error) console.warn('wallet_spend failed:', error.message)
+    getServerBalance()
+    return
+  }
+  reconcile(data.new_balance, 'sync')
+}
+
+/** After sign-out the device goes back to a fresh guest play balance. */
+export function resetGuestWallet() {
+  const before = getBalance()
+  setBalance(GUEST_START)
+  if (before !== GUEST_START) announce(GUEST_START, GUEST_START - before, 'signed_out')
 }
 
 export function canAfford(amount) {
   return getBalance() >= amount
+}
+
+// ── Top-ups (real money via Paystack) ──
+
+export const TOPUP_MIN = 100
+export const TOPUP_MAX = 200000
+export const PAYSTACK_PUBLIC_KEY = import.meta.env.VITE_PAYSTACK_PUBLIC_KEY || ''
+
+/** Who is paying — top-ups need a signed-in account so the money lands in the right wallet. */
+export async function topupAccount() {
+  const s = await serverUser()
+  return s?.email ? { userId: s.userId, email: s.email, token: s.token } : null
+}
+
+/** After Paystack reports success, have our server confirm with Paystack and credit the wallet. */
+export async function confirmTopup(reference) {
+  const s = await serverUser()
+  if (!s) throw new Error('Please sign in again')
+  const r = await fetch('/api/paystack-verify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.token}` },
+    body: JSON.stringify({ reference }),
+  })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok || !j.ok) throw new Error(j.error || 'Could not confirm the payment')
+  logTransaction(j.amount, 'Wallet top-up', j.balance ?? getBalance() + j.amount)
+  if (typeof j.balance === 'number') reconcile(j.balance, 'topup')
+  else await getServerBalance()
+  return j
 }
 
 // ── Transactions ──

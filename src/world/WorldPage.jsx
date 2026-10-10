@@ -107,6 +107,11 @@ export default function WorldPage() {
     })
     return () => engine.setBusinessHandler(null)
   }, [engine, navigate, setParams])
+  // the wallet can change outside the game (server reconcile, top-up)
+  useEffect(() => {
+    window.addEventListener('wanda:wallet-changed', refreshBalance)
+    return () => window.removeEventListener('wanda:wallet-changed', refreshBalance)
+  }, [])
   useEffect(() => {
     if (!engine) return
     if (overlayOpen) engine.pause()

@@ -1,0 +1,50 @@
+.wt-backdrop {
+  position: fixed; inset: 0; z-index: 10000; background: rgba(0, 0, 0, 0.55);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.wt-sheet {
+  width: 100%; max-width: 400px; background: var(--bg, #fff); color: var(--text, #0f1419);
+  border-radius: 20px; padding: 18px 18px 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  font-family: var(--font-body);
+}
+.wt-sheet header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.wt-sheet h2 { font-size: 1.15rem; margin: 0; flex: 1; }
+.wt-x {
+  border: 0; background: transparent; color: inherit; width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer; font-size: 18px;
+}
+.wt-x:hover { background: var(--surface-container, rgba(0, 0, 0, 0.06)); }
+.wt-balance {
+  display: flex; align-items: baseline; justify-content: space-between; padding: 12px 14px; margin-bottom: 14px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.12)); border-radius: 14px;
+}
+.wt-balance small { color: var(--text-secondary, #536471); font-size: 0.8rem; }
+.wt-balance b { font-size: 1.35rem; font-weight: 900; }
+.wt-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.wt-chip {
+  padding: 10px 0; border-radius: 999px; border: 1px solid var(--border, rgba(0, 0, 0, 0.15));
+  background: transparent; color: inherit; font-weight: 700; font-size: 0.9rem; cursor: pointer;
+}
+.wt-chip.on { background: var(--text, #0f1419); color: var(--bg, #fff); border-color: var(--text, #0f1419); }
+.wt-custom { display: block; margin-top: 12px; }
+.wt-custom span { font-size: 0.8rem; color: var(--text-secondary, #536471); }
+.wt-custom div {
+  display: flex; align-items: center; gap: 6px; margin-top: 4px; padding: 0 12px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.15)); border-radius: 12px;
+}
+.wt-custom div:focus-within { border-color: var(--text); box-shadow: var(--ring); }
+.wt-custom input {
+  flex: 1; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; font-size: 1rem; padding: 11px 0; min-width: 0;
+}
+.wt-pay { width: 100%; justify-content: center; margin-top: 14px; font-size: 1rem; }
+.wt-pay:disabled { opacity: 0.5; cursor: not-allowed; }
+.wt-note { color: var(--text-secondary, #536471); font-size: 0.92rem; line-height: 1.45; margin: 4px 0 0; }
+.wt-err { color: #d4183d; font-size: 0.85rem; margin: 8px 0 0; }
+.wt-fine {
+  display: flex; gap: 6px; align-items: flex-start; color: var(--text-secondary, #536471);
+  font-size: 0.75rem; line-height: 1.4; margin: 10px 0 0;
+}
+.wt-fine svg { flex: none; margin-top: 2px; }
+.wt-done { text-align: center; padding: 8px 0 0; }
+.wt-done svg { color: var(--wanda-gold-strong, #d9a900); }
+.wt-done p { margin: 6px 0 0; font-weight: 700; }

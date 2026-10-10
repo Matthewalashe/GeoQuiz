@@ -399,7 +399,7 @@ export default function FlagStackGame() {
       const pct = Math.min(100, Math.round((finalScore / Math.max(roundNum * 100, 1)) * 100))
       const coins = calculateGameReward(pct)
       if (coins > 0) {
-        addCoins(coins, 'FlagStack game reward')
+        addCoins(coins, 'FlagStack game reward', { serverAwarded: true })
         setCoinsEarned(coins)
       }
     } catch {}

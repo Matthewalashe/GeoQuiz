@@ -144,7 +144,7 @@ export default function CrosswordGame() {
       } catch {}
       try {
         const coins = calculateGameReward(100)
-        if (coins > 0) { addCoins(coins, 'Crossword game reward'); setEarnedCoins(coins) }
+        if (coins > 0) { addCoins(coins, 'Crossword game reward', { serverAwarded: true }); setEarnedCoins(coins) }
       } catch {}
       showStarBurst(3)
       setTimeout(() => openChest(100), 800)

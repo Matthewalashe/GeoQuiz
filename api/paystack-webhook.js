@@ -1,0 +1,41 @@
+// POST /api/paystack-webhook — Paystack calls this for every successful charge, so a top-up
+// is credited even if the player closed the app before /api/paystack-verify ran.
+// Set the webhook URL in the Paystack dashboard to https://<your-domain>/api/paystack-webhook
+import crypto from 'crypto'
+import { configured, PAYSTACK_SECRET, verifyTransaction, checkCharge, creditTopup } from './_wallet.js'
+
+export const config = { api: { bodyParser: false } }
+
+function rawBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = []
+    req.on('data', (c) => chunks.push(c))
+    req.on('end', () => resolve(Buffer.concat(chunks)))
+    req.on('error', reject)
+  })
+}
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') { res.status(405).end(); return }
+  if (!configured()) { res.status(503).end(); return }
+  const body = await rawBody(req)
+  const signature = req.headers['x-paystack-signature'] || ''
+  const expected = crypto.createHmac('sha512', PAYSTACK_SECRET).update(body).digest('hex')
+  const ok = signature.length === expected.length && crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))
+  if (!ok) { res.status(401).end(); return }
+  let event
+  try { event = JSON.parse(body.toString('utf8')) } catch { res.status(400).end(); return }
+  // acknowledge everything we don't handle so Paystack stops retrying
+  if (event?.event !== 'charge.success') { res.status(200).end(); return }
+  try {
+    // re-verify with the API rather than trusting the payload alone
+    const tx = await verifyTransaction(event.data?.reference)
+    const userId = tx?.metadata?.user_id
+    if (!userId || checkCharge(tx, userId)) { res.status(200).end(); return }
+    await creditTopup(userId, Math.floor(tx.amount / 100), tx.reference, tx.channel)
+    res.status(200).end()
+  } catch (e) {
+    console.error('paystack-webhook', e)
+    res.status(500).end() // Paystack retries
+  }
+}

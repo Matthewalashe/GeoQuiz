@@ -155,7 +155,7 @@ export default function PuzzleGame() {
           const finalScore = score + pts
           const pct = Math.round((finalScore / (activePuzzles.length * 300)) * 100)
           const coins = calculateGameReward(pct)
-          if (coins > 0) addCoins(coins, 'Puzzle game reward')
+          if (coins > 0) addCoins(coins, 'Puzzle game reward', { serverAwarded: true })
         } catch {}
         setResults(prev => [...prev, { puzzle, moves: actualMoves, time: timer, stars, timeBonus }])
         setPhase('solved')

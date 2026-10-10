@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { PersonWalkingRegular, EyeRegular, TargetRegular, BuildingRegular, AirplaneTakeOffRegular, ArrowLeftRegular, ImageMultipleRegular } from '@fluentui/react-icons'
+import { PersonWalkingRegular, EyeRegular, TargetRegular, BuildingRegular, AirplaneTakeOffRegular, ArrowLeftRegular, ImageMultipleRegular, AddRegular } from '@fluentui/react-icons'
+import { openTopUp } from '../../lib/topup.js'
 import { cardCount, POSTCARDS } from '../game/album.js'
 import { useWorld, worldStore } from '../store.js'
 import { useEngine } from './engineContext.js'
@@ -64,7 +65,7 @@ export function Menu({ onStart }) {
         <button className="ww-btn" onClick={() => navigate('/play')}><ArrowLeftRegular /> Back to Wanda</button>
         <div className="ww-menu-top-r">
           <button className="ww-btn" onClick={() => worldStore.set({ overlay: 'album' })}><ImageMultipleRegular /> Album {cardCount()}/{POSTCARDS.length}</button>
-          <div className="ww-panel ww-balance">Wallet <b>₦{balance.toLocaleString('en-NG')}</b></div>
+          <button className="ww-panel ww-balance" title="Add money" onClick={openTopUp}>Wallet <b>₦{balance.toLocaleString('en-NG')}</b><AddRegular className="ww-balance-add" /></button>
         </div>
       </div>
       <div className="ww-menu-title">
