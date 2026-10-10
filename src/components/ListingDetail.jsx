@@ -1,302 +1,189 @@
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { useState, useEffect, useRef, useCallback } from 'react'
-import { getListings } from '../lib/cms.js'
+import { useState, useEffect } from 'react'
 import {
-  ArrowLeftRegular, StarRegular, CallRegular,
-  GlobeRegular, OpenRegular, ShareRegular, HeartRegular,
-  ChevronLeftRegular, ChevronRightRegular
+  ArrowLeftRegular, StarFilled, CallRegular, GlobeRegular, ShareRegular, CheckmarkRegular,
+  DirectionsRegular, LocationRegular, ClockRegular, StoreMicrosoftRegular, ChevronRightRegular, PlayCircleRegular,
 } from '@fluentui/react-icons'
+import { getListings } from '../lib/cms.js'
+import { trackFeature } from '../lib/analytics.js'
+import PhotoGallery, { FullscreenViewer } from './PhotoGallery.jsx'
+import { EmptyState } from './ui/index.jsx'
+import './business.css'
 
-function PhotoGallery({ photos, name }) {
-  const [idx, setIdx] = useState(0)
-  const trackRef = useRef(null)
-  const touchStartX = useRef(0)
-
-  const images = photos?.length > 0 ? photos : ['']
-
-  const goTo = useCallback((i) => {
-    const clamped = Math.max(0, Math.min(i, images.length - 1))
-    setIdx(clamped)
-    if (trackRef.current) {
-      trackRef.current.style.transform = `translateX(-${clamped * 100}%)`
-    }
-  }, [images.length])
-
-  const prev = () => goTo(idx - 1)
-  const next = () => goTo(idx + 1)
-
-  // Touch swipe support
-  function handleTouchStart(e) {
-    touchStartX.current = e.touches[0].clientX
-  }
-  function handleTouchEnd(e) {
-    const diff = touchStartX.current - e.changedTouches[0].clientX
-    if (Math.abs(diff) > 50) {
-      diff > 0 ? next() : prev()
-    }
-  }
-
-  return (
-    <div className="ld-gallery" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
-      <div className="ld-gallery-track" ref={trackRef} style={{ transform: `translateX(-${idx * 100}%)` }}>
-        {images.map((src, i) => (
-          <div className="ld-gallery-slide" key={i}>
-            <img
-              src={src}
-              alt={`${name} photo ${i + 1}`}
-              onError={e => { e.target.src = '' }}
-            />
-          </div>
-        ))}
-      </div>
-
-      {/* Arrows */}
-      {images.length > 1 && (
-        <>
-          {idx > 0 && (
-            <button className="ld-gallery-arrow ld-gallery-arrow-left" onClick={prev} aria-label="Previous photo">
-              <ChevronLeftRegular fontSize={20} />
-            </button>
-          )}
-          {idx < images.length - 1 && (
-            <button className="ld-gallery-arrow ld-gallery-arrow-right" onClick={next} aria-label="Next photo">
-              <ChevronRightRegular fontSize={20} />
-            </button>
-          )}
-        </>
-      )}
-
-      {/* Dots */}
-      {images.length > 1 && (
-        <div className="ld-gallery-dots">
-          {images.map((_, i) => (
-            <button
-              key={i}
-              className={`ld-gallery-dot${i === idx ? ' active' : ''}`}
-              onClick={() => goTo(i)}
-              aria-label={`Photo ${i + 1}`}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* Counter badge */}
-      {images.length > 1 && (
-        <span className="ld-gallery-counter">{idx + 1} / {images.length}</span>
-      )}
-    </div>
-  )
+// a quick game that fits each kind of place
+const QUIZ = {
+  attraction: { path: '/trivia', label: 'Heritage quiz' },
+  culture: { path: '/trivia', label: 'Culture quiz' },
+  experience: { path: '/trivia', label: 'Lagos quiz' },
+  park: { path: '/trivia', label: 'Nature quiz' },
+  nightlife: { path: '/trivia', label: 'Lagos nightlife quiz' },
+  hotel: { path: '/postcards', label: 'Landmark postcards' },
+  restaurant: { path: '/trivia', label: 'Naija food quiz' },
+  shopping: { path: '/trivia', label: 'Markets quiz' },
 }
 
+const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
+
+/**
+ * A curated place (cms_listings). These have no owner account yet, so the page leads with
+ * directions and invites the owner to claim it — claimed businesses get Wanda messaging and payments.
+ */
 export default function ListingDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const [listings, setListings] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [fetchError, setFetchError] = useState(null)
+  const [listings, setListings] = useState(null)
+  const [error, setError] = useState(null)
+  const [retry, setRetry] = useState(0)
+  const [fullscreenIdx, setFullscreenIdx] = useState(null)
+  const [copied, setCopied] = useState(false)
 
-  function loadListings() {
-    setLoading(true)
-    setFetchError(null)
+  useEffect(() => {
+    let live = true
     getListings()
-      .then(({ data, error }) => {
-        if (error) setFetchError(error)
-        setListings(data || [])
-        setLoading(false)
-      })
-      .catch(err => {
-        setFetchError(err.message || 'Failed to load listing.')
-        setLoading(false)
-      })
-  }
+      .then(({ data, error: err }) => { if (live) { setListings(data || []); setError(err || null) } })
+      .catch((e) => { if (live) { setListings([]); setError(e.message || 'Failed to load this place.') } })
+    return () => { live = false }
+  }, [retry])
 
-  useEffect(() => { loadListings() }, [])
-
-  const listing = listings.find(l => l.id === id)
-
-  const similar = listings
-    .filter(l => listing && l.category === listing.category && l.id !== listing.id)
-    .slice(0, 3)
-
-  function handleShare() {
-    if (navigator.share && listing) {
-      navigator.share({ title: listing.name, text: listing.description, url: window.location.href })
-    } else {
-      navigator.clipboard?.writeText(window.location.href)
-    }
-  }
-
-  // #40 — Track WhatsApp / Call taps
-  function trackContact(type) {
-    try {
-      const evt = { listing_id: listing?.id, listing_name: listing?.name, type, timestamp: Date.now() }
-      const events = JSON.parse(localStorage.getItem('wanda_contact_events') || '[]')
-      events.push(evt)
-      localStorage.setItem('wanda_contact_events', JSON.stringify(events))
-      // If analytics is available
-      if (typeof gtag === 'function') gtag('event', `${type}_tap`, { listing_id: listing?.id, listing_name: listing?.name })
-    } catch (e) { /* silent */ }
-  }
-
-  // #41 — Category to game type mapping
-  const CATEGORY_TO_GAME = {
- attraction: { path: '/trivia', label: 'Heritage Quiz', emoji: '' },
- culture: { path: '/trivia', label: 'Culture Quiz', emoji: '' },
- restaurant: { path: '/word', label: 'Food Word Game', emoji: '' },
- experience: { path: '/trivia', label: 'Experience Quiz', emoji: '' },
- hotel: { path: '/postcards', label: 'Landmark Quiz', emoji: '' },
- park: { path: '/trivia', label: 'Nature Quiz', emoji: '' },
- nightlife: { path: '/trivia', label: 'Lagos Nightlife Quiz', emoji: '' },
- shopping: { path: '/word', label: 'Market Word Game', emoji: '' },
-  }
-  const gameLink = listing ? CATEGORY_TO_GAME[listing.category] : null
-
-  if (loading) {
+  if (!listings) {
     return (
-      <section className="ld-page" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}>
-        <button className="ld-back" onClick={() => navigate('/explore')}>← Back</button>
- <div className="loading-icon" style={{ animation: 'float 2s ease-in-out infinite', fontSize: '3rem' }}></div>
-        <p style={{ marginTop: '1rem', color: 'var(--text-secondary)' }}>Loading place details...</p>
+      <section className="ld-page" aria-busy="true">
+        <div className="bz-skel bz-skel-hero" />
+        <div className="ld-content">
+          <div className="bz-skel" style={{ width: '30%', height: 12 }} />
+          <div className="bz-skel" style={{ width: '70%', height: 26, marginTop: 10 }} />
+          <div className="bz-skel" style={{ height: 48, marginTop: 20, borderRadius: 999 }} />
+        </div>
       </section>
     )
   }
 
-  if (fetchError) {
+  const listing = listings.find((l) => l.id === id)
+  if (error || !listing) {
     return (
-      <section className="ld-page" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: '1rem' }}>
-        <button className="ld-back" onClick={() => navigate('/explore')}>← Back</button>
- <div style={{ fontSize: '2.5rem' }}></div>
-        <p style={{ color: '#ef4444', fontSize: '0.95rem', textAlign: 'center' }}>{fetchError}</p>
-        <button onClick={loadListings} style={{ padding: '0.6rem 1.5rem', background: '#0F1419', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer' }}>Try Again</button>
-      </section>
+      <EmptyState mark title={error ? "Couldn't load this place" : 'Place not found'} action={
+        <div className="ui-row">
+          {error && <button className="ui-btn ui-btn--primary" onClick={() => { setListings(null); setRetry((n) => n + 1) }}>Try again</button>}
+          <Link className="ui-btn" to="/explore">Back to Explore</Link>
+        </div>
+      }>
+        {error || 'It may have been removed or the link is wrong.'}
+      </EmptyState>
     )
   }
 
-  if (!listing) {
-    return (
-      <section className="ld-page">
-        <button className="ld-back" onClick={() => navigate('/explore')}>← Back</button>
- <div className="ex-empty"><span></span><p>Place not found.</p></div>
-      </section>
-    )
+  const photos = Array.isArray(listing.photos) ? listing.photos.filter(Boolean) : []
+  const similar = listings.filter((l) => l.category === listing.category && l.id !== listing.id).slice(0, 4)
+  const quiz = QUIZ[listing.category]
+  const mapsUrl = listing.lat && listing.lng
+    ? `https://www.google.com/maps/dir/?api=1&destination=${listing.lat},${listing.lng}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${listing.name} ${listing.area || ''} Lagos`)}`
+  const price = listing.price_min
+    ? `From ${naira(listing.price_min)}${listing.price_max ? ` – ${naira(listing.price_max)}` : ''}`
+    : listing.price_min === 0 ? 'Free entry' : null
+
+  function share() {
+    if (navigator.share) navigator.share({ title: listing.name, text: listing.description, url: window.location.href }).catch(() => {})
+    else { navigator.clipboard?.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 2000) }
   }
 
   return (
-    <section className="ld-page">
-      {/* Photo gallery */}
-      <div className="ld-hero">
-        <PhotoGallery photos={listing.photos} name={listing.name} />
+    <section className="ld-page bz-page">
+      {fullscreenIdx !== null && photos.length > 0 && <FullscreenViewer images={photos} startIndex={fullscreenIdx} onClose={() => setFullscreenIdx(null)} />}
+
+      <div className={`ld-hero ${photos.length ? '' : 'bz-hero--plain'}`}>
+        {photos.length > 0
+          ? <PhotoGallery photos={photos} name={listing.name} onPhotoClick={setFullscreenIdx} />
+          : <div className="bd-brandhero"><span className="bd-brandhero-ini">{listing.name.charAt(0).toUpperCase()}</span></div>}
         <div className="ld-hero-overlay">
-          <button className="ld-back-btn" onClick={() => navigate(-1)}>
-            <ArrowLeftRegular fontSize={20} />
-          </button>
+          <button className="ld-back-btn" onClick={() => navigate(-1)} aria-label="Back"><ArrowLeftRegular fontSize={20} /></button>
           <div className="ld-hero-actions">
-            <button className="ld-icon-btn" onClick={handleShare}><ShareRegular fontSize={18} /></button>
-            <button className="ld-icon-btn"><HeartRegular fontSize={18} /></button>
+            <button className="ld-icon-btn" onClick={share} aria-label="Share">{copied ? <CheckmarkRegular fontSize={18} /> : <ShareRegular fontSize={18} />}</button>
           </div>
         </div>
       </div>
 
-      {/* Info */}
-      <div className="ld-content">
-        <div className="ld-header">
-          <div>
-            <span className="ld-category">{listing.subcategory}</span>
-            <h1 className="ld-name">{listing.name}</h1>
- <p className="ld-area"> {listing.area}, Lagos</p>
+      <div className="ld-content bz-layout">
+        <header className="bz-head">
+          <div className="bz-head-main">
+            <div className="ui-eyebrow">{listing.subcategory || listing.category}</div>
+            <h1>{listing.name}</h1>
+            {listing.area && <p className="bz-loc"><LocationRegular /> {listing.area}, Lagos</p>}
           </div>
-          <div className="ld-rating-badge">
-            <StarRegular fontSize={14} /> {listing.rating}
-          </div>
+          {listing.rating > 0 && <div className="bz-rating"><StarFilled /> {Number(listing.rating).toFixed(1)}</div>}
+        </header>
+
+        <div className="bz-chips">
+          {price && <span className="bz-chip">{price}</span>}
+          {listing.hours && <span className="bz-chip"><ClockRegular /> {listing.hours}</span>}
+          {listing.tags?.slice(0, 3).map((t) => <span key={t} className="bz-chip">{t}</span>)}
         </div>
 
-        {/* Quick info chips */}
-        <div className="ld-chips">
-          <span className="ld-chip">
-            {listing.price_min 
-              ? `From ₦${listing.price_min.toLocaleString()}${listing.price_max ? ` – ₦${listing.price_max.toLocaleString()}` : ''}`
-              : 'Free Entry'}
-          </span>
- <span className="ld-chip"> {listing.hours}</span>
-          {listing.tags?.slice(0, 3).map(t => (
-            <span key={t} className="ld-chip">#{t}</span>
-          ))}
-        </div>
-
-        {/* Description */}
-        <p className="ld-desc">{listing.description}</p>
-
-        {/* CTA buttons */}
-        <div className="ld-cta-row">
-          {listing.website && (
-            <a href={listing.website} target="_blank" rel="noopener noreferrer" className="ld-cta-primary">
-              <OpenRegular fontSize={16} /> Visit Website
-            </a>
-          )}
-          {listing.phone && (
-            <a href={`tel:${listing.phone}`} className="ld-cta-secondary" onClick={() => trackContact('call')}>
-              <CallRegular fontSize={16} /> Call
-            </a>
-          )}
-          {listing.whatsapp && (
-            <a href={`https://wa.me/${listing.whatsapp.replace(/^0/,'234')}`} target="_blank" rel="noopener noreferrer" className="ld-cta-secondary" onClick={() => trackContact('whatsapp')}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="#25D366" style={{verticalAlign:'middle',marginRight:'4px'}}><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg> WhatsApp
-            </a>
-          )}
-        </div>
-
-        {/* #41 — Play quiz about this place */}
-        {gameLink && (
-          <Link to={gameLink.path} className="ld-quiz-prompt">
-            <span className="ld-quiz-emoji">{gameLink.emoji}</span>
-            <div className="ld-quiz-text">
-              <strong>Test your knowledge — play the {gameLink.label}</strong>
-              <span>+150 pts</span>
+        <aside className="bz-side">
+          <div className="bz-actions">
+            <div className="bz-actions-main">
+              <a className="ui-btn ui-btn--primary bz-grow" href={mapsUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackFeature('place.directions', { id })}>
+                <DirectionsRegular /> Get directions
+              </a>
             </div>
-            <span className="ld-quiz-arrow">→</span>
-          </Link>
-        )}
-
-        {/* Contact info */}
-        <div className="ld-contact-grid">
-          {listing.phone && <div className="ld-contact-item"><strong>Phone</strong><span>{listing.phone}</span></div>}
-          {listing.instagram && <div className="ld-contact-item"><strong>Instagram</strong><a href={`https://instagram.com/${listing.instagram.replace('@','')}`} target="_blank" rel="noopener noreferrer">{listing.instagram}</a></div>}
-          {listing.website && <div className="ld-contact-item"><strong>Website</strong><a href={listing.website} target="_blank" rel="noopener noreferrer">{listing.website.replace('https://','')}</a></div>}
-        </div>
-
-        {/* Map */}
-        {listing.lat && listing.lng && (
-          <div className="ld-map-section">
-            <h3>Location</h3>
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${listing.lat},${listing.lng}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ld-map-link"
-            >
-              <GlobeRegular fontSize={16} /> Open in Google Maps →
-            </a>
-          </div>
-        )}
-
-        {/* Similar */}
-        {similar.length > 0 && (
-          <div className="ld-similar">
-            <h3>Similar places</h3>
-            <div className="ld-similar-row">
-              {similar.map(s => (
-                <Link key={s.id} to={`/explore/${s.id}`} className="ld-similar-card">
-                  <img src={s.photos?.[0] || ''} alt={s.name}
-                    onError={e => { e.target.src = '' }} />
-                  <strong>{s.name}</strong>
-                  <span>{s.area}</span>
-                </Link>
-              ))}
+            <div className="bz-actions-more">
+              {listing.phone && <a className="bz-mini" href={`tel:${listing.phone}`} onClick={() => trackFeature('place.call', { id })}><CallRegular /><span>Call</span></a>}
+              {listing.website && <a className="bz-mini" href={listing.website} target="_blank" rel="noopener noreferrer" onClick={() => trackFeature('place.website', { id })}><GlobeRegular /><span>Website</span></a>}
+              {listing.whatsapp && (
+                <a className="bz-mini" href={`https://wa.me/${String(listing.whatsapp).replace(/\D/g, '').replace(/^0/, '234')}`} target="_blank" rel="noopener noreferrer" onClick={() => trackFeature('place.whatsapp', { id })}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 004.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0012.04 2zm5.8 14.13c-.25.69-1.44 1.32-2 1.4-.51.08-1.15.11-1.86-.12-.43-.13-.98-.32-1.69-.62-2.98-1.29-4.92-4.29-5.07-4.49-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.6-.37.79-.37h.57c.18 0 .43-.07.67.51.25.6.84 2.06.92 2.21.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.39-.45.52-.15.15-.3.31-.13.6.17.3.77 1.27 1.65 2.06 1.14 1.01 2.09 1.33 2.39 1.48.3.15.47.12.65-.07.17-.2.74-.87.94-1.17.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.35.07.12.07.72-.18 1.42z" /></svg>
+                  <span>WhatsApp</span>
+                </a>
+              )}
             </div>
+            <Link to="/list-your-business" className="bz-claim">
+              <StoreMicrosoftRegular />
+              <span><b>Run this place?</b><small>Claim it to chat with customers and take payments on Wanda.</small></span>
+              <ChevronRightRegular />
+            </Link>
           </div>
-        )}
+        </aside>
+
+        <div className="bz-main">
+          {listing.description && <p className="bz-desc">{listing.description}</p>}
+
+          {quiz && (
+            <Link to={quiz.path} className="bz-card bz-ownercard bz-quiz">
+              <PlayCircleRegular className="bz-bank" />
+              <span className="bz-ownercard-text"><b>Play the {quiz.label}</b><small>Earn Wanda Coins while you learn about Lagos</small></span>
+              <ChevronRightRegular />
+            </Link>
+          )}
+
+          <div className="bz-about">
+            {(listing.phone || listing.instagram || listing.website || listing.hours) && (
+              <section>
+                <h3>Details</h3>
+                <dl className="bz-details">
+                  {listing.hours && <><dt>Hours</dt><dd>{listing.hours}</dd></>}
+                  {listing.phone && <><dt>Phone</dt><dd><a href={`tel:${listing.phone}`}>{listing.phone}</a></dd></>}
+                  {listing.instagram && <><dt>Instagram</dt><dd><a href={`https://instagram.com/${listing.instagram.replace('@', '')}`} target="_blank" rel="noopener noreferrer">@{listing.instagram.replace('@', '')}</a></dd></>}
+                  {listing.website && <><dt>Website</dt><dd><a href={listing.website} target="_blank" rel="noopener noreferrer">{listing.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a></dd></>}
+                </dl>
+              </section>
+            )}
+            {similar.length > 0 && (
+              <section>
+                <h3>Similar places</h3>
+                <div className="bz-similar">
+                  {similar.map((s) => (
+                    <Link key={s.id} to={`/explore/${s.id}`} className="bz-similar-card">
+                      {s.photos?.[0] ? <img src={s.photos[0]} alt="" loading="lazy" /> : <span className="bz-similar-ph">{s.name.charAt(0)}</span>}
+                      <b>{s.name}</b>
+                      <small>{s.area}</small>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+        </div>
       </div>
     </section>
   )
 }
-

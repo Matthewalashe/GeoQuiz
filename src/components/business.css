@@ -1,0 +1,116 @@
+/* Business page, payout setup and related cards */
+
+.bz-page .ld-content { padding: 18px 16px 24px; }
+.bz-hero--plain { height: auto !important; }
+.bz-hero--plain .bd-brandhero { padding: 64px 16px 8px; display: flex; }
+
+.bz-head { display: flex; gap: 12px; align-items: flex-start; }
+.bz-head-main { flex: 1; min-width: 0; }
+.bz-head h1 { margin: 2px 0 6px; font-size: clamp(1.5rem, 5vw, 1.9rem); font-weight: 900; letter-spacing: -0.025em; line-height: 1.1; }
+.bz-loc { display: flex; align-items: center; gap: 4px; margin: 0; color: var(--text-secondary); font-size: 0.9rem; }
+.bz-loc svg { flex: none; }
+.bz-rating { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 10px; background: var(--text); color: var(--bg); font-weight: 800; flex: none; }
+.bz-rating svg { color: var(--wanda-gold); }
+
+.bz-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 16px; }
+.bz-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border-strong); font-size: 0.8rem; font-weight: 600; color: var(--text); }
+.bz-chip--gold { background: var(--wanda-gold-soft); border-color: transparent; }
+.bz-chip--gold svg { color: var(--wanda-gold-strong); }
+
+.bz-actions { display: grid; gap: 10px; margin-bottom: 18px; }
+.bz-actions-main { display: flex; gap: 8px; }
+.bz-grow { flex: 1; min-height: 48px; font-size: 1rem; }
+.bz-actions-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 6px; }
+.bz-mini {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border-radius: 14px;
+  border: 1px solid var(--border); color: var(--text) !important; text-decoration: none !important; font-size: 0.75rem; font-weight: 600;
+}
+.bz-mini:hover { background: var(--primary-light); }
+.bz-mini svg { font-size: 18px; }
+
+.bz-owner { display: grid; gap: 10px; margin-bottom: 18px; }
+.bz-owner > .ui-btn { justify-self: start; }
+
+.bz-desc { margin: 0 0 18px; line-height: 1.65; font-size: 0.97rem; color: var(--text); white-space: pre-line; }
+
+.bz-about { display: grid; gap: 22px; margin-top: 18px; }
+.bz-about h3 { margin: 0 0 10px; font-size: 0.95rem; font-weight: 800; }
+.bz-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.bz-tags span { padding: 6px 12px; border-radius: 999px; background: var(--surface-container); font-size: 0.85rem; font-weight: 600; }
+.bz-details { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 0; font-size: 0.92rem; }
+.bz-details dt { color: var(--text-secondary); }
+.bz-details dd { margin: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
+.bz-details a { color: var(--text); }
+.bz-maplink { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; font-weight: 700; color: var(--text) !important; }
+
+.bz-card { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.bz-ownercard { color: var(--text) !important; text-decoration: none !important; }
+.bz-ownercard:hover { background: var(--primary-light); }
+.bz-avatar { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--text); color: var(--bg); font-weight: 800; flex: none; }
+.bz-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.bz-ownercard-text { flex: 1; min-width: 0; display: grid; }
+.bz-ownercard-text small { color: var(--text-secondary); }
+
+/* payout setup */
+.bz-payout > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.bz-payout small { color: var(--text-secondary); line-height: 1.4; }
+.bz-payout .ui-btn { flex: none; }
+.bz-bank { font-size: 26px; flex: none; }
+.bz-ok { font-size: 24px; color: var(--wanda-gold-strong); flex: none; }
+.bz-payout-form { display: grid; gap: 12px; align-items: stretch; }
+.bz-payout-form label { display: grid; gap: 4px; font-size: 0.85rem; color: var(--text-secondary); }
+.bz-payout-form select, .bz-payout-form input {
+  font: inherit; font-size: 1rem; color: var(--text); background: var(--bg); border: 1px solid var(--border-strong);
+  border-radius: 12px; padding: 11px 12px;
+}
+.bz-payout-form select:focus, .bz-payout-form input:focus { outline: none; border-color: var(--text); box-shadow: var(--ring); }
+.bz-name { display: flex; align-items: center; gap: 6px; font-weight: 800; }
+.bz-name svg { color: var(--wanda-gold-strong); }
+.bz-row { display: flex; gap: 8px; justify-content: flex-end; }
+.bz-muted { color: var(--text-secondary); }
+.bz-err { color: var(--red); }
+
+/* loading skeleton */
+.bz-skel { background: var(--surface-container); border-radius: 8px; height: 16px; animation: bz-pulse 1.2s ease-in-out infinite; }
+.bz-skel-hero { height: 240px; border-radius: 0; }
+@keyframes bz-pulse { 50% { opacity: 0.55; } }
+
+@media (min-width: 769px) {
+  .bz-actions { grid-template-columns: 1fr auto; align-items: center; }
+  .bz-actions-more { grid-auto-flow: column; grid-template-columns: none; }
+  .bz-mini { min-width: 76px; }
+}
+
+/* layout: one column on phones; on wide screens the actions sit in a sticky side panel */
+.bz-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "chips" "side" "main"; }
+.bz-head { grid-area: head; }
+.bz-layout > .bz-chips { grid-area: chips; }
+.bz-side { grid-area: side; }
+.bz-main { grid-area: main; min-width: 0; }
+@media (min-width: 1024px) {
+  .ld-page.bz-page { max-width: 1120px; padding: 20px 32px 6rem; }
+  .bz-page .ld-hero { height: 380px; border-radius: 20px; }
+  .bz-page .ld-content { padding: 22px 0 0; }
+  .bz-layout {
+    grid-template-columns: minmax(0, 1fr) 340px; column-gap: 40px;
+    grid-template-areas: "head side" "chips side" "main side";
+  }
+  .bz-side { align-self: start; position: sticky; top: 84px; padding: 18px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+  .bz-actions, .bz-actions-main { display: grid; grid-template-columns: 1fr; }
+  .bz-actions { margin-bottom: 0; }
+  .bz-actions-more { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
+  .bz-owner { margin-bottom: 0; }
+}
+
+/* claim card, quiz link, similar places */
+.bz-claim { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 14px; background: var(--wanda-gold-soft); color: var(--text) !important; text-decoration: none !important; }
+.bz-claim > svg:first-child { font-size: 22px; flex: none; }
+.bz-claim span { flex: 1; display: grid; }
+.bz-claim small { color: var(--text-secondary); line-height: 1.35; }
+.bz-quiz { margin-bottom: 18px; }
+.bz-similar { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.bz-similar-card { display: grid; gap: 2px; color: var(--text) !important; text-decoration: none !important; }
+.bz-similar-card img, .bz-similar-ph { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; background: var(--surface-container); margin-bottom: 6px; }
+.bz-similar-ph { display: grid; place-items: center; font-size: 2rem; font-weight: 900; color: var(--text-secondary); }
+.bz-similar-card b { font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bz-similar-card small { color: var(--text-secondary); }

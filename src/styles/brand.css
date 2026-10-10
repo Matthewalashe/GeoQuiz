@@ -202,3 +202,13 @@ h1, h2, h3, h4 { font-weight: 800; letter-spacing: -0.02em; }
 /* ── Wanda Coins (game currency) ─────────────────────────────────────── */
 .coins { display: inline-flex; align-items: center; gap: 0.28em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .coin-icon { flex: none; vertical-align: -0.16em; }
+
+/* ── Slide-out menu: no shadow (or focus) while it's parked off-screen ─ */
+.menu-drawer:not(.open) { box-shadow: none !important; visibility: hidden; transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0.28s; }
+.menu-drawer.open { visibility: visible; }
+[data-theme="dark"] .menu-drawer { background: rgba(0, 0, 0, 0.94); border-right-color: #2f3336; }
+
+/* ── Photo overlay buttons stay legible on light photos ─────────────── */
+.ld-back-btn, .ld-icon-btn { background: rgba(15, 20, 25, 0.55) !important; color: #fff !important; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.ld-back-btn:hover, .ld-icon-btn:hover { background: rgba(15, 20, 25, 0.75) !important; }
+.ld-gallery-counter { top: auto !important; bottom: 12px !important; right: 12px !important; background: rgba(15, 20, 25, 0.6) !important; color: #fff !important; }
