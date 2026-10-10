@@ -17,6 +17,26 @@ export async function userFromToken(token) {
   return u?.id ? u : null
 }
 
+/**
+ * PostgREST request with the service role, e.g.
+ *   serviceRest('business_listings?id=eq.123&select=id,name')
+ *   serviceRest('business_orders', { method: 'POST', body: {...} })
+ * Returns parsed JSON (rows come back for writes too). Throws on failure.
+ */
+export async function serviceRest(path, { method = 'GET', body } = {}) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    method,
+    headers: {
+      apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, 'Content-Type': 'application/json',
+      ...(method === 'GET' ? {} : { Prefer: 'return=representation,resolution=merge-duplicates' }),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  })
+  const j = await r.json().catch(() => null)
+  if (!r.ok) throw new Error(j?.message || `${method} ${path.split('?')[0]} failed (${r.status})`)
+  return j
+}
+
 /** Call a database function with the service role. Throws on failure. */
 export async function serviceRpc(name, args) {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {

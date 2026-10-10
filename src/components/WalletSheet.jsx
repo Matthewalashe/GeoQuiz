@@ -3,32 +3,15 @@ import { Link } from 'react-router-dom'
 import { DismissRegular, WalletRegular, CheckmarkCircleRegular, LockClosedRegular, ArrowRightRegular } from '@fluentui/react-icons'
 import {
   getBalance, getNaira, getServerBalance, topupAccount, confirmTopup, buyCoins,
-  TOPUP_MIN, TOPUP_MAX, PAYSTACK_PUBLIC_KEY, COINS_PER_NAIRA,
+  TOPUP_MIN, TOPUP_MAX, COINS_PER_NAIRA,
 } from '../engine/coinEconomy.js'
 import { Coins, CoinIcon } from './Coins.jsx'
 import { trackFeature } from '../lib/analytics.js'
+import { loadPaystack, PAYSTACK_PUBLIC_KEY } from '../lib/paystack.js'
 import './WalletSheet.css'
 
 const NAIRA_PRESETS = [500, 1000, 2000, 5000]
 const COIN_PACKS = [100, 500, 1000, 2000] // ₦ → ×10 coins
-const PAYSTACK_JS = 'https://js.paystack.co/v2/inline.js'
-
-let paystackLoading = null
-function loadPaystack() {
-  if (window.PaystackPop) return Promise.resolve(window.PaystackPop)
-  if (!paystackLoading) {
-    paystackLoading = new Promise((resolve, reject) => {
-      const s = document.createElement('script')
-      s.src = PAYSTACK_JS
-      s.async = true
-      s.onload = () => (window.PaystackPop ? resolve(window.PaystackPop) : reject(new Error('Paystack did not load')))
-      s.onerror = () => { paystackLoading = null; reject(new Error('Could not reach Paystack. Check your connection.')) }
-      document.head.appendChild(s)
-    })
-  }
-  return paystackLoading
-}
-
 const naira = (n) => `₦${Number(n || 0).toLocaleString('en-NG')}`
 
 /** Buy Wanda Coins with Naira already in the wallet. */

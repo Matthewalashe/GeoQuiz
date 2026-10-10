@@ -3,6 +3,7 @@
 // Set the webhook URL in the Paystack dashboard to https://<your-domain>/api/paystack-webhook
 import crypto from 'crypto'
 import { configured, PAYSTACK_SECRET, verifyTransaction, checkCharge, creditTopup } from './_wallet.js'
+import { markOrderPaid } from './_payments.js'
 
 export const config = { api: { bodyParser: false } }
 
@@ -30,6 +31,11 @@ export default async function handler(req, res) {
   try {
     // re-verify with the API rather than trusting the payload alone
     const tx = await verifyTransaction(event.data?.reference)
+    if (tx?.metadata?.purpose === 'order') {
+      await markOrderPaid(tx) // payment to a business (settled by Paystack to their bank)
+      res.status(200).end()
+      return
+    }
     const userId = tx?.metadata?.user_id
     if (!userId || checkCharge(tx, userId)) { res.status(200).end(); return }
     await creditTopup(userId, Math.floor(tx.amount / 100), tx.reference, tx.channel)

@@ -151,7 +151,6 @@ export function canAfford(amount) {
 
 export const TOPUP_MIN = 100
 export const TOPUP_MAX = 200000
-export const PAYSTACK_PUBLIC_KEY = import.meta.env.VITE_PAYSTACK_PUBLIC_KEY || ''
 
 /** Who is paying — top-ups need a signed-in account so the money lands in the right wallet. */
 export async function topupAccount() {

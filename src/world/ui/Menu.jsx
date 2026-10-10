@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { PersonWalkingRegular, EyeRegular, TargetRegular, BuildingRegular, AirplaneTakeOffRegular, ArrowLeftRegular, ImageMultipleRegular, AddRegular } from '@fluentui/react-icons'
 import { openTopUp } from '../../lib/topup.js'
 import { CoinIcon } from '../../components/Coins.jsx'
+import WandaLogo from '../../components/WandaLogo.jsx'
 import { cardCount, POSTCARDS } from '../game/album.js'
 import { useWorld, worldStore } from '../store.js'
 import { useEngine } from './engineContext.js'
@@ -23,7 +24,8 @@ export function Loading() {
   return (
     <div className="ww-loading">
       <div className="ww-loading-card">
-        <h1 className="ww-logo ww-head">Wanda <span>World</span></h1>
+        <WandaLogo size={112} loop label="Wanda World" className="ww-loading-logo" />
+        <div className="ww-loading-world">World</div>
         <p className="ww-sub">Real Lagos, in 3D. Explore it, quiz it, earn Wanda Coins.</p>
         <div className="ww-progress" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}>
           <div style={{ width: `${Math.round(progress * 100)}%` }} />
@@ -70,7 +72,7 @@ export function Menu({ onStart }) {
         </div>
       </div>
       <div className="ww-menu-title">
-        <h1 className="ww-head">Wanda World</h1>
+        <h1 className="ww-head ww-menu-brand"><WandaLogo size={40} wordmark={false} animate={false} label="" /> Wanda World</h1>
         <p>Lagos Island, Ikoyi, Victoria Island, Lekki and the mainland shore — 170,000 real buildings, the real roads, the lagoon and its bridges.</p>
       </div>
       <div className="ww-modes">

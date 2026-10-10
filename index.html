@@ -5,6 +5,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
@@ -156,33 +157,56 @@
     <link rel="preconnect" href="https://flagcdn.com" />
   </head>
   <body>
-    <!-- Splash screen — X-style clean white logo animation -->
-    <div id="splash" style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#FFFFFF;font-family:'Public Sans',sans-serif;transition:opacity 0.4s ease,visibility 0.4s ease">
-      <div style="text-align:center;animation:splashIn 0.6s ease forwards">
-        <img src="/wanda-logo.png" alt="Wanda" style="width:80px;height:80px;object-fit:contain" />
-      </div>
-
+    <!-- Splash: the Wanda mark draws itself (same SVG as src/components/WandaLogo.jsx) -->
+    <div id="splash" aria-hidden="true">
+      <svg viewBox="150 110 724 800" width="92" height="102">
+        <polyline class="sp-stroke" points="259,424 261,642 484,284 606,566 772,185" pathLength="1" />
+        <circle class="sp-dot" cx="260" cy="262" r="62" />
+        <text class="sp-word" x="512" y="872" text-anchor="middle">WANDA</text>
+      </svg>
       <noscript>
-        <h1 style="color:#0F1419">Wanda — Experience Nigeria</h1>
-        <p style="color:#536471">Discover the best of Nigeria.</p>
-        <nav>
-          <a href="/explore" style="color:#0F1419">Explore</a> | <a href="/play" style="color:#0F1419">Play</a>
-        </nav>
+        <h1>Wanda — Experience Nigeria</h1>
+        <p>Discover the best of Nigeria.</p>
+        <nav><a href="/explore">Explore</a> | <a href="/play">Play</a></nav>
       </noscript>
-
       <style>
-        @keyframes splashIn { 0% { opacity:0; transform:scale(0.8) } 100% { opacity:1; transform:scale(1) } }
+        #splash { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center;
+          background: #fff; color: #0F1419; font-family: 'Public Sans', 'Arial Black', system-ui, sans-serif; transition: opacity .35s ease, visibility .35s ease; }
+        html[data-theme="dark"] #splash { background: #000; color: #fff; }
+        #splash .sp-stroke { fill: none; stroke: currentColor; stroke-width: 118; stroke-linecap: round; stroke-linejoin: round; }
+        #splash .sp-dot, #splash .sp-word { fill: currentColor; }
+        #splash .sp-dot { transform-box: fill-box; transform-origin: center; }
+        #splash .sp-word { font-weight: 900; font-size: 172px; letter-spacing: 16px; }
+        #splash noscript { text-align: center; }
+        @media (prefers-reduced-motion: no-preference) {
+          #splash .sp-stroke { stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: sp-draw .5s cubic-bezier(.65,0,.35,1) .05s forwards; }
+          #splash .sp-dot { opacity: 0; transform: translateY(-140px) scale(.2); animation: sp-drop .4s cubic-bezier(.34,1.56,.64,1) .4s forwards; }
+          #splash .sp-word { opacity: 0; transform: translateY(40px); animation: sp-rise .35s ease-out .55s forwards; }
+        }
+        @keyframes sp-draw { to { stroke-dashoffset: 0; } }
+        @keyframes sp-drop { 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+        @keyframes sp-rise { to { opacity: 1; transform: none; } }
       </style>
       <script>
-        (function(){
-          window.__dismissSplash = function() {
+        (function () {
+          // match the saved theme before the first paint
+          try {
+            var t = localStorage.getItem('geoquiz_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-theme', t);
+          } catch (e) { /* storage blocked */ }
+          // let the mark finish drawing on a cold open; reloads in the same session skip the wait
+          var start = Date.now(), seen = false;
+          try { seen = !!sessionStorage.getItem('wanda_splash'); sessionStorage.setItem('wanda_splash', '1'); } catch (e) { /* storage blocked */ }
+          var minMs = seen ? 0 : 800;
+          function hide() {
             var s = document.getElementById('splash');
             if (!s) return;
             s.style.opacity = '0';
             s.style.visibility = 'hidden';
-            setTimeout(function() { if (s.parentNode) s.parentNode.removeChild(s); }, 500);
-          };
-          setTimeout(function() { if (document.getElementById('splash')) window.__dismissSplash(); }, 6000);
+            setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 400);
+          }
+          window.__dismissSplash = function () { setTimeout(hide, Math.max(0, minMs - (Date.now() - start))); };
+          setTimeout(hide, 6000);
         })();
       </script>
     </div>
