@@ -6,6 +6,7 @@ import { broadcastNotification, notifyListingApproved } from '../../lib/push.js'
 import { searchUsers, sendOfficialMessage, broadcastOfficialMessage } from '../../lib/messaging.js'
 import AdminGuard from './AdminGuard.jsx'
 import LocationPicker from '../LocationPicker.jsx'
+import WandaLogo from '../WandaLogo.jsx'
 const UsageAnalytics = lazy(() => import('./UsageAnalytics.jsx'))
 import {
   DataBarVerticalRegular, LocationRegular, GiftRegular, DiamondRegular,
@@ -999,7 +1000,7 @@ function HeroPageSection({ session }) {
 }
 
 const ROLE_CONFIG = {
-  admin:     { color: '#a78bfa', bg: 'rgba(168,139,250,0.15)', border: '#a78bfa44', icon: <ShieldCheckmarkRegular fontSize={12} />, label: 'Admin' },
+  admin:     { color: '#F5C518', bg: 'rgba(245,197,24,0.15)', border: '#F5C51866', icon: <ShieldCheckmarkRegular fontSize={12} />, label: 'Admin' },
   moderator: { color: '#60a5fa', bg: 'rgba(96,165,250,0.15)',  border: '#60a5fa44', icon: <CheckmarkCircleRegular fontSize={12} />, label: 'Moderator' },
   editor:    { color: '#2dd4bf', bg: 'rgba(45,212,191,0.15)',   border: '#2dd4bf44', icon: <EditRegular fontSize={12} />, label: 'Editor' },
   user:      { color: '#64748b', bg: 'rgba(255,255,255,0.05)',  border: 'transparent', icon: <PersonRegular fontSize={12} />, label: 'User' },
@@ -1552,7 +1553,7 @@ function SubmissionsSection({ session }) {
                       {sub.logo_url && <img src={sub.logo_url} alt="" style={{ width: 32, height: 32, borderRadius: '6px', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.1)' }} />}
                       <div>
                         <strong>{sub.name}</strong>
-                        {sub.price_range && <span style={{ marginLeft: '0.4rem', fontSize: '0.7rem', color: '#a78bfa' }}>{sub.price_range}</span>}
+                        {sub.price_range && <span style={{ marginLeft: '0.4rem', fontSize: '0.7rem', color: '#cbd5e1' }}>{sub.price_range}</span>}
                         {sub.description && (
                           <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem', maxWidth: '280px', whiteSpace: 'normal' }}>
                             {sub.description}
@@ -1578,7 +1579,7 @@ function SubmissionsSection({ session }) {
                   <td>
  <div> <strong>{sub.area}</strong></div>
                     {sub.address && <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{sub.address}</div>}
- {sub.hours && <div style={{ fontSize: '0.75rem', color: '#a78bfa' }}> {sub.hours}</div>}
+ {sub.hours && <div style={{ fontSize: '0.75rem', color: '#cbd5e1' }}> {sub.hours}</div>}
                   </td>
                   <td>
                     <div style={{ fontSize: '0.8rem', lineHeight: '1.4' }}>
@@ -2258,7 +2259,7 @@ export default function AdminDashboard({ session, profile }) {
       <div className="admin-layout">
         <aside className="admin-sidebar">
           <div className="admin-sidebar-brand">
-            <h2><WrenchRegular fontSize={24} style={{ verticalAlign: 'text-bottom', marginRight: '4px' }} /> Wanda <span>CMS</span></h2>
+            <h2><WandaLogo size={30} wordmark={false} animate={false} label="" className="admin-mark" /> Wanda <span>CMS</span></h2>
           </div>
           <nav className="admin-nav">
             {visibleSections.map((s, i) => (

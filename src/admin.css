@@ -8,13 +8,13 @@
   display: grid;
   grid-template-columns: 260px 1fr;
   min-height: calc(100vh - 62px);
-  background: #0f0f17;
+  background: #000;
   color: #e2e8f0;
   font-family: var(--font-body, 'Inter', system-ui, sans-serif);
 }
 
 .admin-sidebar {
-  background: linear-gradient(180deg, #13132b 0%, #0d0d1a 100%);
+  background: #000;
   border-right: 1px solid rgba(255,255,255,0.06);
   padding: 1.5rem 0;
   display: flex;
@@ -40,8 +40,8 @@
 }
 .admin-sidebar-brand span {
   font-size: 0.7rem;
-  background: linear-gradient(135deg, #8b5cf6, #6366f1);
-  color: #fff;
+  background: #F5C518;
+  color: #0F1419;
   padding: 2px 8px;
   border-radius: 99px;
   font-weight: 600;
@@ -66,8 +66,9 @@
 }
 .admin-nav-item:hover { background: rgba(255,255,255,0.04); color: #e2e8f0; }
 .admin-nav-item.active {
-  background: linear-gradient(135deg, rgba(99,102,241,0.15), rgba(139,92,246,0.1));
-  color: #a78bfa;
+  background: rgba(255,255,255,0.08);
+  color: #fff;
+  box-shadow: inset 3px 0 0 #F5C518;
   font-weight: 600;
 }
 .admin-nav-item .nav-icon { font-size: 1.15rem; width: 24px; text-align: center; }
@@ -111,7 +112,7 @@
   backdrop-filter: blur(10px);
   transition: transform 0.2s, border-color 0.2s;
 }
-.admin-stat-card:hover { transform: translateY(-2px); border-color: rgba(99,102,241,0.3); }
+.admin-stat-card:hover { transform: translateY(-2px); border-color: rgba(245,197,24,0.4); }
 .admin-stat-card .stat-icon { font-size: 1.5rem; margin-bottom: 0.5rem; }
 .admin-stat-card .stat-value { font-size: 1.8rem; font-weight: 700; color: #fff; }
 .admin-stat-card .stat-label { font-size: 0.78rem; color: #64748b; margin-top: 0.2rem; }
@@ -135,7 +136,7 @@
   font-size: 0.88rem;
   transition: border-color 0.2s;
 }
-.admin-search:focus { outline: none; border-color: #6366f1; }
+.admin-search:focus { outline: none; border-color: #F5C518; }
 .admin-search::placeholder { color: #475569; }
 
 .admin-filter {
@@ -161,10 +162,10 @@
   transition: all 0.2s;
 }
 .admin-btn-primary {
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
-  color: #fff;
+  background: #F5C518;
+  color: #0F1419;
 }
-.admin-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(99,102,241,0.35); }
+.admin-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(245,197,24,0.3); }
 .admin-btn-danger { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.2); }
 .admin-btn-danger:hover { background: rgba(239,68,68,0.25); }
 .admin-btn-ghost { background: rgba(255,255,255,0.05); color: #94a3b8; }
@@ -241,7 +242,7 @@
   animation: adminFadeIn 0.2s;
 }
 .admin-modal {
-  background: #1a1a2e;
+  background: #16181c;
   border: 1px solid rgba(255,255,255,0.08);
   border-radius: 16px;
   width: 100%;
@@ -310,9 +311,9 @@
 }
 .admin-field input:focus,
 .admin-field select:focus,
-.admin-field textarea:focus { outline: none; border-color: #6366f1; }
+.admin-field textarea:focus { outline: none; border-color: #F5C518; }
 .admin-field textarea { resize: vertical; min-height: 80px; }
-.admin-field select option { background: #1a1a2e; }
+.admin-field select option { background: #16181c; }
 
 /* Upload area */
 .admin-upload-area {
@@ -325,8 +326,8 @@
   color: #64748b;
   font-size: 0.85rem;
 }
-.admin-upload-area:hover { border-color: #6366f1; background: rgba(99,102,241,0.05); }
-.admin-upload-area.dragging { border-color: #8b5cf6; background: rgba(139,92,246,0.1); }
+.admin-upload-area:hover { border-color: #F5C518; background: rgba(245,197,24,0.05); }
+.admin-upload-area.dragging { border-color: #F5C518; background: rgba(245,197,24,0.1); }
 .admin-upload-preview {
   display: flex;
   gap: 0.5rem;
@@ -400,7 +401,7 @@
   min-height: calc(100vh - 62px);
   text-align: center;
   padding: 2rem;
-  background: #0f0f17;
+  background: #000;
 }
 .admin-denied-icon { font-size: 4rem; margin-bottom: 1rem; }
 .admin-denied h1 { font-size: 1.5rem; color: #fff; margin-bottom: 0.5rem; }
@@ -440,3 +441,6 @@
   .admin-main { padding: 1rem; padding-bottom: 5rem; max-height: none; }
   .admin-form-grid { grid-template-columns: 1fr; }
 }
+.admin-mark { color: #fff; flex: none; }
+.admin-layout { min-height: 100vh !important; }
+.admin-sidebar { top: 0 !important; height: 100vh !important; }
