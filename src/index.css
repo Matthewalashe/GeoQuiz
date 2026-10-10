@@ -1639,7 +1639,7 @@ a:hover { text-decoration: underline; }
 
 /* Also style the loading bar with kampala neon */
 .neon-bar {
-  background: linear-gradient(90deg, #00ff88, #00e5ff, #a855f7) !important;
+  background: linear-gradient(90deg, #F5C518, #D9A900) !important;
   box-shadow: 0 0 8px rgba(0,255,136,0.5), 0 0 16px rgba(0,229,255,0.3);
 }
 
@@ -2450,8 +2450,8 @@ a.stats-bar-item {
   background: var(--surface); cursor: pointer; font-family: inherit;
   font-size: 0.85rem; transition: all 0.15s; touch-action: manipulation;
 }
-.pc-pack-card:hover { border-color: #8b5cf6; }
-.pc-pack-card.active { border-color: #8b5cf6; background: rgba(139,92,246,0.1); }
+.pc-pack-card:hover { border-color: var(--text); }
+.pc-pack-card.active { border-color: var(--text); background: rgba(245, 197, 24, 0.1); }
 .pc-pack-label { font-family: var(--font-head); font-weight: 700; }
 .pc-pack-count { font-size: 0.7rem; color: var(--text-secondary); }
 
@@ -2608,7 +2608,7 @@ a.stats-bar-item {
 
 @keyframes bannerShimmer {
   0%,100% { border-color: rgba(0,255,136,0.3); }
-  50% { border-color: rgba(139,92,246,0.4); }
+  50% { border-color: rgba(245, 197, 24, 0.4); }
 }
 
 /* Tab bar reward notification dot */
@@ -2757,7 +2757,7 @@ a.stats-bar-item {
 }
 .disc-title {
   font-family: var(--font-head); font-size: 2rem; font-weight: 800;
-  background: linear-gradient(90deg, #00ff88, #00d4ff, #a855f7);
+  background: linear-gradient(90deg, #F5C518, #D9A900);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   background-clip: text; margin-bottom: 0.25rem;
 }
@@ -3813,13 +3813,13 @@ a.stats-bar-item {
   top: 80px;
   right: 12px;
   z-index: 9989;
-  background: #6366f1;
+  background: #0F1419;
   border-radius: 0.75rem;
   padding: 0.4rem 0.75rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  box-shadow: 0 4px 16px rgba(139, 92, 246, 0.4);
+  box-shadow: 0 4px 16px rgba(245, 197, 24, 0.4);
   animation: comboPulse 0.6s ease-in-out infinite;
 }
 .combo-x { font-family: var(--font-head); font-size: 1.5rem; font-weight: 900; color: #fff; line-height: 1; }
@@ -4002,7 +4002,7 @@ a.stats-bar-item {
 .deals-hero::before {
   content: '';
   position: absolute; inset: 0;
-  background: radial-gradient(circle at 70% 50%, rgba(139,92,246,0.3) 0%, transparent 70%);
+  background: radial-gradient(circle at 70% 50%, rgba(245, 197, 24, 0.3) 0%, transparent 70%);
 }
 .deals-hero-inner { position: relative; max-width: 600px; margin: 0 auto; }
 .deals-hero-badge {
@@ -4275,8 +4275,8 @@ a.stats-bar-item {
 .deal-quest-unlock {
   font-family: var(--font-body);
   font-size: 0.78rem;
-  color: #8b5cf6;
-  background: rgba(139,92,246,0.1);
+  color: var(--text);
+  background: rgba(245, 197, 24, 0.1);
   padding: 0.35rem 0.6rem;
   border-radius: var(--radius-sm);
   margin-bottom: 0.75rem;
@@ -8301,8 +8301,8 @@ button:disabled, .btn:disabled, [role="button"]:disabled {
   box-shadow: none !important; cursor: not-allowed;
 }
 .st-btn-equip {
-  background: rgba(139,92,246,0.15); color: #8b5cf6;
-  border: 1px solid rgba(139,92,246,0.3);
+  background: rgba(245, 197, 24, 0.15); color: var(--text);
+  border: 1px solid rgba(245, 197, 24, 0.3);
 }
 .st-btn-equipped {
   background: rgba(0,200,83,0.15); color: #00c853;
@@ -8401,8 +8401,8 @@ button:disabled, .btn:disabled, [role="button"]:disabled {
   white-space: nowrap; cursor: pointer; transition: all 0.15s;
 }
 .lb2-game-chip.active {
-  background: rgba(139,92,246,0.15); border-color: #8b5cf6;
-  color: #8b5cf6; font-weight: 600;
+  background: rgba(245, 197, 24, 0.15); border-color: var(--text);
+  color: var(--text); font-weight: 600;
 }
 .lb2-game-chip:active { transform: scale(0.97); }
 
@@ -8444,13 +8444,13 @@ button:disabled, .btn:disabled, [role="button"]:disabled {
   background: var(--surface); border-radius: 24px;
   padding: 2rem 1.5rem 1.5rem; text-align: center;
   border: 1px solid rgba(255,255,255,0.1);
-  box-shadow: 0 0 60px rgba(0,0,0,0.4), 0 0 30px var(--cel-color, #8b5cf6);
+  box-shadow: 0 0 60px rgba(0,0,0,0.4), 0 0 30px var(--cel-color, #F5C518);
   animation: celBounceIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
   overflow: hidden;
 }
 .cel-glow {
   position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
-  background: radial-gradient(circle, var(--cel-color, #8b5cf6) 0%, transparent 60%);
+  background: radial-gradient(circle, var(--cel-color, #F5C518) 0%, transparent 60%);
   opacity: 0.08; pointer-events: none;
   animation: celPulse 2s ease-in-out infinite;
 }
@@ -8476,7 +8476,7 @@ button:disabled, .btn:disabled, [role="button"]:disabled {
 }
 .cel-btn {
   width: 100%; padding: 0.75rem; border: none; border-radius: 14px;
-  background: var(--cel-color, #8b5cf6); color: #fff;
+  background: var(--cel-color, #F5C518); color: #0F1419;
   font-family: var(--font-head); font-weight: 700; font-size: 1rem;
   cursor: pointer; transition: all 0.15s;
   box-shadow: 0 4px 16px rgba(0,0,0,0.2);
@@ -9054,7 +9054,7 @@ a.ec-event-card { cursor: pointer; }
   touch-action: manipulation;
 }
 .ac-btn:active { transform: scale(0.9); }
-.ac-on { border-color: rgba(139,92,246,0.4); background: rgba(139,92,246,0.1); }
+.ac-on { border-color: rgba(245, 197, 24, 0.4); background: rgba(245, 197, 24, 0.1); }
 .ac-off { opacity: 0.5; }
 
 /* ============================================

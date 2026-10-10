@@ -2,10 +2,29 @@ import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 
+const BENEFITS = [
+  ['Get discovered', 'Your shop appears in Explore, on the map and as a storefront in Wanda World — seen by people planning where to go in Lagos.'],
+  ['Chat and get paid on Wanda', 'Customers message you on Wanda and can pay by card, transfer or USSD. Money goes straight to your bank account; a small fee applies only when you are paid.'],
+  ['Orders in one place', 'Every paid order lands in your dashboard with the customer note, next to the conversation — no screenshots of transfers to chase.'],
+  ['Real foot traffic', 'Players earn rewards for visiting places and answering quizzes about them, which sends curious people to your door.'],
+  ['Billboards and ads', 'Promote your shop on billboards, buses and walls in Wanda World and across the app.'],
+]
+
 export default function ListBusinessLanding() {
   const navigate = useNavigate()
   const [session, setSession] = useState(null)
   const [checking, setChecking] = useState(true)
+  const [listed, setListed] = useState(null)
+
+  useEffect(() => {
+    if (!supabase) return
+    let live = true
+    Promise.all([
+      supabase.from('business_listings').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
+      supabase.from('cms_listings').select('id', { count: 'exact', head: true }).eq('status', 'published'),
+    ]).then(([a, b]) => { if (live) setListed(((a.count || 0) + (b.count || 0)).toLocaleString('en-NG')) })
+    return () => { live = false }
+  }, [])
 
   useEffect(() => {
     if (!supabase) { setChecking(false); return }
@@ -30,23 +49,23 @@ export default function ListBusinessLanding() {
         <div className="lyb-hero-badge">FREE TO LIST</div>
         <h1 className="lyb-hero-title">Open a Shop</h1>
         <p className="lyb-hero-sub">
-          Join hundreds of Lagos shops being discovered by thousands of explorers every day on Wanda.
+          Get found by people exploring Lagos — in Explore, on the map and inside Wanda World — then chat and get paid on Wanda.
         </p>
       </div>
 
       {/* Stats banner */}
       <div className="lyb-stats">
         <div className="lyb-stat">
-          <span className="lyb-stat-num">5,000+</span>
-          <span className="lyb-stat-label">Monthly explorers</span>
+          <span className="lyb-stat-num">{listed ?? '…'}</span>
+          <span className="lyb-stat-label">Places on Wanda</span>
         </div>
         <div className="lyb-stat">
-          <span className="lyb-stat-num">46+</span>
-          <span className="lyb-stat-label">Shops listed</span>
+          <span className="lyb-stat-num">₦0</span>
+          <span className="lyb-stat-label">To list</span>
         </div>
         <div className="lyb-stat">
-          <span className="lyb-stat-num">100%</span>
-          <span className="lyb-stat-label">Free to start</span>
+          <span className="lyb-stat-num">Direct</span>
+          <span className="lyb-stat-label">To your bank</span>
         </div>
       </div>
 
@@ -54,48 +73,15 @@ export default function ListBusinessLanding() {
       <div className="lyb-section">
         <h2 className="lyb-h2">Why list on Wanda?</h2>
         <div className="lyb-benefits">
-          <div className="lyb-benefit">
-            <div className="lyb-benefit-icon">{'1'}</div>
-            <div>
-              <h3>Get discovered</h3>
-              <p>Your shop appears on our interactive map and Explore feed — seen by people actively looking for places to visit in Lagos.</p>
+          {BENEFITS.map(([title, text], i) => (
+            <div className="lyb-benefit" key={title}>
+              <div className="lyb-benefit-icon">{i + 1}</div>
+              <div>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </div>
             </div>
-          </div>
-          <div className="lyb-benefit">
-            <div className="lyb-benefit-icon">{'2'}</div>
-            <div>
-              <h3>Direct WhatsApp leads</h3>
-              <p>Customers can message or call you directly from your listing. No middleman, no commission — just direct connections.</p>
-            </div>
-          </div>
-          <div className="lyb-benefit">
-            <div className="lyb-benefit-icon">{'3'}</div>
-            <div>
-              <h3>Targeted audience</h3>
-              <p>Wanda users are explorers, foodies, and experience-seekers. They're not just browsing — they're looking for their next outing.</p>
-            </div>
-          </div>
-          <div className="lyb-benefit">
-            <div className="lyb-benefit-icon">{'4'}</div>
-            <div>
-              <h3>Gamified engagement</h3>
-              <p>Users earn points for visiting listed places. This means real foot traffic driven to your door through our unique quiz and check-in features.</p>
-            </div>
-          </div>
-          <div className="lyb-benefit">
-            <div className="lyb-benefit-icon">{'5'}</div>
-            <div>
-              <h3>Partnership opportunities</h3>
-              <p>Top-performing businesses get invited to run exclusive deals and featured promotions through Wanda's Deals section.</p>
-            </div>
-          </div>
-          <div className="lyb-benefit">
-            <div className="lyb-benefit-icon">{'6'}</div>
-            <div>
-              <h3>Analytics & insights</h3>
-              <p>See how many people view your shop, tap your WhatsApp, and save your shop. Data that helps you understand your reach.</p>
-            </div>
-          </div>
+          ))}
         </div>
       </div>
 

@@ -5,14 +5,9 @@ import { getUnreadCount, subscribeToNotifications } from '../lib/push.js'
 import { getUnreadCount as getUnreadMsgCount } from '../lib/messaging.js'
 
 import {
-  HomeRegular, CompassNorthwestRegular, PlayCircleRegular,
-  TicketDiagonalRegular, AlertRegular,
-  WeatherSunnyRegular, WeatherMoonRegular,
-  SettingsRegular, MapRegular, HeartRegular, StoreMicrosoftRegular,
-  GiftRegular, PersonRegular, TrophyRegular, SignOutRegular,
-  PeopleRegular, NavigationRegular, DismissRegular,
-  WrenchRegular, StarRegular, DataBarVerticalRegular, ShareRegular,
-  ChatRegular
+  CompassNorthwestRegular, AlertRegular, WeatherSunnyRegular, WeatherMoonRegular, SettingsRegular,
+  HeartRegular, StoreMicrosoftRegular, PersonRegular, SignOutRegular, DismissRegular,
+  WrenchRegular, DataBarVerticalRegular, ShareRegular, ChatRegular,
 } from '@fluentui/react-icons'
 
 // Initial avatars are monochrome (brand): black on light, white on dark. Kept as a function for callers.
@@ -28,10 +23,11 @@ function initial(name) {
 /** Profile image or first-letter fallback */
 function ProfileImg({ profile, size = 36, className = '' }) {
   const url = profile?.avatar_url
-  const isImage = url && url.startsWith('http')
+  const [failed, setFailed] = useState(null) // the url that failed to load
+  const isImage = url && url.startsWith('http') && failed !== url
   const name = profile?.username || profile?.full_name || profile?.email || '?'
   if (isImage) {
-    return <img src={url} alt="" className={`pi-img ${className}`} style={{ width: size, height: size }} />
+    return <img src={url} alt="" className={`pi-img ${className}`} style={{ width: size, height: size }} onError={() => setFailed(url)} />
   }
   return (
     <div className={`pi-initial ${className}`} style={{ width: size, height: size, background: nameGradient(name) }}>
