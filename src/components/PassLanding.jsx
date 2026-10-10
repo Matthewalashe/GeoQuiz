@@ -100,6 +100,10 @@ export default function PassLanding() {
     const start = new Date(); start.setHours(0, 0, 0, 0)
     return (events || []).filter((e) => new Date(e.start_date) >= start).slice(0, 12)
   }, [events])
+  const recent = useMemo(() => {
+    const start = new Date(); start.setHours(0, 0, 0, 0)
+    return (events || []).filter((e) => new Date(e.start_date) < start).reverse().slice(0, 6)
+  }, [events])
 
   const cells = useMemo(() => {
     const first = new Date(month.y, month.m, 1).getDay()
@@ -136,6 +140,12 @@ export default function PassLanding() {
               </EmptyState>
             ) : (
               <div className="ev-grid">{upcoming.map((ev) => <EventCard key={ev.id} ev={ev} />)}</div>
+            )}
+            {upcoming.length === 0 && recent.length > 0 && (
+              <>
+                <h2 className="ev-h ev-h--past">Recent events</h2>
+                <div className="ev-grid ev-grid--past">{recent.map((ev) => <EventCard key={ev.id} ev={ev} />)}</div>
+              </>
             )}
           </div>
 
