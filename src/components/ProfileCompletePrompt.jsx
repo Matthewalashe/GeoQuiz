@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { updateProfile } from '../lib/supabase.js'
-import { DismissRegular } from '@fluentui/react-icons'
+import { DismissRegular, PersonEditRegular } from '@fluentui/react-icons'
 
 export default function ProfileCompletePrompt({ session, profile }) {
   const [isVisible, setIsVisible] = useState(false)
@@ -55,7 +55,7 @@ export default function ProfileCompletePrompt({ session, profile }) {
           <DismissRegular fontSize={20} />
         </button>
         
- <div className="pcp-icon"></div>
+        <div className="pcp-icon"><PersonEditRegular /></div>
         <h2 className="pcp-title">Complete Your Profile</h2>
         <p className="pcp-subtitle">Add your name so others can find you</p>
         

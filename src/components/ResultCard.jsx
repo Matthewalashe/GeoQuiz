@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { CheckmarkCircleRegular, StarRegular, TrophyRegular, FireRegular } from '@fluentui/react-icons'
 import { getXPData, getLevel, getLevelTitle, getLevelProgress, getCurrentLeague, getNextLeague } from '../engine/xp.js'
 import { supabase } from '../lib/supabase.js'
 import { playCelebration, playXPGain, playLevelUp, playStepComplete, playPerfect, vibrate, vibrateLevelUp } from '../engine/audio.js'
@@ -198,26 +199,26 @@ export default function ResultCard({
           <div className="rc-stats-grid">
             {correctCount != null && totalQuestions != null && (
               <div className="rc-stat-card">
- <span className="rc-stat-icon"></span>
+                <span className="rc-stat-icon"><CheckmarkCircleRegular /></span>
                 <span className="rc-stat-big">{correctCount}/{totalQuestions}</span>
                 <span className="rc-stat-sub">Correct Answers</span>
               </div>
             )}
             {pointsEarned != null && (
               <div className="rc-stat-card rc-stat-gold">
- <span className="rc-stat-icon"></span>
+                <span className="rc-stat-icon"><StarRegular /></span>
                 <span className="rc-stat-big">+{pointsEarned}</span>
                 <span className="rc-stat-sub">XP Earned</span>
               </div>
             )}
             <div className="rc-stat-card">
-              <span className="rc-stat-icon"></span>
-              <span className="rc-stat-big"></span>
+              <span className="rc-stat-icon"><TrophyRegular /></span>
+              <span className="rc-stat-big">{league.name}</span>
               <span className="rc-stat-sub">Current League</span>
             </div>
             {streak > 0 && (
               <div className="rc-stat-card rc-stat-fire">
- <span className="rc-stat-icon"></span>
+                <span className="rc-stat-icon"><FireRegular /></span>
                 <span className="rc-stat-big">{streak} day{streak > 1 ? 's' : ''}</span>
                 <span className="rc-stat-sub">Streak</span>
               </div>

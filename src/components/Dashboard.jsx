@@ -698,7 +698,7 @@ function SavedSection({ session }) {
         <div className="user-empty-state"><p>Loading...</p></div>
       ) : favorites.length === 0 ? (
         <div className="user-empty-state">
-          <div className="user-empty-icon"></div>
+          <div className="user-empty-icon"><HeartRegular /></div>
           <h3>No saved places yet</h3>
           <p>Browse listings and tap the heart icon to save your favorites here.</p>
           <Link to="/explore" className="btn btn-primary">Explore Lagos</Link>
@@ -887,7 +887,7 @@ function MyListingsSection({ session }) {
         <div className="user-empty-state"><p>Loading your listings...</p></div>
       ) : listings.length === 0 ? (
         <div className="user-empty-state">
-          <div className="user-empty-icon"></div>
+          <div className="user-empty-icon"><StoreMicrosoftRegular /></div>
           <h3>No listings yet</h3>
           <p>Add your business or trade so people can find you.</p>
           <Link to="/list-your-business/form" className="btn btn-primary">List Your Business</Link>

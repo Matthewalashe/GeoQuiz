@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { CoinIcon } from './Coins.jsx'
+import { StarRegular, ArrowRightRegular, ArrowClockwiseRegular } from '@fluentui/react-icons'
 import { useNavigate } from 'react-router-dom'
 import { playLevelPass, playLevelFail, playLevelUnlock, vibrateLevelPass, vibrateLevelFail } from '../engine/audio.js'
 
@@ -119,13 +121,13 @@ export default function GameContinueModal({
           <div className="gcm-rewards-row">
             {xpEarned > 0 && (
               <div className="gcm-reward-chip gcm-reward-xp">
- <span className="gcm-reward-icon"></span>
+                <span className="gcm-reward-icon"><StarRegular /></span>
                 <span className="gcm-reward-val">+{xpEarned} XP</span>
               </div>
             )}
             {coinsEarned > 0 && (
               <div className="gcm-reward-chip gcm-reward-coin">
- <span className="gcm-reward-icon"></span>
+                <span className="gcm-reward-icon"><CoinIcon /></span>
                 <span className="gcm-reward-val">+{coinsEarned} coins</span>
               </div>
             )}
@@ -160,13 +162,11 @@ export default function GameContinueModal({
         <div className={`gcm-actions ${animPhase === 'ready' ? 'gcm-actions-visible' : ''}`}>
           {passed ? (
             <button className="gcm-btn gcm-btn-primary gcm-btn-continue" onClick={onContinue}>
- <span className="gcm-btn-icon"></span>
-              Continue to Level {level + 1} →
+              Continue to Level {level + 1} <ArrowRightRegular />
             </button>
           ) : (
             <button className="gcm-btn gcm-btn-primary gcm-btn-replay" onClick={onReplay}>
- <span className="gcm-btn-icon"></span>
-              Replay Level {level}
+              <ArrowClockwiseRegular /> Replay Level {level}
             </button>
           )}
           <button className="gcm-btn gcm-btn-secondary" onClick={handleCancel}>

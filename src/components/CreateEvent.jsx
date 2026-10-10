@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { GlobeRegular, LockClosedRegular } from '@fluentui/react-icons'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { uploadFile } from '../lib/cms.js'
@@ -418,13 +419,13 @@ export default function CreateEvent() {
             <div className="ce-visibility">
               <button className={`ce-vis-card ${form.visibility === 'public' ? 'selected' : ''}`}
                 onClick={() => update('visibility', 'public')}>
- <span className="ce-vis-icon"></span>
+                <span className="ce-vis-icon"><GlobeRegular /></span>
                 <strong>Public</strong>
                 <span>Visible on Wanda — hero, events, pass pages</span>
               </button>
               <button className={`ce-vis-card ${form.visibility === 'private' ? 'selected' : ''}`}
                 onClick={() => update('visibility', 'private')}>
- <span className="ce-vis-icon"></span>
+                <span className="ce-vis-icon"><LockClosedRegular /></span>
                 <strong>Private</strong>
                 <span>Invite only — accessible via shareable link</span>
               </button>

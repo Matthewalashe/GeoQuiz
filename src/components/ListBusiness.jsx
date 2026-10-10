@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, uploadBusinessFile } from '../lib/supabase.js'
 import { compressImage } from '../lib/imageOptimizer.js'
-import { CheckmarkRegular } from '@fluentui/react-icons'
+import { CheckmarkRegular, StoreMicrosoftRegular, ImageAddRegular, AddRegular } from '@fluentui/react-icons'
 
 // Leaflet is heavy: load the map picker only when the form needs it
 const LocationPicker = lazy(() => import('./LocationPicker.jsx'))
@@ -527,7 +527,7 @@ export default function ListBusiness({ embedded = false }) {
     return (
       <section className="lb-form-page">
         <div className="lb-auth-prompt">
- <div className="lb-auth-icon"></div>
+          <div className="lb-auth-icon"><StoreMicrosoftRegular /></div>
           <h2>Sign in to list your business</h2>
           <p>Create a free account to submit your business listing, upload your logo, and add photos.</p>
           <Link to="/auth?redirect=/list-your-business/form" className="lb-submit" style={{ textDecoration: 'none', textAlign: 'center', display: 'block' }}>
@@ -758,7 +758,7 @@ export default function ListBusiness({ embedded = false }) {
                 </div>
               ) : (
                 <div className="lb-upload-placeholder">
- <span className="lb-upload-icon"></span>
+                  <span className="lb-upload-icon"><ImageAddRegular /></span>
                   <span>Tap to upload your business logo</span>
                   <span className="lb-upload-hint">JPG, PNG or WebP · Max 5MB</span>
                 </div>
@@ -778,7 +778,7 @@ export default function ListBusiness({ embedded = false }) {
               ))}
               {photoPreviews.length < 5 && (
                 <div className="lb-photo-add" onClick={() => photoInputRef.current?.click()}>
- <span className="lb-photo-add-icon"></span>
+                  <span className="lb-photo-add-icon"><AddRegular /></span>
                   <span className="lb-photo-add-label">Add photo</span>
                 </div>
               )}
