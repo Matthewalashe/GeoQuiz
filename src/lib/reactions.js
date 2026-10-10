@@ -11,12 +11,14 @@ export async function toggleLike(postId, userId) {
     .maybeSingle()
 
   if (existing) {
-    await supabase.from('post_likes').delete().eq('id', existing.id)
+    const { error } = await supabase.from('post_likes').delete().eq('id', existing.id)
+    if (error) throw error
     return false
-  } else {
-    await supabase.from('post_likes').insert({ post_id: postId, user_id: userId })
-    return true
   }
+  const { error } = await supabase.from('post_likes').insert({ post_id: postId, user_id: userId })
+  // 23505: already liked (double tap); treat as liked
+  if (error && error.code !== '23505') throw error
+  return true
 }
 
 // ═══ COMMENTS ═══

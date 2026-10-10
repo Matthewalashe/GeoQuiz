@@ -60,6 +60,7 @@ const Dashboard = lazy(() => import('./components/Dashboard.jsx'))
 const PostCards = lazy(() => import('./components/PostCards.jsx'))
 const WalletSheet = lazy(() => import('./components/WalletSheet.jsx'))
 const NotFound = lazy(() => import('./components/NotFound.jsx'))
+import { Toaster } from './components/ui/index.jsx'
 // const WordGame = lazy(() => import('./components/WordGame.jsx'))
 // const Rewards = lazy(() => import('./components/Rewards.jsx'))
 const TriviaGame = lazy(() => import('./components/TriviaGame.jsx'))
@@ -336,6 +337,7 @@ export default function App() {
         </nav>
       )}
       {/* <CelebrationOverlay {...celebrationProps} /> */}
+      <Toaster />
       {walletTab && <Suspense fallback={null}><WalletSheet tab={walletTab} onClose={() => setWalletTab(null)} /></Suspense>}
       {session && profile && <ProfileCompletePrompt session={session} profile={profile} />}
       <main className={isGamePage ? 'app-main-full' : isStandalonePage ? '' : 'app-main'}>

@@ -215,7 +215,7 @@ h1, h2, h3, h4 { font-weight: 800; letter-spacing: -0.02em; }
 
 /* index.css forces every <span> to 13px (an old "minimum size" rule). Redesigned components
    size their own text, so their spans inherit; :where() keeps this weaker than any class rule. */
-:where(.coins, .xp, .bz-page, .ar, .ms, .cv, .mo, .nt, .wt-sheet, .install-card, .ui-empty, .ui-page-head, .ui-seg) span { font-size: inherit; }
+:where(.coins, .xp, .bz-page, .ar, .ms, .cv, .mo, .nt, .pf, .ev, .wt-sheet, .install-card, .ui-empty, .ui-page-head, .ui-seg) span { font-size: inherit; }
 .pi-initial { color: var(--bg) !important; }
 
 /* ── Footer: quiet, on the page background ─────────────────────────── */
@@ -229,3 +229,7 @@ h1, h2, h3, h4 { font-weight: 800; letter-spacing: -0.02em; }
   .lb-wiz-label { display: none; }
   .lb-wiz-step.active .lb-wiz-label { display: block; white-space: nowrap; }
 }
+
+/* Updates: sign-in nudge in comments */
+.sp-signin-hint { display: block; width: 100%; margin-top: 8px; padding: 10px; border-radius: 12px; border: 1px dashed var(--border-strong); background: transparent; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.sp-remove-img { display: grid; place-items: center; }

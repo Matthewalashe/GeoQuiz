@@ -7,7 +7,7 @@ import { compressImage } from './imageOptimizer.js'
 // ═══════════════════════════════════════════════════════════════════
 
 const LIMITS = {
-  image: { max: 16, maxSize: 5 * 1024 * 1024 },      // 5MB per image
+  image: { max: 16, maxSize: 25 * 1024 * 1024 },     // photos are compressed before upload, so phone-size originals are fine
   video: { max: 2, maxSize: 2 * 1024 * 1024 },        // 2MB per video
   pdf:   { max: 2, maxSize: 1 * 1024 * 1024 },         // 1MB per PDF
 }
@@ -21,6 +21,13 @@ const ACCEPTED_TYPES = {
 /**
  * Detect file type category from MIME type.
  */
+const EXT_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', pdf: 'application/pdf' }
+
+/** Some phones hand over files with an empty MIME type; fall back to the extension. */
+export function mimeOf(file) {
+  return file?.type || EXT_TYPES[String(file?.name || '').split('.').pop().toLowerCase()] || ''
+}
+
 export function getFileCategory(mimeType) {
   if (ACCEPTED_TYPES.image.includes(mimeType)) return 'image'
   if (ACCEPTED_TYPES.video.includes(mimeType)) return 'video'
@@ -33,8 +40,12 @@ export function getFileCategory(mimeType) {
  * Returns { valid: boolean, error?: string }
  */
 export function validateGalleryFile(file, currentCounts = { image: 0, video: 0, pdf: 0 }) {
-  const category = getFileCategory(file.type)
-  if (!category) return { valid: false, error: `Unsupported file type: ${file.type}` }
+  const type = mimeOf(file)
+  if (/heic|heif/i.test(type) || /\.(heic|heif)$/i.test(file.name || '')) {
+    return { valid: false, error: 'iPhone HEIC photos are not supported yet. Share the photo as JPG, or set Camera > Formats > Most Compatible.' }
+  }
+  const category = getFileCategory(type)
+  if (!category) return { valid: false, error: 'Please choose a photo (JPG, PNG, WebP), a short video (MP4) or a PDF.' }
 
   const limit = LIMITS[category]
   if (file.size > limit.maxSize) {
@@ -93,8 +104,8 @@ export async function getFileCounts(listingId) {
 export async function uploadGalleryFile(listingId, userId, file, caption = '') {
   if (!supabase || !listingId || !userId || !file) return null
 
-  const category = getFileCategory(file.type)
-  if (!category) throw new Error('Unsupported file type')
+  const category = getFileCategory(mimeOf(file))
+  if (!category) throw new Error('Please choose a photo, a short video or a PDF.')
   if (category === 'image') file = await compressImage(file, { maxWidth: 1600, maxHeight: 1600 })
 
   // Upload to Supabase storage

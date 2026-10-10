@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import WandaLogo from '../WandaLogo.jsx'
 import './ui.css'
@@ -47,4 +48,16 @@ export function Segmented({ value, onChange, options, label }) {
       ))}
     </div>
   )
+}
+
+/** Shows short messages sent with toast() from lib/share.js. Mounted once in App. */
+export function Toaster() {
+  const [msg, setMsg] = useState(null)
+  useEffect(() => {
+    let t
+    const on = (e) => { setMsg(e.detail?.message); clearTimeout(t); t = setTimeout(() => setMsg(null), 2600) }
+    window.addEventListener('wanda:toast', on)
+    return () => { window.removeEventListener('wanda:toast', on); clearTimeout(t) }
+  }, [])
+  return msg ? <div className="ui-toast" role="status">{msg}</div> : null
 }

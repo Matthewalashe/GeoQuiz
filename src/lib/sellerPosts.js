@@ -162,7 +162,7 @@ export async function createPost({ listingId = null, userId, body, imageUrl = nu
       const { data: listings } = await supabase
         .from('business_listings')
         .select('id')
-        .eq('user_id', userId)
+        .eq('submitted_by', userId)
         .limit(1)
       if (listings?.[0]) {
         row.listing_id = listings[0].id

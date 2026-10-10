@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { WalletSection, OrdersSection } from './dashboard/MoneySections.jsx'
+import { shareLink } from '../lib/share.js'
 import {
   getXPData, getLevel, getLevelProgress, getLevelTitle, getXPToNextLevel,
   getCurrentLeague,
@@ -349,11 +350,8 @@ function OverviewSection({ profile, session, xp, onNav, onRefresh }) {
     setUploadingCover(false)
   }
 
-  function copyReferral() {
-    if (navigator.share) {
-      navigator.share({ title: 'Join me on Wanda!', text: 'Explore Nigeria, play games & earn rewards!', url: referralLink })
-    } else {
-      navigator.clipboard.writeText(referralLink)
+  async function copyReferral() {
+    if (await shareLink({ title: 'Join me on Wanda', text: 'Explore Nigeria, play games and earn rewards.', url: referralLink })) {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     }

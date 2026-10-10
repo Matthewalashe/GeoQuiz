@@ -49,3 +49,13 @@
 .install-card .install-x { background: none; border: 0; color: inherit; opacity: 0.7; cursor: pointer; font-size: 18px; padding: 6px; }
 @media (min-width: 769px) { .install-card { left: auto; right: 24px; bottom: 24px; } }
 @keyframes ui-up { from { transform: translateY(16px); opacity: 0; } }
+
+.ui-toast {
+  position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 10100;
+  padding: 10px 18px; border-radius: 999px; background: var(--text); color: var(--bg); font-weight: 700; font-size: 0.9rem;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25); animation: ui-up 0.2s ease-out; max-width: calc(100vw - 32px); text-align: center;
+}
+
+/* round icon button (back, delete, compose) */
+.cv-icon { width: 40px; height: 40px; border-radius: 50%; border: 0; background: transparent; color: var(--text); cursor: pointer; display: grid; place-items: center; font-size: 22px; flex: none; }
+.cv-icon:hover, .cv-icon.on { background: var(--primary-light); }

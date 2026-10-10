@@ -476,7 +476,10 @@ export async function updateProfile(userId, updates) {
     .from('profiles')
     .update({ ...updates, updated_at: new Date().toISOString() })
     .eq('id', userId)
-  if (error) throw error
+  if (error) {
+    if (error.code === '23505') throw new Error('That username is already taken. Try another one.')
+    throw new Error(error.message || 'Could not save your profile. Try again.')
+  }
 }
 
 /**

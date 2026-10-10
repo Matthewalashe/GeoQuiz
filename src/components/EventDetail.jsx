@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
+import { shareLink } from '../lib/share.js'
 import { uploadFile } from '../lib/cms.js'
 import { getOrCreateConversation } from '../lib/messaging.js'
 import {
@@ -167,17 +168,13 @@ export default function EventDetail() {
     setTimeout(() => setCopied(false), 2000)
   }
 
-  function shareEvent() {
+  async function shareEvent() {
     const url = `https://visitnaija.online/pass/${event.slug}`
     const dateStr = event.start_date ? new Date(event.start_date).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' }) : ''
     const venueStr = event.venue_name || (event.venue_type === 'virtual' ? 'Online' : '')
- const priceStr = event.is_free ? 'FREE ' : formatPrice(event)
- const emoji = event.category === 'Hangout' ? '' : event.category === 'Party' ? '' : event.category === 'Concert' ? '' : event.category === 'Workshop' ? '' : ''
- const text = `${emoji} You're invited!\n\n${event.title}\n ${dateStr}${venueStr ? ` • ${venueStr}` : ''}\n ${priceStr}\n ${interested.length} already going\n\nRSVP now `
-    if (navigator.share) {
-      navigator.share({ title: event.title, text, url })
-    } else {
-      navigator.clipboard?.writeText(`${text}\n${url}`)
+    const priceStr = event.is_free ? 'Free' : formatPrice(event)
+    const text = `You're invited to ${event.title}\n${dateStr}${venueStr ? ` · ${venueStr}` : ''} · ${priceStr}\n${interested.length} already going. RSVP on Wanda:`
+    if (await shareLink({ title: event.title, text, url })) {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     }

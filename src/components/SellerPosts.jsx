@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
-import { Link } from 'react-router-dom'
-import { getPostsByListing, getMyPosts, getRecentPosts, createPost, deletePost, uploadPostImage, togglePortfolio, timeAgo, expiresIn } from '../lib/sellerPosts.js'
+import { useState, useEffect, useRef } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { shareLink, copyText } from '../lib/share.js'
+import { getPostsByListing, getRecentPosts, createPost, deletePost, uploadPostImage, timeAgo } from '../lib/sellerPosts.js'
 import { toggleLike, getComments, addComment, deleteComment } from '../lib/reactions.js'
-import { DeleteRegular, ImageRegular, SendRegular, DismissRegular, ShareRegular, ArrowDownloadRegular, CopyRegular, HeartRegular, HeartFilled, ChatRegular, CommentRegular } from '@fluentui/react-icons'
+import { DeleteRegular, ImageRegular, SendRegular, DismissRegular, ShareRegular, ArrowDownloadRegular, CopyRegular, HeartRegular, HeartFilled, CommentRegular } from '@fluentui/react-icons'
 import { compressImage } from '../lib/imageOptimizer.js'
 import { supabase } from '../lib/supabase.js'
 
@@ -16,17 +17,13 @@ import { supabase } from '../lib/supabase.js'
  */
 export function CreatePostForm({ listings = [], userId, onPostCreated }) {
   const [body, setBody] = useState('')
-  const [selectedListing, setSelectedListing] = useState('')
+  const [pickedListing, setSelectedListing] = useState('')
+  const selectedListing = pickedListing || listings?.[0]?.id || ''
   const [imageFile, setImageFile] = useState(null)
   const [imagePreview, setImagePreview] = useState(null)
   const [posting, setPosting] = useState(false)
   const [error, setError] = useState(null)
 
-  useEffect(() => {
-    if (listings?.length > 0 && !selectedListing) {
-      setSelectedListing(listings[0].id)
-    }
-  }, [listings, selectedListing])
 
   async function handleImageSelect(e) {
     const file = e.target.files?.[0]
@@ -110,7 +107,7 @@ export function CreatePostForm({ listings = [], userId, onPostCreated }) {
       {imagePreview && (
         <div className="sp-image-preview">
           <img src={imagePreview} alt="Preview" />
- <button type="button" className="sp-remove-img" onClick={removeImage}></button>
+          <button type="button" className="sp-remove-img" onClick={removeImage} aria-label="Remove photo"><DismissRegular /></button>
         </div>
       )}
 
@@ -137,7 +134,7 @@ export function CreatePostForm({ listings = [], userId, onPostCreated }) {
 /**
  * Single post card with like/comment reactions.
  */
-function PostCard({ post, isOwner, currentUserId, onDelete, onViewFull }) {
+function PostCard({ post, isOwner, currentUserId, onDelete, onViewFull, onNeedSignIn }) {
   const [deleting, setDeleting] = useState(false)
   const [liked, setLiked] = useState(false)
   const [likeCount, setLikeCount] = useState(post.like_count || 0)
@@ -148,6 +145,7 @@ function PostCard({ post, isOwner, currentUserId, onDelete, onViewFull }) {
   const [submitting, setSubmitting] = useState(false)
   const [showMenu, setShowMenu] = useState(false)
   const likePending = useRef(false)
+  const [actionError, setActionError] = useState(null)
 
   const seller = post.profiles || {}
   const listing = post.business_listings || {}
@@ -163,7 +161,7 @@ function PostCard({ post, isOwner, currentUserId, onDelete, onViewFull }) {
 
   async function handleLike(e) {
     e.stopPropagation()
-    if (!currentUserId) return
+    if (!currentUserId) { onNeedSignIn?.(); return }
     if (likePending.current) return
     likePending.current = true
     // Optimistic update
@@ -175,12 +173,12 @@ function PostCard({ post, isOwner, currentUserId, onDelete, onViewFull }) {
     } catch {
       setLiked(wasLiked)
       setLikeCount(c => wasLiked ? c + 1 : Math.max(c - 1, 0))
+      setActionError('Could not save your like. Check your connection and try again.')
     }
     likePending.current = false
   }
 
-  async function handleToggleComments(e) {
-    e.stopPropagation()
+  async function handleToggleComments() {
     if (showComments) { setShowComments(false); return }
     setShowComments(true)
     const data = await getComments(post.id)
@@ -198,7 +196,9 @@ function PostCard({ post, isOwner, currentUserId, onDelete, onViewFull }) {
         setCommentCount(n => n + 1)
       }
       setCommentText('')
-    } catch {} finally { setSubmitting(false) }
+    } catch {
+      setActionError('Could not post your comment. Try again.')
+    } finally { setSubmitting(false) }
   }
 
   async function handleDeleteComment(commentId) {
@@ -206,7 +206,9 @@ function PostCard({ post, isOwner, currentUserId, onDelete, onViewFull }) {
       await deleteComment(commentId)
       setComments(prev => prev.filter(c => c.id !== commentId))
       setCommentCount(n => Math.max(n - 1, 0))
-    } catch {}
+    } catch {
+      setActionError('Could not delete that comment.')
+    }
   }
 
   async function handleDelete(e) {
@@ -263,6 +265,8 @@ function PostCard({ post, isOwner, currentUserId, onDelete, onViewFull }) {
         </button>
       </div>
 
+      {actionError && <div className="sp-error" role="alert" onClick={() => setActionError(null)}>{actionError}</div>}
+
       {/* Comments section */}
       {showComments && (
         <div className="sp-comments" onClick={e => e.stopPropagation()}>
@@ -284,6 +288,7 @@ function PostCard({ post, isOwner, currentUserId, onDelete, onViewFull }) {
               </div>
             )
           })}
+          {!currentUserId && <button type="button" className="sp-signin-hint" onClick={() => onNeedSignIn?.()}>Sign in to comment</button>}
           {currentUserId && (
             <form className="sp-comment-form" onSubmit={handleAddComment}>
               <input
@@ -308,13 +313,12 @@ function PostCard({ post, isOwner, currentUserId, onDelete, onViewFull }) {
           <div className="sp-context-overlay" onClick={() => setShowMenu(false)} />
           <div className="sp-context-sheet">
             <button onClick={async () => {
-              const shareData = { title: `${displayName} on Wanda`, text: post.body || 'Check this out on Wanda', url: `${window.location.origin}/post/${post.id}` }
-              if (navigator.share) { try { await navigator.share(shareData) } catch {} }
-              else { await navigator.clipboard.writeText(`${shareData.text}\n${shareData.url}`); alert('Link copied!') }
+              const shareData = { title: `${displayName} on Wanda`, text: post.body || 'Check this out on Wanda', url: `${window.location.origin}${post.listing_id ? `/business/${post.listing_id}` : profileLink}` }
+              await shareLink(shareData)
               setShowMenu(false)
             }}><ShareRegular fontSize={18} /> Share</button>
             {post.body && <button onClick={async () => {
-              await navigator.clipboard.writeText(post.body); alert('Text copied!'); setShowMenu(false)
+              await copyText(post.body, 'Text copied'); setShowMenu(false)
             }}><CopyRegular fontSize={18} /> Copy text</button>}
             {post.image_url && <button onClick={async () => {
               try { const r = await fetch(post.image_url); const b = await r.blob(); const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = `wanda-${post.id?.slice(0,8)}.jpg`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(u) } catch { window.open(post.image_url, '_blank') }
@@ -373,12 +377,7 @@ function PostFullscreen({ post, onClose }) {
               text: post.body || 'Check this out on Wanda',
               url: `${window.location.origin}/profile/${post.user_id}`
             }
-            if (navigator.share) {
-              try { await navigator.share(shareData) } catch {}
-            } else {
-              await navigator.clipboard.writeText(`${shareData.text}\n${shareData.url}`)
-              alert('Link copied!')
-            }
+            await shareLink(shareData)
           }}><ShareRegular fontSize={16} /> <span>Share</span></button>
 
           {post.image_url && (
@@ -397,10 +396,7 @@ function PostFullscreen({ post, onClose }) {
 
           {post.body && (
             <button className="sp-action-btn" title="Copy text" onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(post.body)
-                alert('Text copied!')
-              } catch {}
+              await copyText(post.body, 'Text copied')
             }}><CopyRegular fontSize={16} /> <span>Copy</span></button>
           )}
         </div>
@@ -412,17 +408,21 @@ function PostFullscreen({ post, onClose }) {
 /**
  * Post feed for a business listing page.
  */
-export function ListingPostFeed({ listingId, currentUserId }) {
+export function ListingPostFeed({ listingId, currentUserId: userIdProp, session }) {
+  const currentUserId = userIdProp || session?.user?.id || null
+  const navigate = useNavigate()
+  const signIn = () => navigate(`/auth?redirect=${encodeURIComponent(window.location.pathname)}`)
   const [posts, setPosts] = useState([])
   const [loading, setLoading] = useState(true)
   const [viewPost, setViewPost] = useState(null)
 
   useEffect(() => {
     if (!listingId) return
-    setLoading(true)
+    let live = true
     getPostsByListing(listingId)
-      .then(data => setPosts(data))
-      .finally(() => setLoading(false))
+      .then((data) => { if (live) setPosts(data) })
+      .finally(() => { if (live) setLoading(false) })
+    return () => { live = false }
   }, [listingId])
 
   function handleDelete(postId) {
@@ -442,6 +442,7 @@ export function ListingPostFeed({ listingId, currentUserId }) {
           currentUserId={currentUserId}
           onDelete={handleDelete}
           onViewFull={setViewPost}
+          onNeedSignIn={signIn}
         />
       ))}
       <PostFullscreen post={viewPost} onClose={() => setViewPost(null)} />
@@ -459,10 +460,11 @@ export function DashboardPosts({ listings = [], userId }) {
   const [viewPost, setViewPost] = useState(null)
 
   useEffect(() => {
-    setLoading(true)
+    let live = true
     getRecentPosts(50)
-      .then(data => setPosts(data))
-      .finally(() => setLoading(false))
+      .then((data) => { if (live) setPosts(data) })
+      .finally(() => { if (live) setLoading(false) })
+    return () => { live = false }
   }, [])
 
   function handlePostCreated(newPost) {
