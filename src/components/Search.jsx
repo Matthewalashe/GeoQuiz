@@ -390,7 +390,7 @@ export default function Search() {
           position: sticky;
           top: 0;
           z-index: 100;
-          background: rgba(15, 25, 35, 0.92);
+          background: var(--bg);
           backdrop-filter: blur(16px);
           -webkit-backdrop-filter: blur(16px);
           border-bottom: 1px solid rgba(0,0,0,0.06);
@@ -419,26 +419,26 @@ export default function Search() {
         }
         .srch-back:hover, .srch-clear:hover {
           background: rgba(0,0,0,0.06);
-          color: #0F1419;
+          color: var(--text);
         }
 
         .srch-input-wrap {
           flex: 1;
           display: flex;
           align-items: center;
-          background: rgba(255, 255, 255, 0.06);
-          border: 1px solid rgba(0,0,0,0.10);
+          background: var(--surface-container);
+          border: 1px solid transparent;
           border-radius: 14px;
           padding: 0 14px;
           height: 44px;
           transition: all 0.25s;
         }
         .srch-input-wrap:focus-within {
-          border-color: #0F1419;
+          border-color: var(--text);
           box-shadow: 0 0 0 3px rgba(0,0,0,0.06);
-          background: rgba(255, 255, 255, 0.08);
+          background: var(--bg);
         }
-        .srch-ico { color: #0F1419; margin-right: 10px; flex-shrink: 0; }
+        .srch-ico { color: var(--text); margin-right: 10px; flex-shrink: 0; }
         .srch-input {
           flex: 1;
           background: transparent;
@@ -448,7 +448,7 @@ export default function Search() {
           outline: none;
           min-width: 0;
         }
-        .srch-input::placeholder { color: rgba(255,255,255,0.35); }
+        .srch-input::placeholder { color: var(--text-secondary); }
 
         /* ── Tabs ── */
         .srch-tabs-scroll {
@@ -466,8 +466,8 @@ export default function Search() {
           display: flex;
           align-items: center;
           gap: 6px;
-          background: rgba(255, 255, 255, 0.04);
-          border: 1px solid rgba(255, 255, 255, 0.08);
+          background: transparent;
+          border: 1px solid var(--border-strong);
           color: var(--text-secondary, #a0a0a0);
           padding: 7px 14px;
           border-radius: 22px;
@@ -482,13 +482,13 @@ export default function Search() {
           border-color: rgba(0,0,0,0.10);
         }
         .srch-tab.active {
-          background: #0F1419;
+          background: var(--text);
           border-color: transparent;
-          color: #fff;
+          color: var(--bg);
           font-weight: 600;
         }
         .srch-tab-count {
-          background: rgba(255,255,255,0.15);
+          background: rgba(127,127,127,0.2);
           padding: 1px 6px;
           border-radius: 10px;
           font-size: 0.7rem;
@@ -496,7 +496,7 @@ export default function Search() {
           text-align: center;
         }
         .srch-tab.active .srch-tab-count {
-          background: rgba(255,255,255,0.25);
+          background: rgba(127,127,127,0.3);
         }
 
         /* ── Body ── */
@@ -510,7 +510,7 @@ export default function Search() {
           gap: 8px;
           font-size: 0.95rem;
           font-weight: 700;
-          color: #0F1419;
+          color: var(--text);
           margin: 0 0 12px;
           text-transform: uppercase;
           letter-spacing: 0.5px;
@@ -527,8 +527,8 @@ export default function Search() {
         .srch-card {
           text-decoration: none;
           color: var(--text, #e8e6e3);
-          background: rgba(255, 255, 255, 0.04);
-          border: 1px solid rgba(255, 255, 255, 0.06);
+          background: var(--surface);
+          border: 1px solid var(--border);
           border-radius: 14px;
           transition: all 0.2s;
           overflow: hidden;
@@ -583,7 +583,7 @@ export default function Search() {
           border-radius: 10px;
           background-size: cover; background-position: center;
           background-color: rgba(0,0,0,0.06);
-          color: #0F1419;
+          color: var(--text);
           display: flex; align-items: center; justify-content: center;
           flex-shrink: 0;
         }
@@ -619,8 +619,8 @@ export default function Search() {
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
         .srch-badge {
-          background: #0F1419;
-          color: #fff;
+          background: var(--text);
+          color: var(--bg);
           font-size: 0.6rem;
           padding: 1px 6px;
           border-radius: 6px;
@@ -628,7 +628,7 @@ export default function Search() {
           font-weight: 600;
         }
         .srch-bio {
-          color: rgba(255,255,255,0.4) !important;
+          color: var(--text-secondary) !important;
           font-size: 0.72rem !important;
           margin-top: 2px !important;
         }
@@ -647,14 +647,14 @@ export default function Search() {
         }
         .srch-recent-head button {
           background: none; border: none;
-          color: #0F1419; font-size: 0.78rem;
+          color: var(--text); font-size: 0.78rem;
           cursor: pointer; font-weight: 500;
         }
         .srch-recent-item {
           display: flex; align-items: center; gap: 12px;
           padding: 12px 0;
           background: none; border: none;
-          border-bottom: 1px solid rgba(255,255,255,0.05);
+          border-bottom: 1px solid var(--border);
           color: var(--text, #e8e6e3);
           font-size: 0.88rem;
           cursor: pointer; text-align: left;
@@ -662,7 +662,7 @@ export default function Search() {
           transition: color 0.2s;
         }
         .srch-recent-item:last-child { border-bottom: none; }
-        .srch-recent-item:hover { color: #0F1419; }
+        .srch-recent-item:hover { color: var(--text); }
         .srch-recent-item svg { color: rgba(15,20,25,0.4); }
 
         /* ── Empty / Loading ── */
@@ -692,7 +692,7 @@ export default function Search() {
         .srch-spinner {
           width: 28px; height: 28px;
           border: 2.5px solid rgba(0,0,0,0.06);
-          border-top-color: #0F1419;
+          border-top-color: var(--text);
           border-radius: 50%;
           animation: srchSpin 0.7s linear infinite;
           margin-bottom: 12px;

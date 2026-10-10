@@ -221,3 +221,4 @@ h1, h2, h3, h4 { font-weight: 800; letter-spacing: -0.02em; }
 /* ── Footer: quiet, on the page background ─────────────────────────── */
 .app-footer { background: var(--bg) !important; border-top: 1px solid var(--border); }
 .app-footer a { color: var(--text) !important; }
+.lb2-game-chip.active { background: var(--text) !important; border-color: var(--text) !important; color: var(--bg) !important; }
