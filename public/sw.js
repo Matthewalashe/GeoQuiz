@@ -1,4 +1,4 @@
-const CACHE = 'wanda-v25'
+const CACHE = 'wanda-v26'
 
 self.addEventListener('install', e => {
   self.skipWaiting()
@@ -73,7 +73,9 @@ self.addEventListener('fetch', e => {
   }
 
   // Hashed static assets (e.g. /assets/index-DQMFPl0Z.js) — cache-first (immutable)
-  const isHashedAsset = url.includes('/assets/') && /[-_][A-Za-z0-9]{6,}\.(js|css|woff2?|png|jpg|svg|webp)/.test(url)
+  // Wanda World city data is versioned by content hash (?v=) and is just as immutable
+  const isHashedAsset = (url.includes('/assets/') && /[-_][A-Za-z0-9]{6,}\.(js|css|woff2?|png|jpg|svg|webp)/.test(url)) ||
+    /\/world\/lagos\.bin\.gz\?v=/.test(url)
   if (isHashedAsset) {
     e.respondWith(
       caches.match(e.request).then(cached => {

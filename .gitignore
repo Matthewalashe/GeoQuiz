@@ -38,3 +38,4 @@ android/build/
 *.keystore
 
 Wanda3D/
+scripts/.tilecache/

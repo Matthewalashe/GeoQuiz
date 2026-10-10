@@ -21,14 +21,17 @@
     "@capacitor/status-bar": "^8.0.3",
     "@fluentui/react-icons": "^2.0.325",
     "@supabase/supabase-js": "^2.104.1",
+    "earcut": "3.0.2",
     "leaflet": "^1.9.4",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "react-leaflet": "^5.0.0",
-    "react-router-dom": "^7.14.2"
+    "react-router-dom": "^7.14.2",
+    "three": "0.186.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@mapbox/vector-tile": "3.0.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
@@ -36,6 +39,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.5.0",
+    "pbf": "4.0.1",
     "sharp": "^0.34.5",
     "vite": "^8.0.10"
   }

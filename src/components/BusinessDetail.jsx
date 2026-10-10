@@ -126,9 +126,15 @@ function formatWhatsApp(number) {
   return digits
 }
 
-export default function BusinessDetail() {
-  const { id } = useParams()
+/**
+ * Business page. Normally routed at /business/:id; Wanda World also renders it as an overlay
+ * on top of the paused game by passing `id` and `onBack`.
+ */
+export default function BusinessDetail({ id: idProp, onBack } = {}) {
+  const params = useParams()
+  const id = idProp ?? params.id
   const navigate = useNavigate()
+  const goBack = () => (onBack ? onBack() : navigate(-1))
   const [listing, setListing] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -219,7 +225,7 @@ export default function BusinessDetail() {
       <section className="ld-page" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: '1rem' }}>
  <div style={{ fontSize: '2.5rem' }}></div>
         <p style={{ color: '#ef4444' }}>{error || 'Business not found.'}</p>
-        <button onClick={() => navigate(-1)} className="btn btn-primary">Go Back</button>
+        <button onClick={goBack} className="btn btn-primary">Go Back</button>
       </section>
     )
   }
@@ -241,7 +247,7 @@ export default function BusinessDetail() {
       <div className="ld-hero">
         <PhotoGallery photos={allPhotos.length > 0 ? allPhotos : null} name={listing.name} onPhotoClick={(i) => setFullscreenIdx(i)} />
         <div className="ld-hero-overlay">
-          <button className="ld-back-btn" onClick={() => navigate(-1)}>
+          <button className="ld-back-btn" onClick={goBack}>
             <ArrowLeftRegular fontSize={20} />
           </button>
           <div className="ld-hero-actions">

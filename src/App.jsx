@@ -88,6 +88,7 @@ const ChatView = lazy(() => import('./components/ChatView.jsx'))
 const Profile = lazy(() => import('./components/Profile.jsx'))
 const Search = lazy(() => import('./components/Search.jsx'))
 const WandaMap = lazy(() => import('./components/WandaMap.jsx'))
+const WorldPage = lazy(() => import('./world/WorldPage.jsx'))
 import ProfileCompletePrompt from './components/ProfileCompletePrompt.jsx'
 import { processDailyLogin, getXPData, getLevel, getLevelTitle, getCurrentLeague } from './engine/xp.js'
 import { preloadQuestionBank } from './engine/questionBank.js'
@@ -115,7 +116,7 @@ function useTheme() {
 
 export default function App() {
   const location = useLocation()
-  const GAME_ROUTES = ['/game', '/quiz', '/trivia', '/pinpoint', '/postcards']
+  const GAME_ROUTES = ['/game', '/quiz', '/trivia', '/pinpoint', '/postcards', '/world']
   const isGamePage = GAME_ROUTES.includes(location.pathname)
   const isAdminPage = location.pathname === '/admin'
   const isStandalonePage = isAdminPage // only admin has its own layout
@@ -283,7 +284,7 @@ export default function App() {
       )}
 
       {!isGamePage && !isStandalonePage && <Header theme={theme} toggleTheme={toggleTheme} session={session} profile={profile} />}
-      {!isStandalonePage && <InstallPrompt />}
+      {!isStandalonePage && location.pathname !== '/world' && <InstallPrompt />}
       {/* ═══ APP NAVIGATION — shows on ALL pages except games/admin ═══ */}
       {!isGamePage && !isStandalonePage && (
         <nav className="mobile-tab-bar" aria-label="Main navigation">
@@ -331,6 +332,7 @@ export default function App() {
             <Route path="/postcards" element={<><SEO title="Postcards" description="Collect beautiful digital postcards of Nigerian landmarks and places." /><PostCards /></>} />
             {/* <Route path="/wordgame" element={<><SEO {...SEO_PAGES.wordGame} /><WordGame /></>} /> */}
             <Route path="/trivia" element={<><SEO {...SEO_PAGES.trivia} /><TriviaGame /></>} />
+            <Route path="/world" element={<><SEO title="Wanda World" description="Explore real Lagos in 3D — walk, drive a danfo, fly a drone, and play quiz games across the city." /><WorldPage /></>} />
             <Route path="/pinpoint" element={<><SEO title="PinPoint" description="How precisely can you locate places on the map? Test your accuracy!" /><PinPointGame /></>} />
             {/* <Route path="/flagstack" element={<><SEO title="Flag Stack" description="Match flags to their Nigerian states and African countries." /><FlagStackGame /></>} /> */}
             {/* <Route path="/puzzle" element={<><SEO title="Puzzle" description="Solve visual puzzles featuring Nigerian landmarks and scenery." /><PuzzleGame /></>} /> */}

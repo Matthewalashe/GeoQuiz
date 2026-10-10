@@ -14,7 +14,8 @@ import {
   ImageRegular, BookOpenRegular,
   TimerRegular, QuestionCircleRegular,
   CalendarLtrRegular, FlashRegular,
-  TargetRegular, PaintBrushRegular
+  TargetRegular, PaintBrushRegular,
+  GlobeRegular, VehicleBusRegular, EyeRegular
 } from '@fluentui/react-icons'
 
 const QUESTION_COUNTS = [10, 15, 20, 25, 30]
@@ -34,6 +35,21 @@ const TIMER_OPTIONS = [
 
 // ── GAME DEFINITIONS ──
 const GAMES = [
+  {
+    id: 'world',
+    name: 'Wanda World',
+    tagline: 'Explore real Lagos in 3D',
+    color: '#e0a526',
+    icon: <GlobeRegular />,
+    image: '/images/world-cover.jpg',
+    status: 'live',
+    difficulty: 'easy',
+    steps: [
+      { emoji: <VehicleBusRegular />, title: 'Roam the city', desc: 'Walk, drive a danfo or fly a drone through 3D Lagos.' },
+      { emoji: <EyeRegular />, title: 'Play city games', desc: 'Street Detective, Pin Drop 3D, Building Hunter and Flyover.' },
+      { emoji: <TrophyRegular />, title: 'Earn e-Naira', desc: 'Quiz stations, discoveries and street pickups pay out.' },
+    ],
+  },
   {
     id: 'quiz',
     name: 'Map Quiz',
