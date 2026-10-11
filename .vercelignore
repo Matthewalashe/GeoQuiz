@@ -1,0 +1,15 @@
+# Not needed to build or run the site on Vercel (vite build uses src/, public/, api/, index.html)
+android
+Wanda3D
+Lagos_Spatial_Repository
+scratch
+dist
+BRT.zip
+cloudflare-worker
+functions
+.wrangler
+supabase
+scripts
+lint_output.txt
+deploy.ps1
+ROADMAP.md
