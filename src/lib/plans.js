@@ -1,14 +1,14 @@
 /**
  * Business plans paid from the Naira wallet (see supabase/business-plans.sql):
- * shop (₦10,000 a year), verified (₦10,000 a month, unlocks stats), billboard (₦20,000 a week).
+ * shop (₦5,000 a year), verified (₦10,000 a month, unlocks stats), billboard (₦10,000 a week).
  */
 import { supabase } from './supabase.js'
 import { getServerBalance } from '../engine/coinEconomy.js'
 
 export const FALLBACK_PRICES = {
-  shop: { label: 'Shop on Wanda (1 year)', naira: 10000, period_days: 365 },
+  shop: { label: 'Shop on Wanda (1 year)', naira: 5000, period_days: 365 },
   verified: { label: 'Verified business (1 month)', naira: 10000, period_days: 30 },
-  billboard: { label: 'Billboard in Wanda World (1 week)', naira: 20000, period_days: 7 },
+  billboard: { label: 'Billboard in Wanda World (1 week)', naira: 10000, period_days: 7 },
 }
 
 export async function getPrices() {

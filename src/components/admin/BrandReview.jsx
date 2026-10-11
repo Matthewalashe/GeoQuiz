@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
-import { img } from '../../lib/imageOptimizer.js'
+import { img, isImageUrl } from '../../lib/imageOptimizer.js'
 
 const FILTERS = [
   { id: 'pending', label: 'Waiting' },
@@ -71,7 +71,7 @@ export default function BrandReview({ onToast }) {
                 return (
                   <article className="admin-card br-card" key={l.id}>
                     <header>
-                      {l.logo_url ? <img src={img(l.logo_url, 96)} alt="" /> : <span className="br-logo">{l.name?.[0]}</span>}
+                      {isImageUrl(l.logo_url) ? <img src={img(l.logo_url, 96)} alt="" /> : <span className="br-logo">{l.name?.[0]}</span>}
                       <div>
                         <b>{l.name}</b>
                         <small>{[l.category, l.area].filter(Boolean).join(' · ')}{l.owner && ` · by @${l.owner.username || l.owner.full_name}`}</small>

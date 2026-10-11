@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { Link } from 'react-router-dom'
 import { DismissRegular, CheckmarkCircleRegular, LockClosedRegular, ChatRegular, AddRegular, SubtractRegular } from '@fluentui/react-icons'
 import { payBusiness } from '../lib/payments.js'
@@ -106,7 +107,7 @@ export default function PayBusiness({ listing, signedIn, onMessage, onClose }) {
     <div className="wt-backdrop" onClick={(e) => { if (e.target === e.currentTarget && state !== 'paying') onClose() }}>
       <div className="wt-sheet" role="dialog" aria-modal="true" aria-labelledby="pb-title">
         <header>
-          {listing.logo_url ? <img className="pb-logo" src={listing.logo_url} alt="" /> : null}
+          {isImageUrl(listing.logo_url) ? <img className="pb-logo" src={img(listing.logo_url, 96)} alt="" /> : null}
           <h2 id="pb-title">Pay {listing.name}</h2>
           <button className="wt-x" aria-label="Close" onClick={onClose} disabled={state === 'paying'}><DismissRegular /></button>
         </header>

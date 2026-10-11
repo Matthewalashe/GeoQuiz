@@ -11,7 +11,7 @@ import { parseStringArray } from '../lib/cms.js'
 import { getProfilePosts, getLikedIds } from '../lib/sellerPosts.js'
 import { PostCard } from './SellerPosts.jsx'
 import { shareLink } from '../lib/share.js'
-import { img } from '../lib/imageOptimizer.js'
+import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { getBalance, getNaira, getServerBalance } from '../engine/coinEconomy.js'
 import { openTopUp } from '../lib/topup.js'
 import { Coins } from './Coins.jsx'
@@ -127,7 +127,7 @@ export default function Profile() {
       <div className="pf-cover" style={profile.cover_image ? { backgroundImage: `url(${img(profile.cover_image, 960)})` } : undefined} />
       <div className="pf-body">
         <div className="pf-row">
-          <span className="pf-avatar">{profile.avatar_url ? <img src={img(profile.avatar_url, 160)} alt="" /> : name.charAt(0).toUpperCase()}</span>
+          <span className="pf-avatar">{isImageUrl(profile.avatar_url) ? <img src={img(profile.avatar_url, 160)} alt="" /> : name.charAt(0).toUpperCase()}</span>
           <div className="pf-actions">
             <button className="ui-btn" onClick={share} aria-label="Share profile"><ShareRegular /></button>
             {isMe ? (

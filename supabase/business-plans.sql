@@ -1,8 +1,8 @@
 -- ═══════════════════════════════════════════════════════════════
 -- Business plans, paid from the Naira wallet (run after naira-wallet.sql and wanda-world.sql).
---   Shop:      ₦10,000 per year keeps a shop live. Shops already listed get 60 free days.
+--   Shop:      ₦5,000 per year keeps a shop live. Shops already listed get 60 free days.
 --   Verified:  ₦10,000 per month. Verified owners see their shop's stats.
---   Billboard: ₦20,000 per board per week in Wanda World (reviewed in the CMS before it shows).
+--   Billboard: ₦10,000 per board per week in Wanda World (reviewed in the CMS before it shows).
 --   Brands:    registered businesses (CAC number + certificate) get a brand page once approved.
 -- Renewals take from the wallet automatically (api/cron runs run_renewals daily).
 -- Safe to re-run.
@@ -16,9 +16,9 @@ create table if not exists public.wanda_prices (
   period_days integer not null check (period_days > 0)
 );
 insert into public.wanda_prices (key, label, naira, period_days) values
-  ('shop', 'Shop on Wanda (1 year)', 10000, 365),
+  ('shop', 'Shop on Wanda (1 year)', 5000, 365),
   ('verified', 'Verified business (1 month)', 10000, 30),
-  ('billboard', 'Billboard in Wanda World (1 week)', 20000, 7)
+  ('billboard', 'Billboard in Wanda World (1 week)', 10000, 7)
 on conflict (key) do nothing;
 alter table public.wanda_prices enable row level security;
 drop policy if exists "anyone reads prices" on public.wanda_prices;

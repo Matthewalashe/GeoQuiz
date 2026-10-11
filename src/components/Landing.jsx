@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { getListings, getConfig, parseStringArray } from '../lib/cms.js'
 import { supabase } from '../lib/supabase.js'
 import { getRecentPosts } from '../lib/sellerPosts.js'
-import { img } from '../lib/imageOptimizer.js'
+import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { isLive } from '../lib/plans.js'
 import {
   ChevronRightRegular, SearchRegular, ArrowRightRegular, StarFilled, LocationRegular, AddRegular,
@@ -74,7 +74,7 @@ function Shop({ s }) {
   const brand = s.verified_brand && s.brand_slug
   return (
     <Link to={brand ? `/brand/${s.brand_slug}` : `/business/${s.id}`} className="ho-shop">
-      <span className="ho-shop-logo">{pic ? <img src={img(pic, 96)} alt="" loading="lazy" onError={hide} /> : s.name.charAt(0).toUpperCase()}</span>
+      <span className="ho-shop-logo">{isImageUrl(pic) ? <img src={img(pic, 96)} alt="" loading="lazy" onError={hide} /> : s.name.charAt(0).toUpperCase()}</span>
       <span className="ho-shop-text">
         <b>{s.name}{brand && <CheckmarkStarburstFilled className="ho-verified" aria-label="Verified brand" />}</b>
         <small>{[s.listing_type === 'handyman' ? s.trade || 'Artisan' : s.subcategory || s.category, s.area].filter(Boolean).join(' · ')}</small>
@@ -175,7 +175,7 @@ export default function Landing({ session, profile }) {
         <div className="ho-stories">
           <Link to={session ? '/updates?new=1' : '/auth?redirect=%2Fupdates%3Fnew%3D1'} className="ho-story">
             <span className="ho-story-ring ho-story-ring--add">
-              {profile?.avatar_url ? <img src={img(profile.avatar_url, 96)} alt="" onError={hide} /> : <span>{name ? name.charAt(0) : ''}</span>}
+              {isImageUrl(profile?.avatar_url) ? <img src={img(profile.avatar_url, 96)} alt="" onError={hide} /> : <span>{name ? name.charAt(0) : ''}</span>}
               <i aria-hidden="true"><AddRegular /></i>
             </span>
             <small>Your update</small>
@@ -188,7 +188,7 @@ export default function Landing({ session, profile }) {
               return (
                 <Link key={p.id} to={`/updates/${p.id}`} className="ho-story">
                   <span className={`ho-story-ring ${p.fresh ? 'fresh' : ''}`}>
-                    {pic ? <img src={img(pic, 160)} alt="" loading="lazy" onError={hide} /> : <span>{who.charAt(0)}</span>}
+                    {isImageUrl(pic) ? <img src={img(pic, 160)} alt="" loading="lazy" onError={hide} /> : <span>{who.charAt(0)}</span>}
                   </span>
                   <small>{who.split(' ')[0]}</small>
                 </Link>

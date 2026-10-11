@@ -46,7 +46,7 @@ export default function ListBusinessLanding() {
     <section className="lyb-page">
       {/* Hero */}
       <div className="lyb-hero">
-        <div className="lyb-hero-badge">₦10,000 A YEAR</div>
+        <div className="lyb-hero-badge">₦5,000 A YEAR</div>
         <h1 className="lyb-hero-title">Open a Shop</h1>
         <p className="lyb-hero-sub">
           Get found by people exploring Lagos, in Explore, on the map and inside Wanda World, then chat and get paid on Wanda.

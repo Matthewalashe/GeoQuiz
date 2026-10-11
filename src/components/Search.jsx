@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { isLive } from '../lib/plans.js'
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase.js';
@@ -270,7 +271,7 @@ export default function Search() {
                   {results.people.map(p => (
                     <Link to={`/profile/${p.id}`} key={p.id} className="srch-card srch-card-row">
                       <div className="srch-avatar">
-                        {p.avatar_url ? <img src={p.avatar_url} alt="" /> : <PersonRegular fontSize={22} />}
+                        {isImageUrl(p.avatar_url) ? <img src={img(p.avatar_url, 96)} alt="" /> : <PersonRegular fontSize={22} />}
                       </div>
                       <div className="srch-card-info">
                         <h4>{p.full_name || p.username}</h4>
@@ -312,7 +313,7 @@ export default function Search() {
                   {results.shops.map(s => (
                     <Link to={`/business/${s.id}`} key={s.id} className="srch-card srch-card-row">
                       <div className="srch-shop-logo">
-                        {s.logo_url ? <img src={s.logo_url} alt="" /> : <span>{s.name?.[0]}</span>}
+                        {isImageUrl(s.logo_url) ? <img src={img(s.logo_url, 96)} alt="" /> : <span>{s.name?.[0]}</span>}
                       </div>
                       <div className="srch-card-info">
                         <h4>{s.name}</h4>
@@ -353,7 +354,7 @@ export default function Search() {
                   {results.services.map(s => (
                     <Link to={`/business/${s.id}`} key={s.id} className="srch-card srch-card-row">
                       <div className="srch-shop-logo srch-service">
-                        {s.logo_url ? <img src={s.logo_url} alt="" /> : <WrenchRegular fontSize={22} />}
+                        {isImageUrl(s.logo_url) ? <img src={img(s.logo_url, 96)} alt="" /> : <WrenchRegular fontSize={22} />}
                       </div>
                       <div className="srch-card-info">
                         <h4>{s.name}</h4>

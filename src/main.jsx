@@ -5,6 +5,9 @@ import App from './App.jsx'
 import 'leaflet/dist/leaflet.css' // before our overrides in index.css
 import './index.css'
 import './styles/brand.css'
+import { installImageFallback } from './lib/imageOptimizer.js'
+
+installImageFallback()
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

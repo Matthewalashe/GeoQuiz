@@ -235,3 +235,5 @@ input, select, textarea, button { font-family: inherit; }
 /* Updates: sign-in nudge in comments */
 .sp-signin-hint { display: block; width: 100%; margin-top: 8px; padding: 10px; border-radius: 12px; border: 1px dashed var(--border-strong); background: transparent; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
 .sp-remove-img { display: grid; place-items: center; }
+/* images that failed to load (see installImageFallback) */
+img[data-broken] { visibility: hidden; }

@@ -7,7 +7,7 @@ import {
 import { shareLink, copyText, toast } from '../lib/share.js'
 import { getFeed, getLikedIds, createPost, deletePost, uploadPostImage, checkPostImage, timeAgo, postUrl } from '../lib/sellerPosts.js'
 import { toggleLike, getComments, addComment, deleteComment } from '../lib/reactions.js'
-import { img } from '../lib/imageOptimizer.js'
+import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { supabase } from '../lib/supabase.js'
 import { isVerified } from '../lib/plans.js'
 import { trackFeature } from '../lib/analytics.js'
@@ -52,7 +52,7 @@ function Linkified({ text }) {
 function Avatar({ src, name, size = 40 }) {
   return (
     <span className="up-avatar" style={{ width: size, height: size }}>
-      {src ? <img src={img(src, size * 2 > 96 ? 160 : 96)} alt="" loading="lazy" decoding="async" /> : initial(name)}
+      {isImageUrl(src) ? <img src={img(src, size * 2 > 96 ? 160 : 96)} alt="" loading="lazy" decoding="async" /> : initial(name)}
     </span>
   )
 }
