@@ -20,23 +20,26 @@ const cache = {
 }
 
 // ═══════════════════════════════════════════
-// 1. REST COUNTRIES: Auto-generated geography questions
+// 1. COUNTRIES: geography questions from a copy shipped with the app
+//    (public/data/countries.json, from mledoze/countries, ODbL). The REST Countries API we used
+//    before was retired.
 // ═══════════════════════════════════════════
-const COUNTRIES_API = 'https://restcountries.com/v3.1/all?fields=name,capital,region,subregion,population,area,flags,cca2,currencies,languages,borders,continents,timezones,latlng'
-
 async function fetchCountries() {
   if (cache.countries) return cache.countries
   try {
-    const res = await fetch(COUNTRIES_API)
-    if (!res.ok) throw new Error('Countries API failed')
-    const data = await res.json()
-    cache.countries = data.filter(c => c.name?.common && c.capital?.length > 0)
+    const res = await fetch('/data/countries.json')
+    if (!res.ok) throw new Error('countries.json failed')
+    const { countries } = await res.json()
+    cache.countries = countries
+      .filter((c) => c.name?.common && c.capital?.length > 0)
+      .map((c) => ({ ...c, flags: { png: `https://flagcdn.com/w320/${String(c.cca2).toLowerCase()}.png` } }))
     return cache.countries
   } catch (err) {
-    console.warn('Countries API error:', err.message)
+    console.warn('Countries data error:', err.message)
     return []
   }
 }
+const bigCountry = (c) => (c.area || 0) > 500000
 
 // Generate geography questions from country data
 function generateCountryQuestions(countries, count = 50) {
@@ -45,26 +48,25 @@ function generateCountryQuestions(countries, count = 50) {
     (c, wrongs) => ({
       type: 'trivia',
       category: 'geography',
-      difficulty: c.population > 50000000 ? 'easy' : c.population > 10000000 ? 'medium' : 'hard',
+      difficulty: bigCountry(c) ? 'easy' : (c.area || 0) > 100000 ? 'medium' : 'hard',
       question: `What is the capital of ${c.name.common}?`,
       correct: c.capital[0],
       options: [c.capital[0], ...wrongs.map(w => w.capital?.[0]).filter(Boolean).slice(0, 3)],
       funFact: `${c.name.common} is located in ${c.region || 'the world'}.`,
     }),
-    // Population questions
+    // Size questions: which of four countries is biggest
     (c, wrongs) => {
-      const pop = c.population
-      const formatted = pop > 1000000000 ? `${(pop / 1e9).toFixed(1)} billion` :
-                        pop > 1000000 ? `${(pop / 1e6).toFixed(0)} million` :
-                        pop.toLocaleString()
+      const four = [c, ...wrongs.slice(0, 3)].filter((x) => x.area > 0)
+      if (four.length < 4) return null
+      const biggest = four.reduce((a, b) => (b.area > a.area ? b : a))
       return {
         type: 'trivia',
         category: 'geography',
         difficulty: 'medium',
-        question: `Which country has a population of approximately ${formatted}?`,
-        correct: c.name.common,
-        options: [c.name.common, ...wrongs.map(w => w.name.common).slice(0, 3)],
-        funFact: `${c.name.common}'s population is ${pop.toLocaleString()}.`,
+        question: 'Which of these countries is the largest by area?',
+        correct: biggest.name.common,
+        options: four.map((x) => x.name.common),
+        funFact: `${biggest.name.common} covers about ${Math.round(biggest.area).toLocaleString('en-NG')} km².`,
       }
     },
     // Region questions
@@ -81,7 +83,7 @@ function generateCountryQuestions(countries, count = 50) {
     (c, wrongs) => ({
       type: 'trivia',
       category: 'flags',
-      difficulty: c.population > 50000000 ? 'easy' : 'medium',
+      difficulty: bigCountry(c) ? 'easy' : 'medium',
       question: `Which country does this flag belong to?`,
       correct: c.name.common,
       options: [c.name.common, ...wrongs.map(w => w.name.common).slice(0, 3)],

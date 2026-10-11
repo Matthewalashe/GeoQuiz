@@ -1,0 +1,185 @@
+// Shared pieces for the 2D games (Map Quiz, PostCards, Trivia, PinPoint): one look for the lobby,
+// the HUD, answers, the quit dialog and the end of a round.
+import { useEffect } from 'react'
+import {
+  DismissRegular, FireFilled, ArrowLeftRegular, ArrowClockwiseRegular, ArrowRightRegular,
+  CheckmarkCircleFilled, DismissCircleFilled, StarFilled, TrophyRegular,
+} from '@fluentui/react-icons'
+import { CoinIcon } from '../Coins.jsx'
+import { img } from '../../lib/imageOptimizer.js'
+import './games.css'
+
+/** Top bar while playing: exit, level, progress, timer, streak and score. */
+export function GameHud({ onExit, title, level, index, total, score, streak = 0, timeLeft = null, timeMax = null, floating = false }) {
+  const progress = total ? Math.min(1, index / total) : 0
+  const low = timeLeft !== null && timeLeft <= 5
+  return (
+    <header className={`gk-hud ${floating ? 'gk-hud--float' : ''}`}>
+      <button type="button" className="gk-icon" aria-label="Leave game" onClick={onExit}><DismissRegular /></button>
+      <div className="gk-hud-mid">
+        <div className="gk-hud-top">
+          <b>{title}</b>
+          {level ? <span className="gk-pill">Level {level}</span> : null}
+          <span className="gk-count">{Math.min(index + 1, total)}/{total}</span>
+        </div>
+        <div className="gk-progress" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={index}>
+          <i style={{ width: `${progress * 100}%` }} />
+        </div>
+      </div>
+      {timeLeft !== null && (
+        <span className={`gk-timer ${low ? 'low' : ''}`} aria-label={`${timeLeft} seconds left`}
+          style={timeMax ? { '--t': `${(timeLeft / timeMax) * 360}deg` } : undefined}>
+          <span>{timeLeft}</span>
+        </span>
+      )}
+      <div className="gk-hud-score">
+        {streak >= 2 && <span className="gk-streak" key={streak}><FireFilled /> {streak}</span>}
+        <b key={score}>{score.toLocaleString('en-NG')}</b>
+      </div>
+    </header>
+  )
+}
+
+/** "Leave this game?" */
+export function QuitDialog({ open, summary, onStay, onQuit }) {
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e) => e.key === 'Escape' && onStay()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onStay])
+  if (!open) return null
+  return (
+    <div className="gk-dim" role="dialog" aria-modal="true" aria-label="Leave the game" onClick={onStay}>
+      <div className="gk-dialog" onClick={(e) => e.stopPropagation()}>
+        <h3>Leave this game?</h3>
+        <p>{summary || 'This round won’t count.'}</p>
+        <div className="gk-row">
+          <button type="button" className="ui-btn ui-btn--primary" onClick={onStay}>Keep playing</button>
+          <button type="button" className="ui-btn" onClick={onQuit}>Leave</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** A, B, C, D answers. After answering, the right one turns green and a wrong pick red. */
+export function AnswerOptions({ options, correct, picked, revealed, onPick }) {
+  return (
+    <div className="gk-answers">
+      {options.map((opt, i) => {
+        const state = !revealed ? '' : i === correct ? 'right' : i === picked ? 'wrong' : 'dim'
+        return (
+          <button key={i} type="button" className={`gk-answer ${state}`} disabled={revealed} onClick={() => onPick(i)}>
+            <span className="gk-letter">{String.fromCharCode(65 + i)}</span>
+            <span className="gk-answer-text">{opt}</span>
+            {state === 'right' && <CheckmarkCircleFilled className="gk-mark" />}
+            {state === 'wrong' && <DismissCircleFilled className="gk-mark" />}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Bottom bar after an answer: what happened, a fact, and Next. */
+export function NextBar({ good, headline, fact, label, onNext }) {
+  return (
+    <div className={`gk-next ${good ? 'good' : 'bad'}`}>
+      <div className="gk-next-text">
+        {headline && <b>{headline}</b>}
+        {fact && <p>{fact}</p>}
+      </div>
+      <button type="button" className="ui-btn ui-btn--gold gk-next-btn" onClick={onNext} autoFocus>{label} <ArrowRightRegular /></button>
+    </div>
+  )
+}
+
+/** Before playing: cover, title, how it works and the choices. */
+export function GameLobby({ title, subtitle, cover, accent = '#F5C518', level, onBack, children, footer }) {
+  return (
+    <section className="gk-lobby" style={{ '--accent': accent }}>
+      <div className="gk-lobby-hero">
+        {cover && <img src={img(cover, 960)} alt="" />}
+        <button type="button" className="gk-icon gk-icon--glass" aria-label="Back to games" onClick={onBack}><ArrowLeftRegular /></button>
+        <div className="gk-lobby-title">
+          {level ? <span className="gk-pill gk-pill--light">Level {level}</span> : null}
+          <h1>{title}</h1>
+          {subtitle && <p>{subtitle}</p>}
+        </div>
+      </div>
+      <div className="gk-lobby-body">{children}</div>
+      {footer && <div className="gk-lobby-foot">{footer}</div>}
+    </section>
+  )
+}
+
+/** A choice in the lobby (a pack or category). */
+export function ChoiceCard({ icon, label, desc, meta, active, onClick, disabled }) {
+  return (
+    <button type="button" className={`gk-choice ${active ? 'on' : ''}`} onClick={onClick} disabled={disabled} aria-pressed={!!active}>
+      {icon && <span className="gk-choice-icon">{icon}</span>}
+      <span className="gk-choice-text"><b>{label}</b>{desc && <small>{desc}</small>}</span>
+      {meta && <span className="gk-choice-meta">{meta}</span>}
+    </button>
+  )
+}
+
+export function GameLoading({ text = 'Loading…' }) {
+  return <div className="gk-center"><span className="gk-spinner" aria-hidden="true" /><p>{text}</p></div>
+}
+
+export function GameError({ message, onRetry, onBack }) {
+  return (
+    <div className="gk-center">
+      <h2>That didn’t load</h2>
+      <p>{message || 'Check your connection and try again.'}</p>
+      <div className="gk-row">
+        {onRetry && <button type="button" className="ui-btn ui-btn--primary" onClick={onRetry}><ArrowClockwiseRegular /> Try again</button>}
+        {onBack && <button type="button" className="ui-btn" onClick={onBack}>Back to games</button>}
+      </div>
+    </div>
+  )
+}
+
+/** End of a round: result, rewards, and what to do next. */
+export function RoundEnd({ passed, level, score, maxScore, correct, total, passThreshold, xp = 0, coins = 0, title, onContinue, onReplay, onExit }) {
+  const pct = maxScore > 0 ? Math.round((score / maxScore) * 100) : 0
+  const stars = pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 40 ? 1 : 0
+  return (
+    <section className={`gk-end ${passed ? 'pass' : 'fail'}`}>
+      <div className="gk-end-card">
+        <span className="gk-end-badge"><TrophyRegular /></span>
+        <p className="gk-end-game">{title}{level ? ` · Level ${level}` : ''}</p>
+        <h1>{passed ? 'Level complete' : 'So close'}</h1>
+        <div className="gk-stars" aria-label={`${stars} of 3 stars`}>
+          {[0, 1, 2].map((i) => <StarFilled key={i} className={i < stars ? 'on' : ''} />)}
+        </div>
+        <div className="gk-end-stats">
+          <div><b>{correct}/{total}</b><small>right</small></div>
+          <div><b>{score.toLocaleString('en-NG')}</b><small>points</small></div>
+          <div><b>{pct}%</b><small>score</small></div>
+        </div>
+        {(xp > 0 || coins > 0) && (
+          <div className="gk-end-rewards">
+            {xp > 0 && <span className="gk-reward"><StarFilled /> +{xp} XP</span>}
+            {coins > 0 && <span className="gk-reward gk-reward--coin"><CoinIcon /> +{coins}</span>}
+          </div>
+        )}
+        {passThreshold ? (
+          <p className="gk-end-note">
+            {passed ? `You needed ${passThreshold} right. Level ${level + 1} is open.` : `You need ${passThreshold} right to pass. ${Math.max(0, passThreshold - correct)} more next time.`}
+          </p>
+        ) : null}
+        <div className="gk-end-actions">
+          {passed && onContinue
+            ? <button type="button" className="ui-btn ui-btn--gold" onClick={onContinue}>Level {level + 1} <ArrowRightRegular /></button>
+            : <button type="button" className="ui-btn ui-btn--gold" onClick={onReplay}><ArrowClockwiseRegular /> Play again</button>}
+          {passed && onContinue && <button type="button" className="ui-btn" onClick={onReplay}><ArrowClockwiseRegular /> Replay</button>}
+          <button type="button" className="ui-btn ui-btn--ghost" onClick={onExit}>Back to games</button>
+        </div>
+        <p className="gk-end-foot">Points add to your XP on the Wanda leaderboard. Coins go to your wallet.</p>
+      </div>
+    </section>
+  )
+}

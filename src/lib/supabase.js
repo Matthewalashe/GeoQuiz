@@ -95,29 +95,33 @@ export async function submitScore({ playerName, score, maxScore, questionCount, 
   return { success: true }
 }
 
-export async function fetchLeaderboard(limit = 30) {
+/**
+ * The one leaderboard every game feeds. period: 'all' (total XP), 'week' or 'season' (XP earned
+ * in that time); game: one game's best scores. Falls back to total XP if the server function
+ * (update-2026-10-11.sql) isn't installed yet.
+ */
+export async function fetchLeaderboard(limit = 30, { period = 'all', game = null } = {}) {
   if (!supabase) {
     throw new Error('Database connection unavailable.')
   }
-  // Query real users from profiles, ordered by total XP
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('id, username, full_name, avatar_url, total_xp, level, streak_days, created_at')
-    .order('total_xp', { ascending: false })
-    .limit(limit)
-  if (error) throw error
-  // Map to leaderboard-compatible format
-  return (data || []).map(u => ({
+  const toEntry = (u, score) => ({
     id: u.id,
     player_name: u.username || u.full_name || 'Explorer',
     avatar: u.avatar_url || '',
-    score: u.total_xp || 0,
+    score: Number(score) || 0,
     level: u.level || 1,
     streak: u.streak_days || 0,
-    created_at: u.created_at,
-    max_score: Math.max(u.total_xp || 0, 1),
-    question_count: u.level || 1,
-  }))
+  })
+  const { data: board, error: rpcErr } = await supabase.rpc('leaderboard', { p_period: period, p_game: game, p_limit: limit })
+  if (!rpcErr) return (board || []).map((u) => toEntry(u, u.score))
+  if (period !== 'all' || game) return []
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, username, full_name, avatar_url, total_xp, level, streak_days')
+    .order('total_xp', { ascending: false })
+    .limit(limit)
+  if (error) throw error
+  return (data || []).map((u) => toEntry(u, u.total_xp))
 }
 
 // Fetch real users in the same league/XP tier for the league table
@@ -483,53 +487,47 @@ export async function updateProfile(userId, updates) {
 }
 
 /**
- * Syncs local XP data to Supabase profile.
- * Only should be called once after login if local data exists.
+ * Send XP earned on this device to the server and take the server's total back, so every game
+ * and every device add up to one figure (the leaderboard's). Only the part not sent yet goes up.
  */
 export async function syncLocalProgress(userId) {
-  const localXP = JSON.parse(localStorage.getItem('geoquiz_xp') || '{}')
-  const localPlayer = localStorage.getItem('geoquiz_player')
-
-  // Nothing meaningful locally: skip entirely
-  if (!localXP.totalXP && !localPlayer) return
-
-  // SAFETY: Fetch server profile first to compare
+  if (!supabase || !userId) return
+  const MARK = `wanda_xp_synced:${userId}`
+  let local
+  try { local = JSON.parse(localStorage.getItem('geoquiz_xp') || '{}') } catch { local = {} }
+  const localTotal = local.totalXP || 0
   try {
-    const { data: serverProfile } = await supabase
-      .from('profiles')
-      .select('total_xp, streak_days, level, username')
-      .eq('id', userId)
-      .maybeSingle()
-
-    const serverXP = serverProfile?.total_xp || 0
-    const localTotal = localXP.totalXP || 0
-
-    // NEVER downgrade server data, only sync if local has MORE XP
-    if (localTotal <= serverXP) {
-      localStorage.setItem('geoquiz_synced', 'true')
-      return // Server already has equal or better data
+    const { data: prof } = await supabase.from('profiles').select('total_xp, streak_days, username').eq('id', userId).maybeSingle()
+    const serverTotal = prof?.total_xp || 0
+    const marker = Number(localStorage.getItem(MARK))
+    // first sync for this account on this device: send what was earned before signing in
+    const unsent = Number.isFinite(marker) && localStorage.getItem(MARK) !== null ? localTotal - marker : localTotal - serverTotal
+    let total = serverTotal
+    if (unsent > 0) {
+      const { data, error } = await supabase.rpc('add_xp', { p_amount: Math.round(unsent), p_source: 'app' })
+      if (error) {
+        // add_xp not installed yet (update-2026-10-11.sql): the older way, never lowering the server figure
+        if (localTotal > serverTotal) {
+          await supabase.from('profiles').update({ total_xp: localTotal, level: Math.floor(localTotal / 500) + 1, updated_at: new Date().toISOString() }).eq('id', userId)
+          total = localTotal
+        }
+      } else {
+        total = data?.total_xp ?? serverTotal
+      }
     }
+    const extra = {}
+    if ((local.streakDays || 0) > (prof?.streak_days || 0)) extra.streak_days = local.streakDays
+    const localPlayer = localStorage.getItem('geoquiz_player')
+    if (localPlayer && !prof?.username) extra.username = localPlayer
+    if (Object.keys(extra).length) await supabase.from('profiles').update(extra).eq('id', userId)
 
-    const updates = {
-      total_xp: localTotal,
-      streak_days: Math.max(localXP.streakDays || 0, serverProfile?.streak_days || 0),
-      level: Math.max(Math.floor(localTotal / 500) + 1, serverProfile?.level || 1),
-      achievements: localXP.badges || [],
-    }
-
-    // Only update username if server doesn't have one
-    if (localPlayer && !serverProfile?.username) {
-      updates.username = localPlayer
-    }
-
-    const { error } = await supabase
-      .from('profiles')
-      .update({ ...updates, updated_at: new Date().toISOString() })
-      .eq('id', userId)
-    
-    if (!error) {
-      localStorage.setItem('geoquiz_synced', 'true')
-    }
+    // this device now shows the account's total
+    local.totalXP = total
+    local.level = Math.min(Math.floor(total / 500) + 1, 50)
+    localStorage.setItem('geoquiz_xp', JSON.stringify(local))
+    localStorage.setItem(MARK, String(total))
+    localStorage.setItem('geoquiz_synced', 'true')
+    window.dispatchEvent(new CustomEvent('wanda:xp-changed', { detail: { totalXP: total, level: local.level, xpAdded: 0 } }))
   } catch (err) {
     console.warn('syncLocalProgress error:', err.message)
   }

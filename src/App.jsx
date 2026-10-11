@@ -175,9 +175,8 @@ export default function App() {
         localStorage.setItem('wanda_last_version', ver.version)
       } catch { /* version check is non-critical */ }
 
-      // Sync local XP progress (once per device)
-      const alreadySynced = localStorage.getItem('geoquiz_synced')
-      if (!alreadySynced && p) {
+      // send XP earned on this device and take the account's total (every sign-in, every device)
+      if (p) {
         await syncLocalProgress(user.id)
         // Re-fetch to get updated XP
         try {
@@ -282,7 +281,7 @@ export default function App() {
       {/* Splash screen removed */}
 
       {/* Daily login XP toast */}
-      {dailyToast && (
+      {dailyToast && !isGamePage && (
         <div className="daily-toast">
           <div className="daily-toast-inner">
             {dailyToast.streakSaved
