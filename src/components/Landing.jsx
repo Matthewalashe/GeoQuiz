@@ -1,529 +1,258 @@
-import { Link, useNavigate } from 'react-router-dom'
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { HOME_CATEGORIES } from '../data/listings.jsx'
+import { Link } from 'react-router-dom'
+import { useState, useEffect, useMemo } from 'react'
 import { getListings, getConfig, parseStringArray } from '../lib/cms.js'
 import { supabase } from '../lib/supabase.js'
 import { getRecentPosts } from '../lib/sellerPosts.js'
 import { img } from '../lib/imageOptimizer.js'
 import { isLive } from '../lib/plans.js'
 import {
-  ChevronRightRegular, ChevronLeftRegular,
-  LocationRegular, StarRegular,
-  SearchRegular, ArrowRightRegular,
-  StoreMicrosoftRegular, CalendarLtrRegular,
-  WrenchRegular, CompassNorthwestRegular,
-  PeopleRegular, ShoppingBagRegular, TicketDiagonalRegular,
-  ImageAddRegular,
+  ChevronRightRegular, SearchRegular, ArrowRightRegular, StarFilled, LocationRegular, AddRegular,
+  FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular, WrenchRegular,
+  StoreMicrosoftRegular, CheckmarkStarburstFilled,
 } from '@fluentui/react-icons'
-
-/* ── Scroll-reveal hook (Intersection Observer) ── */
-function useScrollReveal(threshold = 0.15) {
-  const ref = useRef(null)
-  const [visible, setVisible] = useState(false)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const obs = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) { setVisible(true); obs.disconnect() } },
-      { threshold }
-    )
-    obs.observe(el)
-    return () => obs.disconnect()
-  }, [threshold])
-  return [ref, visible]
-}
+import './home.css'
 
 /**
- * Default hero slides: used when CMS config `hero_slides` is not set.
- * Each slide: { title, subtitle, cta, link, img }
- *
- * You can update these from the CMS Admin → Settings → hero_slides (JSON array).
- * The `link` field supports internal routes (e.g. /explore) and full URLs.
+ * Featured cards when the CMS has none (CMS → Hero Page sets `hero_slides`:
+ * [{ title, subtitle, cta, link, img }]). Upcoming events are added after them.
  */
-const DEFAULT_HERO_SLIDES = [
-  { title: 'Discover Nigeria', subtitle: 'Find local places, products and businesses', cta: 'Start Exploring', link: '/explore', img: '/images/sites/nike-art_image_1.jpg' },
-  { title: 'Events & Experiences', subtitle: 'Tours, concerts and cultural experiences near you', cta: 'Browse Events', link: '/pass', img: '/images/sites/freedom-park_image_1.jpg' },
-  { title: 'Join Wanda', subtitle: 'Save your favorite places and keep track of what you love', cta: 'Join Free', link: '/auth', img: '/images/sites/lekki-conservation_image_1.jpg' },
-  { title: 'Open a Shop', subtitle: 'Put your business where people can find it', cta: 'Get Started', link: '/list-your-business', img: '/images/sites/bungalow-ikoyi_image_1.jpg' },
-  { title: 'Find a Service', subtitle: 'Artisans, plumbers, electricians and more', cta: 'Find Now', link: '/handymen', img: '/images/sites/craft-gourmet_image_1.jpg' },
+const DEFAULT_FEATURED = [
+  { title: 'Discover Lagos', subtitle: 'Places, food and hidden gems', cta: 'Explore', link: '/explore', img: '/images/sites/nike-art_image_1.jpg' },
+  { title: 'Play real Lagos in 3D', subtitle: 'Drive a danfo past real landmarks', cta: 'Play', link: '/world', img: '/images/world-cover.jpg' },
+  { title: 'Open a shop', subtitle: 'Get found, chat and get paid', cta: 'Get started', link: '/list-your-business', img: '/images/sites/bungalow-ikoyi_image_1.jpg' },
 ]
 
-const WANDA_FEATURES = [
-  { id: 'naija', icon: <ShoppingBagRegular fontSize={24} />, title: 'Made in Nigeria', desc: 'We promote Nigerian-made products, local crafts, and homegrown businesses over imported alternatives.' },
-  { id: 'discover', icon: <CompassNorthwestRegular fontSize={24} />, title: 'Discover Nigeria', desc: 'Find restaurants, attractions, and hidden local spots beyond Lagos. The whole country, not just one city.' },
-  { id: 'connect', icon: <PeopleRegular fontSize={24} />, title: 'Support Local', desc: 'Connect directly with Nigerian artisans, handymen, and service providers. Keep money in local hands.' },
-  { id: 'events', icon: <TicketDiagonalRegular fontSize={24} />, title: 'Experience Culture', desc: 'Find concerts, festivals, food markets, and cultural experiences that celebrate Nigerian identity.' },
+const SHORTCUTS = [
+  { label: 'Food', icon: <FoodRegular />, to: '/explore?category=food' },
+  { label: 'Stay', icon: <BedRegular />, to: '/explore?category=stay' },
+  { label: 'Things to do', icon: <CameraRegular />, to: '/explore?category=see' },
+  { label: 'Nightlife', icon: <DrinkMargaritaRegular />, to: '/explore?category=night' },
+  { label: 'Shopping', icon: <ShoppingBagRegular />, to: '/explore?category=shop' },
+  { label: 'Artisans', icon: <WrenchRegular />, to: '/handymen' },
 ]
 
 const hide = (e) => { e.currentTarget.style.visibility = 'hidden' }
+const DAY = 864e5
+const firstName = (p) => (p?.full_name || p?.username || '').trim().split(/\s+/)[0]
+
+function greeting() {
+  const h = new Date().getHours()
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
+}
+
+function Section({ title, link, linkText = 'See all', children }) {
+  return (
+    <section className="ho-sec">
+      <div className="ho-sec-head">
+        <h2>{title}</h2>
+        {link && <Link to={link}>{linkText} <ChevronRightRegular /></Link>}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+const Skeletons = ({ n = 3, className }) => Array.from({ length: n }, (_, i) => <div key={i} className={`${className} ho-skel`} aria-hidden="true" />)
+
+/** A place, event or shop picture card. */
+function Card({ to, image, title, meta, badge }) {
+  return (
+    <Link to={to} className="ho-card">
+      <div className="ho-card-img">
+        {image ? <img src={img(image, 480)} alt="" loading="lazy" decoding="async" onError={hide} /> : <StoreMicrosoftRegular className="ho-card-ph" />}
+        {badge}
+      </div>
+      <b>{title}</b>
+      {meta && <small>{meta}</small>}
+    </Link>
+  )
+}
+
+/** A shop or artisan with their logo. */
+function Shop({ s }) {
+  const pic = s.logo_url || s.photos?.[0]
+  const brand = s.verified_brand && s.brand_slug
+  return (
+    <Link to={brand ? `/brand/${s.brand_slug}` : `/business/${s.id}`} className="ho-shop">
+      <span className="ho-shop-logo">{pic ? <img src={img(pic, 96)} alt="" loading="lazy" onError={hide} /> : s.name.charAt(0).toUpperCase()}</span>
+      <span className="ho-shop-text">
+        <b>{s.name}{brand && <CheckmarkStarburstFilled className="ho-verified" aria-label="Verified brand" />}</b>
+        <small>{[s.listing_type === 'handyman' ? s.trade || 'Artisan' : s.subcategory || s.category, s.area].filter(Boolean).join(' · ')}</small>
+      </span>
+    </Link>
+  )
+}
 
 export default function Landing({ session, profile }) {
-  const navigate = useNavigate()
-
-  const [listings, setListings] = useState([])
-  const [heroSlides, setHeroSlides] = useState(DEFAULT_HERO_SLIDES)
-  const [latestShops, setLatestShops] = useState([])
-  const [sellerPosts, setSellerPosts] = useState([])
-  const [upcomingEvents, setUpcomingEvents] = useState([])
-  const [handymen, setHandymen] = useState([])
+  const [places, setPlaces] = useState(null)
+  const [slides, setSlides] = useState(null)
+  const [events, setEvents] = useState(supabase ? null : [])
+  const [shops, setShops] = useState(supabase ? null : [])
+  const [pros, setPros] = useState(supabase ? null : [])
+  const [posts, setPosts] = useState(null)
 
   useEffect(() => {
-    getListings()
-      .then(({ data }) => setListings(data || []))
-      .catch(console.error)
-
-    // Load hero slides from CMS config (if set)
+    getListings().then(({ data }) => setPlaces(data || [])).catch(() => setPlaces([]))
     getConfig('hero_slides')
-      .then(val => {
-        if (val && Array.isArray(val) && val.length > 0) {
-          // Patch old 'List Your Business' text to 'Open a Shop'
-          const patched = val.map(s => ({
-            ...s,
-            title: s.title === 'List Your Business' ? 'Open a Shop' : s.title
-          }))
-          setHeroSlides(patched)
-        }
+      .then((v) => setSlides(Array.isArray(v) && v.length ? v : DEFAULT_FEATURED))
+      .catch(() => setSlides(DEFAULT_FEATURED))
+    // one story per person or shop: their latest update
+    getRecentPosts(30)
+      .then((ps) => {
+        const now = Date.now(), seen = new Set()
+        setPosts(ps.filter((p) => { const k = p.listing_id || p.user_id; if (seen.has(k)) return false; seen.add(k); return true })
+          .slice(0, 12).map((p) => ({ ...p, fresh: now - new Date(p.created_at).getTime() < DAY })))
       })
-      .catch(() => {}) // Silently fall back to defaults
+      .catch(() => setPosts([]))
+    if (!supabase) return
 
-    // Load upcoming public events and add as hero slides
-    supabase?.from('events')
-      .select('*')
-      .eq('visibility', 'public')
-      .eq('status', 'published')
-      .gte('start_date', new Date().toISOString())
-      .order('start_date')
-      .limit(4)
+    supabase.from('events')
+      .select('id, title, slug, start_date, image_url, venue_name, is_free, price, category')
+      .eq('visibility', 'public').eq('status', 'published')
+      .gte('start_date', new Date(Date.now() - DAY).toISOString())
+      .order('start_date').limit(8)
+      .then(({ data }) => setEvents(data || []), () => setEvents([]))
+
+    supabase.from('business_listings').select('*').eq('status', 'approved')
+      .order('created_at', { ascending: false }).limit(40)
       .then(({ data }) => {
-        if (data && data.length > 0) {
-          const eventSlides = data.map(ev => ({
-            title: ev.title,
-            subtitle: `${ev.category} · ${new Date(ev.start_date).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}${ev.is_free ? ' · Free' : (ev.price ? ` · ₦${Number(ev.price).toLocaleString()}` : '')}`,
-            cta: 'RSVP Now',
-            link: `/pass/${ev.slug}`,
-            img: ev.image_url || '/images/sites/freedom-park_image_1.jpg',
-          }))
-          setHeroSlides(prev => [...prev, ...eventSlides])
-        }
-      })
-      .catch(() => {})
-
-    // Fetch latest shops (newest approved business listings)
-    supabase?.from('business_listings')
-      .select('*')
-      .eq('status', 'approved')
-      .order('created_at', { ascending: false })
-      .limit(16)
-      .then(({ data }) => {
-        if (data) {
-          // Parse photos arrays from Postgres format
-          const parsed = data.filter(isLive).slice(0, 8).map(d => ({ ...d, photos: parseStringArray(d.photos) }))
-          setLatestShops(parsed)
-        }
-      })
-      .catch(() => {})
-
-    getRecentPosts(6).then(posts => setSellerPosts(posts)).catch(() => {})
-
-    // Fetch upcoming events for landing section
-    supabase?.from('events')
-      .select('id, title, slug, start_date, image_url, venue, visibility, status')
-      .eq('visibility', 'public')
-      .eq('status', 'published')
-      .gte('start_date', new Date().toISOString())
-      .order('start_date')
-      .limit(4)
-      .then(({ data }) => { if (data) setUpcomingEvents(data) })
-      .catch(() => {})
-
-    // Fetch handymen/service providers
-    supabase?.from('business_listings')
-      .select('*')
-      .eq('status', 'approved')
-      .eq('listing_type', 'handyman')
-      .order('created_at', { ascending: false })
-      .limit(12)
-      .then(({ data }) => {
-        if (data) setHandymen(data.filter(isLive).slice(0, 6).map(d => ({ ...d, photos: parseStringArray(d.photos) })))
-      })
-      .catch(() => {})
+        const live = (data || []).filter(isLive).map((d) => ({ ...d, photos: parseStringArray(d.photos) }))
+        setShops(live.filter((d) => d.listing_type !== 'handyman').slice(0, 8))
+        setPros(live.filter((d) => d.listing_type === 'handyman').slice(0, 8))
+      }, () => { setShops([]); setPros([]) })
   }, [])
 
-  // Popular listings (sorted by rating)
-  const popularListings = useMemo(() => {
-    return [...listings].sort((a, b) => b.rating - a.rating).slice(0, 8)
-  }, [listings])
+  const popular = useMemo(() => (places ? [...places].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 10) : null), [places])
 
-  // ── Hero Carousel state ──
-  const [currentSlide, setCurrentSlide] = useState(0)
-  const [paused, setPaused] = useState(false)
-  const [touchStartX, setTouchStartX] = useState(null)
+  // featured: CMS cards (sign-up cards hidden once you're signed in), then the next two events
+  const featured = useMemo(() => {
+    if (!slides) return null
+    const cms = slides
+      .filter((s) => !(session && /^\/auth/.test(s.link || '')))
+      .map((s) => ({ ...s, title: s.title === 'List Your Business' ? 'Open a shop' : s.title }))
+    const ev = (events || []).slice(0, 2).map((e) => ({
+      title: e.title, img: e.image_url, link: `/pass/${e.slug || e.id}`, cta: 'View event',
+      subtitle: new Date(e.start_date).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' }) + (e.venue_name ? ` · ${e.venue_name.split(',')[0]}` : ''),
+    }))
+    return [...cms, ...ev]
+  }, [slides, events, session])
 
-  const nextSlide = useCallback(() => {
-    setCurrentSlide(p => (p + 1) % heroSlides.length)
-  }, [heroSlides.length])
-
-  const prevSlide = useCallback(() => {
-    setCurrentSlide(p => (p - 1 + heroSlides.length) % heroSlides.length)
-  }, [heroSlides.length])
-
-  // Auto-advance: pauses on hover/touch
-  useEffect(() => {
-    if (paused || heroSlides.length === 0) return
-    const timer = setInterval(nextSlide, 5000)
-    return () => clearInterval(timer)
-  }, [paused, nextSlide, heroSlides.length])
-
-  function handleTouchStart(e) {
-    setTouchStartX(e.touches[0].clientX)
-    setPaused(true)
-  }
-  function handleTouchEnd(e) {
-    if (touchStartX === null) return
-    const diff = touchStartX - e.changedTouches[0].clientX
-    if (Math.abs(diff) > 50) {
-      if (diff > 0) nextSlide()
-      else prevSlide()
-    }
-    setTouchStartX(null)
-    setPaused(false)
-  }
-
-  const slide = heroSlides[currentSlide] || heroSlides[0]
-
-  /** Navigate hero CTA, supports internal paths and external URLs */
-  function handleHeroCTA(link) {
-    if (!link) return
-    if (link.startsWith('http')) {
-      window.open(link, '_blank', 'noopener')
-    } else {
-      navigate(link)
-    }
-  }
-
-  // Scroll reveal refs
-  const [catsRef, catsVisible] = useScrollReveal(0.2)
-  const [listingsRef, listingsVisible] = useScrollReveal(0.1)
-  const [updatesRef, updatesVisible] = useScrollReveal(0.1)
-  const [eventsRef, eventsVisible] = useScrollReveal(0.1)
-  const [servicesRef, servicesVisible] = useScrollReveal(0.1)
-  const [featRef, featVisible] = useScrollReveal(0.15)
-  const [ctaRef, ctaVisible] = useScrollReveal(0.2)
-  const [shopsRef, shopsVisible] = useScrollReveal(0.1)
+  const name = firstName(profile)
 
   return (
-    <section className="lp">
+    <div className="ho">
+      <header className="ho-top">
+        <h1>{session && name ? `${greeting()}, ${name}` : 'Discover Lagos'}</h1>
+        <p>{session ? 'What are we getting up to today?' : 'Places, shops, events and games, all in one app.'}</p>
+        <Link to="/search" className="ho-search"><SearchRegular /> <span>Search places, shops, events…</span></Link>
+      </header>
 
-      {/* ── HERO ── */}
-      <div
-        className="lp-hero"
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
-      >
-        {/* Background images with Ken Burns */}
-        {heroSlides.map((s, i) => (
-          <div
-            key={i}
-            className={`lp-hero-bg ${i === currentSlide ? 'active' : ''}`}
-            style={{ backgroundImage: `url(${img(s.img, 1280)})` }}
-          />
-        ))}
-
-        <div className="lp-hero-overlay" />
-
-        {/* Floating search */}
-        <div className="lp-hero-search" onClick={() => navigate('/search')}>
-          <SearchRegular fontSize={18} />
-          <span>Search places, shops, events, services...</span>
-        </div>
-
-        {/* Content: centered */}
-        {slide && (
-          <div className="lp-hero-content" key={currentSlide}>
-            <h1 className="lp-hero-title">{slide.title}</h1>
-            <p className="lp-hero-sub">{slide.subtitle}</p>
-            <button className="lp-hero-cta" onClick={() => handleHeroCTA(slide.link)}>
-              {slide.cta} <ArrowRightRegular fontSize={16} />
-            </button>
-          </div>
-        )}
-
-        {/* Nav arrows */}
-        <button className="lp-hero-nav lp-hero-nav--prev" onClick={prevSlide} aria-label="Previous">
-          <ChevronLeftRegular fontSize={22} />
-        </button>
-        <button className="lp-hero-nav lp-hero-nav--next" onClick={nextSlide} aria-label="Next">
-          <ChevronRightRegular fontSize={22} />
-        </button>
-
-        {/* Dots */}
-        <div className="lp-hero-dots">
-          {heroSlides.map((_, i) => (
-            <button
-              key={i}
-              className={`lp-hero-dot ${i === currentSlide ? 'active' : ''}`}
-              onClick={() => setCurrentSlide(i)}
-              aria-label={`Slide ${i + 1}`}
-            />
-          ))}
-        </div>
-      </div>
-
-      {/* ── CATEGORY PILLS ── */}
-      <div ref={catsRef} className={`lp-section lp-reveal ${catsVisible ? 'in-view' : ''}`}>
-        <div className="lp-cats">
-          {HOME_CATEGORIES.map(cat => (
-            <Link key={cat.id} to={cat.path} className="lp-cat-pill" style={{ '--cat': cat.color }}>
-              {cat.icon}
-              <span>{cat.label}</span>
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      {/* ── WANDA WORLD: play the city ── */}
-      <div className="lp-section">
-        <Link to="/world" className="home-world">
-          <img src="/images/world-cover.jpg" alt="" loading="lazy" />
-          <div>
-            <b>Play real Lagos in 3D</b>
-            <p>Drive a danfo, hear the stories behind the landmarks, collect postcards, and find Wanda businesses on every street.</p>
-          </div>
-          <span className="btn-gold">Enter Wanda World</span>
-        </Link>
-      </div>
-
-      {/* ── POPULAR LISTINGS ── */}
-      <div ref={listingsRef} className={`lp-section lp-reveal ${listingsVisible ? 'in-view' : ''}`}>
-        <div className="lp-section-head">
-          <h2>Popular Places</h2>
-          <Link to="/explore" className="lp-see-all">See all <ChevronRightRegular fontSize={14} /></Link>
-        </div>
-        <div className="lp-cards-scroll">
-          {popularListings.map((l, i) => (
-            <Link
-              key={l.id}
-              to={`/explore/${l.id}`}
-              className="lp-card"
-              style={{ '--delay': `${i * 60}ms` }}
-            >
-              <div className="lp-card-img">
-                <img
-                  src={img(l.photos?.[0], 320)}
-                  alt={l.name}
-                  loading="lazy"
-                  decoding="async"
-                  onError={hide}
-                />
-                {l.rating > 0 && (
-                  <span className="lp-card-badge">
-                    <StarRegular fontSize={11} /> {l.rating}
-                  </span>
-                )}
-              </div>
-              <div className="lp-card-info">
-                <strong>{l.name}</strong>
-                <span className="lp-card-meta">
-                  <LocationRegular fontSize={12} />
-                  {l.subcategory || l.category} · {l.area}
+      <div className="ho-featured" role="region" aria-label="Featured">
+        {featured === null ? <Skeletons n={2} className="ho-feature" />
+          : featured.map((s, i) => {
+            const external = /^https?:/.test(s.link || '')
+            const inner = (
+              <>
+                <img src={img(s.img, 960)} alt="" loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'auto'} onError={hide} />
+                <span className="ho-feature-text">
+                  <b>{s.title}</b>
+                  {s.subtitle && <small>{s.subtitle}</small>}
+                  <span className="ho-feature-cta">{s.cta || 'Open'} <ArrowRightRegular /></span>
                 </span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      {/* What's New - Updates Feed */}
-      <section className="lp-section" ref={updatesRef} style={{ opacity: updatesVisible ? 1 : 0, transform: updatesVisible ? 'none' : 'translateY(30px)', transition: 'all 0.6s ease' }}>
-        <div className="lp-section-head">
-          <div>
-            <h2>Updates</h2>
-            <p className="lp-section-sub" style={{ marginTop: '0.2rem' }}>See what people are sharing</p>
-          </div>
-          <Link to="/updates" className="lp-section-link">See all</Link>
-        </div>
-
-        {/* Compact status bubbles - WhatsApp style */}
-        <div className="lp-status-row">
-          {/* Composer bubble: always first */}
-          <Link to={session ? '/updates?new=1' : '/auth?redirect=%2Fupdates%3Fnew%3D1'} className="lp-status-bubble">
-            <div className="lp-status-avatar lp-status-avatar-add">
-              <img src={img(profile?.avatar_url, 96)} alt="" onError={hide} />
-              <span className="lp-status-plus">+</span>
-            </div>
-            <span className="lp-status-name">Your update</span>
-          </Link>
-
-          {/* Other users' status bubbles */}
-          {sellerPosts.map((post, idx) => {
-            const biz = post.business_listings || {}
-            const seller = post.profiles || {}
-            const displayName = (biz.name || seller.full_name || seller.username || 'Someone').split(' ')[0]
-            const hasImage = !!post.image_url
-            const thumb = img(post.image_url, 160)
-            const ringColor = idx < 3 ? '#F5C518' : 'var(--border-strong)'
-            return (
-              <Link key={post.id} to={`/updates/${post.id}`} className="lp-status-bubble">
-                <div className="lp-status-avatar" style={{ '--ring-color': ringColor }}>
-                  {hasImage ? (
-                    <img src={thumb} alt="" onError={hide} />
-                  ) : (
-                    <span className="lp-status-text-thumb">{(post.body || '').slice(0, 50)}</span>
-                  )}
-                </div>
-                <span className="lp-status-name">{displayName}</span>
-              </Link>
+              </>
             )
+            return external
+              ? <a key={i} className="ho-feature" href={s.link} target="_blank" rel="noopener noreferrer">{inner}</a>
+              : <Link key={i} className="ho-feature" to={s.link || '/explore'}>{inner}</Link>
           })}
-
-          {/* Empty state placeholders */}
-          {sellerPosts.length === 0 && [1, 2, 3].map(i => (
-            <div key={i} className="lp-status-bubble">
-              <div className="lp-status-avatar lp-skeleton-pulse" />
-              <span className="lp-skeleton-line" style={{ width: 40, height: 8 }}>&nbsp;</span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ── LATEST SHOPS ── */}
-      <div ref={shopsRef} className={`lp-section lp-reveal ${shopsVisible ? 'in-view' : ''}`}>
-        <div className="lp-section-head">
-          <h2>Latest Shops</h2>
-          <Link to="/list-your-business" className="lp-see-all">Open yours <ChevronRightRegular fontSize={14} /></Link>
-        </div>
-        {latestShops.length > 0 ? (
-          <div className="lp-cards-scroll">
-            {latestShops.map((shop, i) => (
-              <Link
-                key={shop.id}
-                to={`/business/${shop.id}`}
-                className="lp-card"
-                style={{ '--delay': `${i * 60}ms` }}
-              >
-                <div className="lp-card-img">
-                  <img
-                    src={img((shop.logo_url && shop.logo_url.length > 5 ? shop.logo_url : null) || (Array.isArray(shop.photos) && shop.photos.length > 0 ? shop.photos[0] : null), 320)}
-                    alt={shop.name}
-                    loading="lazy"
-                    decoding="async"
-                    onError={hide}
-                  />
-                  <span className="lp-card-badge" style={{ background: 'var(--primary)' }}>
-                    New
-                  </span>
-                </div>
-                <div className="lp-card-info">
-                  <strong>{shop.name}</strong>
-                  <span className="lp-card-meta">
-                    <LocationRegular fontSize={12} />
-                    {shop.listing_type === 'handyman' ? (shop.trade || 'Handyman') : (shop.subcategory || shop.category)} · {shop.area}
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <div style={{ background: 'var(--surface)', border: '1px dashed var(--border)', borderRadius: '16px', padding: '2rem 1.5rem', textAlign: 'center' }}>
-            <div style={{ marginBottom: '0.75rem', color: 'var(--text-secondary)' }}><StoreMicrosoftRegular fontSize={32} /></div>
-            <p style={{ fontWeight: 600, marginBottom: '0.5rem' }}>Be the first to open a shop!</p>
-            <p style={{ color: 'var(--text-sub)', fontSize: '0.85rem', marginBottom: '1rem' }}>List your business or service for free</p>
-            <Link to="/list-your-business" className="btn btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
-              Open a Shop <ArrowRightRegular fontSize={14} />
-            </Link>
-          </div>
-        )}
       </div>
 
-      {/* ── UPCOMING EVENTS ── */}
-      <div ref={eventsRef} className={`lp-section lp-reveal ${eventsVisible ? 'in-view' : ''}`}>
-        <div className="lp-section-head">
-          <h2>Events</h2>
-          <Link to="/pass" className="lp-see-all">See all <ChevronRightRegular fontSize={14} /></Link>
-        </div>
-        {upcomingEvents.length > 0 ? (
-          <div className="lp-cards-scroll">
-            {upcomingEvents.map(ev => {
-              const evDate = new Date(ev.start_date)
-              const day = evDate.toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })
+      <nav className="ho-shortcuts" aria-label="Browse">
+        {SHORTCUTS.map((s) => <Link key={s.label} to={s.to} className="ho-shortcut"><span>{s.icon}</span>{s.label}</Link>)}
+      </nav>
+
+      <Section title="Updates" link="/updates">
+        <div className="ho-stories">
+          <Link to={session ? '/updates?new=1' : '/auth?redirect=%2Fupdates%3Fnew%3D1'} className="ho-story">
+            <span className="ho-story-ring ho-story-ring--add">
+              {profile?.avatar_url ? <img src={img(profile.avatar_url, 96)} alt="" onError={hide} /> : <span>{name ? name.charAt(0) : ''}</span>}
+              <i aria-hidden="true"><AddRegular /></i>
+            </span>
+            <small>Your update</small>
+          </Link>
+          {posts === null ? <Skeletons n={4} className="ho-story" />
+            : posts.map((p) => {
+              const shop = p.business_listings?.id ? p.business_listings : null
+              const who = shop?.name || p.profiles?.full_name || p.profiles?.username || 'Someone'
+              const pic = shop?.logo_url || p.profiles?.avatar_url || p.image_url
               return (
-                <Link key={ev.id} to={`/pass/${ev.slug || ev.id}`} className="lp-card">
-                  <div className="lp-card-img">
-                    <img src={img(ev.image_url, 480)} alt={ev.title} loading="lazy" onError={hide} />
-                    <span className="lp-card-badge">{day}</span>
-                  </div>
-                  <div className="lp-card-info">
-                    <strong>{ev.title}</strong>
-                    <span className="lp-card-meta">
-                      <LocationRegular fontSize={12} />
-                      {ev.venue || 'TBA'}
-                    </span>
-                  </div>
+                <Link key={p.id} to={`/updates/${p.id}`} className="ho-story">
+                  <span className={`ho-story-ring ${p.fresh ? 'fresh' : ''}`}>
+                    {pic ? <img src={img(pic, 160)} alt="" loading="lazy" onError={hide} /> : <span>{who.charAt(0)}</span>}
+                  </span>
+                  <small>{who.split(' ')[0]}</small>
                 </Link>
               )
             })}
-          </div>
-        ) : (
-          <div style={{ background: 'var(--surface)', border: '1px dashed var(--border)', borderRadius: '16px', padding: '1.5rem', textAlign: 'center' }}>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>No upcoming events yet. <Link to="/pass/create" style={{ color: 'var(--primary)' }}>Create one</Link></p>
-          </div>
-        )}
-      </div>
-
-      {/* ── FIND A PRO ── */}
-      {handymen.length > 0 && (
-        <div ref={servicesRef} className={`lp-section lp-reveal ${servicesVisible ? 'in-view' : ''}`}>
-          <div className="lp-section-head">
-            <h2>Find a Pro</h2>
-            <Link to="/handymen" className="lp-see-all">Browse all <ChevronRightRegular fontSize={14} /></Link>
-          </div>
-          <div className="lp-cards-scroll">
-            {handymen.map(h => (
-              <Link key={h.id} to={`/business/${h.id}`} className="lp-card">
-                <div className="lp-card-img">
-                  {(h.photos?.[0] || h.logo_url) ? (
-                    <img src={img(h.photos?.[0] || h.logo_url, 320)} alt={h.name} loading="lazy" onError={hide} />
-                  ) : (
-                    <div className="lp-card-placeholder"><WrenchRegular fontSize={28} /></div>
-                  )}
-                </div>
-                <div className="lp-card-info">
-                  <strong>{h.name}</strong>
-                  <span className="lp-card-meta">
-                    <LocationRegular fontSize={12} />
-                    {h.trade || 'Service'} · {h.area}
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
         </div>
+      </Section>
+
+      <Link to="/world" className="ho-world">
+        <img src="/images/world-cover.jpg" alt="" loading="lazy" />
+        <span className="ho-world-text">
+          <small>Wanda World</small>
+          <b>Play real Lagos in 3D</b>
+          <span>Drive a danfo, collect postcards and find Wanda shops on every street.</span>
+        </span>
+        <span className="ho-world-cta">Play <ArrowRightRegular /></span>
+      </Link>
+
+      <Section title="Popular places" link="/explore">
+        <div className="ho-row">
+          {popular === null ? <Skeletons className="ho-card" />
+            : popular.map((l) => (
+              <Card key={l.id} to={`/explore/${l.id}`} image={l.photos?.[0]} title={l.name}
+                meta={[l.subcategory || l.category, l.area].filter(Boolean).join(' · ')}
+                badge={l.rating > 0 && <span className="ho-badge"><StarFilled /> {Number(l.rating).toFixed(1)}</span>} />
+            ))}
+        </div>
+      </Section>
+
+      {(events === null || events.length > 0) && (
+        <Section title="Coming up" link="/pass">
+          <div className="ho-row">
+            {events === null ? <Skeletons className="ho-card" />
+              : events.map((e) => {
+                const d = new Date(e.start_date)
+                return (
+                  <Card key={e.id} to={`/pass/${e.slug || e.id}`} image={e.image_url} title={e.title}
+                    meta={<><LocationRegular /> {e.venue_name ? e.venue_name.split(',')[0] : 'Online'}</>}
+                    badge={<span className="ho-date"><b>{d.getDate()}</b>{d.toLocaleDateString('en-NG', { month: 'short' })}</span>} />
+                )
+              })}
+          </div>
+        </Section>
       )}
 
-
-      {/* ── CTA BANNER ── */}
-      <div ref={ctaRef} className={`lp-section lp-reveal ${ctaVisible ? 'in-view' : ''}`}>
-        <div className="lp-cta-banner">
-          <div className="lp-cta-circle lp-cta-circle--1" />
-          <div className="lp-cta-circle lp-cta-circle--2" />
-          <div className="lp-cta-circle lp-cta-circle--3" />
-          <div className="lp-cta-content">
-            <h3>Got a business or skill?</h3>
-            <p>Put your business on Wanda. It's free.</p>
-            <div className="lp-cta-buttons">
-              <Link to="/list-your-business" className="lp-cta-btn lp-cta-btn--primary">
-                Open a Shop <ArrowRightRegular fontSize={14} />
-              </Link>
-              <Link to="/handymen" className="lp-cta-btn lp-cta-btn--outline">
-                Find a Pro <ArrowRightRegular fontSize={14} />
-              </Link>
-            </div>
+      {(shops === null || shops.length > 0) && (
+        <Section title="New on Wanda" link="/explore?category=shop">
+          <div className="ho-shops">
+            {shops === null ? <Skeletons n={4} className="ho-shop" /> : shops.map((s) => <Shop key={s.id} s={s} />)}
           </div>
-        </div>
-      </div>
+        </Section>
+      )}
 
-    </section>
+      {pros?.length > 0 && (
+        <Section title="Artisans near you" link="/handymen">
+          <div className="ho-shops">{pros.map((s) => <Shop key={s.id} s={s} />)}</div>
+        </Section>
+      )}
+
+      <Link to="/list-your-business" className="ho-sell">
+        <StoreMicrosoftRegular />
+        <span><b>Run a business or a trade?</b><small>Open a shop on Wanda: get found, chat with customers and get paid.</small></span>
+        <ChevronRightRegular />
+      </Link>
+    </div>
   )
 }
