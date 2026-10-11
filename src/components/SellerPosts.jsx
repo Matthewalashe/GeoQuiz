@@ -1,510 +1,487 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { shareLink, copyText } from '../lib/share.js'
-import { getPostsByListing, getRecentPosts, createPost, deletePost, uploadPostImage, timeAgo } from '../lib/sellerPosts.js'
+import {
+  DeleteRegular, ImageRegular, SendFilled, DismissRegular, ShareRegular, ArrowDownloadRegular, CopyRegular,
+  HeartRegular, HeartFilled, ChatRegular, MoreHorizontalRegular, LinkRegular, CheckmarkStarburstFilled, ArrowClockwiseRegular,
+} from '@fluentui/react-icons'
+import { shareLink, copyText, toast } from '../lib/share.js'
+import { getFeed, getLikedIds, createPost, deletePost, uploadPostImage, checkPostImage, timeAgo, postUrl } from '../lib/sellerPosts.js'
 import { toggleLike, getComments, addComment, deleteComment } from '../lib/reactions.js'
-import { DeleteRegular, ImageRegular, SendRegular, DismissRegular, ShareRegular, ArrowDownloadRegular, CopyRegular, HeartRegular, HeartFilled, CommentRegular } from '@fluentui/react-icons'
-import { compressImage, img } from '../lib/imageOptimizer.js'
+import { img } from '../lib/imageOptimizer.js'
 import { supabase } from '../lib/supabase.js'
+import { isVerified } from '../lib/plans.js'
+import { trackFeature } from '../lib/analytics.js'
+import { FullscreenViewer } from './PhotoGallery.jsx'
+import { EmptyState } from './ui/index.jsx'
+import './updates.css'
 
 // ═══════════════════════════════════════════
-// POSTS: updates feed for all users
-// Posts stay on user profiles forever, visible publicly for 24h
+// UPDATES: posts from people and shops, with likes, comments and sharing.
+// Used on /updates, /updates/:id, profiles and shop pages.
 // ═══════════════════════════════════════════
+
+const DRAFT_KEY = 'wanda:update-draft'
+const readDraft = () => { try { return localStorage.getItem(DRAFT_KEY) || '' } catch { return '' } }
+const saveDraft = (v) => { try { v ? localStorage.setItem(DRAFT_KEY, v) : localStorage.removeItem(DRAFT_KEY) } catch { /* private mode */ } }
+
+const initial = (s) => (s || '?').trim().charAt(0).toUpperCase()
+
+/** Who an update is from: the shop when it's about one, otherwise the person. */
+function authorOf(post) {
+  const person = post.profiles || {}
+  const shop = post.business_listings?.id ? post.business_listings : null
+  const handle = person.username ? `@${person.username}` : person.full_name || 'Someone'
+  if (shop) {
+    return {
+      name: shop.name, avatar: shop.logo_url, by: handle,
+      to: shop.verified_brand && shop.brand_slug ? `/brand/${shop.brand_slug}` : `/business/${shop.id}`,
+      verified: !!shop.verified_brand || isVerified(shop),
+    }
+  }
+  return { name: person.full_name || person.username || 'Someone', avatar: person.avatar_url, by: person.full_name && person.username ? handle : '', to: `/profile/${post.user_id}`, verified: !!person.verified }
+}
+
+/** Text with web links made tappable. */
+function Linkified({ text }) {
+  const parts = String(text || '').split(/(https?:\/\/[^\s]+)/g)
+  return parts.map((p, i) => (i % 2
+    ? <a key={i} href={p} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>{p.replace(/^https?:\/\//, '').slice(0, 48)}{p.length > 56 ? '…' : ''}</a>
+    : p))
+}
+
+function Avatar({ src, name, size = 40 }) {
+  return (
+    <span className="up-avatar" style={{ width: size, height: size }}>
+      {src ? <img src={img(src, size * 2 > 96 ? 160 : 96)} alt="" loading="lazy" decoding="async" /> : initial(name)}
+    </span>
+  )
+}
+
+/** A small menu that slides up from the bottom. */
+function Sheet({ title, items, onClose }) {
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <div className="up-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
+      <div className="up-sheet-panel" onClick={(e) => e.stopPropagation()}>
+        <span className="up-sheet-grip" aria-hidden="true" />
+        {items.filter(Boolean).map((it) => (
+          <button key={it.label} type="button" className={it.danger ? 'danger' : ''} onClick={() => { onClose(); it.run() }}>
+            {it.icon} {it.label}
+          </button>
+        ))}
+        <button type="button" className="up-sheet-cancel" onClick={onClose}>Cancel</button>
+      </div>
+    </div>
+  )
+}
+
+async function savePhoto(url, id) {
+  try {
+    const blob = await (await fetch(url)).blob()
+    const href = URL.createObjectURL(blob)
+    const a = Object.assign(document.createElement('a'), { href, download: `wanda-update-${String(id).slice(0, 8)}.jpg` })
+    document.body.appendChild(a); a.click(); a.remove()
+    URL.revokeObjectURL(href)
+  } catch {
+    window.open(url, '_blank', 'noopener')
+  }
+}
+
+/* ─── Composer ─────────────────────────────────────────── */
 
 /**
- * Post creation form. Works for any authenticated user.
+ * "Share an update". Collapsed it's a single line; tapping opens the full form.
+ * Paste or pick a photo, choose to post as yourself or one of your shops.
  */
-export function CreatePostForm({ listings = [], userId, onPostCreated }) {
-  const [body, setBody] = useState('')
-  const [pickedListing, setSelectedListing] = useState('')
-  const selectedListing = pickedListing || listings?.[0]?.id || ''
-  const [imageFile, setImageFile] = useState(null)
-  const [imagePreview, setImagePreview] = useState(null)
+export function Composer({ me, profile, onPosted, autoOpen = false }) {
+  const [open, setOpen] = useState(autoOpen)
+  const [body, setBody] = useState(readDraft)
+  const [file, setFile] = useState(null)
+  const [preview, setPreview] = useState(null)
+  const [shops, setShops] = useState([])
+  const [shopId, setShopId] = useState('')
   const [posting, setPosting] = useState(false)
   const [error, setError] = useState(null)
+  const textRef = useRef(null)
 
+  useEffect(() => {
+    if (!open || !me || !supabase) return
+    let live = true
+    supabase.from('business_listings').select('id, name, logo_url').eq('submitted_by', me).eq('status', 'approved')
+      .then(({ data }) => { if (live) setShops(data || []) })
+    textRef.current?.focus()
+    return () => { live = false }
+  }, [open, me])
 
-  async function handleImageSelect(e) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    if (file.size > 25 * 1024 * 1024) {
-      setError('File must be under 25MB')
-      return
-    }
-    // Silently compress the image
-    const optimized = await compressImage(file)
-    setImageFile(optimized)
-    setImagePreview(URL.createObjectURL(optimized))
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
+
+  function pick(f) {
+    if (!f) return
+    const problem = checkPostImage(f)
+    if (problem) { setError(problem); return }
     setError(null)
+    setFile(f)
+    setPreview(URL.createObjectURL(f))
   }
 
-  function removeImage() {
-    setImageFile(null)
-    if (imagePreview) URL.revokeObjectURL(imagePreview)
-    setImagePreview(null)
+  function edit(v) {
+    const text = v.slice(0, 500)
+    setBody(text)
+    saveDraft(text)
   }
 
-  async function handleSubmit(e) {
+  async function submit(e) {
     e.preventDefault()
-    if (!body.trim() || !userId) return
-    setPosting(true)
-    setError(null)
+    if (posting || (!body.trim() && !file)) return
+    setPosting(true); setError(null)
     try {
-      let imageUrl = null
-      if (imageFile) {
-        imageUrl = await uploadPostImage(userId, imageFile)
-        if (!imageUrl) throw new Error('Image upload failed')
-      }
-      const post = await createPost({
-        listingId: selectedListing || null,
-        userId,
-        body: body.trim(),
-        imageUrl,
-      })
-      if (!post) throw new Error('Failed to post. You may need a business listing.')
-      setBody('')
-      removeImage()
-      onPostCreated?.(post)
+      const imageUrl = file ? await uploadPostImage(me, file) : null
+      const row = await createPost({ listingId: shopId || null, userId: me, body, imageUrl })
+      const shop = shops.find((s) => s.id === shopId)
+      onPosted?.({ ...row, profiles: profile ? { id: me, ...profile } : null, business_listings: shop || null })
+      trackFeature('updates.post', { photo: !!file, shop: !!shopId })
+      edit('')
+      setFile(null); setPreview(null); setOpen(false)
+      toast('Update posted')
     } catch (err) {
-      setError(err.message || 'Failed to post')
+      setError(err.message)
     }
     setPosting(false)
   }
 
+  const name = profile?.full_name || profile?.username
+  if (!open) {
+    return (
+      <button type="button" className="up-compose-closed" onClick={() => setOpen(true)}>
+        <Avatar src={profile?.avatar_url} name={name} />
+        <span>{body ? body.slice(0, 60) : 'Share an update…'}</span>
+        <ImageRegular />
+      </button>
+    )
+  }
+
+  const left = 500 - body.length
   return (
-    <form className="sp-create-form" onSubmit={handleSubmit}>
-      <div className="sp-create-header">
-        <span className="sp-create-title">Post an Update</span>
-        <span className="sp-create-hint">Visible to everyone for 24h, stays on your profile</span>
+    <form className="up-compose" onSubmit={submit}>
+      <div className="up-compose-top">
+        <Avatar src={profile?.avatar_url} name={name} />
+        <textarea
+          ref={textRef} value={body} rows={3} maxLength={500}
+          placeholder={shops.length ? 'New stock, a promo, an event? Tell people.' : 'What’s happening? Share it with Lagos.'}
+          onChange={(e) => edit(e.target.value)}
+          onPaste={(e) => { const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith('image/')); if (f) { e.preventDefault(); pick(f) } }}
+        />
+        <button type="button" className="cv-icon" aria-label="Close" onClick={() => setOpen(false)}><DismissRegular /></button>
       </div>
 
-      {listings?.length > 1 && (
-        <select
-          className="sp-listing-select"
-          value={selectedListing}
-          onChange={e => setSelectedListing(e.target.value)}
-        >
-          {listings.map(l => (
-            <option key={l.id} value={l.id}>{l.name}</option>
-          ))}
-        </select>
-      )}
-
-      <textarea
-        className="sp-body-input"
-        value={body}
-        onChange={e => setBody(e.target.value.slice(0, 500))}
-        placeholder={listings?.length > 0
-          ? "What's new with your business? Share a project, promo, or update..."
-          : "Share what you're working on, what you offer, or something cool..."
-        }
-        rows={3}
-        maxLength={500}
-      />
-      <div className="sp-body-count">{body.length}/500</div>
-
-      {imagePreview && (
-        <div className="sp-image-preview">
-          <img src={imagePreview} alt="Preview" />
-          <button type="button" className="sp-remove-img" onClick={removeImage} aria-label="Remove photo"><DismissRegular /></button>
+      {preview && (
+        <div className="up-compose-photo">
+          <img src={preview} alt="Your photo" />
+          <button type="button" aria-label="Remove photo" onClick={() => { setFile(null); setPreview(null) }}><DismissRegular /></button>
         </div>
       )}
 
-      {error && <div className="sp-error">{error}</div>}
+      {shops.length > 0 && (
+        <div className="up-as" role="radiogroup" aria-label="Post as">
+          <span>Post as</span>
+          <button type="button" role="radio" aria-checked={!shopId} className={!shopId ? 'on' : ''} onClick={() => setShopId('')}>Me</button>
+          {shops.map((s) => (
+            <button key={s.id} type="button" role="radio" aria-checked={shopId === s.id} className={shopId === s.id ? 'on' : ''} onClick={() => setShopId(s.id)}>{s.name}</button>
+          ))}
+        </div>
+      )}
 
-      <div className="sp-create-actions">
-        <label className="sp-attach-btn">
-          <ImageRegular fontSize={18} />
-          <span>Photo</span>
-          <input type="file" accept="image/*" onChange={handleImageSelect} hidden />
+      {error && <p className="up-error" role="alert">{error}</p>}
+
+      <div className="up-compose-bar">
+        <label className="up-tool" aria-label="Add a photo">
+          <ImageRegular /> <span>Photo</span>
+          <input type="file" accept="image/*" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} />
         </label>
-        <button
-          type="submit"
-          className="sp-post-btn"
-          disabled={posting || !body.trim()}
-        >
-          {posting ? 'Posting...' : <><SendRegular fontSize={16} /> Post</>}
+        {left <= 60 && <small className={left <= 10 ? 'up-left warn' : 'up-left'}>{left}</small>}
+        <button className="ui-btn ui-btn--primary" disabled={posting || (!body.trim() && !file)}>
+          {posting ? (file ? 'Uploading…' : 'Posting…') : 'Post'}
         </button>
       </div>
     </form>
   )
 }
 
-/**
- * Single post card with like/comment reactions.
- */
-function PostCard({ post, isOwner, currentUserId, onDelete, onViewFull, onNeedSignIn }) {
-  const [deleting, setDeleting] = useState(false)
-  const [liked, setLiked] = useState(false)
-  const [likeCount, setLikeCount] = useState(post.like_count || 0)
-  const [commentCount, setCommentCount] = useState(post.comment_count || 0)
-  const [showComments, setShowComments] = useState(false)
-  const [comments, setComments] = useState([])
-  const [commentText, setCommentText] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [showMenu, setShowMenu] = useState(false)
-  const likePending = useRef(false)
-  const [actionError, setActionError] = useState(null)
+/* ─── Comments ─────────────────────────────────────────── */
 
-  const seller = post.profiles || {}
-  const listing = post.business_listings || {}
-  const displayName = listing.name || seller.full_name || seller.username || 'Someone'
-  const profileLink = post.user_id ? `/profile/${post.user_id}` : '#'
+function Comments({ post, me, onCount, onNeedSignIn, autoFocus }) {
+  const [list, setList] = useState(null)
+  const [failed, setFailed] = useState(false)
+  const [text, setText] = useState('')
+  const [sending, setSending] = useState(false)
+  const inputRef = useRef(null)
+  const isPostOwner = me && me === post.user_id
 
-  // Check if user already liked
-  useEffect(() => {
-    if (!currentUserId || !post.id) return
-    supabase.from('post_likes').select('id').eq('post_id', post.id).eq('user_id', currentUserId).maybeSingle()
-      .then(({ data }) => { if (data) setLiked(true) })
-  }, [currentUserId, post.id])
+  const load = useCallback(() => getComments(post.id).then((l) => { setList(l); setFailed(false) }).catch(() => setFailed(true)), [post.id])
+  useEffect(() => { load() }, [load])
+  useEffect(() => { if (autoFocus && me) inputRef.current?.focus() }, [autoFocus, me])
 
-  async function handleLike(e) {
-    e.stopPropagation()
-    if (!currentUserId) { onNeedSignIn?.(); return }
-    if (likePending.current) return
-    likePending.current = true
-    // Optimistic update
-    const wasLiked = liked
-    setLiked(!wasLiked)
-    setLikeCount(c => wasLiked ? Math.max(c - 1, 0) : c + 1)
+  async function send(e) {
+    e?.preventDefault()
+    const body = text.trim()
+    if (!body || sending) return
+    setSending(true)
     try {
-      await toggleLike(post.id, currentUserId)
+      const c = await addComment(post.id, me, body)
+      setList((l) => [...(l || []), c])
+      onCount(1)
+      setText('')
+      trackFeature('updates.comment')
     } catch {
-      setLiked(wasLiked)
-      setLikeCount(c => wasLiked ? c + 1 : Math.max(c - 1, 0))
-      setActionError('Could not save your like. Check your connection and try again.')
+      toast('Your comment didn’t send. Try again.')
     }
-    likePending.current = false
+    setSending(false)
   }
 
-  async function handleToggleComments() {
-    if (showComments) { setShowComments(false); return }
-    setShowComments(true)
-    const data = await getComments(post.id)
-    setComments(data)
-  }
-
-  async function handleAddComment(e) {
-    e.preventDefault()
-    if (!commentText.trim() || !currentUserId || submitting) return
-    setSubmitting(true)
+  async function remove(c) {
+    if (!window.confirm('Delete this comment?')) return
     try {
-      const c = await addComment(post.id, currentUserId, commentText)
-      if (c) {
-        setComments(prev => [...prev, c])
-        setCommentCount(n => n + 1)
-      }
-      setCommentText('')
+      await deleteComment(c.id)
+      setList((l) => l.filter((x) => x.id !== c.id))
+      onCount(-1)
     } catch {
-      setActionError('Could not post your comment. Try again.')
-    } finally { setSubmitting(false) }
-  }
-
-  async function handleDeleteComment(commentId) {
-    try {
-      await deleteComment(commentId)
-      setComments(prev => prev.filter(c => c.id !== commentId))
-      setCommentCount(n => Math.max(n - 1, 0))
-    } catch {
-      setActionError('Could not delete that comment.')
+      toast('Couldn’t delete that comment.')
     }
   }
-
-  async function handleDelete(e) {
-    e.stopPropagation()
-    if (!confirm('Delete this post?')) return
-    setDeleting(true)
-    const ok = await deletePost(post.id)
-    if (ok) { onDelete?.(post.id); return }
-    setDeleting(false)
-  }
-
-
 
   return (
-    <div className="sp-card">
-      <div className="sp-card-header">
-        <Link to={profileLink} className="sp-avatar" onClick={e => e.stopPropagation()}>
-          {seller.avatar_url
-            ? <img src={img(seller.avatar_url, 96)} alt="" />
-            : <span className="sp-avatar-placeholder">{(seller.full_name || seller.username || 'U').charAt(0).toUpperCase()}</span>
-          }
-        </Link>
-        <div className="sp-card-meta">
-          <Link to={profileLink} className="sp-card-name" onClick={e => e.stopPropagation()}>{displayName}</Link>
-          <span className="sp-card-time">{timeAgo(post.created_at)}</span>
-        </div>
-        {isOwner && (
-          <button type="button" className="sp-delete-btn" onClick={handleDelete} disabled={deleting} title="Delete">
-            <DeleteRegular fontSize={15} />
-          </button>
-        )}
-      </div>
+    <div className="up-comments">
+      {failed ? <button type="button" className="up-retry" onClick={load}><ArrowClockwiseRegular /> Comments didn’t load. Retry</button>
+        : list === null ? <div className="up-skel-line" />
+          : list.length === 0 ? <p className="up-muted">No comments yet. Start the conversation.</p>
+            : list.map((c) => {
+              const p = c.profiles || {}
+              return (
+                <div key={c.id} className="up-comment">
+                  <Link to={`/profile/${c.user_id}`}><Avatar src={p.avatar_url} name={p.full_name || p.username} size={30} /></Link>
+                  <div className="up-comment-bubble">
+                    <Link to={`/profile/${c.user_id}`} className="up-comment-name">{p.full_name || p.username || 'Someone'}</Link>
+                    <p><Linkified text={c.body} /></p>
+                  </div>
+                  <div className="up-comment-meta">
+                    <time>{timeAgo(c.created_at)}</time>
+                    {(c.user_id === me || isPostOwner) && <button type="button" onClick={() => remove(c)}>Delete</button>}
+                  </div>
+                </div>
+              )
+            })}
 
-      <p className="sp-card-body" style={{ userSelect: 'text', cursor: 'pointer' }} onClick={(e) => { e.stopPropagation(); onViewFull?.(post) }}>{post.body}</p>
+      {me ? (
+        <form className="up-reply" onSubmit={send}>
+          <textarea
+            ref={inputRef} rows={1} value={text} maxLength={500} placeholder="Add a comment…" aria-label="Add a comment"
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }}
+          />
+          <button className="up-send" aria-label="Send comment" disabled={sending || !text.trim()}><SendFilled /></button>
+        </form>
+      ) : (
+        <button type="button" className="up-signin" onClick={onNeedSignIn}>Sign in to comment</button>
+      )}
+    </div>
+  )
+}
+
+/* ─── One update ───────────────────────────────────────── */
+
+/**
+ * An update with like, comment and share. `detail` is the single-update page: comments open
+ * and the text isn't shortened.
+ */
+export function PostCard({ post, me, liked: likedAtStart = false, detail = false, onDeleted, onNeedSignIn }) {
+  const navigate = useNavigate()
+  const [liked, setLiked] = useState(likedAtStart)
+  const [likes, setLikes] = useState(post.like_count || 0)
+  const [comments, setComments] = useState(post.comment_count || 0)
+  const [showComments, setShowComments] = useState(detail)
+  const [expanded, setExpanded] = useState(detail)
+  const [menu, setMenu] = useState(false)
+  const [viewer, setViewer] = useState(false)
+  const [burst, setBurst] = useState(0)
+  const busy = useRef(false)
+  const lastTap = useRef(0)
+  const tapTimer = useRef(null)
+  const a = authorOf(post)
+  const mine = !!me && me === post.user_id
+  const long = (post.body || '').length > 280 || (post.body || '').split('\n').length > 6
+  const open = () => { if (!detail) navigate(`/updates/${post.id}`) }
+
+  useEffect(() => () => clearTimeout(tapTimer.current), [])
+
+  async function like(force) {
+    if (!me) { onNeedSignIn(); return }
+    if (busy.current || (force && liked)) return
+    busy.current = true
+    const was = liked
+    setLiked(!was); setLikes((n) => Math.max(0, n + (was ? -1 : 1)))
+    try {
+      await toggleLike(post.id, me)
+      if (!was) trackFeature('updates.like')
+    } catch {
+      setLiked(was); setLikes((n) => Math.max(0, n + (was ? 1 : -1)))
+      toast('Your like didn’t save. Check your connection.')
+    }
+    busy.current = false
+  }
+
+  // photo: double tap likes, single tap opens it full screen
+  function tapPhoto() {
+    const now = Date.now()
+    if (now - lastTap.current < 280) {
+      clearTimeout(tapTimer.current)
+      lastTap.current = 0
+      setBurst((b) => b + 1)
+      like(true)
+      return
+    }
+    lastTap.current = now
+    tapTimer.current = setTimeout(() => setViewer(true), 280)
+  }
+
+  function share() {
+    trackFeature('updates.share')
+    shareLink({ title: `${a.name} on Wanda`, text: post.body ? post.body.slice(0, 120) : `An update from ${a.name}`, url: postUrl(post.id) })
+  }
+
+  async function remove() {
+    if (!window.confirm('Delete this update? This can’t be undone.')) return
+    if (await deletePost(post.id)) { toast('Update deleted'); onDeleted?.(post.id) } else toast('Couldn’t delete it. Try again.')
+  }
+
+  return (
+    <article className={`up-card ${detail ? 'up-card--detail' : ''}`}>
+      <header className="up-head">
+        <Link to={a.to}><Avatar src={a.avatar} name={a.name} size={detail ? 48 : 42} /></Link>
+        <div className="up-who">
+          <Link to={a.to} className="up-name">{a.name}{a.verified && <CheckmarkStarburstFilled className="up-verified" aria-label="Verified" />}</Link>
+          <span className="up-sub">
+            {a.by && <>{a.by} · </>}
+            {detail ? <time dateTime={post.created_at}>{timeAgo(post.created_at)}</time> : <Link to={`/updates/${post.id}`}><time dateTime={post.created_at}>{timeAgo(post.created_at)}</time></Link>}
+          </span>
+        </div>
+        <button type="button" className="cv-icon" aria-label="More options" onClick={() => setMenu(true)}><MoreHorizontalRegular /></button>
+      </header>
+
+      {post.body && (
+        <div className={`up-body ${long && !expanded ? 'clamped' : ''}`} onClick={open}>
+          <p><Linkified text={post.body} /></p>
+          {long && !expanded && <button type="button" className="up-more" onClick={(e) => { e.stopPropagation(); setExpanded(true) }}>Show more</button>}
+        </div>
+      )}
 
       {post.image_url && (
-        <div className="sp-card-image" style={{ cursor: 'pointer' }} onClick={(e) => { e.stopPropagation(); onViewFull?.(post) }}>
-          <img src={img(post.image_url, 640)} alt="" loading="lazy" decoding="async" />
+        <div className="up-photo" onClick={tapPhoto} role="button" tabIndex={0} aria-label="Open photo, double tap to like"
+          onKeyDown={(e) => e.key === 'Enter' && setViewer(true)}>
+          <img src={img(post.image_url, 960)} alt="" loading={detail ? 'eager' : 'lazy'} decoding="async" />
+          {burst > 0 && <HeartFilled key={burst} className="up-burst" aria-hidden="true" />}
         </div>
       )}
 
-      {/* Reaction bar: Like + Comment + Share */}
-      <div className="sp-reactions">
-        <button type="button" className={`sp-react-btn ${liked ? 'sp-liked' : ''}`} onClick={(e) => { e.stopPropagation(); e.preventDefault(); handleLike(e) }}>
-          {liked ? <HeartFilled fontSize={18} /> : <HeartRegular fontSize={18} />}
-          {likeCount > 0 && <span className="sp-react-count">{likeCount}</span>}
+      <footer className="up-actions">
+        <button type="button" className={`up-act ${liked ? 'liked' : ''}`} aria-pressed={liked} aria-label={liked ? 'Unlike' : 'Like'} onClick={() => like(false)}>
+          {liked ? <HeartFilled /> : <HeartRegular />}<span>{likes > 0 ? likes : ''}</span>
         </button>
-        <button type="button" className="sp-react-btn" onClick={(e) => { e.stopPropagation(); e.preventDefault(); handleToggleComments() }}>
-          <CommentRegular fontSize={18} />
-          {commentCount > 0 && <span className="sp-react-count">{commentCount}</span>}
+        <button type="button" className={`up-act ${showComments ? 'on' : ''}`} aria-expanded={showComments} aria-label="Comments" onClick={() => setShowComments((v) => !v)}>
+          <ChatRegular /><span>{comments > 0 ? comments : ''}</span>
         </button>
-        <button type="button" className="sp-react-btn" disabled={showMenu} onClick={(e) => { e.stopPropagation(); e.preventDefault(); if (!showMenu) setShowMenu(true) }}>
-          <ShareRegular fontSize={18} />
-        </button>
-      </div>
+        <button type="button" className="up-act" aria-label="Share" onClick={share}><ShareRegular /></button>
+      </footer>
 
-      {actionError && <div className="sp-error" role="alert" onClick={() => setActionError(null)}>{actionError}</div>}
+      {showComments && <Comments post={post} me={me} autoFocus={!detail} onCount={(d) => setComments((n) => Math.max(0, n + d))} onNeedSignIn={onNeedSignIn} />}
 
-      {/* Comments section */}
-      {showComments && (
-        <div className="sp-comments" onClick={e => e.stopPropagation()}>
-          {comments.length === 0 && <div className="sp-no-comments">No comments yet</div>}
-          {comments.map(c => {
-            const cp = c.profiles || {}
-            return (
-              <div key={c.id} className="sp-comment">
-                <Link to={`/profile/${c.user_id}`} className="sp-comment-name">
-                  {cp.username || cp.full_name || 'User'}
-                </Link>
-                <span className="sp-comment-body">{c.body}</span>
-                <span className="sp-comment-time">{timeAgo(c.created_at)}</span>
-                {c.user_id === currentUserId && (
-                  <button className="sp-comment-del" onClick={() => handleDeleteComment(c.id)}>
-                    <DismissRegular fontSize={12} />
-                  </button>
-                )}
-              </div>
-            )
-          })}
-          {!currentUserId && <button type="button" className="sp-signin-hint" onClick={() => onNeedSignIn?.()}>Sign in to comment</button>}
-          {currentUserId && (
-            <form className="sp-comment-form" onSubmit={handleAddComment}>
-              <input
-                type="text"
-                value={commentText}
-                onChange={e => setCommentText(e.target.value)}
-                placeholder="Write a comment..."
-                maxLength={500}
-                className="sp-comment-input"
-              />
-              <button type="submit" disabled={submitting || !commentText.trim()} className="sp-comment-send">
-                <SendRegular fontSize={16} />
-              </button>
-            </form>
-          )}
-        </div>
+      {menu && (
+        <Sheet title="Update options" onClose={() => setMenu(false)} items={[
+          { label: 'Share', icon: <ShareRegular />, run: share },
+          { label: 'Copy link', icon: <LinkRegular />, run: () => copyText(postUrl(post.id), 'Link copied') },
+          post.body && { label: 'Copy text', icon: <CopyRegular />, run: () => copyText(post.body, 'Text copied') },
+          post.image_url && { label: 'Save photo', icon: <ArrowDownloadRegular />, run: () => savePhoto(post.image_url, post.id) },
+          mine && { label: 'Delete update', icon: <DeleteRegular />, danger: true, run: remove },
+        ]} />
       )}
-
-      {/* Long-press context menu */}
-      {showMenu && (
-        <div className="sp-context-menu" onClick={e => e.stopPropagation()}>
-          <div className="sp-context-overlay" onClick={() => setShowMenu(false)} />
-          <div className="sp-context-sheet">
-            <button onClick={async () => {
-              const shareData = { title: `${displayName} on Wanda`, text: post.body || 'Check this out on Wanda', url: `${window.location.origin}${post.listing_id ? `/business/${post.listing_id}` : profileLink}` }
-              await shareLink(shareData)
-              setShowMenu(false)
-            }}><ShareRegular fontSize={18} /> Share</button>
-            {post.body && <button onClick={async () => {
-              await copyText(post.body, 'Text copied'); setShowMenu(false)
-            }}><CopyRegular fontSize={18} /> Copy text</button>}
-            {post.image_url && <button onClick={async () => {
-              try { const r = await fetch(post.image_url); const b = await r.blob(); const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = `wanda-${post.id?.slice(0,8)}.jpg`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(u) } catch { window.open(post.image_url, '_blank') }
-              setShowMenu(false)
-            }}><ArrowDownloadRegular fontSize={18} /> Save image</button>}
-            <button onClick={() => setShowMenu(false)} className="sp-context-cancel">Cancel</button>
-          </div>
-        </div>
-      )}
-
-      {listing.area && (
-        <div className="sp-card-location">{listing.area}</div>
-      )}
-    </div>
+      {viewer && <FullscreenViewer images={[img(post.image_url, 1600)]} startIndex={0} onClose={() => setViewer(false)} />}
+    </article>
   )
 }
 
-/**
- * Fullscreen post viewer overlay.
- */
-function PostFullscreen({ post, onClose }) {
-  if (!post) return null
-  const seller = post.profiles || {}
-  const listing = post.business_listings || {}
-  const displayName = listing.name || seller.full_name || seller.username || 'Someone'
-  const profileLink = post.user_id ? `/profile/${post.user_id}` : '#'
+/* ─── Feed ─────────────────────────────────────────────── */
 
+function Skeleton() {
   return (
-    <div className="sp-fullscreen-overlay" onClick={onClose}>
-      <div className="sp-fullscreen-content" onClick={e => e.stopPropagation()}>
-        <button className="sp-fullscreen-close" onClick={onClose}><DismissRegular fontSize={22} /></button>
-        <div className="sp-fullscreen-header">
-          <Link to={profileLink} className="sp-avatar" onClick={onClose}>
-            {seller.avatar_url
-              ? <img src={img(seller.avatar_url, 96)} alt="" />
-              : <span className="sp-avatar-placeholder">{(seller.full_name || seller.username || 'U').charAt(0).toUpperCase()}</span>
-            }
-          </Link>
-          <div className="sp-card-meta">
-            <Link to={profileLink} className="sp-card-name" onClick={onClose}>{displayName}</Link>
-            <span className="sp-card-time">{timeAgo(post.created_at)}</span>
-          </div>
-        </div>
-        <p className="sp-fullscreen-body" style={{ userSelect: 'text' }}>{post.body}</p>
-        {post.image_url && (
-          <div className="sp-fullscreen-image">
-            <img src={img(post.image_url, 1280)} alt="" />
-          </div>
-        )}
-
-        {/* Share / Download / Copy actions */}
-        <div className="sp-actions sp-actions-full">
-          <button className="sp-action-btn" title="Share" onClick={async () => {
-            const shareData = {
-              title: `${displayName} on Wanda`,
-              text: post.body || 'Check this out on Wanda',
-              url: `${window.location.origin}/profile/${post.user_id}`
-            }
-            await shareLink(shareData)
-          }}><ShareRegular fontSize={16} /> <span>Share</span></button>
-
-          {post.image_url && (
-            <button className="sp-action-btn" title="Download image" onClick={async () => {
-              try {
-                const resp = await fetch(post.image_url)
-                const blob = await resp.blob()
-                const url = URL.createObjectURL(blob)
-                const a = document.createElement('a')
-                a.href = url; a.download = `wanda-update-${post.id?.slice(0, 8) || 'img'}.jpg`
-                document.body.appendChild(a); a.click(); document.body.removeChild(a)
-                URL.revokeObjectURL(url)
-              } catch { window.open(post.image_url, '_blank') }
-            }}><ArrowDownloadRegular fontSize={16} /> <span>Save</span></button>
-          )}
-
-          {post.body && (
-            <button className="sp-action-btn" title="Copy text" onClick={async () => {
-              await copyText(post.body, 'Text copied')
-            }}><CopyRegular fontSize={16} /> <span>Copy</span></button>
-          )}
-        </div>
-      </div>
+    <div className="up-card up-skel" aria-hidden="true">
+      <div className="up-head"><span className="up-avatar" /><div className="up-who"><span className="up-skel-line" style={{ width: '40%' }} /><span className="up-skel-line" style={{ width: '25%' }} /></div></div>
+      <span className="up-skel-line" /><span className="up-skel-line" style={{ width: '70%' }} />
     </div>
   )
 }
 
 /**
- * Post feed for a business listing page.
+ * Updates, newest first, loading more as you scroll. Filter with `userId` or `listingId`.
+ * With `composer`, signed-in people can post at the top.
  */
-export function ListingPostFeed({ listingId, currentUserId: userIdProp, session }) {
-  const currentUserId = userIdProp || session?.user?.id || null
+export function UpdatesFeed({ session, profile, userId = null, listingId = null, composer = false, autoCompose = false, empty }) {
   const navigate = useNavigate()
-  const signIn = () => navigate(`/auth?redirect=${encodeURIComponent(window.location.pathname)}`)
+  const me = session?.user?.id || null
   const [posts, setPosts] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [viewPost, setViewPost] = useState(null)
+  const [liked, setLiked] = useState(() => new Set())
+  const [state, setState] = useState('loading') // loading | ready | more | done | error
+  const sentinel = useRef(null)
+  const signIn = useCallback(() => navigate(`/auth?redirect=${encodeURIComponent(window.location.pathname)}`), [navigate])
 
+  // first page when before is null; state is set to 'more' by whoever asks for the next page
+  const load = useCallback((before) => getFeed({ before, userId, listingId })
+    .then(async (page) => {
+      const likedNow = await getLikedIds(page.map((p) => p.id), me)
+      setPosts((list) => (before ? [...list, ...page] : page))
+      setLiked((s) => (before ? new Set([...s, ...likedNow]) : likedNow))
+      setState(page.length < 20 ? 'done' : 'ready')
+    })
+    .catch(() => setState('error')), [userId, listingId, me])
+
+  useEffect(() => { load(null) }, [load])
+
+  // load the next page when the end of the list scrolls into view
   useEffect(() => {
-    if (!listingId) return
-    let live = true
-    getPostsByListing(listingId)
-      .then((data) => { if (live) setPosts(data) })
-      .finally(() => { if (live) setLoading(false) })
-    return () => { live = false }
-  }, [listingId])
+    const el = sentinel.current
+    if (!el || state !== 'ready') return
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) more() }, { rootMargin: '600px' })
+    io.observe(el)
+    return () => io.disconnect()
+  })
 
-  function handleDelete(postId) {
-    setPosts(prev => prev.filter(p => p.id !== postId))
-  }
-
-  if (loading) return <div className="sp-loading">Loading posts...</div>
-  if (posts.length === 0) return <div className="sp-empty"><p>No updates yet.</p></div>
+  function more() { setState('more'); load(posts[posts.length - 1]?.created_at) }
+  function retry() { setState('loading'); load(null) }
+  const removeOne = (id) => setPosts((list) => list.filter((p) => p.id !== id))
 
   return (
-    <div className="sp-feed">
-      {posts.map(post => (
-        <PostCard
-          key={post.id}
-          post={post}
-          isOwner={currentUserId && currentUserId === post.user_id}
-          currentUserId={currentUserId}
-          onDelete={handleDelete}
-          onViewFull={setViewPost}
-          onNeedSignIn={signIn}
-        />
-      ))}
-      <PostFullscreen post={viewPost} onClose={() => setViewPost(null)} />
+    <div className="up-feed">
+      {composer && me && <Composer me={me} profile={profile} autoOpen={autoCompose} onPosted={(p) => setPosts((list) => [p, ...list])} />}
+
+      {state === 'loading' ? <><Skeleton /><Skeleton /></>
+        : state === 'error' && posts.length === 0 ? (
+          <EmptyState icon={<ArrowClockwiseRegular />} title="Updates didn’t load" action={<button className="ui-btn" onClick={retry}>Try again</button>}>
+            Check your connection and try again.
+          </EmptyState>
+        ) : posts.length === 0 ? (empty || <EmptyState icon={<ChatRegular />} title="No updates yet">Be the first to share something.</EmptyState>)
+          : posts.map((p) => <PostCard key={p.id} post={p} me={me} liked={liked.has(p.id)} onDeleted={removeOne} onNeedSignIn={signIn} />)}
+
+      {state === 'more' && <Skeleton />}
+      {state === 'error' && posts.length > 0 && <button type="button" className="up-retry" onClick={more}><ArrowClockwiseRegular /> Couldn’t load more. Retry</button>}
+      {state === 'ready' && <div ref={sentinel} className="up-sentinel" />}
+      {state === 'done' && posts.length > 4 && <p className="up-end">You’re all caught up</p>}
     </div>
   )
 }
 
-/**
- * Updates feed in Dashboard. Shows ALL users' recent posts (public feed).
- * Users can create new posts and see what everyone is sharing.
- */
-export function DashboardPosts({ listings = [], userId }) {
-  const [posts, setPosts] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [viewPost, setViewPost] = useState(null)
-
-  useEffect(() => {
-    let live = true
-    getRecentPosts(50)
-      .then((data) => { if (live) setPosts(data) })
-      .finally(() => { if (live) setLoading(false) })
-    return () => { live = false }
-  }, [])
-
-  function handlePostCreated(newPost) {
-    setPosts(prev => [newPost, ...prev])
-  }
-
-  function handleDelete(postId) {
-    setPosts(prev => prev.filter(p => p.id !== postId))
-  }
-
-  return (
-    <div className="sp-dashboard">
-      <CreatePostForm
-        listings={listings}
-        userId={userId}
-        onPostCreated={handlePostCreated}
-      />
-
-      {loading ? (
-        <div className="sp-loading">Loading updates...</div>
-      ) : posts.length === 0 ? (
-        <div className="sp-empty">
-          <p>No updates yet. Be the first to post something.</p>
-        </div>
-      ) : (
-        <div className="sp-feed">
-          <div className="sp-feed-label">Recent Updates</div>
-          {posts.map(post => (
-            <PostCard
-              key={post.id}
-              post={post}
-              isOwner={userId && userId === post.user_id}
-              currentUserId={userId}
-              onDelete={handleDelete}
-              onViewFull={setViewPost}
-            />
-          ))}
-        </div>
-      )}
-      <PostFullscreen post={viewPost} onClose={() => setViewPost(null)} />
-    </div>
-  )
+/** Updates on a shop page. */
+export function ListingPostFeed({ listingId, session }) {
+  return <UpdatesFeed session={session} listingId={listingId} empty={<EmptyState icon={<ChatRegular />} title="No updates yet">News, promos and new stock from this shop will show here.</EmptyState>} />
 }

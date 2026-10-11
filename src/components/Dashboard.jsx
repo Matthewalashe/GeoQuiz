@@ -25,7 +25,7 @@ import {
   ShareRegular, CopyRegular, PeopleRegular, GlobeRegular, WalletRegular, ReceiptRegular
 } from '@fluentui/react-icons'
 
-import { DashboardPosts } from './SellerPosts.jsx'
+import { UpdatesFeed } from './SellerPosts.jsx'
 import { getGalleryPosts, uploadGalleryFile, deleteGalleryPost, validateGalleryFile, getFileCounts } from '../lib/gallery.js'
 
 
@@ -256,7 +256,7 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
           {active === 'orders' && <OrdersSection session={session} />}
           {active === 'overview' && <OverviewSection profile={profile} session={session} xp={xp} onNav={handleNav} onRefresh={refreshProfile} />}
           {active === 'posts' && (
-            <PostsTab session={session} />
+            <PostsTab session={session} profile={profile} />
           )}
           {active === 'listings' && <MyListingsSection session={session} />}
           {active === 'events' && <MyEventsSection session={session} />}
@@ -760,28 +760,16 @@ function AccountSection({ session, profile }) {
 }
 
 // ─── MY UPDATES ──────────────────────────────────────
-function PostsTab({ session }) {
-  const [listings, setListings] = useState([])
-
-  useEffect(() => {
-    if (!supabase || !session?.user?.id) return
-    supabase
-      .from('business_listings')
-      .select('id, name')
-      .eq('submitted_by', session.user.id)
-      .order('created_at', { ascending: false })
-      .then(({ data }) => setListings(data || []))
-      .catch(() => {})
-  }, [session?.user?.id])
-
+function PostsTab({ session, profile }) {
   return (
     <div className="db-panel">
       <div className="user-section">
         <div className="user-saved-header">
-          <h3>My Updates</h3>
-          <p className="user-saved-subtitle">Post updates for everyone to see. Pin any post to keep it in your portfolio.</p>
+          <h3>My updates</h3>
+          <p className="user-saved-subtitle">Everything you post shows on your profile and in <Link to="/updates">Updates</Link>.</p>
         </div>
-        <DashboardPosts listings={listings} userId={session?.user?.id} />
+        <UpdatesFeed session={session} profile={profile} userId={session?.user?.id} composer
+          empty={<p className="user-saved-subtitle">You haven’t posted yet. Share new stock, a promo or what you’re up to.</p>} />
       </div>
     </div>
   )

@@ -342,19 +342,13 @@ export default function Landing({ session, profile }) {
             <h2>Updates</h2>
             <p className="lp-section-sub" style={{ marginTop: '0.2rem' }}>See what people are sharing</p>
           </div>
-          <Link
-            to={session ? '/dashboard' : '/auth'}
-            onClick={() => { if (session) setTimeout(() => window.dispatchEvent(new CustomEvent('dashboard-tab', { detail: 'posts' })), 150) }}
-            className="lp-section-link"
-          >
-            {session ? 'Latest Updates' : 'Sign In'}
-          </Link>
+          <Link to="/updates" className="lp-section-link">See all</Link>
         </div>
 
         {/* Compact status bubbles - WhatsApp style */}
         <div className="lp-status-row">
           {/* Composer bubble: always first */}
-          <Link to={session ? '/dashboard' : '/auth'} onClick={() => { if (session) setTimeout(() => window.dispatchEvent(new CustomEvent('dashboard-tab', { detail: 'posts' })), 150) }} className="lp-status-bubble">
+          <Link to={session ? '/updates?new=1' : '/auth?redirect=%2Fupdates%3Fnew%3D1'} className="lp-status-bubble">
             <div className="lp-status-avatar lp-status-avatar-add">
               <img src={img(profile?.avatar_url, 96)} alt="" onError={hide} />
               <span className="lp-status-plus">+</span>
@@ -367,13 +361,11 @@ export default function Landing({ session, profile }) {
             const biz = post.business_listings || {}
             const seller = post.profiles || {}
             const displayName = (biz.name || seller.full_name || seller.username || 'Someone').split(' ')[0]
-            const updatesLink = session ? '/dashboard' : '/auth'
-            const goToUpdates = () => { if (session) setTimeout(() => window.dispatchEvent(new CustomEvent('dashboard-tab', { detail: 'posts' })), 150) }
             const hasImage = !!post.image_url
             const thumb = img(post.image_url, 160)
             const ringColor = idx < 3 ? '#F5C518' : 'var(--border-strong)'
             return (
-              <Link key={post.id} to={updatesLink} onClick={goToUpdates} className="lp-status-bubble">
+              <Link key={post.id} to={`/updates/${post.id}`} className="lp-status-bubble">
                 <div className="lp-status-avatar" style={{ '--ring-color': ringColor }}>
                   {hasImage ? (
                     <img src={thumb} alt="" onError={hide} />

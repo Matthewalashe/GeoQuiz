@@ -2,13 +2,14 @@ import { useState, useEffect } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import {
   LocationRegular, ShareRegular, ChatRegular, ArrowLeftRegular, CalendarRegular, EditRegular, StoreMicrosoftRegular,
-  ChevronRightRegular, DeleteRegular, PeopleRegular, TrophyRegular, FireRegular, CheckmarkStarburstFilled,
+  ChevronRightRegular, PeopleRegular, TrophyRegular, FireRegular, CheckmarkStarburstFilled,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { getOrCreateConversation } from '../lib/messaging.js'
 import { getLevel } from '../engine/xp.js'
 import { parseStringArray } from '../lib/cms.js'
-import { getProfilePosts, deletePost, timeAgo } from '../lib/sellerPosts.js'
+import { getProfilePosts, getLikedIds } from '../lib/sellerPosts.js'
+import { PostCard } from './SellerPosts.jsx'
 import { shareLink } from '../lib/share.js'
 import { img } from '../lib/imageOptimizer.js'
 import { getBalance, getNaira, getServerBalance } from '../engine/coinEconomy.js'
@@ -51,6 +52,7 @@ export default function Profile() {
   const [profile, setProfile] = useState(null)
   const [listings, setListings] = useState([])
   const [posts, setPosts] = useState([])
+  const [liked, setLiked] = useState(() => new Set())
   const [state, setState] = useState('loading') // loading | ready | missing
   const [tab, setTab] = useState('updates')
   const [msgBusy, setMsgBusy] = useState(false)
@@ -68,12 +70,15 @@ export default function Profile() {
       if (error || !prof) { setState('missing'); return }
       setProfile(prof)
       setState('ready')
-      const [{ data: biz }, ps] = await Promise.all([
+      const [{ data: biz }, ps, { data: auth }] = await Promise.all([
         supabase.from('business_listings').select('*').eq('submitted_by', userId).order('created_at', { ascending: false }),
         getProfilePosts(userId),
+        supabase.auth.getSession(),
       ])
+      const likedIds = await getLikedIds((ps || []).map((p) => p.id), auth?.session?.user?.id)
       if (!live) return
       setListings(biz || [])
+      setLiked(likedIds)
       setPosts(ps || [])
     })()
     return () => { live = false }
@@ -157,25 +162,15 @@ export default function Profile() {
         {tab === 'updates' && (
           posts.length === 0 ? (
             <EmptyState icon={<ChatRegular />} title={isMe ? 'Share your first update' : 'No updates yet'}
-              action={isMe && <Link className="ui-btn ui-btn--primary" to="/dashboard?tab=posts">Post an update</Link>}>
+              action={isMe && <Link className="ui-btn ui-btn--primary" to="/updates?new=1">Post an update</Link>}>
               {isMe ? 'Promos, new stock, events: updates show here and in the feed.' : `${name} hasn't posted anything yet.`}
             </EmptyState>
           ) : (
             <div className="pf-posts">
               {posts.map((p) => (
-                <article key={p.id} className="pf-post">
-                  <div className="pf-post-head">
-                    <small>{timeAgo(p.created_at)}</small>
-                    {isMe && (
-                      <button className="cv-icon" aria-label="Delete update" onClick={async () => {
-                        if (!window.confirm('Delete this update?')) return
-                        if (await deletePost(p.id)) setPosts((list) => list.filter((x) => x.id !== p.id))
-                      }}><DeleteRegular /></button>
-                    )}
-                  </div>
-                  {p.body && <p>{p.body}</p>}
-                  {p.image_url && <img src={img(p.image_url, 640)} alt="" loading="lazy" decoding="async" />}
-                </article>
+                <PostCard key={p.id} post={p} me={me?.id} liked={liked.has(p.id)}
+                  onDeleted={(id) => setPosts((list) => list.filter((x) => x.id !== id))}
+                  onNeedSignIn={() => navigate(`/auth?redirect=${encodeURIComponent(window.location.pathname)}`)} />
               ))}
             </div>
           )

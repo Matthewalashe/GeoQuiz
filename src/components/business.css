@@ -117,12 +117,12 @@
 
 /* owner plans */
 .sp { display: grid; gap: 10px; }
-.sp-card { align-items: flex-start; }
-.sp-card > div { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.sp-card { align-items: flex-start; flex-wrap: wrap; }
+.sp-card > div { flex: 1 1 180px; min-width: 0; display: grid; gap: 3px; }
 .sp-card small { color: var(--text-secondary); line-height: 1.4; }
 .sp-card .ui-btn { flex: none; min-height: 38px; padding: 0 14px; font-size: 0.88rem; }
 .sp-link { color: var(--text) !important; text-decoration: none !important; align-items: center; }
-.sp-toggle { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 0.85rem; cursor: pointer; }
+.sp-toggle { display: inline-flex; white-space: nowrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 0.85rem; cursor: pointer; }
 .sp-toggle input { position: absolute; opacity: 0; pointer-events: none; }
 .sp-toggle span { width: 34px; height: 20px; border-radius: 999px; background: var(--surface-container); position: relative; transition: background 0.15s; flex: none; }
 .sp-toggle span::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--bg); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: transform 0.15s; }
@@ -185,4 +185,7 @@
 @media (min-width: 1024px) {
   .bz-page .bz-cover { height: 320px; }
   .bz-brandlogo { width: 112px; height: 112px; margin: -78px 0 0 28px; }
+}
+@media (max-width: 480px) {
+  .sp-card:not(.sp-link) > .ui-btn { flex: 1 0 100%; margin-left: 40px; max-width: calc(100% - 40px); }
 }

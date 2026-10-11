@@ -19,6 +19,7 @@ const STATIC_ROUTES = {
   '/list-your-business': { key: 'listBusiness', title: 'Open a shop on Wanda', description: 'Get found by people exploring Lagos, chat with customers and get paid on Wanda.' },
   '/handymen': { key: 'handymen', title: 'Artisans in Lagos | Wanda', description: 'Plumbers, electricians, tailors and more. Message them on Wanda.' },
   '/about': { key: 'about', title: 'About Wanda', description: "Wanda is Nigeria's city experience app, built by WhiteArts Technologies." },
+  '/updates': { key: 'home', title: 'Updates | Wanda', description: 'New stock, promos and news from shops and people around Lagos.' },
   '/leaderboard': { key: 'leaderboard', title: 'Leaderboard | Wanda', description: 'Top explorers on Wanda this week and all time.' },
 }
 
@@ -30,11 +31,11 @@ const firstPhoto = (p) => {
   if (typeof p === 'string' && p.startsWith('{')) return p.slice(1, -1).split(',')[0]?.replace(/^"|"$/g, '')
   return p || null
 }
-// a light JPEG copy so previews load (multi-MB originals often show no image at all)
+// a light JPEG copy so previews load (WhatsApp skips images over about 300KB)
 const previewImage = (url) => {
   if (!url || !/^(https?:\/\/|\/)/.test(url)) return null // some profiles store an emoji, not a picture
   const abs = url.startsWith('http') ? url : `${SITE_URL}${url.startsWith('/') ? '' : '/'}${url}`
-  if (abs.includes('/storage/v1/object/public/') || abs.startsWith(`${SITE_URL}/images/`)) return `${SITE_URL}/api/img?f=jpg&w=1280&u=${encodeURIComponent(abs)}`
+  if (abs.includes('/storage/v1/object/public/') || abs.startsWith(`${SITE_URL}/images/`)) return `${SITE_URL}/api/img?f=jpg&w=960&u=${encodeURIComponent(abs)}`
   return abs
 }
 
@@ -68,6 +69,18 @@ async function dynamicRoute(path) {
   if (m) {
     const l = await one(`cms_listings?id=eq.${encodeURIComponent(m[1])}&select=name,description,photos,area,subcategory`)
     if (l) return { title: `${l.name} | Wanda`, description: clip(l.description || `${l.subcategory || 'Place'} in ${l.area || 'Lagos'}`), image: firstPhoto(l.photos), large: true }
+  }
+  m = path.match(/^\/updates\/([a-f0-9-]{36})$/i)
+  if (m) {
+    const p = await one(`seller_posts?id=eq.${m[1]}&select=body,image_url,user_id,listing_id`)
+    if (p) {
+      const [u, shop] = await Promise.all([
+        p.user_id ? one(`profiles?id=eq.${p.user_id}&select=username,full_name,avatar_url`) : null,
+        p.listing_id ? one(`business_listings?id=eq.${p.listing_id}&select=name,logo_url`) : null,
+      ])
+      const name = shop?.name || u?.full_name || u?.username || 'Someone'
+      return { title: `${name} on Wanda`, description: clip(p.body || `An update from ${name}.`), image: p.image_url || shop?.logo_url || u?.avatar_url, large: !!p.image_url }
+    }
   }
   m = path.match(/^\/profile\/([a-f0-9-]{36})$/i)
   if (m) {

@@ -31,11 +31,7 @@
 .pf-wallet-more { width: 44px; display: grid; place-items: center; border-radius: 14px; border: 1px solid var(--border); color: var(--text) !important; }
 
 .pf .ui-seg { margin: 18px 0 8px; }
-.pf-posts { display: grid; }
-.pf-post { padding: 14px 0; border-bottom: 1px solid var(--border); }
-.pf-post-head { display: flex; justify-content: space-between; align-items: center; color: var(--text-secondary); }
-.pf-post p { margin: 4px 0 0; line-height: 1.5; white-space: pre-wrap; }
-.pf-post img { display: block; width: 100%; max-height: 420px; object-fit: cover; border-radius: 16px; margin-top: 10px; border: 1px solid var(--border); }
+.pf-posts { display: grid; gap: 12px; margin-top: 4px; }
 .pf-shops { display: grid; }
 .pf-shop { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); color: var(--text) !important; text-decoration: none !important; }
 .pf-pending { color: var(--wanda-gold-strong) !important; font-weight: 700; }

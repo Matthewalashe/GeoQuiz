@@ -3,7 +3,7 @@
 // Everyone else passes straight through to the app.
 export const config = {
   matcher: ['/', '/explore/:path*', '/business/:path*', '/brand/:path*', '/profile/:path*', '/pass/:path*',
-    '/play', '/world', '/handymen', '/about', '/list-your-business', '/leaderboard'],
+    '/updates/:path*', '/play', '/world', '/handymen', '/about', '/list-your-business', '/leaderboard'],
 }
 
 const BOTS = /facebookexternalhit|facebot|twitterbot|whatsapp|linkedinbot|slackbot|telegrambot|discordbot|pinterest|redditbot|applebot|bingbot|googlebot|embedly|skypeuripreview|snapchat|iframely|vkshare|quora link preview|outbrain|w3c_validator/i

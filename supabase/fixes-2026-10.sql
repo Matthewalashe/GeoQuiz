@@ -42,6 +42,11 @@ update public.seller_posts p set
   like_count = (select count(*) from public.post_likes l where l.post_id = p.id),
   comment_count = (select count(*) from public.post_comments c where c.post_id = p.id);
 
+-- 4. People can remove comments on their own updates (spam, rudeness)
+drop policy if exists "Post owners can delete comments" on public.post_comments;
+create policy "Post owners can delete comments" on public.post_comments for delete
+  using (exists (select 1 from public.seller_posts p where p.id = post_id and p.user_id = auth.uid()));
+
 -- ═══════════════════════════════════════════════════════════════
 -- Notifications created by the database, so they arrive even if the other person's app is
 -- closed when it happens (they appear in the bell and as a browser alert on next open).
@@ -64,9 +69,13 @@ language plpgsql security definer set search_path = public as $$
 declare v_owner uuid;
 begin
   select user_id into v_owner from seller_posts where id = new.post_id;
-  if v_owner is not null and v_owner <> new.user_id then
+  -- one notice per person per update, however often they like and unlike
+  if v_owner is not null and v_owner <> new.user_id and not exists (
+    select 1 from notifications where user_id = v_owner and type = 'like' and link = '/updates/' || new.post_id
+      and title = display_name(new.user_id) || ' liked your update'
+  ) then
     insert into notifications (user_id, type, title, body, link)
-    values (v_owner, 'like', display_name(new.user_id) || ' liked your update', '', '/profile/' || v_owner);
+    values (v_owner, 'like', display_name(new.user_id) || ' liked your update', '', '/updates/' || new.post_id);
   end if;
   return new;
 end; $$;
@@ -81,7 +90,7 @@ begin
   select user_id into v_owner from seller_posts where id = new.post_id;
   if v_owner is not null and v_owner <> new.user_id then
     insert into notifications (user_id, type, title, body, link)
-    values (v_owner, 'comment', display_name(new.user_id) || ' commented on your update', left(new.body, 140), '/profile/' || v_owner);
+    values (v_owner, 'comment', display_name(new.user_id) || ' commented on your update', left(new.body, 140), '/updates/' || new.post_id);
   end if;
   return new;
 end; $$;

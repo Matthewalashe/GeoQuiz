@@ -1,4 +1,4 @@
-﻿/* ============================================
+/* ============================================
    GeoQuiz Ã: VisitLagos â€” Yoruba Design System
    Warm earthy palette Â· Material shape Â· Adire motifs
    ============================================ */
@@ -5299,7 +5299,7 @@ a.stats-bar-item {
 
 /* â”€â”€ Fullscreen Image Viewer â”€â”€ */
 .fs-viewer-overlay {
-  position: fixed; inset: 0; z-index: 9999;
+  position: fixed; inset: 0; z-index: 10040;
   background: rgba(0,0,0,0.95);
   display: flex; align-items: center; justify-content: center;
   animation: fsViewerIn 0.25s ease;
@@ -8206,59 +8206,8 @@ button:disabled, .btn:disabled, [role="button"]:disabled {
 /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    SELLER POSTS
    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
-.sp-create-form { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 1rem; }
-.sp-create-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
-
-.sp-create-title { font-weight: 700; font-family: var(--font-head); color: var(--text); }
-.sp-create-hint { font-size: 0.7rem; color: var(--text-secondary); margin-left: auto; background: var(--surface-dim); padding: 2px 8px; border-radius: 10px; }
-.sp-listing-select { width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 0.5rem; font-size: 0.85rem; background: var(--bg); }
-.sp-body-input { width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 0.85rem; resize: vertical; min-height: 60px; font-family: inherit; background: var(--bg); }
-.sp-body-count { text-align: right; font-size: 0.7rem; color: var(--text-secondary); margin-top: 2px; }
-.sp-image-preview { position: relative; margin: 0.5rem 0; border-radius: var(--radius-sm); overflow: hidden; max-height: 200px; }
-.sp-image-preview img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-sm); }
-.sp-remove-img { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.6); color: #fff; border: none; border-radius: 50%; width: 24px; height: 24px; cursor: pointer; font-size: 14px; }
-.sp-error { color: #ef4444; font-size: 0.8rem; margin: 0.25rem 0; }
-.sp-create-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 0.5rem; }
-.sp-attach-btn { display: flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: var(--radius-sm); cursor: pointer; font-size: 0.8rem; color: var(--text-secondary); background: var(--surface-dim); border: 1px solid var(--border); }
-.sp-attach-btn:hover { background: var(--border); }
-.sp-post-btn { display: flex; align-items: center; gap: 6px; padding: 8px 20px; border-radius: 20px; background: #0F1419; color: #fff; border: none; font-weight: 600; font-size: 0.85rem; cursor: pointer; }
-.sp-post-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.sp-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.85rem; margin-bottom: 0.6rem; }
-.sp-card-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
-.sp-avatar { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; flex-shrink: 0; background: var(--surface-dim); }
-.sp-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.sp-avatar-placeholder { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; font-size: 1.1rem; }
-.sp-card-meta { flex: 1; min-width: 0; }
-.sp-card-name { display: block; font-weight: 700; font-size: 0.85rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sp-card-time { display: block; font-size: 0.7rem; color: var(--text-secondary); }
-.sp-delete-btn { background: none; border: none; color: var(--text-secondary); cursor: pointer; padding: 4px; border-radius: 4px; }
-.sp-delete-btn:hover { color: #ef4444; background: var(--surface-dim); }
-.sp-card-body { font-size: 0.85rem; line-height: 1.5; color: var(--text); margin: 0 0 0.5rem; white-space: pre-wrap; word-break: break-word; }
-.sp-card-image { border-radius: var(--radius-sm); overflow: hidden; margin-bottom: 0.5rem; }
-.sp-card-image img { width: 100%; height: auto; object-fit: contain; display: block; }
-.sp-card-location { font-size: 0.75rem; color: var(--text-secondary); }
 
 /* Post action buttons (share, save, copy) */
-.sp-actions {
-  display: flex; gap: 0.25rem; padding: 0.4rem 0 0;
-  border-top: 1px solid var(--border);
-  margin-top: 0.5rem;
-}
-.sp-actions-full { margin-top: 0.75rem; padding-top: 0.75rem; }
-.sp-action-btn {
-  display: inline-flex; align-items: center; gap: 0.3rem;
-  background: none; border: none; cursor: pointer;
-  color: var(--text-secondary); font-size: 0.78rem;
-  padding: 0.35rem 0.65rem; border-radius: 0.5rem;
-  transition: background 0.15s, color 0.15s;
-  font-family: inherit;
-}
-.sp-action-btn:hover { background: var(--hover); color: var(--text); }
-.sp-action-btn:active { transform: scale(0.95); }
-.sp-loading, .sp-empty { text-align: center; padding: 2rem 1rem; color: var(--text-secondary); font-size: 0.85rem; }
-
-.sp-feed-label { font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.5px; }
-.sp-dashboard { display: flex; flex-direction: column; gap: 1rem; }
 
 /* Explore page seller updates */
 
@@ -8270,39 +8219,10 @@ button:disabled, .btn:disabled, [role="button"]:disabled {
 /* Post card actions row */
 
 /* â”€â”€ Reactions bar (like + comment) â”€â”€ */
-.sp-reactions { display: flex; gap: 0.25rem; padding: 0.5rem 0.75rem 0; border-top: 1px solid var(--border); }
-.sp-react-btn { display: flex; align-items: center; gap: 4px; background: none; border: none; cursor: pointer; color: var(--text-secondary); padding: 6px 12px; border-radius: 20px; font-size: 0.82rem; font-family: inherit; transition: all 0.15s; touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent; }
-.sp-react-btn:hover { background: var(--primary-light); color: var(--text); }
-.sp-react-btn:active { transform: scale(0.92); }
-.sp-react-btn.sp-liked { color: #F91880; }
-.sp-react-btn.sp-liked:hover { background: rgba(249,24,128,0.1); }
-.sp-react-count { font-weight: 600; font-size: 0.78rem; }
 
 /* â”€â”€ Comments section â”€â”€ */
-.sp-comments { padding: 0.5rem 0.75rem 0.75rem; border-top: 1px solid var(--border); }
-.sp-no-comments { color: var(--text-secondary); font-size: 0.8rem; padding: 0.5rem 0; text-align: center; }
-.sp-comment { display: flex; align-items: baseline; gap: 6px; padding: 4px 0; flex-wrap: wrap; }
-.sp-comment-name { font-weight: 700; font-size: 0.82rem; color: var(--text); text-decoration: none; flex-shrink: 0; }
-.sp-comment-name:hover { text-decoration: underline; }
-.sp-comment-body { font-size: 0.82rem; color: var(--text); word-break: break-word; }
-.sp-comment-time { font-size: 0.68rem; color: var(--text-secondary); flex-shrink: 0; }
-.sp-comment-del { background: none; border: none; cursor: pointer; color: var(--text-secondary); padding: 2px 4px; border-radius: 4px; opacity: 0.5; }
-.sp-comment-del:hover { opacity: 1; color: var(--red); }
-.sp-comment-form { display: flex; gap: 6px; margin-top: 8px; }
-.sp-comment-input { flex: 1; padding: 8px 12px; border: 1px solid var(--border); border-radius: 20px; font-size: 0.82rem; background: var(--bg); color: var(--text); font-family: inherit; outline: none; }
-.sp-comment-input:focus { border-color: var(--primary); }
-.sp-comment-input::placeholder { color: var(--text-secondary); }
-.sp-comment-send { background: none; border: none; cursor: pointer; color: var(--primary); padding: 6px; border-radius: 50%; }
-.sp-comment-send:disabled { opacity: 0.3; cursor: default; }
-.sp-comment-send:hover:not(:disabled) { background: var(--primary-light); }
 
 /* â”€â”€ Long-press context menu â”€â”€ */
-.sp-context-menu { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: flex-end; justify-content: center; }
-.sp-context-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.4); }
-.sp-context-sheet { position: relative; background: var(--surface); border-radius: 16px 16px 0 0; width: 100%; max-width: 420px; padding: 8px 0 env(safe-area-inset-bottom, 16px); animation: sp-slide-up 0.2s ease-out; }
-.sp-context-sheet button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 20px; background: none; border: none; font-size: 0.92rem; color: var(--text); font-family: inherit; cursor: pointer; text-align: left; }
-.sp-context-sheet button:hover { background: var(--primary-light); }
-.sp-context-cancel { color: var(--text-secondary) !important; border-top: 1px solid var(--border) !important; margin-top: 4px; }
 @keyframes sp-slide-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
 
 /* Dashboard Overview (replacing inline gold styles) */
@@ -8354,41 +8274,9 @@ button:disabled, .btn:disabled, [role="button"]:disabled {
 /* -- Update card avatar/name links -- */
 
 /* -- Fullscreen post viewer -- */
-.sp-fullscreen-overlay {
-  position: fixed; inset: 0; z-index: 9999;
-  background: rgba(0,0,0,0.85);
-  display: flex; align-items: center; justify-content: center;
-  padding: 1rem;
-  animation: sp-fade-in 0.2s ease;
-}
 @keyframes sp-fade-in { from { opacity: 0; } to { opacity: 1; } }
-.sp-fullscreen-content {
-  background: var(--surface); border-radius: 16px;
-  max-width: 520px; width: 100%; max-height: 90vh;
-  overflow-y: auto; padding: 1.25rem; position: relative;
-}
-.sp-fullscreen-close {
-  position: absolute; top: 0.75rem; right: 0.75rem;
-  background: var(--surface-dim); border: none; border-radius: 50%;
-  width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
-  cursor: pointer; color: var(--text-primary);
-}
-.sp-fullscreen-header {
-  display: flex; align-items: center; gap: 0.6rem; margin-bottom: 1rem;
-}
-.sp-fullscreen-body {
-  font-size: 1rem; line-height: 1.6; color: var(--text-primary);
-  margin-bottom: 1rem; white-space: pre-wrap;
-}
-.sp-fullscreen-image { border-radius: 12px; overflow: hidden; }
-.sp-fullscreen-image img { width: 100%; height: auto; display: block; }
 /* clickable card */
-.sp-card { cursor: pointer; transition: transform 0.15s ease; }
-.sp-card:active { transform: scale(0.98); }
 /* name links */
-.sp-card-name { text-decoration: none; color: inherit; }
-.sp-card-name:hover { text-decoration: underline; }
-.sp-avatar { text-decoration: none; flex-shrink: 0; }
 /* remove saved border */
 
 /* -- WhatsApp-style status bubbles -- */
@@ -8455,8 +8343,7 @@ button:disabled, .btn:disabled, [role="button"]:disabled {
   -webkit-box-orient: vertical; overflow: hidden;
 }
 /* Ensure all card containers don't overflow */
-.lp-card, .ex-card, .listing-card, .my-listing-card,
-.hm-card, .sp-card, .ex-update-card {
+.lp-card, .ex-card, .listing-card, .my-listing-card, .hm-card, .ex-update-card {
   min-width: 0; overflow: hidden;
 }
 
