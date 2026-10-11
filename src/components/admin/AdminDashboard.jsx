@@ -9,36 +9,33 @@ import LocationPicker from '../LocationPicker.jsx'
 import WandaLogo from '../WandaLogo.jsx'
 const UsageAnalytics = lazy(() => import('./UsageAnalytics.jsx'))
 const BrandReview = lazy(() => import('./BrandReview.jsx'))
+const Activity = lazy(() => import('./Activity.jsx'))
+const Prices = lazy(() => import('./Prices.jsx'))
 import {
-  DataBarVerticalRegular, LocationRegular, GiftRegular, DiamondRegular, MapRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular, DismissCircleRegular, MailInboxRegular, WrenchRegular, PeopleRegular, PersonRegular, ShieldCheckmarkRegular, EditRegular, PlayCircleRegular, BookQuestionMarkRegular, ImageRegular, TextFontRegular, GlobeRegular, ChatRegular, PulseRegular, DismissRegular,
+  DataBarVerticalRegular, LocationRegular, DiamondRegular, MapRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular, DismissCircleRegular, MailInboxRegular, WrenchRegular, PeopleRegular, PersonRegular, ShieldCheckmarkRegular, EditRegular, PlayCircleRegular, BookQuestionMarkRegular, ImageRegular, GlobeRegular, ChatRegular, PulseRegular, DismissRegular, ReceiptRegular, MoneyRegular,
 } from '@fluentui/react-icons'
 
 // Section configs
 const SECTIONS = [
   { id: 'overview', label: 'Overview', icon: <DataBarVerticalRegular /> },
+  { id: 'activity', label: 'Activity', icon: <ReceiptRegular /> },
   { id: 'usage', label: 'Usage', icon: <PulseRegular /> },
   { id: 'listings', label: 'Listings', icon: <LocationRegular />, table: 'cms_listings' },
-  { id: 'deals', label: 'Deals', icon: <GiftRegular />, table: 'cms_deals' },
   { id: 'sponsors', label: 'Sponsors', icon: <DiamondRegular />, table: 'cms_sponsors' },
   { id: 'world_ads', label: 'World Billboards', icon: <ImageRegular />, table: 'cms_world_ads' },
   { id: 'discovery', label: 'Discovery', icon: <MapRegular />, table: 'cms_discovery' },
   { id: 'questions', label: 'Questions', icon: <QuestionRegular />, table: 'cms_questions' },
-  { id: 'wordgame', label: 'Word Game', icon: <TextFontRegular />, table: 'cms_wordgame' },
   // ─── Game Content CMS ───
   { id: '_divider_content', label: '── Game Content ──', divider: true },
   { id: 'postcards', label: 'PostCards', icon: <ImageRegular />, table: 'cms_postcards' },
   { id: 'trivia_packs', label: 'Trivia Packs', icon: <BookQuestionMarkRegular />, table: 'cms_trivia_packs' },
-  { id: 'crosswords', label: 'Crosswords', icon: <TextFontRegular />, table: 'cms_crosswords' },
-  { id: 'puzzles', label: 'Puzzles', icon: <ImageRegular />, table: 'cms_puzzles' },
   { id: 'pinpoint', label: 'PinPoint Places', icon: <LocationRegular />, table: 'cms_pinpoint' },
-  { id: 'flagstack', label: 'Flag Stack', icon: <GlobeRegular />, table: 'cms_flagstack' },
-  { id: 'adventure', label: 'Adventure', icon: <MapRegular />, table: 'cms_adventure' },
-  { id: 'storymode', label: 'Story Mode', icon: <BookQuestionMarkRegular />, table: 'cms_storymode' },
   { id: 'game_cards', label: 'Game Cards', icon: <DataBarVerticalRegular />, table: 'cms_game_cards' },
   // ─── Other ───
   { id: '_divider_other', label: '── Other ──', divider: true },
   { id: 'submissions', label: 'Submissions', icon: <MailInboxRegular />, },
   { id: 'brands', label: 'Brands', icon: <ShieldCheckmarkRegular /> },
+  { id: 'prices', label: 'Prices', icon: <MoneyRegular /> },
   { id: 'handymen', label: 'Handymen', icon: <WrenchRegular />, },
   { id: 'hero_page', label: 'Hero Page', icon: <ImageRegular /> },
   { id: 'seo_og', label: 'SEO / OG Images', icon: <GlobeRegular /> },
@@ -49,7 +46,6 @@ const SECTIONS = [
   // ─── Game Engine Config ───
   { id: '_divider_game', label: '── Game Engine ──', divider: true },
   { id: 'game_config', label: 'Games', icon: <PlayCircleRegular />, gameTable: 'game_config' },
-  { id: 'question_bank', label: 'Question Bank', icon: <BookQuestionMarkRegular />, gameTable: 'questions' },
 ]
 
 const FIELD_DEFS = {
@@ -73,25 +69,6 @@ const FIELD_DEFS = {
     { key: 'tags', label: 'Tags (comma-separated)', type: 'text', full: true, placeholder: 'fine dining, african, date night' },
  { key: 'is_featured', label: 'Featured (promoted to top)', type: 'checkbox' },
     { key: 'sort_order', label: 'Sort Order (lower = higher)', type: 'number', placeholder: '0 = top' },
-    { key: 'status', label: 'Status', type: 'select', options: ['draft','published','archived'] },
-  ],
-  cms_deals: [
-    { key: 'id', label: 'Deal ID', type: 'text', required: true },
-    { key: 'business', label: 'Business', type: 'text', required: true },
-    { key: 'category', label: 'Category', type: 'select', options: ['food','hotels','beaches','fitness','cowork','cinema','theater','shopping','bars'] },
-    { key: 'category_label', label: 'Category Label', type: 'text' },
-    { key: 'location', label: 'Location', type: 'text' },
-    { key: 'lat', label: 'Latitude', type: 'number', step: '0.000001' },
-    { key: 'lng', label: 'Longitude', type: 'number', step: '0.000001' },
-    { key: 'offer', label: 'Offer Text', type: 'text', required: true },
-    { key: 'mechanic', label: 'Mechanic', type: 'select', options: ['show_screen','quest_complete','flash'] },
-    { key: 'quest_unlock', label: 'Quest Unlock', type: 'text' },
-    { key: 'description', label: 'Description', type: 'textarea', full: true },
-    { key: 'expiry', label: 'Expiry Date', type: 'date' },
-    { key: 'badge', label: 'Badge Emoji', type: 'text' },
-    { key: 'color', label: 'Color', type: 'color' },
-    { key: 'sponsor', label: 'Sponsored', type: 'checkbox' },
-    { key: 'featured', label: 'Featured', type: 'checkbox' },
     { key: 'status', label: 'Status', type: 'select', options: ['draft','published','archived'] },
   ],
   cms_sponsors: [
@@ -156,17 +133,6 @@ const FIELD_DEFS = {
     { key: 'image', label: 'Question Image', type: 'image', full: true },
     { key: 'status', label: 'Status', type: 'select', options: ['draft','published','archived'] },
   ],
-  cms_wordgame: [
-    { key: 'word_id', label: 'Word ID', type: 'text', required: true, placeholder: 'e.g. w-101' },
-    { key: 'word', label: 'Word', type: 'text', required: true, placeholder: 'e.g. LAGOS' },
-    { key: 'clue', label: 'Clue', type: 'text', required: true, full: true, placeholder: 'A hint to help players guess' },
-    { key: 'category', label: 'Category', type: 'select', options: ['Place','Person','Culture','Food','Nature','History','Language','Sport','Music','Art'] },
-    { key: 'image', label: 'Image', type: 'image', full: true },
-    { key: 'description', label: 'Description', type: 'textarea', required: true, full: true },
-    { key: 'history', label: 'History Notes (JSON array)', type: 'textarea', full: true, placeholder: '["Fact 1", "Fact 2", "Fact 3"]' },
-    { key: 'footnotes', label: 'Footnotes (JSON array)', type: 'textarea', full: true, placeholder: '["Source 1", "Source 2"]' },
-    { key: 'sort_order', label: 'Sort Order', type: 'number' },
-  ],
   cms_postcards: [
     { key: 'postcard_id', label: 'Postcard ID', type: 'text', required: true, placeholder: 'e.g. pc-001' },
     { key: 'pack', label: 'Pack', type: 'select', options: ['lagos','abuja','nigeria','africa','world'] },
@@ -191,25 +157,6 @@ const FIELD_DEFS = {
     { key: 'difficulty', label: 'Difficulty (1-5)', type: 'number', min: 1, max: 5 },
     { key: 'sort_order', label: 'Sort Order', type: 'number' },
   ],
-  cms_crosswords: [
-    { key: 'puzzle_id', label: 'Puzzle ID', type: 'text', required: true, placeholder: 'e.g. cw-001' },
-    { key: 'label', label: 'Puzzle Name', type: 'text', required: true },
-    { key: 'description', label: 'Description', type: 'text', full: true },
-    { key: 'color', label: 'Theme Color', type: 'color' },
-    { key: 'grid_size', label: 'Grid Size', type: 'number', required: true, placeholder: '10' },
-    { key: 'across', label: 'Across Clues (JSON)', type: 'textarea', required: true, full: true, placeholder: '[{"num":1,"clue":"...","answer":"...","row":0,"col":0}]' },
-    { key: 'down', label: 'Down Clues (JSON)', type: 'textarea', required: true, full: true, placeholder: '[{"num":1,"clue":"...","answer":"...","row":0,"col":0}]' },
-    { key: 'difficulty', label: 'Difficulty (1-5)', type: 'number', min: 1, max: 5 },
-    { key: 'sort_order', label: 'Sort Order', type: 'number' },
-  ],
-  cms_puzzles: [
-    { key: 'puzzle_id', label: 'Puzzle ID', type: 'text', required: true, placeholder: 'e.g. pz-001' },
-    { key: 'label', label: 'Puzzle Name', type: 'text', required: true },
-    { key: 'description', label: 'Story / Description', type: 'textarea', full: true, placeholder: 'Tell players about this landmark after they solve the puzzle' },
-    { key: 'image', label: 'Puzzle Image', type: 'image', full: true, placeholder: 'Upload or paste image URL' },
-    { key: 'difficulty', label: 'Difficulty (1-5)', type: 'number', required: true, min: 1, max: 5 },
-    { key: 'sort_order', label: 'Sort Order', type: 'number' },
-  ],
   cms_game_cards: [
     { key: 'game_id', label: 'Game ID', type: 'text', required: true, placeholder: 'e.g. quiz, trivia, postcards' },
     { key: 'name', label: 'Display Name', type: 'text', required: true, placeholder: 'e.g. Map Quiz' },
@@ -232,59 +179,18 @@ const FIELD_DEFS = {
     { key: 'region', label: 'Region', type: 'select', options: ['lagos','abuja','southwest','southeast','northcentral','northwest','northeast','southsouth'] },
     { key: 'sort_order', label: 'Sort Order', type: 'number' },
   ],
-  cms_flagstack: [
-    { key: 'flag_id', label: 'Flag ID', type: 'text', required: true, placeholder: 'e.g. ng, gh, ke' },
-    { key: 'country', label: 'Country Name', type: 'text', required: true, placeholder: 'e.g. Nigeria' },
-    { key: 'code', label: 'Country Code (ISO)', type: 'text', required: true, placeholder: 'e.g. ng' },
-    { key: 'continent', label: 'Continent', type: 'select', options: ['Africa','Europe','Asia','North America','South America','Oceania','Antarctica'] },
-    { key: 'capital', label: 'Capital City', type: 'text', placeholder: 'e.g. Abuja' },
-    { key: 'fun_fact', label: 'Fun Fact', type: 'text', full: true },
-    { key: 'difficulty', label: 'Difficulty (1-5)', type: 'number', min: 1, max: 5 },
-    { key: 'sort_order', label: 'Sort Order', type: 'number' },
-  ],
-  cms_adventure: [
-    { key: 'scene_id', label: 'Scene ID', type: 'text', required: true, placeholder: 'e.g. adv-001' },
-    { key: 'title', label: 'Scene Title', type: 'text', required: true },
-    { key: 'description', label: 'Scene Description', type: 'textarea', required: true, full: true },
-    { key: 'image', label: 'Scene Image', type: 'image', full: true },
-    { key: 'location', label: 'Location Name', type: 'text' },
-    { key: 'choices', label: 'Choices (JSON array)', type: 'textarea', full: true, placeholder: '[{"text":"Go left","next":"adv-002"},{"text":"Go right","next":"adv-003"}]' },
-    { key: 'reward_xp', label: 'XP Reward', type: 'number' },
-    { key: 'reward_coins', label: 'Coin Reward', type: 'number' },
-    { key: 'sort_order', label: 'Sort Order', type: 'number' },
-  ],
-  cms_storymode: [
-    { key: 'chapter_id', label: 'Chapter ID', type: 'text', required: true, placeholder: 'e.g. ch-001' },
-    { key: 'title', label: 'Chapter Title', type: 'text', required: true },
-    { key: 'era', label: 'Historical Era', type: 'text', placeholder: 'e.g. Pre-Colonial, Colonial, Independence' },
-    { key: 'narrative', label: 'Story Text', type: 'textarea', required: true, full: true },
-    { key: 'image', label: 'Chapter Image', type: 'image', full: true },
-    { key: 'question', label: 'Comprehension Question', type: 'textarea', full: true },
-    { key: 'options', label: 'Answer Options (JSON)', type: 'textarea', full: true, placeholder: '["Option A","Option B","Option C","Option D"]' },
-    { key: 'correct_index', label: 'Correct Answer (0-3)', type: 'number', min: 0, max: 3 },
-    { key: 'fun_fact', label: 'Fun Fact', type: 'textarea', full: true },
-    { key: 'reward_xp', label: 'XP Reward', type: 'number' },
-    { key: 'sort_order', label: 'Sort Order', type: 'number' },
-  ],
 }
 
 const TABLE_COLS = {
   cms_listings: ['name','category','area','rating','is_featured','sort_order','status'],
-  cms_deals: ['business','offer','category','expiry','featured','status'],
   cms_sponsors: ['brand','tier','active','status'],
   cms_world_ads: ['image','title','placement','weight','impressions','taps','active','status'],
   cms_discovery: ['name','category','area','rating','sponsored','status'],
   cms_questions: ['question','category','difficulty','region','status'],
-  cms_wordgame: ['word','clue','category','sort_order'],
   cms_postcards: ['question','category','correct_index','pack','difficulty','sort_order'],
   cms_trivia_packs: ['pack_id','question','answer_index','difficulty','sort_order'],
-  cms_crosswords: ['puzzle_id','label','grid_size','difficulty','sort_order'],
-  cms_puzzles: ['puzzle_id','label','difficulty','sort_order'],
   cms_game_cards: ['game_id','name','tagline','image','color','difficulty','status','sort_order'],
   cms_pinpoint: ['place_id','name','lat','lng','difficulty','region','sort_order'],
-  cms_flagstack: ['flag_id','country','code','continent','capital','difficulty','sort_order'],
-  cms_adventure: ['scene_id','title','location','reward_xp','sort_order'],
-  cms_storymode: ['chapter_id','title','era','correct_index','reward_xp','sort_order'],
 }
 
 function Toast({ msg, type, onClose }) {
@@ -382,7 +288,7 @@ function CrudSection({ table, profile }) {
       // Include photos/images/tags/created_by/updated_by ONLY if this table's
       // form definition actually has those fields or it's a content table
       const hasPhotos = (FIELD_DEFS[table] || []).some(f => f.key === 'photos' || f.key === 'images')
-      if (hasPhotos || table === 'cms_listings' || table === 'cms_deals' || table === 'cms_discovery') {
+      if (hasPhotos || table === 'cms_listings' || table === 'cms_discovery') {
         ;['photos','images','tags','created_by','updated_by','created_at'].forEach(k => knownKeys.add(k))
       }
       const cleanRecord = {}
@@ -599,7 +505,7 @@ function CrudSection({ table, profile }) {
                   </div>
                 ))}
                 {/* Multi-image gallery for listings */}
-                {(table === 'cms_listings' || table === 'cms_deals' || table === 'cms_discovery') && (
+                {(table === 'cms_listings' || table === 'cms_discovery') && (
                   <div className="admin-field full-width">
                     <label>Photos ({(Array.isArray(form.photos) ? form.photos : []).length} / 8)</label>
                     
@@ -684,7 +590,7 @@ function Overview() {
 
   useEffect(() => {
     async function load() {
-      const tables = ['cms_listings','cms_deals','cms_sponsors','cms_discovery','cms_questions','cms_wordgame']
+      const tables = ['cms_listings','cms_postcards','cms_sponsors','cms_discovery','cms_questions','cms_trivia_packs']
       const s = {}
       for (const t of tables) {
         try { s[t] = (await adminFetch(t)).length } catch { s[t] = 0 }
@@ -699,18 +605,18 @@ function Overview() {
     load()
   }, [])
 
-  const totalContent = (stats.cms_listings || 0) + (stats.cms_deals || 0) + (stats.cms_sponsors || 0) + (stats.cms_discovery || 0) + (stats.cms_questions || 0) + (stats.cms_wordgame || 0)
+  const totalContent = (stats.cms_listings || 0) + (stats.cms_postcards || 0) + (stats.cms_sponsors || 0) + (stats.cms_discovery || 0) + (stats.cms_questions || 0) + (stats.cms_trivia_packs || 0)
 
   return (
     <>
       {/* Content Stats */}
       <div className="admin-stats">
         <div className="admin-stat-card"><div className="stat-icon"><LocationRegular /></div><div className="stat-value">{stats.cms_listings || 0}</div><div className="stat-label">Listings</div></div>
-        <div className="admin-stat-card"><div className="stat-icon"><GiftRegular /></div><div className="stat-value">{stats.cms_deals || 0}</div><div className="stat-label">Deals</div></div>
+        <div className="admin-stat-card"><div className="stat-icon"><ImageRegular /></div><div className="stat-value">{stats.cms_postcards || 0}</div><div className="stat-label">PostCards</div></div>
         <div className="admin-stat-card"><div className="stat-icon"><DiamondRegular /></div><div className="stat-value">{stats.cms_sponsors || 0}</div><div className="stat-label">Sponsors</div></div>
         <div className="admin-stat-card"><div className="stat-icon"><MapRegular /></div><div className="stat-value">{stats.cms_discovery || 0}</div><div className="stat-label">Discovery</div></div>
         <div className="admin-stat-card"><div className="stat-icon"><QuestionRegular /></div><div className="stat-value">{stats.cms_questions || 0}</div><div className="stat-label">Questions</div></div>
-        <div className="admin-stat-card"><div className="stat-icon"><TextFontRegular /></div><div className="stat-value">{stats.cms_wordgame || 0}</div><div className="stat-label">Word Game</div></div>
+        <div className="admin-stat-card"><div className="stat-icon"><BookQuestionMarkRegular /></div><div className="stat-value">{stats.cms_trivia_packs || 0}</div><div className="stat-label">Trivia packs</div></div>
         <div className="admin-stat-card"><div className="stat-icon"><PeopleRegular /></div><div className="stat-value">{userCount}</div><div className="stat-label">Users</div></div>
       </div>
 
@@ -1333,6 +1239,17 @@ function UsersSection({ session, profile }) {
       </div>
 
       {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
+    </>
+  )
+}
+
+function PricesSection() {
+  const [toast, setToast] = useState(null)
+  const onToast = useCallback((msg, type) => setToast({ msg, type }), [])
+  return (
+    <>
+      {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
+      <Suspense fallback={null}><Prices onToast={onToast} /></Suspense>
     </>
   )
 }
@@ -2297,6 +2214,8 @@ export default function AdminDashboard({ session, profile }) {
           {active === 'hero_page' && <HeroPageSection session={session} />}
           {active === 'submissions' && <SubmissionsSection session={session} />}
           {active === 'brands' && <BrandsSection />}
+          {active === 'activity' && <Suspense fallback={null}><Activity /></Suspense>}
+          {active === 'prices' && <PricesSection />}
           {active === 'handymen' && <HandymenCMSSection />}
           {active === 'seo_og' && <SEOSection session={session} />}
           {active === 'admin_messages' && <AdminMessagesSection session={session} />}
@@ -2349,20 +2268,6 @@ const GAME_TABLE_FIELDS = {
     { key: 'time_limit_secs', label: 'Time Limit (secs)', type: 'number', required: true },
     { key: 'description', label: 'Description', type: 'text', full: true },
   ],
-  questions: [
-    { key: 'game_type', label: 'Game Type', type: 'select', required: true, options: ['map_quiz','postcards','guessword','trivia','pinpoint','flagstack'] },
-    { key: 'category', label: 'Category', type: 'text' },
-    { key: 'difficulty', label: 'Difficulty (1-5)', type: 'number', required: true, min: 1, max: 5 },
-    { key: 'question_text', label: 'Question', type: 'textarea', required: true, full: true },
-    { key: 'options', label: 'Options (JSON array)', type: 'textarea', full: true, placeholder: '["Option A","Option B","Option C","Option D"]' },
-    { key: 'correct_answer', label: 'Correct Answer', type: 'text', required: true },
-    { key: 'explanation', label: 'Explanation', type: 'textarea', full: true },
-    { key: 'media_url', label: 'Media URL', type: 'text', full: true },
-    { key: 'lat', label: 'Latitude', type: 'number', step: '0.000001' },
-    { key: 'lng', label: 'Longitude', type: 'number', step: '0.000001' },
-    { key: 'source', label: 'Source', type: 'select', options: ['manual','ai','community','opentdb','restcountries'] },
-    { key: 'is_active', label: 'Active', type: 'checkbox' },
-  ],
   seasons: [
     { key: 'name', label: 'Season Name', type: 'text', required: true },
     { key: 'starts_at', label: 'Start Date', type: 'datetime-local', required: true },
@@ -2376,7 +2281,6 @@ const GAME_TABLE_COLS = {
   store_items: ['name', 'category', 'price_coins', 'is_available', 'sort_order'],
   game_config: ['name', 'slug', 'max_levels', 'is_enabled', 'sort_order'],
   level_config: ['level_min', 'level_max', 'difficulty', 'time_limit_secs'],
-  questions: ['game_type', 'category', 'difficulty', 'question_text', 'source', 'is_active'],
   seasons: ['name', 'starts_at', 'ends_at', 'is_active'],
 }
 
@@ -2385,7 +2289,6 @@ const GAME_TABLE_PK = {
   store_items: 'id',
   game_config: 'slug',
   level_config: 'id',
-  questions: 'id',
   seasons: 'id',
 }
 

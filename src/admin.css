@@ -432,3 +432,31 @@
 .br-card footer { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 .br-card footer label { flex: 1; min-width: 160px; display: flex; align-items: center; gap: 2px; color: #64748b; font-size: 0.8rem; }
 .br-card footer input { flex: 1; min-width: 0; padding: 0.45rem 0.6rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: #e2e8f0; font: inherit; font-size: 0.85rem; }
+
+/* -- Activity -- */
+.act-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+.act-card { display: flex; flex-direction: column; gap: 2px; }
+.act-card small { color: #94a3b8; font-size: 0.78rem; }
+.act-card b { color: #fff; font-size: 1.5rem; }
+.act-card span { color: #64748b; font-size: 0.78rem; }
+.act-feed { display: flex; flex-direction: column; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; overflow: hidden; }
+.act-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 0.9rem; border-top: 1px solid rgba(255,255,255,0.06); font-size: 0.86rem; color: #cbd5e1; }
+.act-row:first-child { border-top: 0; }
+.act-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #64748b; }
+.act-money .act-dot, .act-order .act-dot, .act-billboard .act-dot { background: #F5C518; }
+.act-signup .act-dot { background: #22c55e; }
+.act-shop .act-dot, .act-brand .act-dot { background: #38bdf8; }
+.act-game .act-dot { background: #a78bfa; }
+.act-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.act-text b { color: #fff; }
+.act-amount { flex: none; font-weight: 700; color: #4ade80; }
+.act-amount.out { color: #fbbf24; }
+.act-time { flex: none; color: #64748b; font-size: 0.78rem; text-decoration: none; }
+a.act-time:hover { color: #F5C518; }
+
+/* -- Prices -- */
+.pr { display: flex; flex-direction: column; gap: 0.75rem; max-width: 760px; }
+.pr-row { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 0.75rem; align-items: end; }
+.pr-row label { display: flex; flex-direction: column; gap: 4px; color: #94a3b8; font-size: 0.78rem; }
+.pr-row input { padding: 0.5rem 0.65rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: #e2e8f0; font: inherit; font-size: 0.9rem; }
+@media (max-width: 640px) { .pr-row { grid-template-columns: 1fr 1fr; } }

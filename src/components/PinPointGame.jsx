@@ -64,10 +64,10 @@ function levelConfig(level) {
   if (level <= 15) return { passThreshold: 5, timeLimit: 25 }
   return { passThreshold: 6, timeLimit: 20 }
 }
-function pickPlaces() {
+function pickPlaces(all) {
   const used = getUsed()
-  const fresh = PLACES.filter((p) => !used.includes(p.name))
-  const pool = fresh.length >= PER_ROUND ? fresh : PLACES
+  const fresh = all.filter((p) => !used.includes(p.name))
+  const pool = fresh.length >= PER_ROUND ? fresh : all
   return [...pool].sort(() => Math.random() - 0.5).slice(0, PER_ROUND)
 }
 
@@ -126,13 +126,23 @@ export default function PinPointGame() {
   const [quitting, setQuitting] = useState(false)
   useGameMusic('pinpoint', started && phase === 'playing')
   const timerRef = useRef(null)
+  // places added in the CMS (PinPoint Places) join the built-in list
+  const [extra, setExtra] = useState([])
+  useEffect(() => {
+    if (!supabase) return
+    supabase.from('cms_pinpoint').select('name, lat, lng').then(({ data }) => {
+      setExtra((data || []).filter((r) => r.name && Number.isFinite(Number(r.lat)) && Number.isFinite(Number(r.lng)))
+        .map((r) => ({ name: r.name, lat: Number(r.lat), lng: Number(r.lng) })))
+    }, () => {})
+  }, [])
 
   const current = places[qIndex]
   const total = results.reduce((s, r) => s + r.score, 0)
 
   function begin(lvl = level) {
     setLevel(lvl)
-    setPlaces(pickPlaces())
+    const names = new Set(PLACES.map((p) => p.name))
+    setPlaces(pickPlaces([...PLACES, ...extra.filter((p) => !names.has(p.name))]))
     setQIndex(0); setYou(null); setRevealed(false); setResults([]); setStreak(0)
     setTimeLeft(levelConfig(lvl).timeLimit); setEarnedXP(0); setEarnedCoins(0)
     setPhase('playing'); setStarted(true)
