@@ -61,7 +61,7 @@ async function dynamicRoute(path) {
   }
   m = path.match(/^\/brand\/([a-z0-9-]+)$/i)
   if (m) {
-    const b = await one(`business_listings?brand_slug=eq.${encodeURIComponent(m[1])}&select=name,description,logo_url,cover_url,photos,area`)
+    const b = await one(`business_listings?brand_slug=eq.${encodeURIComponent(m[1])}&verified_brand=eq.true&select=name,description,logo_url,cover_url,photos,area`)
     if (b) return { title: `${b.name} | Official on Wanda`, description: clip(b.description || `${b.name} on Wanda.`), image: b.cover_url || firstPhoto(b.photos) || b.logo_url, large: true }
   }
   m = path.match(/^\/explore\/([a-z0-9_-]+)$/i)

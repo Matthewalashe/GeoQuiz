@@ -151,3 +151,38 @@
 .bz-verified { color: var(--wanda-gold-strong); font-size: 0.75em; margin-left: 6px; vertical-align: -0.05em; }
 .bz-chip { text-decoration: none !important; }
 @media (max-width: 480px) { .sp-card { flex-wrap: wrap; } .sp-card > .ui-btn { margin-left: 38px; } }
+
+/* Verified brand: wide cover, overlapping logo, priced catalogue */
+.bz-cover { height: 220px; background: #0f1419; }
+.bz-cover-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bz-cover-blank { background: radial-gradient(120% 140% at 85% 0%, rgba(245, 197, 24, 0.35), transparent 55%), linear-gradient(135deg, #0f1419, #1f2937); }
+.bz-cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.35), transparent 40%); pointer-events: none; }
+.bz-cover .ld-hero-overlay { z-index: 1; }
+.bz-brandlogo {
+  width: 84px; height: 84px; margin-top: -58px; flex: none; position: relative; z-index: 2;
+  display: grid; place-items: center; overflow: hidden; border-radius: 22px;
+  background: var(--surface); border: 4px solid var(--bg); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  font-size: 2rem; font-weight: 900; color: var(--text);
+}
+.bz-brandlogo img { width: 100%; height: 100%; object-fit: cover; }
+.bz-page:has(.bz-brandlogo) .bz-head { flex-wrap: wrap; }
+.bz-page:has(.bz-brandlogo) .bz-head-main { flex-basis: 100%; }
+
+.bz-catalog { margin: 4px 0 22px; }
+.bz-catalog h3 { margin: 0 0 10px; font-size: 1.05rem; font-weight: 800; letter-spacing: -0.01em; }
+.bz-catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.bz-item {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 88px; padding: 14px;
+  text-align: left; font: inherit; color: var(--text); cursor: pointer;
+  border: 1px solid var(--border); border-radius: 16px; background: var(--surface);
+  transition: border-color 0.15s, transform 0.15s;
+}
+.bz-item:hover:not(:disabled) { border-color: var(--wanda-gold); transform: translateY(-1px); }
+.bz-item:disabled { cursor: default; }
+.bz-item b { font-size: 0.92rem; font-weight: 700; line-height: 1.25; }
+.bz-item span { margin-top: auto; font-weight: 800; font-size: 0.95rem; }
+.bz-catalog .bz-muted { display: block; margin-top: 8px; }
+@media (min-width: 1024px) {
+  .bz-page .bz-cover { height: 320px; }
+  .bz-brandlogo { width: 112px; height: 112px; margin: -78px 0 0 28px; }
+}
