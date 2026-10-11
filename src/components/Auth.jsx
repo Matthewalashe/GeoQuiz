@@ -41,9 +41,9 @@ export default function Auth() {
     if (refCode) localStorage.setItem('wanda_ref_code', refCode)
   }, [refCode])
 
-  useEffect(() => {
-    if (searchParams.get('mode') === 'reset') setMode('reset')
-  }, [searchParams])
+  const urlMode = searchParams.get('mode')
+  const [seenUrlMode, setSeenUrlMode] = useState(urlMode)
+  if (urlMode !== seenUrlMode) { setSeenUrlMode(urlMode); if (urlMode === 'reset') setMode('reset') }
 
   const goToDashboard = useCallback(async (user) => {
     try {
@@ -134,7 +134,7 @@ export default function Auth() {
     }
 
     loadGIS()
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps -- Google's script is set up once
 
   function renderButton() {
     try {

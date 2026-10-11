@@ -11,15 +11,15 @@ export default function StoryMode() {
   const [cmsLoading, setCmsLoading] = useState(true)
   const [cmsError, setCmsError] = useState(null)
 
-  function loadCampaign() {
-    setCmsLoading(true); setCmsError(null)
+  function fetchCampaign() {
     getCampaign().then(({ data, error }) => {
       if (error) { setCmsError(error); setCmsLoading(false); return }
       setCampaignChapters(data)
       setCmsLoading(false)
     })
   }
-  useEffect(() => { loadCampaign() }, [])
+  function loadCampaign() { setCmsLoading(true); setCmsError(null); fetchCampaign() }
+  useEffect(() => { fetchCampaign() }, [])
 
   const [tab, setTab] = useState('campaign') // campaign | skins
   const [selectedChapter, setSelectedChapter] = useState(null)

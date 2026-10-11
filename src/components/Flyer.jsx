@@ -1,28 +1,6 @@
 import { useState } from 'react'
 import { CopyRegular, ArrowDownloadRegular, ShareRegular, CheckmarkCircleRegular } from '@fluentui/react-icons'
 
-// Realistic SVG path for a QR code pointing to https://visitnaija.online
-function QRCodeSVG({ size = 120 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 29 29" fill="none" xmlns="http://www.w3.org/2000/svg" shapeRendering="crispEdges">
-      <rect width="29" height="29" fill="white" />
-      {/* Position Detection Patterns */}
-      {/* Top Left */}
-      <path d="M0 0h7v7H0V0zm1 1v5h5V1H1zm1 1h3v3H2V2z" fill="black" />
-      {/* Top Right */}
-      <path d="M22 0h7v7h-7V0zm1 1v5h5V1h-5zm1 1h3v3h-3V2z" fill="black" />
-      {/* Bottom Left */}
-      <path d="M0 22h7v7H0v-7zm1 1v5h5v-5H1zm1 1h3v3H2v-3z" fill="black" />
-      {/* Alignment Pattern */}
-      <path d="M20 20h5v5h-5v-5zm1 1v3h3v-3h-3zm1 1h1v1h-1v-1z" fill="black" />
-      {/* Timing Patterns */}
-      <path d="M6 8h1v1H6V8zm0 2h1v1H6v-1zm0 2h1v1H6v-1zm0 4h1v1H6v-1zm0 2h1v1H6v-1zm2 6h1v1H8v-1zm2 0h1v1h-1v-1zm2 0h1v1h-1v-1zm4 0h1v1h-1v-1zm2 0h1v1h-1v-1z" fill="black" />
-      {/* Data and details to resemble a functional QR code */}
-      <path d="M9 0h2v1H9V0zm3 0h1v3h-1V0zm3 0h1v1h-1V0zm1 0h1v2h-1V0zm2 0h2v1h-2V0zm-10 2h2v1H9V2zm4 0h1v2h-1V2zm2 0h1v1h-1V2zm2 0h1v1h-1V2zm-9 2h1v1H8V4zm2 0h1v1h-1V4zm4 0h2v1h-2V4zm3 0h1v2h-1V4zm-9 2h1v1H9V6zm2 0h1v1h-1V6zm4 0h1v1h-1V6zm2 0h2v1h-2V6zm-9 2h3v1H8V8zm4 0h1v2h-1V8zm3 0h2v1h-2V8zm1 1h1v1h-1V9zm1 0h2v1h-2V9zm-10 1h2v1H8v-1zm3 0h1v2h-1v-2zm3 0h2v1h-2v-1zm4 0h2v1h-2v-1zm-12 2h1v1H8v-1zm2 0h1v1h-1v-1zm3 0h1v2h-1v-2zm3 0h1v1h-1v-1zm2 0h3v1h-3v-1zm-11 2h2v1H9v-1zm3 0h2v1h-2v-1zm5 0h1v1h-1v-1zm2 0h1v1h-1v-1zm1 1h1v1h-1v-1zm1 0h1v2h-1v-2zm-12 1h1v2H8v-2zm4 0h1v1h-1v-1zm2 0h3v1h-3v-1zm6 0h1v1h-1v-1zm-10 2h2v1H8v-1zm3 0h1v1h-1v-1zm2 0h2v1h-2v-1zm3 0h1v1h-1v-1zm1 0h2v1h-2v-1zm-10 2h1v1H9v-1zm2 0h1v1h-1v-1zm3 0h1v2h-1v-2zm4 0h1v1h-1v-1zm1 0h2v1h-2v-1zm-11 2h2v1H8v-1zm4 0h2v1h-2v-1zm3 0h1v1h-1v-1zm3 0h1v1h-1v-1zm-9 2h1v1H9v-1zm2 0h1v1h-1v-1zm2 0h3v1h-3v-1zm5 0h1v1h-1v-1zm-9 2h2v1H9v-1zm3 0h1v1h-1v-1zm2 0h2v1h-2v-1zm3 0h3v1h-3v-1z" fill="black" />
-    </svg>
-  )
-}
-
 export default function Flyer() {
   const [copied, setCopied] = useState(false)
  const shareText = "Experience Nigeria like never before! 🇳🇬 Pin locations on interactive maps, discover beautiful landmarks, unlock achievements, and climb the global rankings. Download the app at visitnaija.online!"

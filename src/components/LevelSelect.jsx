@@ -13,16 +13,14 @@
  */
 
 import { useState, useEffect, useCallback } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import {
   getGameProgressForType, getLevelDifficulty, getCoinValue,
   loadGameConfig, regenerateLives, getWallet, buyLives
 } from '../lib/gameService.js'
 import {
-  LockClosedRegular, CheckmarkCircleRegular, PlayCircleRegular,
-  StarRegular, TimerRegular, HeartPulseRegular,
-  ArrowLeftRegular
+  LockClosedRegular, CheckmarkCircleRegular, PlayCircleRegular, TimerRegular, ArrowLeftRegular,
 } from '@fluentui/react-icons'
 
 const DIFF_COLORS = {
@@ -77,7 +75,6 @@ export default function LevelSelect({ session, gameSlug, gameName, gameColor, ga
   const highestLevel = Math.max(progress?.highest_level_reached || 0, localLevel - 1)
 
   const load = useCallback(async () => {
-    setLoading(true)
     try {
       await loadGameConfig()
 
@@ -108,7 +105,7 @@ export default function LevelSelect({ session, gameSlug, gameName, gameColor, ga
     setLoading(false)
   }, [userId, gameSlug])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => { load() }, [load]) // eslint-disable-line react-hooks/set-state-in-effect -- state is set only after the request resolves
 
   function handleLevelClick(level) {
     // Check if level is unlocked

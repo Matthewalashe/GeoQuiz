@@ -7,18 +7,10 @@ import { CATEGORIES, REGIONS, getQuestionsByRegion } from '../data/questions.js'
 import { openTopUp } from '../lib/topup.js'
 import { trackFeature } from '../lib/analytics.js'
 import {
-  getWallet, getStreak, getGameProgress,
-  getGames, loadGameConfig,
-  processDailyLogin, getUserRank
+  getWallet, getStreak, getGameProgress, loadGameConfig, processDailyLogin, getUserRank,
 } from '../lib/gameService.js'
 import {
-  MapRegular, CameraRegular, TextFontRegular,
-  BrainCircuitRegular, BookRegular, LocationRegular, TrophyRegular,
-  ImageRegular, BookOpenRegular,
-  TimerRegular, QuestionCircleRegular,
-  CalendarLtrRegular, FlashRegular,
-  TargetRegular, PaintBrushRegular,
-  GlobeRegular, VehicleBusRegular, EyeRegular, PlayRegular
+  MapRegular, CameraRegular, TextFontRegular, BrainCircuitRegular, LocationRegular, TrophyRegular, ImageRegular, BookOpenRegular, TimerRegular, QuestionCircleRegular, CalendarLtrRegular, FlashRegular, TargetRegular, GlobeRegular, VehicleBusRegular, EyeRegular, PlayRegular,
 } from '@fluentui/react-icons'
 
 const QUESTION_COUNTS = [10, 15, 20, 25, 30]
@@ -187,7 +179,7 @@ export default function CategorySelector({ session }) {
     }
   }, [userId])
 
-  useEffect(() => { loadGameData() }, [loadGameData])
+  useEffect(() => { loadGameData() }, [loadGameData]) // eslint-disable-line react-hooks/set-state-in-effect -- state is set only after the request resolves
 
   // Refresh ALL stats when returning from a game (tab/page regains focus)
   useEffect(() => {

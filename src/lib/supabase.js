@@ -266,7 +266,7 @@ export async function reportPost(postId) {
 
 // ---- Auth & Profiles ----
 
-export async function signUp({ email, password, username, fullName, avatar }) {
+export async function signUp({ email, password, username, fullName }) {
   if (!supabase) throw new Error('Supabase not configured')
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -355,7 +355,7 @@ export async function ensureProfile(user) {
 
   try {
     // First, try to get the existing profile
-    const { data: existing, error: fetchErr } = await supabase
+    const { data: existing } = await supabase
       .from('profiles')
       .select('*')
       .eq('id', user.id)

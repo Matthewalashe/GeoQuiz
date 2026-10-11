@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { FlagRegular, HeartRegular, HomeRegular, PlayRegular, FlashRegular, TrophyRegular } from '@fluentui/react-icons'
-import { playCorrect, playWrong, playCelebration, vibrateTap, vibrateSuccess } from '../engine/audio.js'
+import { FlagRegular, HomeRegular, PlayRegular, FlashRegular, TrophyRegular } from '@fluentui/react-icons'
+import { playCorrect, playWrong, playCelebration, vibrateTap } from '../engine/audio.js'
 import { addXP } from '../engine/xp.js'
 import { calculateGameReward, addCoins } from '../engine/coinEconomy.js'
 import { autoSubmitScore } from '../engine/leaderboard.js'
@@ -313,6 +313,35 @@ export default function FlagStackGame() {
     setRoundDone(false)
   }
 
+  // Finalize game: award XP, coins, submit score
+  function finalizeGame(finalScore) {
+    // Award XP
+    try {
+      const xpResult = addXP('COMPLETE_GAME')
+      setXpEarned(prev => prev + (xpResult?.xpAdded || 100))
+      if (finalScore >= 2000) addXP('FIRST_PERFECT_GAME')
+    } catch {}
+    // Award coins based on performance
+    try {
+      const pct = Math.min(100, Math.round((finalScore / Math.max(roundNum * 100, 1)) * 100))
+      const coins = calculateGameReward(pct)
+      if (coins > 0) {
+        addCoins(coins, 'FlagStack game reward', { serverAwarded: true })
+        setCoinsEarned(coins)
+      }
+    } catch {}
+    // Submit to leaderboard
+    try { autoSubmitScore({ gameType: 'flagstack', score: finalScore, maxScore: roundNum * 100, questionCount: roundNum }) } catch {}
+    // Save to localStorage
+    try {
+      const prev = JSON.parse(localStorage.getItem('geoquiz_sessions') || '[]')
+      prev.push({ date: new Date().toISOString(), score: finalScore, game: 'flagstack', rounds: roundNum })
+      localStorage.setItem('geoquiz_sessions', JSON.stringify(prev.slice(-50)))
+    } catch {}
+    // Show continue modal instead of gameover
+    setPhase('continue')
+  }
+
   // Handle flag tap
   const handleTap = useCallback((flag) => {
     if (phase !== 'playing' || roundDone || tappedFlags.has(flag.id)) return
@@ -386,34 +415,6 @@ export default function FlagStackGame() {
     }, 1500) // Longer delay so user can see correct answer
   }, [phase, roundDone, lives, score]) // eslint-disable-line
 
-  // Finalize game: award XP, coins, submit score
-  function finalizeGame(finalScore) {
-    // Award XP
-    try {
-      const xpResult = addXP('COMPLETE_GAME')
-      setXpEarned(prev => prev + (xpResult?.xpAdded || 100))
-      if (finalScore >= 2000) addXP('FIRST_PERFECT_GAME')
-    } catch {}
-    // Award coins based on performance
-    try {
-      const pct = Math.min(100, Math.round((finalScore / Math.max(roundNum * 100, 1)) * 100))
-      const coins = calculateGameReward(pct)
-      if (coins > 0) {
-        addCoins(coins, 'FlagStack game reward', { serverAwarded: true })
-        setCoinsEarned(coins)
-      }
-    } catch {}
-    // Submit to leaderboard
-    try { autoSubmitScore({ gameType: 'flagstack', score: finalScore, maxScore: roundNum * 100, questionCount: roundNum }) } catch {}
-    // Save to localStorage
-    try {
-      const prev = JSON.parse(localStorage.getItem('geoquiz_sessions') || '[]')
-      prev.push({ date: new Date().toISOString(), score: finalScore, game: 'flagstack', rounds: roundNum })
-      localStorage.setItem('geoquiz_sessions', JSON.stringify(prev.slice(-50)))
-    } catch {}
-    // Show continue modal instead of gameover
-    setPhase('continue')
-  }
 
   // ── Continue modal handlers ──
   const passed = score >= levelCfg.passScore
@@ -453,7 +454,7 @@ export default function FlagStackGame() {
   useEffect(() => {
     return () => {
       clearTimeout(feedbackTimer.current)
-      clearTimeout(roundTimer.current)
+      clearTimeout(roundTimer.current) // eslint-disable-line react-hooks/exhaustive-deps -- clear whichever timer is running when the game closes
     }
   }, [])
 

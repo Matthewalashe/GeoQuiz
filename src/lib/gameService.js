@@ -19,7 +19,6 @@ let _coinConfig = null
 let _gameConfig = null
 let _levelConfig = null
 let _storeItems = null
-let _configLoaded = false
 
 /** Load all config tables once. Call on app boot.
  *  Gracefully handles missing tables (404): game engine SQL may not be applied yet. */
@@ -36,7 +35,6 @@ export async function loadGameConfig() {
     // Silently skip if tables don't exist (404 / PGRST error)
     if (coins.error?.code === '42P01' || games.error?.code === '42P01') {
       console.info('[GameService] Game engine tables not found, run game-engine-essential.sql in Supabase')
-      _configLoaded = true
       return
     }
 
@@ -46,11 +44,9 @@ export async function loadGameConfig() {
     _gameConfig = (games.data || []).filter(g => g.is_enabled)
     _levelConfig = levels.data || []
     _storeItems = store.data || []
-    _configLoaded = true
   } catch (err) {
     // Network error or tables missing, don't crash the app
     console.info('[GameService] Config load skipped:', err.message || 'tables not available')
-    _configLoaded = true
   }
 }
 
@@ -73,7 +69,6 @@ export function getLevelDifficulty(level) {
 
 /** Force-refresh config (e.g. after admin changes) */
 export async function refreshConfig() {
-  _configLoaded = false
   await loadGameConfig()
 }
 

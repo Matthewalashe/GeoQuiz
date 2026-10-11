@@ -218,7 +218,7 @@ export default function GameScreen() {
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     return loadQuestions()
-  }, [config])
+  }, [config]) // eslint-disable-line react-hooks/exhaustive-deps -- reload only when the quiz settings change
   /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
@@ -283,7 +283,7 @@ export default function GameScreen() {
     }
     const score = calculateScore(dist, tolerance)
     setTotalScore(prev => prev + score)
-    let newStreak = streak
+    let newStreak
     if (score >= 60) {
       playCorrect(); vibrateSuccess()
       markExplored(currentQ.answer.lat, currentQ.answer.lng, currentQ.answer.name)

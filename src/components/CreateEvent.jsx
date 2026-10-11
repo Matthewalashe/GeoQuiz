@@ -51,7 +51,7 @@ export default function CreateEvent() {
     supabase?.from('event_categories').select('*').order('name').then(({ data }) => {
       setCategories(data || [])
     })
-  }, [])
+  }, [navigate])
 
   function update(key, val) { setForm(p => ({ ...p, [key]: val })) }
 

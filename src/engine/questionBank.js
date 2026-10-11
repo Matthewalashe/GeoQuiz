@@ -68,7 +68,7 @@ function generateCountryQuestions(countries, count = 50) {
       }
     },
     // Region questions
-    (c, wrongs) => ({
+    (c) => ({
       type: 'trivia',
       category: 'geography',
       difficulty: 'easy',

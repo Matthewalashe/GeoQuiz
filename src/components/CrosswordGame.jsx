@@ -1,11 +1,9 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
-import { CheckmarkCircleRegular } from '@fluentui/react-icons'
+import { useNavigate } from 'react-router-dom'
 import { addXP } from '../engine/xp.js'
 import { calculateGameReward, addCoins } from '../engine/coinEconomy.js'
 import { autoSubmitScore } from '../engine/leaderboard.js'
 import { RewardsOverlay, useRewardSystem } from '../engine/rewards.jsx'
-import ResultCard from './ResultCard.jsx'
 import GameContinueModal from './GameContinueModal.jsx'
 import { completeLevel } from '../lib/gameService.js'
 import { supabase } from '../lib/supabase.js'
@@ -19,7 +17,6 @@ function setStoredLevel(level) { localStorage.setItem(LEVEL_KEY, String(level)) 
 
 export default function CrosswordGame() {
   const navigate = useNavigate()
-  const location = useLocation()
   const { showStarBurst, openChest, rewardProps } = useRewardSystem()
 
   // Level progression
@@ -32,15 +29,15 @@ export default function CrosswordGame() {
   const [cmsLoading, setCmsLoading] = useState(true)
   const [cmsError, setCmsError] = useState(null)
 
-  function loadPuzzles() {
-    setCmsLoading(true); setCmsError(null)
+  function fetchPuzzles() {
     getCrosswords().then(({ data, error }) => {
       if (error) { setCmsError(error); setCmsLoading(false); return }
       setPUZZLES(data)
       setCmsLoading(false)
     })
   }
-  useEffect(() => { loadPuzzles() }, [])
+  function loadPuzzles() { setCmsLoading(true); setCmsError(null); fetchPuzzles() }
+  useEffect(() => { fetchPuzzles() }, [])
 
   const [selectedPuzzle, setSelectedPuzzle] = useState(null)
   const [started, setStarted] = useState(false)

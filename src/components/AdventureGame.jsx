@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CheckmarkCircleRegular, DismissCircleRegular, HeartPulseRegular } from '@fluentui/react-icons'
+import { HeartPulseRegular } from '@fluentui/react-icons'
 import { playCorrect, playWrong, vibrate } from '../engine/audio.js'
 import { addXP } from '../engine/xp.js'
 import { calculateGameReward, addCoins } from '../engine/coinEconomy.js'
@@ -20,8 +20,7 @@ export default function AdventureGame() {
   const [cmsLoading, setCmsLoading] = useState(true)
   const [cmsError, setCmsError] = useState(null)
 
-  function loadStories() {
-    setCmsLoading(true); setCmsError(null)
+  function fetchStories() {
     getAdventures().then(({ data, error }) => {
       if (error) { setCmsError(error); setCmsLoading(false); return }
       setSTORIES(data)
@@ -29,7 +28,8 @@ export default function AdventureGame() {
       setCmsLoading(false)
     })
   }
-  useEffect(() => { loadStories() }, [])
+  function loadStories() { setCmsLoading(true); setCmsError(null); fetchStories() }
+  useEffect(() => { fetchStories() }, [])
 
   const [selectedStory, setSelectedStory] = useState(null)
   const [started, setStarted] = useState(false)

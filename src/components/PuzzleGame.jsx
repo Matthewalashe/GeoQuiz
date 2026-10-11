@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { getPuzzleImages } from '../lib/cms.js'
 
 function shuffleArr(arr) {
@@ -54,7 +54,6 @@ function isSolved(tiles) {
 
 export default function PuzzleGame() {
   const navigate = useNavigate()
-  const location = useLocation()
   const [puzzles, setPuzzles] = useState([])
   const [cmsLoading, setCmsLoading] = useState(true)
   const [cmsError, setCmsError] = useState(null)
@@ -65,15 +64,15 @@ export default function PuzzleGame() {
   const [earnedXP, setEarnedXP] = useState(0)
   const [earnedCoins, setEarnedCoins] = useState(0)
 
-  function loadPuzzles() {
-    setCmsLoading(true); setCmsError(null)
+  function fetchPuzzles() {
     getPuzzleImages().then(({ data, error }) => {
       if (error) { setCmsError(error); setCmsLoading(false); return }
       setPuzzles(shuffleArr(data))
       setCmsLoading(false)
     })
   }
-  useEffect(() => { loadPuzzles() }, [])
+  function loadPuzzles() { setCmsLoading(true); setCmsError(null); fetchPuzzles() }
+  useEffect(() => { fetchPuzzles() }, [])
   const [puzzleIdx, setPuzzleIdx] = useState(0)
   const [tiles, setTiles] = useState(() => createTiles(GRID))
   const [selected, setSelected] = useState(null)
@@ -106,7 +105,6 @@ export default function PuzzleGame() {
   const activePuzzles = puzzles.length > 0 ? puzzles : FALLBACK_PUZZLES
 
   const puzzle = activePuzzles[puzzleIdx % activePuzzles.length]
-  const [showReveal, setShowReveal] = useState(false)
 
   // Timer
   useEffect(() => {
@@ -128,7 +126,7 @@ export default function PuzzleGame() {
       setPhase('playing')
     }, 2500)
     return () => clearTimeout(t)
-  }, [imgLoaded])
+  }, [imgLoaded, GRID])
   /* eslint-enable react-hooks/set-state-in-effect */
 
   function handleTileClick(idx) {
@@ -159,7 +157,6 @@ export default function PuzzleGame() {
         } catch {}
         setResults(prev => [...prev, { puzzle, moves: actualMoves, time: timer, stars, timeBonus }])
         setPhase('solved')
-        setShowReveal(false)
       }
     }
   }
@@ -177,11 +174,6 @@ export default function PuzzleGame() {
     setMoves(0)
     setTimer(0)
     setImgLoaded(false)
-  }
-
-  function restart() {
-    setPuzzleIdx(0); setResults([]); setMoves(0); setTimer(0)
-    setTiles(createTiles(GRID)); setSelected(null); setImgLoaded(false)
   }
 
   const formatTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`

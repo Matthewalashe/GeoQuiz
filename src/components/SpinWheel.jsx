@@ -94,9 +94,7 @@ export default function SpinWheel({ onClose }) {
   const animRef = useRef(null)
   const rotRef = useRef(0)
 
-  function loadPOIs() {
-    setLoading(true)
-    setFetchError(null)
+  function fetchPOIs() {
     getDiscoveryPOIs()
       .then(({ data, error }) => {
         if (error) setFetchError(error)
@@ -108,8 +106,9 @@ export default function SpinWheel({ onClose }) {
         setLoading(false)
       })
   }
+  function loadPOIs() { setLoading(true); setFetchError(null); fetchPOIs() }
 
-  useEffect(() => { loadPOIs() }, [])
+  useEffect(() => { fetchPOIs() }, [])
 
   const { weighted, display } = buildSlices(category, poisList)
   const slices = display

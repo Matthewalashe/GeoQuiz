@@ -108,8 +108,8 @@ export default function WordGame() {
     return shuffle(combined).slice(0, config.wordsPerRound)
   }
 
-  function loadWords() {
-    setCmsLoading(true); setCmsError(null)
+  const [words, setWords] = useState([])
+  function fetchWords() {
     getWordGame().then(({ data, error }) => {
       // CMS errors are non-fatal, we have the local bank
       if (!error && data) setCmsWords(data)
@@ -129,9 +129,9 @@ export default function WordGame() {
       setCmsLoading(false)
     })
   }
-  useEffect(() => { loadWords() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  function loadWords() { setCmsLoading(true); setCmsError(null); fetchWords() }
+  useEffect(() => { fetchWords() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [words, setWords] = useState([])
   const [idx, setIdx] = useState(0)
   const [scrambled, setScrambled] = useState([])
   const [placed, setPlaced] = useState([])
@@ -284,7 +284,7 @@ export default function WordGame() {
   const correctCount = results.filter(r => r.pts > 0).length
   const passed = correctCount >= levelConfig.passThreshold
 
-  async function syncLevelToDb(lvl, didPass) {
+  async function syncLevelToDb(lvl) {
     // Sync with Supabase so LevelSelect shows correct progress
     try {
       if (!supabase) return

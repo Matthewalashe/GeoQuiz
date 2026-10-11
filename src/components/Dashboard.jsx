@@ -3,9 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { WalletSection, OrdersSection } from './dashboard/MoneySections.jsx'
 import { shareLink } from '../lib/share.js'
 import {
-  getXPData, getLevel, getLevelProgress, getLevelTitle, getXPToNextLevel,
-  getCurrentLeague,
-  DAILY_REWARDS, getRewardsData, claimDailyReward, canClaimToday,
+  getXPData, getLevel, getLevelProgress, getCurrentLeague, DAILY_REWARDS, getRewardsData, claimDailyReward, canClaimToday,
 } from '../engine/xp.js'
 import {
   signOut, updateProfile, uploadProfileImage, uploadCoverImage, getFavorites,
@@ -13,20 +11,12 @@ import {
 } from '../lib/supabase.js'
 import { getExplorationPercent, getCheckIns } from '../engine/exploration.js'
 import ListBusiness from './ListBusiness.jsx'
-import { ProfileImg, nameGradient, initial } from './Header.jsx'
+import { ProfileImg } from './Header.jsx'
 import {
-  EditRegular, FireRegular, GamesRegular, TargetRegular, LocationRegular,
-  MapRegular, TrophyRegular, CloudRegular, GiftRegular, CheckmarkCircleRegular,
-  WeatherSnowflakeRegular, CompassNorthwestRegular, BookRegular, EarthRegular,
-  PersonRegular, SettingsRegular, HeartRegular, StoreMicrosoftRegular,
-  SignOutRegular, ChevronRightRegular, CameraRegular, DismissRegular,
-  NavigationRegular, SaveRegular, ImageRegular, ArrowLeftRegular,
-  ShieldCheckmarkRegular, StarRegular, DeleteRegular, CalendarRegular,
-  ShareRegular, CopyRegular, PeopleRegular, GlobeRegular, WalletRegular, ReceiptRegular
+  EditRegular, FireRegular, GamesRegular, LocationRegular, GiftRegular, CheckmarkCircleRegular, WeatherSnowflakeRegular, CompassNorthwestRegular, EarthRegular, SettingsRegular, HeartRegular, StoreMicrosoftRegular, SignOutRegular, ChevronRightRegular, CameraRegular, DismissRegular, NavigationRegular, ImageRegular, ArrowLeftRegular, ShieldCheckmarkRegular, DeleteRegular, CalendarRegular, ShareRegular, CopyRegular, PeopleRegular, GlobeRegular, WalletRegular, ReceiptRegular,
 } from '@fluentui/react-icons'
 
 import { UpdatesFeed } from './SellerPosts.jsx'
-import { getGalleryPosts, uploadGalleryFile, deleteGalleryPost, validateGalleryFile, getFileCounts } from '../lib/gallery.js'
 
 
 
@@ -67,15 +57,6 @@ const SIDEBAR_SECTIONS = [
   { id: 'account', label: 'Account', icon: <SettingsRegular /> },
 ]
 
-const CATEGORIES = [
-  'restaurants', 'nightlife', 'hotels', 'attractions', 'culture', 'beaches',
-  'shopping', 'fitness', 'parks', 'art', 'coworking', 'events'
-]
-
-const AREAS = [
-  'Victoria Island', 'Lekki', 'Ikoyi', 'Lagos Island', 'Yaba',
-  'Ikeja', 'Ajah', 'Surulere', 'Mainland', 'Banana Island'
-]
 
 // ─── MAIN DASHBOARD ───────────────────────────────────────
 export default function Dashboard({ session: sessionProp, profile: profileProp }) {
@@ -83,19 +64,20 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
   const [params] = useSearchParams()
   const [active, setActive] = useState(() => (SIDEBAR_SECTIONS.some((s) => s.id === params.get('tab')) ? params.get('tab') : 'overview'))
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const [profile, setProfile] = useState(profileProp)
-  const [session, setSession] = useState(sessionProp)
-  const [loading, setLoading] = useState(!sessionProp)
+  // The app passes session and profile; if it hasn't yet (straight after OAuth), look them up here.
+  const [ownSession, setSession] = useState(null)
+  const [ownProfile, setProfile] = useState(null)
+  const [checking, setLoading] = useState(!sessionProp && !!supabase)
+  // a newer profile from the app replaces one fetched here
+  const [seenProfileProp, setSeenProfileProp] = useState(profileProp)
+  if (profileProp !== seenProfileProp) { setSeenProfileProp(profileProp); setProfile(null) }
+  const session = sessionProp || ownSession
+  const profile = ownProfile || profileProp
+  const loading = !sessionProp && checking
 
-  // Independently check session from Supabase (don't just rely on prop)
   useEffect(() => {
-    if (sessionProp) {
-      setSession(sessionProp)
-      setLoading(false)
-      return
-    }
-    if (!supabase) { setLoading(false); return }
-    
+    if (sessionProp || !supabase) return
+
     supabase.auth.getSession().then(({ data: { session: s } }) => {
       if (s) {
         setSession(s)
@@ -115,8 +97,6 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
     })
     return () => subscription.unsubscribe()
   }, [sessionProp])
-
-  useEffect(() => { if (profileProp) setProfile(profileProp) }, [profileProp])
 
   // Listen for external tab navigation (from menu drawer)
   useEffect(() => {
@@ -175,12 +155,7 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
   }
 
   const xp = getXPData()
-  const displayXP = profile ? (profile.total_xp || 0) : xp.totalXP
-  const displayLevel = getLevel(displayXP)
-  const displayTitle = getLevelTitle(displayLevel)
   const displayPlayerName = profile ? (profile.username || profile.full_name || session.user?.email?.split('@')[0] || 'Explorer') : 'Explorer'
-  const displayAvatar = profile?.avatar_url || null
-  const league = getCurrentLeague(displayXP)
 
   function handleNav(id) {
     setActive(id)
@@ -277,7 +252,6 @@ function OverviewSection({ profile, session, xp, onNav, onRefresh }) {
   const displayLevel = getLevel(displayXP)
   const displayStreak = profile ? (profile.streak_days || 0) : (xp.streakDays || 0)
   const progress = getLevelProgress(displayXP)
-  const xpToNext = getXPToNextLevel(displayXP)
   const league = getCurrentLeague(displayXP)
   const displayName = profile?.username || profile?.full_name || session?.user?.email?.split('@')[0] || 'Explorer'
   const referralLink = `${window.location.origin}/auth?ref=${profile?.referral_code || session?.user?.id?.slice(0, 8) || ''}`
@@ -535,7 +509,6 @@ function OverviewSection({ profile, session, xp, onNav, onRefresh }) {
 function JourneySection({ profile, xp }) {
   const displayXP = profile ? (profile.total_xp || 0) : xp.totalXP
   const displayLevel = getLevel(displayXP)
-  const displayAvatar = profile?.avatar_url || ''
   const exploredPct = getExplorationPercent()
   const checkIns = getCheckIns()
 
@@ -656,7 +629,6 @@ function JourneySection({ profile, xp }) {
       )}
 
       <div className="user-journey-actions">
-        <Link to="/achievements" className="btn btn-outline">Achievements</Link>
         <Link to="/leaderboard" className="btn btn-outline">Leaderboard</Link>
       </div>
     </div>
@@ -668,7 +640,7 @@ function SavedSection({ session }) {
   const [favorites, setFavorites] = useState([])
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => { loadFavorites() }, [])
+  useEffect(() => { loadFavorites() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function loadFavorites() {
     setLoading(true)
@@ -784,7 +756,7 @@ function MyListingsSection({ session }) {
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState(null)
 
-  useEffect(() => { loadMyListings() }, [])
+  useEffect(() => { loadMyListings() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function loadMyListings() {
     setLoading(true)
@@ -860,7 +832,6 @@ function MyListingsSection({ session }) {
   }
 
   const statusColors = { pending: '#f59e0b', approved: '#22c55e', rejected: '#ef4444' }
-  const statusEmoji = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' }
 
   return (
     <div className="user-section">
@@ -1038,7 +1009,7 @@ function MyEventsSection({ session }) {
   useEffect(() => {
     if (!session?.user?.id) return
     loadEvents()
-  }, [session])
+  }, [session]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function loadEvents() {
     setLoading(true)

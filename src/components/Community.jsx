@@ -35,7 +35,7 @@ function timeAgo(dateStr) {
   return new Date(dateStr).toLocaleDateString('en-NG', { month: 'short', day: 'numeric' })
 }
 
-function PostItem({ post, username, userId, profile, isAuthenticated, onLike, onReport }) {
+function PostItem({ post, username, profile, isAuthenticated, onLike, onReport }) {
   const [showReplies, setShowReplies] = useState(false)
   const [replies, setReplies] = useState([])
   const [replyText, setReplyText] = useState('')
@@ -222,24 +222,21 @@ export default function Community({ session, profile }) {
   const [newPost, setNewPost] = useState('')
   const [posting, setPosting] = useState(false)
   const [lastPostTime, setLastPostTime] = useState(0)
-  const [checkedSession, setCheckedSession] = useState(session)
-  const [checkedProfile, setCheckedProfile] = useState(profile)
+  // signed-in state comes from the app; if it isn't passed in, look it up here
+  const [ownSession, setOwnSession] = useState(null)
+  const [ownProfile, setOwnProfile] = useState(null)
+  const checkedSession = session || ownSession
+  const checkedProfile = profile || ownProfile
 
-  // If no session prop, independently check auth
   useEffect(() => {
-    if (session) { setCheckedSession(session); return }
-    if (!supabase) return
+    if (session || !supabase) return
     supabase.auth.getSession().then(({ data: { session: s } }) => {
-      if (s) {
-        setCheckedSession(s)
-        // Fetch profile
-        supabase.from('profiles').select('*').eq('id', s.user.id).single()
-          .then(({ data }) => { if (data) setCheckedProfile(data) })
-      }
+      if (!s) return
+      setOwnSession(s)
+      supabase.from('profiles').select('*').eq('id', s.user.id).single()
+        .then(({ data }) => { if (data) setOwnProfile(data) })
     }).catch(() => {})
   }, [session])
-
-  useEffect(() => { if (profile) setCheckedProfile(profile) }, [profile])
 
   const isAuthenticated = !!checkedSession
   const username = checkedProfile?.username || checkedProfile?.full_name || checkedSession?.user?.email?.split('@')[0] || ''
@@ -253,7 +250,7 @@ export default function Community({ session, profile }) {
     setLoading(false)
   }, [])
 
-  useEffect(() => { loadPosts() }, [loadPosts])
+  useEffect(() => { loadPosts() }, [loadPosts]) // eslint-disable-line react-hooks/set-state-in-effect -- state is set only after the request resolves
 
   async function handlePost() {
     if (!isAuthenticated || !newPost.trim() || posting) return

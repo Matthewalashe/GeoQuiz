@@ -14,13 +14,14 @@ import {
 export default function Rewards({ session, profile }) {
   const navigate = useNavigate()
   const [tab, setTab] = useState('rewards') // rewards | league | store
-  const [loading, setLoading] = useState(!session)
-  const [checkedSession, setCheckedSession] = useState(session)
+  // the app passes the session; if it hasn't yet, look it up here
+  const [checking, setLoading] = useState(!session && !!supabase)
+  const [ownSession, setCheckedSession] = useState(null)
+  const checkedSession = session || ownSession
+  const loading = !session && checking
 
-  // If no session prop, independently check auth
   useEffect(() => {
-    if (session) { setCheckedSession(session); setLoading(false); return }
-    if (!supabase) { setLoading(false); return }
+    if (session || !supabase) return
     supabase.auth.getSession().then(({ data: { session: s } }) => {
       if (s) setCheckedSession(s)
       setLoading(false)
@@ -32,7 +33,6 @@ export default function Rewards({ session, profile }) {
     return (
       <section className="rewards-page" style={{ display: 'grid', placeItems: 'center', minHeight: '70vh' }}>
         <div style={{ textAlign: 'center' }}>
- <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}></div>
           <p style={{ color: 'var(--text-secondary)' }}>Loading rewards...</p>
         </div>
       </section>
@@ -106,7 +106,7 @@ function RewardsContent({ session, profile, navigate, tab, setTab }) {
       withPlayer.sort((a, b) => (b.xp || 0) - (a.xp || 0))
       setPeers(withPlayer)
     }).catch(() => setPeers([{ name: playerName, avatar: displayAvatar, xp: displayXP, isPlayer: true }]))
-  }, [displayXP])
+  }, [displayXP]) // eslint-disable-line react-hooks/exhaustive-deps -- refresh the league table only when XP changes
 
   function handleClaim() {
     const result = claimDailyReward()

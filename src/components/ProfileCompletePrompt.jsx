@@ -1,30 +1,27 @@
-import React, { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { updateProfile } from '../lib/supabase.js'
+import { toast } from '../lib/share.js'
 import { DismissRegular, PersonEditRegular } from '@fluentui/react-icons'
 
 export default function ProfileCompletePrompt({ session, profile }) {
-  const [isVisible, setIsVisible] = useState(false)
+  // hidden for a day after "not now"
+  const [closed, setClosed] = useState(() => {
+    try {
+      const at = parseInt(localStorage.getItem('wanda_profile_prompt_dismissed'), 10)
+      return !!at && Date.now() - at < 24 * 60 * 60 * 1000
+    } catch { return false }
+  })
   const [username, setUsername] = useState('')
   const [fullName, setFullName] = useState('')
   const [saving, setSaving] = useState(false)
 
   const needsUsername = profile && !profile.username
   const needsFullName = profile && !profile.full_name
-
-  useEffect(() => {
-    if (!session || !profile) return
-    
-    const lastDismissed = localStorage.getItem('wanda_profile_prompt_dismissed')
-    const hasDismissedRecently = lastDismissed && (Date.now() - parseInt(lastDismissed, 10) < 24 * 60 * 60 * 1000)
-    
-    if ((needsUsername || needsFullName) && !hasDismissedRecently) {
-      setIsVisible(true)
-    }
-  }, [session, profile, needsUsername, needsFullName])
+  const isVisible = !closed && !!session && !!profile && (needsUsername || needsFullName)
 
   const handleDismiss = () => {
-    localStorage.setItem('wanda_profile_prompt_dismissed', Date.now().toString())
-    setIsVisible(false)
+    try { localStorage.setItem('wanda_profile_prompt_dismissed', Date.now().toString()) } catch { /* private mode */ }
+    setClosed(true)
   }
 
   const handleSave = async () => {
@@ -38,9 +35,10 @@ export default function ProfileCompletePrompt({ session, profile }) {
       if (needsFullName) updates.full_name = fullName
       
       await updateProfile(session.user.id, updates)
-      setIsVisible(false)
+      setClosed(true)
+      toast('Profile saved')
     } catch (err) {
-      console.error('Failed to update profile:', err)
+      toast(err.message || 'That didn’t save. Try again.')
     } finally {
       setSaving(false)
     }

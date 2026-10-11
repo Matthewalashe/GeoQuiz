@@ -147,9 +147,7 @@ export default function DealsPage() {
   const [loading, setLoading] = useState(true)
   const [fetchError, setFetchError] = useState(null)
 
-  function loadDeals() {
-    setLoading(true)
-    setFetchError(null)
+  function fetchDeals() {
     getDeals()
       .then(({ data, error }) => {
         if (error) setFetchError(error)
@@ -161,8 +159,9 @@ export default function DealsPage() {
         setLoading(false)
       })
   }
+  function loadDeals() { setLoading(true); setFetchError(null); fetchDeals() }
 
-  useEffect(() => { loadDeals() }, [])
+  useEffect(() => { fetchDeals() }, [])
 
   const filtered = useMemo(() => {
     return dealsList.filter(d => {

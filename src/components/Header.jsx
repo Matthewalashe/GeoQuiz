@@ -76,11 +76,13 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
     return () => { if (channel) channel.unsubscribe() }
   }, [session?.user?.id])
 
-  // Sync prop
-  useEffect(() => { setLocalUnread(unreadNotifs) }, [unreadNotifs])
-
-  // Close drawer on route change
-  useEffect(() => { setMenuOpen(false) }, [pathname])
+  // a new count from the app replaces ours; a new page closes the drawer
+  const [seen, setSeen] = useState({ unreadNotifs, pathname })
+  if (seen.unreadNotifs !== unreadNotifs || seen.pathname !== pathname) {
+    if (seen.unreadNotifs !== unreadNotifs) setLocalUnread(unreadNotifs)
+    if (seen.pathname !== pathname) setMenuOpen(false)
+    setSeen({ unreadNotifs, pathname })
+  }
 
   // Close drawer on ESC
   useEffect(() => {
@@ -222,4 +224,4 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
 }
 
 // Export ProfileImg for reuse
-export { ProfileImg, nameGradient, initial }
+export { ProfileImg }

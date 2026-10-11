@@ -128,9 +128,7 @@ export default function Discovery() {
   const [loading, setLoading] = useState(true)
   const [fetchError, setFetchError] = useState(null)
 
-  function loadPOIs() {
-    setLoading(true)
-    setFetchError(null)
+  function fetchPOIs() {
     getDiscoveryPOIs()
       .then(({ data, error }) => {
         if (error) setFetchError(error)
@@ -142,9 +140,10 @@ export default function Discovery() {
         setLoading(false)
       })
   }
+  function loadPOIs() { setLoading(true); setFetchError(null); fetchPOIs() }
 
   // Fetch POIs
-  useEffect(() => { loadPOIs() }, [])
+  useEffect(() => { fetchPOIs() }, [])
 
   // Request user location
   useEffect(() => {

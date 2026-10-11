@@ -1,5 +1,5 @@
 import { useLocation, useNavigate, Link, useSearchParams } from 'react-router-dom'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { getGrade, formatDistance } from '../engine/scoring.js'
 import { submitScore, fetchLeaderboard, getProfile } from '../lib/supabase.js'
 import { supabase } from '../lib/supabase.js'
@@ -11,22 +11,20 @@ import { calculateGameReward, addCoins } from '../engine/coinEconomy.js'
 import { playPerfect, playLevelUp, playXPGain, playCorrect, vibrateSuccess, vibrateLevelUp } from '../engine/audio.js'
 import { notifyChallenge, notifyChallengeEmail } from '../lib/push.js'
 import {
-  LocationRegular, TargetRegular, FireRegular, QuestionCircleRegular,
-  TrophyRegular, StarRegular, CheckmarkCircleRegular,
-  ArrowRightRegular, HomeRegular, PlayRegular, PeopleRegular,
-  ShareRegular, CopyRegular, InfoRegular, FlashRegular,
+  LocationRegular, TargetRegular, FireRegular, QuestionCircleRegular, TrophyRegular, StarRegular, CheckmarkCircleRegular, ArrowRightRegular, HomeRegular, PlayRegular, ShareRegular, CopyRegular, InfoRegular, FlashRegular,
 } from '@fluentui/react-icons'
 
 const CONFETTI_COLORS = ['#0F1419', '#0F1419', '#00c853', '#8b5cf6', '#0ea5e9', '#f59e0b', '#ec4899', '#ef4444']
 
 function Confetti() {
-  const pieces = Array.from({ length: 40 }, (_, i) => ({
+  // placed once so re-renders don't move them
+  const [pieces] = useState(() => Array.from({ length: 40 }, (_, i) => ({
     id: i,
     left: `${Math.random() * 100}%`,
     color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
     delay: `${Math.random() * 0.8}s`,
     size: 6 + Math.random() * 6,
-  }))
+  })))
   return (
     <div className="confetti-container">
       {pieces.map(p => (
@@ -175,12 +173,16 @@ export default function ResultsScreen() {
     loadProfile()
   }, [])
 
+  // award XP and coins once for this result (the guard stops a second award if the effect re-runs)
+  const awarded = useRef(false)
   useEffect(() => {
-    if (!data) navigate('/', { replace: true })
+    if (!data) { navigate('/', { replace: true }); return }
+    if (awarded.current) return
+    awarded.current = true
     fetchLeaderboard(10).then(lb => setLeaderboard(lb)).catch(() => {})
     if (data?.results) {
       const xp = awardGameXP(data.results, data.config)
-      setXpResult(xp)
+      setXpResult(xp) // eslint-disable-line react-hooks/set-state-in-effect -- shows the XP just awarded
       // Award coins based on score percentage
       try {
         const pctScore = Math.round((data.totalScore / (data.results.length * 100)) * 100)
@@ -200,7 +202,7 @@ export default function ResultsScreen() {
         setTimeout(() => { playPerfect(); setShowConfetti(true) }, 400)
       }
     }
-  }, [data, navigate]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data, navigate])
 
   async function handleSaveScore() {
     if (!playerName.trim() || !data) return
@@ -234,7 +236,7 @@ export default function ResultsScreen() {
   // Auto-save score when playerName loads
   useEffect(() => {
     if (playerName && data && !saved && !saving) {
-      handleSaveScore()
+      handleSaveScore() // eslint-disable-line react-hooks/set-state-in-effect -- saves the score once the player's name is known
     }
   }, [playerName]) // eslint-disable-line react-hooks/exhaustive-deps
 

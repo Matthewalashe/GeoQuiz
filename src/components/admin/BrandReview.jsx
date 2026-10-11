@@ -40,7 +40,7 @@ export default function BrandReview({ onToast }) {
     setRows((data || []).map((l) => ({ ...l, owner: byId[l.submitted_by] })))
   }, [filter, onToast])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => { load() }, [load]) // eslint-disable-line react-hooks/set-state-in-effect -- state is set only after the request resolves
 
   async function review(l, approve) {
     if (!approve && !window.confirm(`Reject ${l.name}? The owner is told to check their details and try again.`)) return

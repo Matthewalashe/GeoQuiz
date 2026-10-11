@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { isLive } from '../lib/plans.js'
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase.js';
@@ -35,7 +35,9 @@ export default function Search() {
     services: []
   });
   
-  const [recentSearches, setRecentSearches] = useState([]);
+  const [recentSearches, setRecentSearches] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('wanda_recent_searches')) || [] } catch { return [] }
+  });
   const inputRef = useRef(null);
 
   const tabs = [
@@ -46,14 +48,6 @@ export default function Search() {
     { id: 'events', label: 'Events', icon: <CalendarRegular fontSize={16} /> },
     { id: 'services', label: 'Services', icon: <WrenchRegular fontSize={16} /> },
   ];
-
-  // Load recent searches
-  useEffect(() => {
-    const saved = localStorage.getItem('wanda_recent_searches');
-    if (saved) {
-      try { setRecentSearches(JSON.parse(saved)) } catch {}
-    }
-  }, []);
 
   const saveRecentSearch = (term) => {
     if (!term.trim()) return;

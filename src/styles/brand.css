@@ -46,6 +46,8 @@
 body { letter-spacing: -0.003em; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, h4 { font-weight: 800; letter-spacing: -0.02em; }
 ::selection { background: var(--wanda-gold); color: var(--on-gold); }
+/* form controls use the app font (browsers default them to the system font) */
+input, select, textarea, button { font-family: inherit; }
 :focus-visible { outline: 2px solid var(--wanda-gold-strong); outline-offset: 2px; }
 
 /* ── Buttons & chips: pills, black primary ───────────────────────────── */

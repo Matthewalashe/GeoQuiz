@@ -1,8 +1,8 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { useNavigate, useLocation, Link } from 'react-router-dom'
+import { useState, useEffect, useMemo, useRef } from 'react'
+import { useNavigate, Link } from 'react-router-dom'
 import { MapContainer, TileLayer, Marker, Polyline, useMapEvents, useMap } from 'react-leaflet'
 import L from 'leaflet'
-import { TargetRegular, TimerRegular, ArrowRightRegular, HomeRegular, PlayRegular, TrophyRegular, FlashRegular } from '@fluentui/react-icons'
+import { TargetRegular, TimerRegular, ArrowRightRegular, HomeRegular, PlayRegular, FlashRegular } from '@fluentui/react-icons'
 import { playCorrect, playWrong, playCelebration, vibrateTap, vibrateSuccess } from '../engine/audio.js'
 import { addXP, XP_REWARDS } from '../engine/xp.js'
 import { calculateGameReward, addCoins } from '../engine/coinEconomy.js'
@@ -127,7 +127,6 @@ function FitBounds({ bounds }) {
 // ═══════════════════════════════════════════
 export default function PinPointGame() {
   const navigate = useNavigate()
-  const location = useLocation()
 
   // Level progression
   const [level, setLevel] = useState(() => getStoredLevel())
@@ -170,7 +169,6 @@ export default function PinPointGame() {
   // Timer
   useEffect(() => {
     if (phase !== 'playing' || revealed) return
-    setTimeLeft(TIME_LIMIT)
     timerRef.current = setInterval(() => {
       setTimeLeft(t => {
         if (t <= 1) {
@@ -237,7 +235,7 @@ export default function PinPointGame() {
       const finalTotal = finalResults.reduce((s, r) => s + r.score, 0)
       const pctForReward = Math.round((finalTotal / maxScore) * 100)
       try {
-        const xp = addXP('GAME_WIN')
+        addXP('GAME_WIN')
         setXpEarned(prev => prev + (XP_REWARDS?.GAME_WIN || 100))
       } catch {}
       try {
@@ -255,6 +253,7 @@ export default function PinPointGame() {
     setQIndex(q => q + 1)
     setPlayerPin(null)
     setRevealed(false)
+    setTimeLeft(TIME_LIMIT)
     setFeedback(null)
   }
 
@@ -290,14 +289,14 @@ export default function PinPointGame() {
     setLevel(nextLevel)
     syncLevelToDb(level)
     // Reset for next level
-    setQIndex(0); setPlayerPin(null); setRevealed(false)
+    setQIndex(0); setPlayerPin(null); setRevealed(false); setTimeLeft(TIME_LIMIT)
     setResults([]); setFeedback(null); setPhase('playing')
     setXpEarned(0); setCoinsEarned(0)
   }
 
   function handleReplay() {
     syncLevelToDb(level)
-    setQIndex(0); setPlayerPin(null); setRevealed(false)
+    setQIndex(0); setPlayerPin(null); setRevealed(false); setTimeLeft(TIME_LIMIT)
     setResults([]); setFeedback(null); setPhase('playing')
     setXpEarned(0); setCoinsEarned(0)
   }

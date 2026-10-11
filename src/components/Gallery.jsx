@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import {
   getGalleryPosts, uploadGalleryFile, deleteGalleryPost,
   toggleLike, getLikeCounts, getUserLikes, validateGalleryFile, getFileCategory
@@ -89,7 +89,6 @@ export default function Gallery({ listingId, isOwner, session }) {
 
   const loadPosts = useCallback(async () => {
     if (!listingId) return
-    setLoading(true)
     try {
       const data = await getGalleryPosts(listingId)
       setPosts(data)
@@ -110,7 +109,7 @@ export default function Gallery({ listingId, isOwner, session }) {
   }, [listingId, session])
 
   useEffect(() => {
-    loadPosts()
+    loadPosts() // eslint-disable-line react-hooks/set-state-in-effect -- state is set only after the request resolves
   }, [loadPosts])
 
   const handleFileSelect = (e) => {

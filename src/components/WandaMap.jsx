@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { isLive } from '../lib/plans.js'
 import { Link } from 'react-router-dom'
-import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import { supabase } from '../lib/supabase.js'
 import {
@@ -133,7 +133,7 @@ function FitBounds({ points }) {
       const bounds = L.latLngBounds(points.map(p => [p.lat, p.lng]))
       map.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 })
     }
-  }, [points.length])
+  }, [points.length]) // eslint-disable-line react-hooks/exhaustive-deps -- refit only when pins are added or removed, not on every re-render
   return null
 }
 

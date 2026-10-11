@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
 import '../../admin.css'
 import { adminFetch, adminUpsert, adminDelete, uploadFile, clearCache } from '../../lib/cms.js'
-import { supabase, signOut } from '../../lib/supabase.js'
+import { supabase } from '../../lib/supabase.js'
 import { broadcastNotification, notifyListingApproved } from '../../lib/push.js'
 import { searchUsers, sendOfficialMessage, broadcastOfficialMessage } from '../../lib/messaging.js'
 import AdminGuard from './AdminGuard.jsx'
@@ -10,13 +10,7 @@ import WandaLogo from '../WandaLogo.jsx'
 const UsageAnalytics = lazy(() => import('./UsageAnalytics.jsx'))
 const BrandReview = lazy(() => import('./BrandReview.jsx'))
 import {
-  DataBarVerticalRegular, LocationRegular, GiftRegular, DiamondRegular,
-  MapRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular,
-  DismissCircleRegular, MailInboxRegular, WrenchRegular, PeopleRegular,
-  PersonRegular, ShieldCheckmarkRegular, EditRegular,
-  CoinMultipleRegular, StoreMicrosoftRegular, PlayCircleRegular,
-  ArrowSortRegular, BookQuestionMarkRegular, CalendarRegular,
-  ImageRegular, TextFontRegular, GlobeRegular, ChatRegular, PulseRegular
+  DataBarVerticalRegular, LocationRegular, GiftRegular, DiamondRegular, MapRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular, DismissCircleRegular, MailInboxRegular, WrenchRegular, PeopleRegular, PersonRegular, ShieldCheckmarkRegular, EditRegular, PlayCircleRegular, BookQuestionMarkRegular, ImageRegular, TextFontRegular, GlobeRegular, ChatRegular, PulseRegular,
 } from '@fluentui/react-icons'
 
 // Section configs
@@ -298,7 +292,7 @@ function Toast({ msg, type, onClose }) {
   return <div className={`admin-toast admin-toast-${type}`}>{type === 'success' ? <CheckmarkCircleRegular style={{ verticalAlign: 'middle' }} /> : <DismissCircleRegular style={{ verticalAlign: 'middle' }} />} {msg}</div>
 }
 
-function CrudSection({ table, session, profile }) {
+function CrudSection({ table, profile }) {
   const userRole = profile?.role || 'user'
   const canCreate = userRole === 'admin' || userRole === 'editor'
   const canDelete = userRole === 'admin'
@@ -316,7 +310,6 @@ function CrudSection({ table, session, profile }) {
   const cols = TABLE_COLS[table] || []
 
   const load = useCallback(async () => {
-    setLoading(true)
     try { 
       setRows(await adminFetch(table)) 
     } catch (e) { 
@@ -328,7 +321,7 @@ function CrudSection({ table, session, profile }) {
     setLoading(false)
   }, [table])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => { load() }, [load]) // eslint-disable-line react-hooks/set-state-in-effect -- state is set only after the request resolves
 
   function openCreate() {
     const defaults = {}
@@ -1363,7 +1356,6 @@ function SubmissionsSection({ session }) {
   const [actioning, setActioning] = useState(null)
 
   const loadSubmissions = useCallback(async () => {
-    setLoading(true)
     try {
       if (!supabase) throw new Error('Supabase client not initialized')
       const { data, error } = await supabase
@@ -1379,7 +1371,7 @@ function SubmissionsSection({ session }) {
   }, [])
 
   useEffect(() => {
-    loadSubmissions()
+    loadSubmissions() // eslint-disable-line react-hooks/set-state-in-effect -- state is set only after the request resolves
   }, [loadSubmissions])
 
   async function handleApprove(sub) {
@@ -1421,7 +1413,7 @@ function SubmissionsSection({ session }) {
       // Check if slug exists in cms_listings
       const { data: existing } = await supabase.from('cms_listings').select('id').eq('id', slug)
       if (existing && existing.length > 0) {
-        slug = `${slug}-${Math.floor(1000 + Math.random() * 9000)}`
+        slug = `${slug}-${String(sub.id).slice(0, 4)}`
       }
 
       // Copy to cms_listings
@@ -1662,7 +1654,7 @@ const TRADE_OPTIONS = [
   'cobbler', 'furniture-maker', 'interior-decorator', 'pest-control', 'arts-crafts'
 ]
 
-function HandymenCMSSection({ session }) {
+function HandymenCMSSection() {
   const [handymen, setHandymen] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -1674,7 +1666,6 @@ function HandymenCMSSection({ session }) {
   const [editData, setEditData] = useState({})
 
   const loadHandymen = useCallback(async () => {
-    setLoading(true)
     try {
       if (!supabase) throw new Error('Supabase client not initialized')
       const { data, error } = await supabase
@@ -1690,7 +1681,7 @@ function HandymenCMSSection({ session }) {
     setLoading(false)
   }, [])
 
-  useEffect(() => { loadHandymen() }, [loadHandymen])
+  useEffect(() => { loadHandymen() }, [loadHandymen]) // eslint-disable-line react-hooks/set-state-in-effect -- state is set only after the request resolves
 
   const filtered = handymen.filter(h => {
     if (filterTrade !== 'all' && h.trade !== filterTrade) return false
@@ -2000,11 +1991,7 @@ const SEO_ROUTES = [
   { path: '/handymen', label: 'Handymen', key: 'handymen' },
   { path: '/about', label: 'About', key: 'about' },
   { path: '/leaderboard', label: 'Leaderboard', key: 'leaderboard' },
-  { path: '/community', label: 'Community', key: 'community' },
-  { path: '/deals', label: 'Deals', key: 'deals' },
   { path: '/discovery', label: 'Discovery', key: 'discovery' },
-  { path: '/rewards', label: 'Rewards', key: 'rewards' },
-  { path: '/wordgame', label: 'Word Game', key: 'wordGame' },
   { path: '/trivia', label: 'Trivia', key: 'trivia' },
   { path: '/challenge', label: 'Challenge', key: 'challenge' },
 ]
@@ -2155,7 +2142,7 @@ function SEOSection({ session }) {
   )
 }
 
-function ReferralsSection({ session }) {
+function ReferralsSection() {
   const [referrals, setReferrals] = useState([])
   const [loading, setLoading] = useState(true)
   const [toast, setToast] = useState(null)
@@ -2305,16 +2292,16 @@ export default function AdminDashboard({ session, profile }) {
           {active === 'overview' && <Overview />}
           {active === 'usage' && <Suspense fallback={null}><UsageAnalytics /></Suspense>}
           {active === 'users' && <UsersSection session={session} profile={profile} />}
-          {active === 'referrals' && <ReferralsSection session={session} />}
+          {active === 'referrals' && <ReferralsSection />}
           {active === 'settings' && <SettingsSection session={session} />}
           {active === 'hero_page' && <HeroPageSection session={session} />}
           {active === 'submissions' && <SubmissionsSection session={session} />}
           {active === 'brands' && <BrandsSection />}
-          {active === 'handymen' && <HandymenCMSSection session={session} />}
+          {active === 'handymen' && <HandymenCMSSection />}
           {active === 'seo_og' && <SEOSection session={session} />}
           {active === 'admin_messages' && <AdminMessagesSection session={session} />}
-          {section?.table && <CrudSection table={section.table} session={session} profile={profile} />}
-          {section?.gameTable && <GameConfigSection table={section.gameTable} session={session} />}
+          {section?.table && <CrudSection key={section.table} table={section.table} profile={profile} />}
+          {section?.gameTable && <GameConfigSection key={section.gameTable} table={section.gameTable} />}
         </main>
       </div>
     </AdminGuard>
@@ -2402,7 +2389,7 @@ const GAME_TABLE_PK = {
   seasons: 'id',
 }
 
-function GameConfigSection({ table, session }) {
+function GameConfigSection({ table }) {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -2418,7 +2405,6 @@ function GameConfigSection({ table, session }) {
   const isEditing = modal && modal !== 'create'
 
   const load = useCallback(async () => {
-    setLoading(true)
     try {
       if (!supabase) throw new Error('Supabase not available')
       let query = supabase.from(table).select('*')
@@ -2442,7 +2428,7 @@ function GameConfigSection({ table, session }) {
     setLoading(false)
   }, [table, pk])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => { load() }, [load]) // eslint-disable-line react-hooks/set-state-in-effect -- state is set only after the request resolves
 
   function openCreate() {
     const defaults = {}

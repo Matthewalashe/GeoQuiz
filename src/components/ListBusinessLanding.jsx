@@ -13,7 +13,7 @@ const BENEFITS = [
 export default function ListBusinessLanding() {
   const navigate = useNavigate()
   const [session, setSession] = useState(null)
-  const [checking, setChecking] = useState(true)
+  const [checking, setChecking] = useState(!!supabase)
   const [listed, setListed] = useState(null)
 
   useEffect(() => {
@@ -27,7 +27,7 @@ export default function ListBusinessLanding() {
   }, [])
 
   useEffect(() => {
-    if (!supabase) { setChecking(false); return }
+    if (!supabase) return
     supabase.auth.getSession().then(({ data: { session: s } }) => {
       setSession(s)
       setChecking(false)

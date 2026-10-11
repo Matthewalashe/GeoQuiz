@@ -31,7 +31,7 @@ export function parseStringArray(val) {
   if (typeof val === 'string') {
     const trimmed = val.trim()
     if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
-      try { return JSON.parse(trimmed) } catch (e) {}
+      try { return JSON.parse(trimmed) } catch { /* not JSON */ }
     }
     if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
       return trimmed

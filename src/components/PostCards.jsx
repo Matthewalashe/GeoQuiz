@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { getPostcards } from '../lib/cms.js'
 import { playCorrect, playWrong, vibrate } from '../engine/audio.js'
 import { autoSubmitScore } from '../engine/leaderboard.js'
@@ -46,7 +46,6 @@ function getLevelConfig(level) {
 
 export default function PostCards() {
   const navigate = useNavigate()
-  const location = useLocation()
   const [allQuestions, setAllQuestions] = useState([])
   const [contentPacks, setContentPacks] = useState([])
   const [cmsLoading, setCmsLoading] = useState(true)
@@ -68,8 +67,7 @@ export default function PostCards() {
     { id: 'fb-8', image: '/images/postcards/tafawa-balewa-square.png', question: 'What is this Lagos venue?', options: ['Eko Atlantic','Tafawa Balewa Square','Bar Beach','Onikan Stadium'], correct: 1, category: 'landmarks', fact: 'Tafawa Balewa Square hosted Nigeria\'s Independence Day ceremony in 1960.', pack: 'lagos' },
   ]
 
-  function loadData() {
-    setCmsLoading(true); setCmsError(null)
+  function fetchData() {
     getPostcards().then(({ data, error }) => {
       if (error) { setCmsError(error); setCmsLoading(false); return }
       // Filter out entries with invalid options
@@ -92,7 +90,8 @@ export default function PostCards() {
       setCmsLoading(false)
     })
   }
-  useEffect(() => { loadData() }, [])
+  function loadData() { setCmsLoading(true); setCmsError(null); fetchData() }
+  useEffect(() => { fetchData() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const [pack, setPack] = useState('all')
   const [started, setStarted] = useState(false)
@@ -141,7 +140,6 @@ export default function PostCards() {
   }
 
   function resetForLevel(lvl) {
-    const config = getLevelConfig(lvl)
     const picked = pickQuestionsForLevel(lvl, allQuestions)
     setQuestions(picked)
     setIdx(0)

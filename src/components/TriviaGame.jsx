@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { CheckmarkCircleRegular, DismissCircleRegular } from '@fluentui/react-icons'
 import { playCorrect, playWrong, playTick, vibrate } from '../engine/audio.js'
 import { addXP } from '../engine/xp.js'
@@ -71,7 +71,6 @@ function CollectButton({ points, stars, onCollect, collected }) {
 // ── COMPONENT ─────────────────────────────────────────────────────────────
 export default function TriviaGame() {
   const navigate = useNavigate()
-  const location = useLocation()
   const { popXP, celebrateCorrect, celebrateWrong, openChest, showStarBurst, rewardProps } = useRewardSystem()
 
   // Level progression
@@ -85,8 +84,7 @@ export default function TriviaGame() {
   const [cmsLoading, setCmsLoading] = useState(true)
   const [cmsError, setCmsError] = useState(null)
 
-  function loadPacks() {
-    setCmsLoading(true); setCmsError(null)
+  function fetchPacks() {
     getTriviaPacks().then(({ data, error }) => {
       if (error) { setCmsError(error); setCmsLoading(false); return }
       setPACKS(data)
@@ -94,7 +92,8 @@ export default function TriviaGame() {
       setCmsLoading(false)
     })
   }
-  useEffect(() => { loadPacks() }, [])
+  function loadPacks() { setCmsLoading(true); setCmsError(null); fetchPacks() }
+  useEffect(() => { fetchPacks() }, [])
 
   const [selectedPack, setSelectedPack] = useState(null)
   const [started, setStarted] = useState(false)

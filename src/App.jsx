@@ -1,6 +1,5 @@
 import './auth.css'
 import './resultcard.css'
-// eslint-disable-next-line
 import { Routes, Route, useLocation, Link } from 'react-router-dom'
 import { useState, useEffect, Component } from 'react'
 import {
@@ -44,7 +43,8 @@ import Header from './components/Header.jsx'
 import Landing from './components/Landing.jsx'
 import InstallPrompt from './components/InstallPrompt.jsx'
 import PageTransition from './components/PageTransition.jsx'
-import SEO, { SEO_PAGES } from './components/SEO.jsx'
+import SEO from './components/SEO.jsx'
+import { SEO_PAGES } from './data/seoPages.js'
 
 // ─── Lazy-loaded routes for code splitting ───
 import { lazy, Suspense } from 'react'
@@ -93,13 +93,11 @@ const Search = lazy(() => import('./components/Search.jsx'))
 const WandaMap = lazy(() => import('./components/WandaMap.jsx'))
 const WorldPage = lazy(() => import('./world/WorldPage.jsx'))
 import ProfileCompletePrompt from './components/ProfileCompletePrompt.jsx'
-import { processDailyLogin, getXPData, getLevel, getLevelTitle, getCurrentLeague } from './engine/xp.js'
+import { processDailyLogin } from './engine/xp.js'
 import { scheduleNotifChecks, getNotifPermission } from './engine/notifications.js'
 import { supabase, getProfile, ensureProfile, syncLocalProgress } from './lib/supabase.js'
 import { getServerBalance, resetGuestWallet } from './engine/coinEconomy.js'
 import { trackPage, setAnalyticsToken } from './lib/analytics.js'
-// import { CelebrationOverlay, useCelebrations, checkMilestones } from './engine/celebrations.jsx'
-// import { getBalance } from './engine/coinEconomy.js'
 
 // Dark mode hook: monochrome theme (black/white, no gold)
 function useTheme() {
@@ -139,57 +137,7 @@ export default function App() {
   }, [])
   const [profile, setProfile] = useState(null)
 
-  // Auth & Profile management
-  useEffect(() => {
-    let authDone = false
-    const markReady = () => {
-      if (!authDone) {
-        authDone = true
-        // Dismiss splash screen once auth check is done
-        requestAnimationFrame(() => {
-          if (window.__dismissSplash) window.__dismissSplash()
-        })
-      }
-    }
-
-    if (!supabase) {
-      // No Supabase configured: skip auth, dismiss splash
-      markReady()
-      return
-    }
-
-    // Check initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session)
-      setAnalyticsToken(session?.access_token)
-      if (session?.user) handleAuthUser(session.user)
-      markReady()
-    }).catch(err => {
-      console.warn('[Auth] getSession failed:', err)
-      markReady()
-    })
-
-    // Listen for ALL auth changes (login, signup, OAuth callback, token refresh)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      console.log('[Auth]', event, session?.user?.email || 'no user')
-      setSession(session)
-      setAnalyticsToken(session?.access_token)
-      if (session?.user) {
-        handleAuthUser(session.user)
-      } else {
-        setProfile(null)
-        if (event === 'SIGNED_OUT') resetGuestWallet()
-      }
-    })
-
-    return () => subscription.unsubscribe()
-  }, [])
-
-  /**
-   * Called after ANY successful auth. Guarantees a profile exists.
-   * This is the safety net, if the DB trigger failed, this creates the profile.
-   */
-   async function handleAuthUser(user) {
+  async function handleAuthUser(user) {
     try {
       // ensureProfile: checks if profile exists, creates it if not
       const p = await ensureProfile(user)
@@ -262,14 +210,61 @@ export default function App() {
     }
   }
 
-  // const { celebrate, celebrationProps } = useCelebrations()
+  // Auth & Profile management
+  useEffect(() => {
+    let authDone = false
+    const markReady = () => {
+      if (!authDone) {
+        authDone = true
+        // Dismiss splash screen once auth check is done
+        requestAnimationFrame(() => {
+          if (window.__dismissSplash) window.__dismissSplash()
+        })
+      }
+    }
+
+    if (!supabase) {
+      // No Supabase configured: skip auth, dismiss splash
+      markReady()
+      return
+    }
+
+    // Check initial session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session)
+      setAnalyticsToken(session?.access_token)
+      if (session?.user) handleAuthUser(session.user)
+      markReady()
+    }).catch(err => {
+      console.warn('[Auth] getSession failed:', err)
+      markReady()
+    })
+
+    // Listen for ALL auth changes (login, signup, OAuth callback, token refresh)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      console.log('[Auth]', event, session?.user?.email || 'no user')
+      setSession(session)
+      setAnalyticsToken(session?.access_token)
+      if (session?.user) {
+        handleAuthUser(session.user)
+      } else {
+        setProfile(null)
+        if (event === 'SIGNED_OUT') resetGuestWallet()
+      }
+    })
+
+    return () => subscription.unsubscribe()
+  }, [])
+
+  /**
+   * Called after ANY successful auth. Guarantees a profile exists.
+   * This is the safety net, if the DB trigger failed, this creates the profile.
+   */
+ 
 
   // Process daily login XP
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
-    const prevXP = getXPData().totalXP
-    const prevLevel = getLevel(prevXP)
-    const prevLeague = getCurrentLeague(prevXP)
 
     const result = processDailyLogin()
     if (!result.alreadyLoggedIn) {
@@ -334,7 +329,6 @@ export default function App() {
           <Link to="/list-your-business" className="tab-cta"><StoreMicrosoftRegular fontSize={20} /> List your business</Link>
         </nav>
       )}
-      {/* <CelebrationOverlay {...celebrationProps} /> */}
       <Toaster />
       {walletTab && <Suspense fallback={null}><WalletSheet tab={walletTab} onClose={() => setWalletTab(null)} /></Suspense>}
       {session && profile && <ProfileCompletePrompt session={session} profile={profile} />}

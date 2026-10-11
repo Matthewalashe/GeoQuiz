@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { fetchLeaderboard, supabase } from '../lib/supabase.js'
-import { getCurrentLeague } from '../engine/xp.js'
 import { ProfileImg } from './Header.jsx'
 
 // ── Format large numbers (e.g. 1.2K, 15.4K) ──
@@ -37,6 +36,7 @@ export default function Leaderboard({ isEmbedded = false }) {
   const [fetchError, setFetchError] = useState(null)
   const [gameFilter, setGameFilter] = useState('all')
   const [timeFilter, setTimeFilter] = useState('all')
+  const [now] = useState(() => Date.now()) // when the page opened, for week and season filters
   const [currentUserId, setCurrentUserId] = useState(null)
 
   // Get current user
@@ -47,9 +47,7 @@ export default function Leaderboard({ isEmbedded = false }) {
     })
   }, [])
 
-  function loadLeaderboard() {
-    setLoading(true)
-    setFetchError(null)
+  function fetchBoard() {
     fetchLeaderboard(50)
       .then(data => setEntries(data))
       .catch(err => {
@@ -58,12 +56,12 @@ export default function Leaderboard({ isEmbedded = false }) {
       })
       .finally(() => setLoading(false))
   }
+  function loadLeaderboard() { setLoading(true); setFetchError(null); fetchBoard() }
 
-  useEffect(() => { loadLeaderboard() }, [])
+  useEffect(() => { fetchBoard() }, [])
 
   // Filter entries by time and game
   const filtered = useMemo(() => {
-    const now = Date.now()
     return entries.filter(e => {
       // Time filter
       if (timeFilter === 'week') {
@@ -77,7 +75,7 @@ export default function Leaderboard({ isEmbedded = false }) {
       // Game-specific filtering will work once per-game scores are tracked
       return true
     }).slice(0, 30)
-  }, [entries, timeFilter, gameFilter])
+  }, [entries, timeFilter, now])
 
   // Find current user's position
   const myEntry = useMemo(() => {
@@ -179,7 +177,6 @@ export default function Leaderboard({ isEmbedded = false }) {
                 if (!e) return null
                 const isMe = e.id === currentUserId
                 const podiumEmoji = idx === 0 ? '1st' : idx === 1 ? '2nd' : '3rd'
-                const league = getCurrentLeague(e.score)
                 return (
                   <div key={e.id || idx} className={`lb-podium-item lb-pos-${idx + 1} ${isMe ? 'lb-is-me' : ''}`} onClick={() => navigate(`/profile/${e.id}`)} style={{ cursor: 'pointer' }}>
                     <div className="lb-podium-avatar">
@@ -206,7 +203,6 @@ export default function Leaderboard({ isEmbedded = false }) {
             {rest.map((entry, i) => {
               const rank = 4 + i
               const isMe = entry.id === currentUserId
-              const league = getCurrentLeague(entry.score)
               return (
                 <div key={entry.id || rank} className={`lb-table-row ${isMe ? 'lb-row-me' : ''}`} onClick={() => navigate(`/profile/${entry.id}`)} style={{ cursor: 'pointer' }}>
                   <span className="lb-col-rank">{rank}</span>

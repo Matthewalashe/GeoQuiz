@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { CheckmarkCircleRegular, StarRegular, TrophyRegular, FireRegular } from '@fluentui/react-icons'
 import { getXPData, getLevel, getLevelTitle, getLevelProgress, getCurrentLeague, getNextLeague } from '../engine/xp.js'
 import { supabase } from '../lib/supabase.js'
@@ -11,28 +11,27 @@ import { playCelebration, playXPGain, playLevelUp, playStepComplete, playPerfect
  * Each screen has: sound, vibration, confetti, motion design, and a big CTA.
  */
 
+// "play something else" suggestions: games that are switched on
 const ALTS = [
- { type: 'quiz', path: '/play', label: 'Map Quiz', emoji: '' },
- { type: 'crossword', path: '/crossword', label: 'Crossword', emoji: '' },
- { type: 'adventure', path: '/adventure', label: 'Adventure', emoji: '' },
- { type: 'coloring', path: '/coloring', label: 'Coloring', emoji: '' },
- { type: 'puzzle', path: '/puzzle', label: 'Puzzle', emoji: '' },
- { type: 'word', path: '/wordgame', label: 'Word Game', emoji: '' },
- { type: 'trivia', path: '/trivia', label: 'Trivia', emoji: '' },
- { type: 'postcards', path: '/postcards', label: 'PostCards', emoji: '' },
+  { type: 'trivia', path: '/trivia', label: 'Trivia' },
+  { type: 'postcards', path: '/postcards', label: 'PostCards' },
+  { type: 'pinpoint', path: '/pinpoint', label: 'PinPoint' },
+  { type: 'quiz', path: '/play', label: 'Map Quiz' },
+  { type: 'world', path: '/world', label: 'Wanda World' },
 ]
 
 // Confetti particle system
+const CONFETTI_COLORS = ['#0F1419', '#E8C97A', '#22c55e', '#0ea5e9', '#f97316', '#ef4444', '#8b5cf6']
+const makePieces = (n) => Array.from({ length: n }, () => ({
+  left: Math.random() * 100, delay: Math.random() * 0.6, dur: 1.5 + Math.random() * 1.5, size: 4 + Math.random() * 6,
+  color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)], rotation: Math.random() * 360,
+}))
+
+// Confetti particle system: pieces are placed once, so re-renders (the score count-up) don't make them jump
 function Confetti({ count = 40, active }) {
+  const [pieces] = useState(() => makePieces(count))
   if (!active) return null
-  const particles = Array.from({ length: count }, (_, i) => {
-    const left = Math.random() * 100
-    const delay = Math.random() * 0.6
-    const dur = 1.5 + Math.random() * 1.5
-    const size = 4 + Math.random() * 6
-    const colors = ['#0F1419', '#E8C97A', '#22c55e', '#0ea5e9', '#f97316', '#ef4444', '#8b5cf6']
-    const color = colors[Math.floor(Math.random() * colors.length)]
-    const rotation = Math.random() * 360
+  const particles = pieces.map(({ left, delay, dur, size, color, rotation }, i) => {
     return (
       <div
         key={i}
@@ -64,7 +63,6 @@ export default function ResultCard({
   onPlayAgain,
   children,
 }) {
-  const navigate = useNavigate()
   const [step, setStep] = useState(0)
   const [shared, setShared] = useState(false)
   const [isLoggedIn, setIsLoggedIn] = useState(false)
@@ -98,12 +96,11 @@ export default function ResultCard({
   useEffect(() => {
     if (pct >= 80) { playPerfect(); vibrate([50, 30, 50, 30, 100]) }
     else { playCelebration(); vibrate([50, 30, 50]) }
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once, when the card appears
 
   // Count-up animation for score percentage
   useEffect(() => {
     if (step !== 0) return
-    setCountUp(0)
     const target = pct
     const duration = 1200
     const startTime = Date.now()

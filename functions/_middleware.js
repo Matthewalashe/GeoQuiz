@@ -207,7 +207,7 @@ function isCrawler(userAgent) {
 
 // Extract event slug from path like /pass/my-event-abc123
 function getEventSlug(path) {
-  const match = path.match(/^\/pass\/([a-z0-9][a-z0-9\-]+)$/)
+  const match = path.match(/^\/pass\/([a-z0-9][a-z0-9-]+)$/)
   if (!match) return null
   const slug = match[1]
   // Exclude known non-event routes
