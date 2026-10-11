@@ -141,10 +141,9 @@ export default function App() {
         try {
           createNotification(user.id, { type: 'info', title: 'Welcome to Wanda!', body: 'You just joined Nigeria\'s most exciting exploration platform. Let\'s get started!', link: '/' }).catch(() => {})
           setTimeout(() => createNotification(user.id, { type: 'info', title: 'Explore Nigeria', body: 'Discover restaurants, hotels, attractions across Nigeria with interactive maps.', link: '/explore' }).catch(() => {}), 500)
-          setTimeout(() => createNotification(user.id, { type: 'info', title: 'Play and Win', body: 'Test your knowledge with geography quizzes, word games, trivia, and more. Earn XP and climb the leaderboard!', link: '/play' }).catch(() => {}), 1000)
+          setTimeout(() => createNotification(user.id, { type: 'info', title: 'Play and Win', body: 'Map Quiz, Trivia, PostCards, PinPoint and Wanda World. Earn XP and coins and climb the leaderboard.', link: '/play' }).catch(() => {}), 1000)
           setTimeout(() => createNotification(user.id, { type: 'info', title: 'Events and Passes', body: 'RSVP to events, download your event pass, and connect with other attendees.', link: '/pass' }).catch(() => {}), 1500)
-          setTimeout(() => createNotification(user.id, { type: 'info', title: 'List Your Business', body: 'Own a business? List it free so people can find you.', link: '/list-your-business' }).catch(() => {}), 2000)
-          // setTimeout(() => createNotification(user.id, { type: 'info', title: 'Achievements and Rewards', body: 'Complete challenges, earn badges, collect daily rewards, and unlock exclusive content.', link: '/achievements' }).catch(() => {}), 2500)
+          setTimeout(() => createNotification(user.id, { type: 'info', title: 'Open a shop', body: 'Own a business? Open a shop on Wanda so people can find you, message you and pay you.', link: '/list-your-business' }).catch(() => {}), 2000)
         } catch { /* welcome notifications are never critical */ }
       }
 
@@ -157,7 +156,7 @@ export default function App() {
           createNotification(user.id, {
             type: 'info',
             title: 'Wanda just got better!',
-            body: `Version ${ver.version} is here! New features and improvements. Pull down to refresh!`,
+            body: 'New games, a new Home and Updates, and faster pictures. Have a look around.',
             link: '/notifications'
           }).catch(() => {})
         }

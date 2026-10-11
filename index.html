@@ -278,12 +278,27 @@
       });
       setTimeout(function () { try { sessionStorage.removeItem('wanda_chunk_reload'); } catch (err) { /* ignore */ } }, 15000);
 
+      // Updates: sw.js is always fetched fresh; open apps look for a new version every 30 minutes and
+      // when brought back to the screen, and reload once when it takes over (installed PWAs included).
       if ('serviceWorker' in navigator) {
+        var hadController = !!navigator.serviceWorker.controller;
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          if (!hadController) { hadController = true; return; } // first install: nothing old to replace
+          try {
+            if (sessionStorage.getItem('wanda_sw_reloaded')) return;
+            sessionStorage.setItem('wanda_sw_reloaded', '1');
+          } catch (err) { /* storage blocked: still reload once */ }
+          location.reload();
+        });
         window.addEventListener('load', function () {
-          navigator.serviceWorker.register('/sw.js').then(function (reg) {
+          navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(function (reg) {
             if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-            reg.update().catch(function () {});
+            var check = function () { reg.update().catch(function () {}); };
+            check();
+            setInterval(check, 30 * 60 * 1000);
+            document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
           }).catch(function () {});
+          setTimeout(function () { try { sessionStorage.removeItem('wanda_sw_reloaded'); } catch (err) { /* ignore */ } }, 20000);
         });
       }
     </script>

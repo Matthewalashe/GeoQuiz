@@ -3,7 +3,7 @@
 // static: hashed /assets/* files, cache-first, kept across deploys (their names change when they change)
 // media:  /images, /data, icons — stale-while-revalidate
 // world:  Lagos city data (?v=content hash) — cache-first, only the newest version kept
-const SHELL = 'wanda-shell-v28'
+const SHELL = 'wanda-shell-v29'
 const STATIC = 'wanda-static'
 const MEDIA = 'wanda-media'
 const WORLD = 'wanda-world'
