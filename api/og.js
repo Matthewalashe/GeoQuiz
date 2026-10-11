@@ -54,7 +54,19 @@ async function cmsImage(key) {
   return img && !/\/og\/og-/.test(img) ? img : null // the old generated banners are retired
 }
 
-async function dynamicRoute(path) {
+async function dynamicRoute(path, query) {
+  // invite links: /auth?ref=CODE
+  if (path === '/auth') {
+    const ref = /^[a-z0-9-]{4,40}$/i.test(query.get('ref') || '') ? query.get('ref') : null
+    const u = ref ? await one(`profiles?referral_code=eq.${encodeURIComponent(ref)}&select=full_name,username`) : null
+    const name = u ? (u.full_name || u.username || '').trim().split(/\s+/)[0] : ''
+    return {
+      title: name ? `${name} invited you to Wanda` : 'Join Wanda',
+      description: 'Discover Lagos: places, shops, events and games. Join free and you both earn rewards.',
+      image: await cmsImage('home'),
+      keepQuery: !!ref,
+    }
+  }
   let m = path.match(/^\/business\/([a-f0-9-]{36})$/i)
   if (m) {
     const b = await one(`business_listings?id=eq.${m[1]}&select=name,description,logo_url,photos,trade,category,subcategory,area`)
@@ -78,7 +90,7 @@ async function dynamicRoute(path) {
         p.user_id ? one(`profiles?id=eq.${p.user_id}&select=username,full_name,avatar_url`) : null,
         p.listing_id ? one(`business_listings?id=eq.${p.listing_id}&select=name,logo_url`) : null,
       ])
-      const name = shop?.name || u?.full_name || u?.username || 'Someone'
+      const name = (shop?.name || u?.full_name || u?.username || 'Someone').trim()
       return { title: `${name} on Wanda`, description: clip(p.body || `An update from ${name}.`), image: p.image_url || shop?.logo_url || u?.avatar_url, large: !!p.image_url }
     }
   }
@@ -86,7 +98,7 @@ async function dynamicRoute(path) {
   if (m) {
     const u = await one(`profiles?id=eq.${m[1]}&select=username,full_name,avatar_url,bio`)
     if (u) {
-      const name = u.full_name || u.username || 'Explorer'
+      const name = (u.full_name || u.username || 'Explorer').trim()
       return { title: `${name} on Wanda`, description: clip(u.bio || `Updates and shops from ${name} on Wanda.`), image: u.avatar_url }
     }
   }
@@ -125,9 +137,11 @@ function page({ title, description, image, url, large }) {
 }
 
 export default async function handler(req, res) {
-  const path = String(req.query.path || '/').split('?')[0].replace(/\/+$/, '') || '/'
-  const url = `${SITE_URL}${path === '/' ? '' : path}`
-  let meta = await dynamicRoute(path)
+  const [rawPath, rawQuery = ''] = String(req.query.path || '/').split('?')
+  const path = rawPath.replace(/\/+$/, '') || '/'
+  const query = new URLSearchParams(rawQuery)
+  let meta = await dynamicRoute(path, query)
+  const url = `${SITE_URL}${path === '/' ? '' : path}${meta?.keepQuery ? `?${query}` : ''}`
   if (!meta) {
     const s = STATIC_ROUTES[path] || STATIC_ROUTES['/']
     meta = { ...s, image: await cmsImage(s.key) }

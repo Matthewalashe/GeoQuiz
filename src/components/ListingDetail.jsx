@@ -1,8 +1,8 @@
 import { useParams, useNavigate, Link } from 'react-router-dom'
+import { shareLink } from '../lib/share.js'
 import { useState, useEffect } from 'react'
 import {
-  ArrowLeftRegular, StarFilled, CallRegular, GlobeRegular, ShareRegular, CheckmarkRegular,
-  DirectionsRegular, LocationRegular, ClockRegular, StoreMicrosoftRegular, ChevronRightRegular, PlayCircleRegular,
+  ArrowLeftRegular, StarFilled, CallRegular, GlobeRegular, ShareRegular, DirectionsRegular, LocationRegular, ClockRegular, StoreMicrosoftRegular, ChevronRightRegular, PlayCircleRegular,
 } from '@fluentui/react-icons'
 import { getListings } from '../lib/cms.js'
 import { trackFeature } from '../lib/analytics.js'
@@ -36,7 +36,6 @@ export default function ListingDetail() {
   const [error, setError] = useState(null)
   const [retry, setRetry] = useState(0)
   const [fullscreenIdx, setFullscreenIdx] = useState(null)
-  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     let live = true
@@ -83,9 +82,9 @@ export default function ListingDetail() {
     ? `From ${naira(listing.price_min)}${listing.price_max ? ` – ${naira(listing.price_max)}` : ''}`
     : listing.price_min === 0 ? 'Free entry' : null
 
+  // always the public page (it has a preview), even when opened inside Wanda World
   function share() {
-    if (navigator.share) navigator.share({ title: listing.name, text: listing.description, url: window.location.href }).catch(() => {})
-    else { navigator.clipboard?.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 2000) }
+    shareLink({ title: listing.name, text: listing.description ? listing.description.slice(0, 140) : `${listing.name} on Wanda`, url: `${window.location.origin}/explore/${listing.id}` })
   }
 
   return (
@@ -99,7 +98,7 @@ export default function ListingDetail() {
         <div className="ld-hero-overlay">
           <button className="ld-back-btn" onClick={() => navigate(-1)} aria-label="Back"><ArrowLeftRegular fontSize={20} /></button>
           <div className="ld-hero-actions">
-            <button className="ld-icon-btn" onClick={share} aria-label="Share">{copied ? <CheckmarkRegular fontSize={18} /> : <ShareRegular fontSize={18} />}</button>
+            <button className="ld-icon-btn" onClick={share} aria-label="Share"><ShareRegular fontSize={18} /></button>
           </div>
         </div>
       </div>
