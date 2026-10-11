@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
-import { ArrowLeftRegular, ArrowDownloadRegular, ShareRegular } from '@fluentui/react-icons'
+import { ArrowLeftRegular, ArrowDownloadRegular, ShareRegular, TicketDiagonalRegular } from '@fluentui/react-icons'
+import { shareLink } from '../lib/share.js'
+import { EmptyState } from './ui/index.jsx'
 
 function formatDate(d) {
   if (!d) return ''
@@ -29,10 +31,10 @@ function drawQRCode(ctx, x, y, size, url) {
       ctx.roundRect(x - 6, y - 6, size + 12, size + 12, 8)
       ctx.fill()
       ctx.fillStyle = '#1a1a2e'
-      ctx.font = '600 11px Inter, sans-serif'
+      ctx.font = '600 11px "Public Sans", sans-serif'
       ctx.textAlign = 'center'
       ctx.fillText('Scan at:', x + size / 2, y + size / 2 - 8)
-      ctx.font = '500 9px Inter, sans-serif'
+      ctx.font = '500 9px "Public Sans", sans-serif'
       ctx.fillText(url, x + size / 2, y + size / 2 + 8)
       resolve()
     }
@@ -81,28 +83,32 @@ export default function EventPass() {
   const canvasRef = useRef(null)
   const [event, setEvent] = useState(null)
   const [profile, setProfile] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [rsvp, setRsvp] = useState(null)
+  const [state, setState] = useState('loading') // loading | ready | missing | not_going
 
   useEffect(() => {
-    async function load() {
-      const { data: session } = await supabase?.auth.getSession()
-      if (!session?.session) return navigate(`/auth?redirect=/pass/${slug}/ticket`)
-
-      const { data: prof } = await supabase.from('profiles').select('*')
-        .eq('id', session.session.user.id).single()
+    if (!supabase) return
+    let live = true
+    ;(async () => {
+      const { data: auth } = await supabase.auth.getSession()
+      const uid = auth?.session?.user?.id
+      if (!uid) { navigate(`/auth?redirect=/pass/${slug}/ticket`, { replace: true }); return }
+      const [{ data: prof }, { data: ev }] = await Promise.all([
+        supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
+        supabase.from('events').select('*').eq('slug', slug).maybeSingle(),
+      ])
+      if (!live) return
+      if (!ev) { setState('missing'); return }
+      // only people on the guest list get a pass
+      const { data: mine } = await supabase.from('event_rsvps').select('*').eq('event_id', ev.id).eq('user_id', uid).maybeSingle()
+      if (!live) return
       setProfile(prof)
-
-      const { data: ev } = await supabase.from('events').select('*').eq('slug', slug).single()
       setEvent(ev)
-      setLoading(false)
-    }
-    load()
-  }, [slug])
-
-  useEffect(() => {
-    if (!event || !profile || !canvasRef.current) return
-    renderPass()
-  }, [event, profile])
+      setRsvp(mine)
+      setState(mine?.status === 'interested' || ev.organizer_id === uid ? 'ready' : 'not_going')
+    })()
+    return () => { live = false }
+  }, [slug, navigate])
 
   function renderPass() {
     const canvas = canvasRef.current
@@ -139,7 +145,7 @@ export default function EventPass() {
     // Ticket number (top right)
     const ticketNum = `#${(profile?.id || 'guest').slice(0, 6).toUpperCase()}`
     ctx.fillStyle = 'rgba(255,255,255,0.2)'
-    ctx.font = '500 10px "Space Grotesk", Inter, sans-serif'
+    ctx.font = '500 10px "Public Sans", sans-serif'
     ctx.textAlign = 'right'
     ctx.fillText(ticketNum, W - 24, 24)
 
@@ -161,25 +167,25 @@ export default function EventPass() {
 
     // "WANDA PASS" header
     ctx.fillStyle = '#0F1419'
-    ctx.font = '700 11px "Space Grotesk", Inter, sans-serif'
+    ctx.font = '700 11px "Public Sans", sans-serif'
     ctx.textAlign = 'center'
     ctx.fillText('\u2726  W A N D A   P A S S  \u2726', W / 2, yStart)
 
     // "ADMIT ONE" decorative text
     ctx.fillStyle = 'rgba(0,0,0,0.06)'
-    ctx.font = '700 9px "Space Grotesk", Inter, sans-serif'
+    ctx.font = '700 9px "Public Sans", sans-serif'
     ctx.fillText('A D M I T   O N E', W / 2, yStart + 16)
 
     // Event title
     ctx.fillStyle = '#ffffff'
-    ctx.font = '700 22px "Space Grotesk", Inter, sans-serif'
+    ctx.font = '700 22px "Public Sans", sans-serif'
     ctx.textAlign = 'center'
     const titleH = wrapText(ctx, event.title, W / 2, yStart + 40, W - 60, 28, 2)
 
     // Category badge
-    ctx.fillStyle = 'rgba(0,0,0,0.10)'
+    ctx.fillStyle = '#F5C518'
     const catText = event.category || 'Event'
-    ctx.font = '600 11px Inter, sans-serif'
+    ctx.font = '600 11px "Public Sans", sans-serif'
     const catW = ctx.measureText(catText).width + 24
     const catY = yStart + 24 + titleH + 6
     ctx.beginPath()
@@ -209,37 +215,37 @@ export default function EventPass() {
 
     // Date
     ctx.fillStyle = 'rgba(255,255,255,0.45)'
-    ctx.font = '500 10px Inter, sans-serif'
+    ctx.font = '500 10px "Public Sans", sans-serif'
     ctx.fillText('DATE', 40, detailY)
     ctx.fillStyle = '#ffffff'
-    ctx.font = '600 14px Inter, sans-serif'
+    ctx.font = '600 14px "Public Sans", sans-serif'
     ctx.fillText(formatDate(event.start_date), 40, detailY + 18)
 
     // Time
     if (event.start_time) {
       ctx.fillStyle = 'rgba(255,255,255,0.45)'
-      ctx.font = '500 10px Inter, sans-serif'
+      ctx.font = '500 10px "Public Sans", sans-serif'
       ctx.fillText('TIME', W / 2, detailY)
       ctx.fillStyle = '#ffffff'
-      ctx.font = '600 14px Inter, sans-serif'
-      ctx.fillText(`${event.start_time}${event.end_time ? ' \u2014 ' + event.end_time : ''}`, W / 2, detailY + 18)
+      ctx.font = '600 14px "Public Sans", sans-serif'
+      ctx.fillText(`${event.start_time}${event.end_time ? ' to ' + event.end_time : ''}`, W / 2, detailY + 18)
     }
 
     // Venue
     ctx.fillStyle = 'rgba(255,255,255,0.45)'
-    ctx.font = '500 10px Inter, sans-serif'
+    ctx.font = '500 10px "Public Sans", sans-serif'
     ctx.fillText('VENUE', 40, detailY + 46)
     ctx.fillStyle = '#ffffff'
-    ctx.font = '600 14px Inter, sans-serif'
+    ctx.font = '600 14px "Public Sans", sans-serif'
     const venue = event.venue_type === 'virtual' ? 'Online Event' : (event.venue_name || 'TBA')
     wrapText(ctx, venue, 40, detailY + 64, W / 2 - 50, 16, 2)
 
     // Price
     ctx.fillStyle = 'rgba(255,255,255,0.45)'
-    ctx.font = '500 10px Inter, sans-serif'
+    ctx.font = '500 10px "Public Sans", sans-serif'
     ctx.fillText('PRICE', W / 2, detailY + 46)
     ctx.fillStyle = '#ffffff'
-    ctx.font = '600 14px Inter, sans-serif'
+    ctx.font = '600 14px "Public Sans", sans-serif'
     ctx.fillText(event.is_free ? 'FREE \ud83c\udf89' : `\u20a6${Number(event.price).toLocaleString()}`, W / 2, detailY + 64)
 
     // Dashed separator 2 with notches
@@ -258,11 +264,11 @@ export default function EventPass() {
     // Attendee name
     const attendeeY = detailY + 112
     ctx.fillStyle = 'rgba(255,255,255,0.45)'
-    ctx.font = '500 10px Inter, sans-serif'
+    ctx.font = '500 10px "Public Sans", sans-serif'
     ctx.textAlign = 'center'
     ctx.fillText('ATTENDEE', W / 2, attendeeY)
     ctx.fillStyle = '#ffffff'
-    ctx.font = '700 18px "Space Grotesk", Inter, sans-serif'
+    ctx.font = '700 18px "Public Sans", sans-serif'
     const attendeeName = profile?.display_name || profile?.full_name || 'Guest'
     ctx.fillText(attendeeName, W / 2, attendeeY + 24)
 
@@ -270,12 +276,12 @@ export default function EventPass() {
     const qrSize = 130
     const qrX = (W - qrSize) / 2
     const qrY = attendeeY + 44
-    const qrUrl = `https://visitnaija.online/pass/${event.slug}`
+    const qrUrl = `https://visitnaija.online/pass/${event.slug}${rsvp?.id ? `?ticket=${rsvp.id}` : ''}`
     drawQRCode(ctx, qrX, qrY, qrSize, qrUrl)
 
     // Scan instruction
     ctx.fillStyle = 'rgba(255,255,255,0.4)'
-    ctx.font = '400 10px Inter, sans-serif'
+    ctx.font = '400 10px "Public Sans", sans-serif'
     ctx.textAlign = 'center'
     ctx.fillText('Scan to verify', W / 2, qrY + qrSize + 16)
 
@@ -285,7 +291,7 @@ export default function EventPass() {
 
     // Footer
     ctx.fillStyle = 'rgba(255,255,255,0.3)'
-    ctx.font = '400 9px Inter, sans-serif'
+    ctx.font = '400 9px "Public Sans", sans-serif'
     ctx.fillText('visitnaija.online', W / 2, H - 16)
 
     // Load and draw event image if available
@@ -322,6 +328,10 @@ export default function EventPass() {
     link.click()
   }
 
+  useEffect(() => {
+    if (state === 'ready' && canvasRef.current) renderPass()
+  }, [state]) // eslint-disable-line react-hooks/exhaustive-deps
+
   async function sharePass() {
     if (!canvasRef.current) return
     const url = `https://visitnaija.online/pass/${event.slug}`
@@ -337,26 +347,31 @@ export default function EventPass() {
           return
         }
       }
-    } catch (e) { /* fallback below */ }
-    // Fallback: share text + link
-    if (navigator.share) {
-      navigator.share({ title: event.title, text, url }).catch(() => {})
-    } else {
-      navigator.clipboard?.writeText(`${text}\n${url}`)
-    }
+    } catch { /* fall back to sharing the link */ }
+    shareLink({ title: event.title, text, url })
   }
 
-  if (loading) return (
+  if (state === 'loading') return (
     <div className="ed-loading">
       <div className="ed-spinner" />
-      <p>Generating your pass...</p>
+      <p>Getting your pass…</p>
     </div>
   )
+  if (state === 'missing') {
+    return <EmptyState mark title="We couldn’t find this event" action={<Link to="/pass" className="ui-btn ui-btn--primary">See events</Link>}>It may have been removed or the link is wrong.</EmptyState>
+  }
+  if (state === 'not_going') {
+    return (
+      <EmptyState icon={<TicketDiagonalRegular />} title="You don’t have a pass yet" action={<Link to={`/pass/${slug}`} className="ui-btn ui-btn--primary">Go to the event</Link>}>
+        Say you’re going on the event page and your pass appears here.
+      </EmptyState>
+    )
+  }
 
   return (
     <div className="ep-wrapper">
       <div className="ep-header">
-        <button className="ce-back" onClick={() => navigate(`/pass/${slug}`)}>
+        <button className="cv-icon" aria-label="Back to the event" onClick={() => navigate(`/pass/${slug}`)}>
           <ArrowLeftRegular fontSize={18} />
         </button>
         <h2>Your Event Pass</h2>
@@ -365,14 +380,14 @@ export default function EventPass() {
         <canvas ref={canvasRef} className="ep-canvas" />
       </div>
       <div className="ep-actions">
-        <button className="btn btn-primary ep-download" onClick={downloadPass}>
-          <ArrowDownloadRegular fontSize={18} /> Download Pass
+        <button className="ui-btn ui-btn--primary ep-download" onClick={downloadPass}>
+          <ArrowDownloadRegular fontSize={18} /> Save pass
         </button>
-        <button className="btn btn-outline ep-share" onClick={sharePass}>
-          <ShareRegular fontSize={18} /> Share Pass
+        <button className="ui-btn ep-share" onClick={sharePass}>
+          <ShareRegular fontSize={18} /> Share
         </button>
       </div>
-      <p className="ep-note">Screenshot or download to save your digital ticket</p>
+      <p className="ep-note">Show this at the door. Save it so it works without data.</p>
 
       <style>{`
         .ep-wrapper {
@@ -387,7 +402,7 @@ export default function EventPass() {
           display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem;
         }
         .ep-header h2 {
-          font-family: var(--font-head); font-size: 1.3rem; font-weight: 700; margin: 0;
+          font-size: 1.3rem; font-weight: 900; letter-spacing: -0.02em; margin: 0;
         }
         .ep-canvas-wrap {
           display: flex; justify-content: center; margin-bottom: 1.5rem;
@@ -405,11 +420,7 @@ export default function EventPass() {
         .ep-actions {
           display: flex; gap: 0.75rem; margin-bottom: 0.75rem;
         }
-        .ep-download, .ep-share {
-          flex: 1; display: flex; align-items: center; justify-content: center;
-          gap: 0.5rem; padding: 0.85rem; font-size: 0.95rem; font-weight: 700;
-          font-family: var(--font-head); border-radius: 12px;
-        }
+        .ep-download, .ep-share { flex: 1; min-height: 48px; justify-content: center; white-space: nowrap; }
         .ep-note {
           text-align: center; font-size: 0.8rem; color: var(--text-secondary);
         }

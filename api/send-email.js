@@ -58,13 +58,13 @@ function buildWelcome(data) {
     // Body
     '<div style="padding:28px 24px;color:#374151;font-size:15px;line-height:1.7">',
     '<p style="margin:0 0 16px">Hello,</p>',
-    '<p style="margin:0 0 16px">We built Wanda because we wanted a better way to discover Nigeria. A simple, fast, and beautiful way to explore places, find trusted vendors, shop local, and experience the culture &mdash; all in one app.</p>',
+    '<p style="margin:0 0 16px">We built Wanda because we wanted a better way to discover Nigeria. A simple, fast, and beautiful way to explore places, find trusted vendors, shop local, and experience the culture, all in one app.</p>',
     '<p style="margin:0 0 16px">We\'re just getting started, and having you here means a lot.</p>',
     // Features table
     '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0">',
     _fRow('Explore Lagos', 'Restaurants, hotels, beaches, parks & hidden gems'),
     _fRow('Play Geography Games', '8 game modes: quiz, trivia, word games, puzzles & more'),
-    _fRow('Earn XP & Climb Leagues', 'Bronze, Silver, Gold, Diamond &mdash; compete on the leaderboard'),
+    _fRow('Earn XP & Climb Leagues', 'Bronze, Silver, Gold, Diamond: compete on the leaderboard'),
     _fRow('List Your Business Free', 'Get discovered by thousands of users across Nigeria'),
     _fRow('Events & Wanda Pass', 'Discover events, RSVP, and access exclusive experiences'),
     '</table>',
@@ -78,7 +78,7 @@ function buildWelcome(data) {
     '</div>',
     // Footer
     '<div style="text-align:center;padding:20px 24px">',
-    '<p style="color:#9ca3af;font-size:12px;margin:0 0 4px">Wanda &mdash; Experience Nigeria</p>',
+    '<p style="color:#9ca3af;font-size:12px;margin:0 0 4px">Wanda · Experience Nigeria</p>',
     '<p style="color:#9ca3af;font-size:12px;margin:0">Built with love by <a href="' + SITE_URL + '" style="color:#B07C2E;text-decoration:none">WhiteArts Technologies</a></p>',
     '</div>',
     '</div></body></html>'
@@ -116,9 +116,9 @@ function buildApproval(data) {
     '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0">',
     _fRow('Add Photos', 'Upload photos of your work or business to attract more customers'),
     _fRow('Share Your Profile', 'Send your Wanda listing link to friends and customers'),
-    _fRow('Play Games & Earn Rewards', 'Geography quizzes, trivia, puzzles &mdash; earn XP and coins'),
+    _fRow('Play Games & Earn Rewards', 'Geography quizzes, trivia and puzzles: earn XP and coins'),
     _fRow('Explore Lagos', 'Discover restaurants, hotels, beaches & hidden gems near you'),
-    _fRow('Join the Community', 'Connect with fellow Nigerians &mdash; share tips, post reviews, chat'),
+    _fRow('Join the Community', 'Connect with fellow Nigerians: share tips, post reviews, chat'),
     '</table>',
     '<p style="margin:0 0 16px">Thank you for being part of Wanda. Together, we\'re building a better way to discover Nigeria.</p>',
     '<div><div style="color:#B07C2E;font-weight:600">Matthew Alashe</div><div style="color:#6b7280;font-size:13px">Founder, Wanda</div></div>',
@@ -130,7 +130,7 @@ function buildApproval(data) {
     '</div>',
     // Footer
     '<div style="text-align:center;padding:20px 24px">',
-    '<p style="color:#9ca3af;font-size:12px;margin:0 0 4px">Wanda &mdash; Experience Nigeria</p>',
+    '<p style="color:#9ca3af;font-size:12px;margin:0 0 4px">Wanda · Experience Nigeria</p>',
     '<p style="color:#9ca3af;font-size:12px;margin:0">Built with love by <a href="' + SITE_URL + '" style="color:#B07C2E;text-decoration:none">WhiteArts Technologies</a></p>',
     '</div>',
     '</div></body></html>'
@@ -174,7 +174,7 @@ function buildChallenge(data) {
     '</div>',
     '</div>',
     '<div style="text-align:center;padding:20px 24px">',
-    '<p style="color:#9ca3af;font-size:12px;margin:0 0 4px">Wanda &mdash; Experience Nigeria</p>',
+    '<p style="color:#9ca3af;font-size:12px;margin:0 0 4px">Wanda · Experience Nigeria</p>',
     '<p style="color:#9ca3af;font-size:12px;margin:0">Built with love by <a href="' + SITE_URL + '" style="color:#B07C2E;text-decoration:none">WhiteArts Technologies</a></p>',
     '</div>',
     '</div></body></html>'
@@ -212,7 +212,7 @@ function buildBusinessUpdate(data) {
     '</div>',
     '</div>',
     '<div style="text-align:center;padding:20px 24px">',
-    '<p style="color:#9ca3af;font-size:12px;margin:0 0 4px">Wanda &mdash; Experience Nigeria</p>',
+    '<p style="color:#9ca3af;font-size:12px;margin:0 0 4px">Wanda · Experience Nigeria</p>',
     '<p style="color:#9ca3af;font-size:12px;margin:0">Built with love by <a href="' + SITE_URL + '" style="color:#B07C2E;text-decoration:none">WhiteArts Technologies</a></p>',
     '</div>',
     '</div></body></html>'

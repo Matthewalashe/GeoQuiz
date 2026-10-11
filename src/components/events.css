@@ -56,3 +56,5 @@
 .ev-err { color: var(--red) !important; }
 .ev-h--past { margin-top: 28px; }
 .ev-grid--past .ev-card { opacity: 0.85; }
+.ev-when { position: absolute; right: 10px; top: 10px; padding: 4px 9px; border-radius: 999px; background: var(--wanda-gold); color: #0f1419; font-size: 0.74rem; font-weight: 800; }
+.ev-when.live { background: #dc2626; color: #fff; }

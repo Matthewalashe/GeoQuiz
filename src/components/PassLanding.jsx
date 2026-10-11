@@ -4,6 +4,7 @@ import { submitWaitlist, supabase } from '../lib/supabase.js'
 import { img } from '../lib/imageOptimizer.js'
 import { AddRegular, ChevronLeftRegular, ChevronRightRegular, LocationRegular, CalendarRegular, TicketDiagonalRegular, QrCodeRegular, CheckmarkCircleFilled } from '@fluentui/react-icons'
 import { PageHeader, EmptyState, Segmented } from './ui/index.jsx'
+import { eventWindow, eventStatus } from '../lib/events.js'
 import './events.css'
 
 // Public holidays that fall on the same date every year. Movable ones (Easter, Eid) and
@@ -16,18 +17,19 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const naira = (n) => `₦${Number(n || 0).toLocaleString('en-NG')}`
 const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 
-function EventCard({ ev }) {
-  const d = new Date(ev.start_date)
+function EventCard({ ev, status }) {
+  const d = eventWindow(ev).start
   return (
     <Link to={`/pass/${ev.slug}`} className="ev-card">
       <div className="ev-card-img">
         {ev.image_url ? <img src={img(ev.image_url, 480)} alt="" loading="lazy" decoding="async" /> : <TicketDiagonalRegular />}
         <span className="ev-date"><b>{d.getDate()}</b>{MONTHS[d.getMonth()].slice(0, 3)}</span>
+        {status?.label && !status.ended && <span className={`ev-when ${status.live ? 'live' : ''}`}>{status.label}</span>}
       </div>
       <div className="ev-card-body">
         <h3>{ev.title}</h3>
-        <p><CalendarRegular /> {d.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' })} · {d.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}</p>
-        <p><LocationRegular /> {ev.venue_name || 'Lagos'}</p>
+        <p><CalendarRegular /> {d.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' })}{ev.start_time ? ` · ${d.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}` : ''}</p>
+        <p><LocationRegular /> {ev.venue_name ? ev.venue_name.split(',')[0] : 'Lagos'}</p>
         <span className={`ev-price ${ev.is_free ? 'ev-price--free' : ''}`}>{ev.is_free ? 'Free' : naira(ev.price)}</span>
       </div>
     </Link>
@@ -91,19 +93,20 @@ export default function PassLanding() {
   useEffect(() => {
     let live = true
     if (!supabase) return
-    supabase.from('events').select('id, slug, title, start_date, venue_name, image_url, is_free, price, category')
+    supabase.from('events').select('id, slug, title, start_date, end_date, start_time, end_time, venue_name, image_url, is_free, price, category')
       .eq('visibility', 'public').eq('status', 'published').order('start_date').limit(200)
       .then(({ data }) => { if (live) setEvents(data || []) })
     return () => { live = false }
   }, [])
 
-  const upcoming = useMemo(() => {
-    const start = new Date(); start.setHours(0, 0, 0, 0)
-    return (events || []).filter((e) => new Date(e.start_date) >= start).slice(0, 12)
-  }, [events])
-  const recent = useMemo(() => {
-    const start = new Date(); start.setHours(0, 0, 0, 0)
-    return (events || []).filter((e) => new Date(e.start_date) < start).reverse().slice(0, 6)
+  // upcoming includes events that have started and not ended yet
+  const { upcoming, recent } = useMemo(() => {
+    const now = new Date()
+    const all = (events || []).map((e) => ({ ev: e, status: eventStatus(e, now) }))
+    return {
+      upcoming: all.filter((x) => !x.status.ended).slice(0, 12),
+      recent: all.filter((x) => x.status.ended).reverse().slice(0, 6),
+    }
   }, [events])
 
   const cells = useMemo(() => {
@@ -140,12 +143,12 @@ export default function PassLanding() {
                 Hosting something in Lagos? Publish it on Wanda and sell tickets in minutes.
               </EmptyState>
             ) : (
-              <div className="ev-grid">{upcoming.map((ev) => <EventCard key={ev.id} ev={ev} />)}</div>
+              <div className="ev-grid">{upcoming.map(({ ev, status }) => <EventCard key={ev.id} ev={ev} status={status} />)}</div>
             )}
             {upcoming.length === 0 && recent.length > 0 && (
               <>
                 <h2 className="ev-h ev-h--past">Recent events</h2>
-                <div className="ev-grid ev-grid--past">{recent.map((ev) => <EventCard key={ev.id} ev={ev} />)}</div>
+                <div className="ev-grid ev-grid--past">{recent.map(({ ev }) => <EventCard key={ev.id} ev={ev} />)}</div>
               </>
             )}
           </div>
