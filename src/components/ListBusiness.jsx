@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { supabase, uploadBusinessFile } from '../lib/supabase.js'
 import { compressImage } from '../lib/imageOptimizer.js'
-import { CheckmarkRegular, StoreMicrosoftRegular, ImageAddRegular, AddRegular } from '@fluentui/react-icons'
+import { CheckmarkRegular, StoreMicrosoftRegular, ImageAddRegular, AddRegular, DismissRegular } from '@fluentui/react-icons'
+import BrandSection from './BrandSection.jsx'
+import './brand.css'
 
 // Leaflet is heavy: load the map picker only when the form needs it
 const LocationPicker = lazy(() => import('./LocationPicker.jsx'))
@@ -105,10 +107,9 @@ const HANDYMAN_STEPS = [
 ]
 
 export default function ListBusiness({ embedded = false }) {
-  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const [session, setSession] = useState(null)
-  const [authLoading, setAuthLoading] = useState(true)
+  const [authLoading, setAuthLoading] = useState(Boolean(supabase))
   const [step, setStep] = useState(0)
   const [animDir, setAnimDir] = useState('next') // 'next' | 'prev'
 
@@ -132,6 +133,10 @@ export default function ListBusiness({ embedded = false }) {
     trade: '', experienceYears: '', serviceAreas: [''],
   })
 
+  // Registered business / brand (CAC), see BrandSection
+  const [brand, setBrand] = useState({ isBrand: searchParams.get('brand') === '1', cacType: 'RC', cacNumber: '', docFile: null, docUrl: null, coverFile: null, coverUrl: null, catalog: [] })
+  const [brandStatus, setBrandStatus] = useState('none')
+
   // Custom category/trade input for when user picks "Other"
   const [customCategory, setCustomCategory] = useState('')
   const [customTrade, setCustomTrade] = useState('')
@@ -153,7 +158,7 @@ export default function ListBusiness({ embedded = false }) {
 
   // ─── Check auth on mount ───
   useEffect(() => {
-    if (!supabase) { setAuthLoading(false); return }
+    if (!supabase) return
     supabase.auth.getSession().then(({ data: { session: s } }) => {
       setSession(s)
       setAuthLoading(false)
@@ -227,6 +232,17 @@ export default function ListBusiness({ embedded = false }) {
           serviceAreas,
         })
 
+        // Brand fields (present once business-plans.sql has run)
+        if (data.brand_status) setBrandStatus(data.brand_status)
+        if (data.cac_number || data.verified_brand || data.cover_url || data.catalog) {
+          const m = String(data.cac_number || '').match(/^(RC|BN|IT)?(\d+)$/)
+          setBrand((b) => ({
+            ...b, isBrand: true, cacType: m?.[1] || 'RC', cacNumber: m?.[2] || '', docUrl: data.cac_doc_url || null,
+            coverUrl: data.cover_url || null,
+            catalog: Array.isArray(data.catalog) ? data.catalog.map((c) => ({ name: c.name || '', price: c.price ? String(c.price) : '' })) : [],
+          }))
+        }
+
         // Set existing media previews
         if (data.logo_url) {
           setExistingLogoUrl(data.logo_url)
@@ -243,6 +259,14 @@ export default function ListBusiness({ embedded = false }) {
     }
     fetchListing()
   }, [editId, session])
+
+  // Opened from "Registered business or brand?" on the shop page: jump to that section
+  const wantsBrand = searchParams.get('brand') === '1'
+  useEffect(() => {
+    if (!wantsBrand || editLoading) return
+    const t = setTimeout(() => document.getElementById('brand')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 200)
+    return () => clearTimeout(t)
+  }, [wantsBrand, editLoading])
 
   // Cleanup blob URLs
   useEffect(() => {
@@ -337,6 +361,10 @@ export default function ListBusiness({ embedded = false }) {
 
   // ─── Navigation ───
   function goNext() {
+    if (step === 0 && listingType === 'business' && brand.isBrand && brandStatus !== 'approved') {
+      if (brand.cacNumber.length < 5) { setError('Enter your CAC registration number (at least 5 digits).'); return }
+      if (!brand.docFile && !brand.docUrl) { setError('Upload your CAC certificate so we can verify the brand.'); return }
+    }
     if (step === 0) {
       if (!form.name.trim() || !form.area.trim()) {
         setError('Please fill in your name and area.')
@@ -399,6 +427,19 @@ export default function ListBusiness({ embedded = false }) {
         }
       }
 
+      // Brand documents and cover
+      let brandFields = null
+      if (listingType === 'business' && (brand.isBrand || brandStatus === 'approved')) {
+        let docUrl = brand.docUrl, coverUrl = brand.coverUrl
+        if (brand.docFile) { setUploadProgress('Uploading your CAC certificate...'); docUrl = await uploadBusinessFile(brand.docFile, 'cac') }
+        if (brand.coverFile) { setUploadProgress('Uploading your cover...'); coverUrl = await uploadBusinessFile(brand.coverFile, 'cover') }
+        const catalog = (brand.catalog || []).filter((c) => c.name.trim()).map((c) => ({ name: c.name.trim(), price: Number(c.price) || 0 }))
+        brandFields = { cover_url: coverUrl || null, catalog: catalog.length ? catalog : null }
+        if (brandStatus !== 'approved') {
+          Object.assign(brandFields, { cac_number: `${brand.cacType}${brand.cacNumber}`, cac_doc_url: docUrl, brand_status: 'pending' })
+        }
+      }
+
       setUploadProgress(isEditMode ? 'Saving changes...' : 'Submitting listing...')
 
       const products = form.products.map(p => p.trim()).filter(Boolean)
@@ -427,8 +468,13 @@ export default function ListBusiness({ embedded = false }) {
         service_areas: serviceAreas.length > 0 ? serviceAreas : null,
       }
       if (Number.isFinite(form.lat) && Number.isFinite(form.lng)) { rowData.lat = form.lat; rowData.lng = form.lng }
+      if (brandFields) Object.assign(rowData, brandFields)
       // until the location columns exist in the database, save everything else
       const withoutLocation = (e) => e && /column .*(lat|lng)|'(lat|lng)' column/i.test(e.message || '') && ('lat' in rowData)
+      // before business-plans.sql runs there are no brand columns: save the listing, keep the brand for later
+      const BRAND_COLS = ['cac_number', 'cac_doc_url', 'brand_status', 'cover_url', 'catalog']
+      const withoutBrand = (e) => e && /cac_|brand_status|cover_url|catalog/i.test(e.message || '') && BRAND_COLS.some((c) => c in rowData)
+      const dropBrand = () => BRAND_COLS.forEach((c) => delete rowData[c])
 
       if (isEditMode) {
         // Update existing listing (keep status as-is)
@@ -439,6 +485,7 @@ export default function ListBusiness({ embedded = false }) {
           .eq('submitted_by', session?.user?.id) // ownership guard
         let { error: updateError } = await save(rowData)
         if (withoutLocation(updateError)) { delete rowData.lat; delete rowData.lng; ({ error: updateError } = await save(rowData)) }
+        if (withoutBrand(updateError)) { dropBrand(); ({ error: updateError } = await save(rowData)) }
         if (updateError) throw new Error(updateError.message || 'Failed to update.')
       } else {
         // Insert new listing
@@ -447,6 +494,7 @@ export default function ListBusiness({ embedded = false }) {
         const save = (row) => supabase.from('business_listings').insert([row])
         let { error: insertError } = await save(rowData)
         if (withoutLocation(insertError)) { delete rowData.lat; delete rowData.lng; ({ error: insertError } = await save(rowData)) }
+        if (withoutBrand(insertError)) { dropBrand(); ({ error: insertError } = await save(rowData)) }
         if (insertError) throw new Error(insertError.message || 'Failed to submit.')
       }
 
@@ -706,7 +754,7 @@ export default function ListBusiness({ embedded = false }) {
                       maxLength={40}
                     />
                     {form.serviceAreas.length > 1 && (
- <button type="button" className="lb-product-remove" onClick={() => removeServiceArea(i)}></button>
+ <button type="button" className="lb-product-remove" aria-label="Remove area" onClick={() => removeServiceArea(i)}><DismissRegular /></button>
                     )}
                   </div>
                 ))}
@@ -732,7 +780,7 @@ export default function ListBusiness({ embedded = false }) {
                       maxLength={60}
                     />
                     {form.products.length > 1 && (
- <button type="button" className="lb-product-remove" onClick={() => removeProduct(i)}></button>
+ <button type="button" className="lb-product-remove" aria-label="Remove" onClick={() => removeProduct(i)}><DismissRegular /></button>
                     )}
                   </div>
                 ))}
@@ -743,6 +791,8 @@ export default function ListBusiness({ embedded = false }) {
                 )}
               </div>
             )}
+
+            {listingType === 'business' && <BrandSection brand={brand} setBrand={setBrand} status={brandStatus} />}
           </div>
         )}
 

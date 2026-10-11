@@ -22,7 +22,7 @@ function Recenter({ center }) {
  */
 export default function LocationPicker({ value, onChange, height = 260, hint = 'Tap the map where the business is.' }) {
   const lat = Number(value?.lat), lng = Number(value?.lng)
-  const has = Number.isFinite(lat) && Number.isFinite(lng) && (lat || lng)
+  const has = Number.isFinite(lat) && Number.isFinite(lng) && Boolean(lat || lng)
   const [center, setCenter] = useState(null)
   const [locating, setLocating] = useState(false)
 
