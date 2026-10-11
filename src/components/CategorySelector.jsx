@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { img } from '../lib/imageOptimizer.js'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import LevelSelect from './LevelSelect.jsx'
 import { Coins, CoinIcon } from './Coins.jsx'
@@ -326,7 +327,7 @@ export default function CategorySelector({ session }) {
       <section className="play-page">
         <button className="gh-back" onClick={() => setView('hub')}>← All Games</button>
         <div className="gi-hero" style={{ borderColor: game.color }}>
-          <img src={game.image} alt={game.name} className="gi-hero-img" />
+          <img src={img(game.image, 960)} alt={game.name} className="gi-hero-img" />
           <div className="gi-hero-overlay">
             <span className="gi-hero-icon">{game.icon}</span>
             <h2 className="gi-hero-title">{game.name}</h2>
@@ -364,7 +365,7 @@ export default function CategorySelector({ session }) {
       <section className="play-page">
         <button className="gh-back" onClick={() => setView('hub')}>← All Games</button>
         <div className="gi-hero" style={{ borderColor: game.color }}>
-          <img src={game.image} alt={game.name} className="gi-hero-img" />
+          <img src={img(game.image, 960)} alt={game.name} className="gi-hero-img" />
           <div className="gi-hero-overlay">
             <span className="gi-hero-icon">{game.icon}</span>
             <h2 className="gi-hero-title">{game.name}</h2>
@@ -500,7 +501,7 @@ export default function CategorySelector({ session }) {
           return (
             <button key={game.id} className="ph-card" disabled={isComingSoon} onClick={() => !isComingSoon && handlePlayClick(game.id)}>
               <div className="ph-card-img">
-                {game.image ? <img src={game.image} alt="" loading="lazy" /> : null}
+                {game.image ? <img src={img(game.image, 640)} alt="" loading="lazy" /> : null}
                 <span className="ph-card-icon">{game.icon}</span>
                 {game.difficulty && <span className="ph-card-level">{game.difficulty === 'easy' ? 'Beginner' : game.difficulty === 'medium' ? 'Intermediate' : 'Expert'}</span>}
               </div>

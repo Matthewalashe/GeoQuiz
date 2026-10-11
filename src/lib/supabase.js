@@ -401,7 +401,7 @@ export async function uploadProfileImage(userId, file) {
   file = await compressImage(file, { maxWidth: 512, maxHeight: 512 })
   const ext = file.name.split('.').pop()
   const path = `avatars/${userId}_${Date.now()}.${ext}`
-  const { error: uploadErr } = await supabase.storage.from('media').upload(path, file, { upsert: true })
+  const { error: uploadErr } = await supabase.storage.from('media').upload(path, file, { upsert: true, cacheControl: '31536000' })
   if (uploadErr) throw uploadErr
   const { data: { publicUrl } } = supabase.storage.from('media').getPublicUrl(path)
   // Update profile with the new image URL
@@ -415,7 +415,7 @@ export async function uploadBusinessFile(file, prefix = 'photo') {
   file = await compressImage(file, prefix === 'logo' ? { maxWidth: 512, maxHeight: 512 } : { maxWidth: 1600, maxHeight: 1600 })
   const ext = file.name.split('.').pop()
   const path = `business/${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`
-  const { error: uploadErr } = await supabase.storage.from('media').upload(path, file, { upsert: true })
+  const { error: uploadErr } = await supabase.storage.from('media').upload(path, file, { upsert: true, cacheControl: '31536000' })
   if (uploadErr) throw uploadErr
   const { data: { publicUrl } } = supabase.storage.from('media').getPublicUrl(path)
   return publicUrl
@@ -427,7 +427,7 @@ export async function uploadCoverImage(userId, file) {
   file = await compressImage(file, { maxWidth: 1600, maxHeight: 1600 })
   const ext = file.name.split('.').pop()
   const path = `covers/${userId}_${Date.now()}.${ext}`
-  const { error: uploadErr } = await supabase.storage.from('media').upload(path, file, { upsert: true })
+  const { error: uploadErr } = await supabase.storage.from('media').upload(path, file, { upsert: true, cacheControl: '31536000' })
   if (uploadErr) throw uploadErr
   const { data: { publicUrl } } = supabase.storage.from('media').getPublicUrl(path)
   await updateProfile(userId, { cover_image: publicUrl })

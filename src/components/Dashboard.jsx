@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { img } from '../lib/imageOptimizer.js'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { WalletSection, OrdersSection } from './dashboard/MoneySections.jsx'
 import { shareLink } from '../lib/share.js'
@@ -606,7 +607,7 @@ function SavedSection({ session }) {
             <div key={fav.listing_id || fav.id} className="user-saved-card">
               <div className="user-saved-img">
                 {fav.listing_photo
-                  ? <img src={fav.listing_photo} alt={fav.listing_name} onError={e => { e.target.style.display = 'none' }} />
+                  ? <img src={img(fav.listing_photo, 320)} alt={fav.listing_name} onError={e => { e.target.style.display = 'none' }} />
                   : <div className="user-saved-placeholder"><HeartRegular /></div>
                 }
               </div>
@@ -786,7 +787,7 @@ function MyListingsSection({ session }) {
               <div key={listing.id} className="my-listing-card">
                 <div className="my-listing-header">
                   {photo && (
-                    <img src={photo} alt={listing.name} className="my-listing-img"
+                    <img src={img(photo, 320)} alt={listing.name} className="my-listing-img"
                       onError={e => { e.target.style.display = 'none' }} />
                   )}
                   {!photo && <div className="my-listing-img-placeholder"><StoreMicrosoftRegular /></div>}

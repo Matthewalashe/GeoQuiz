@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { img } from '../lib/imageOptimizer.js'
 import {
   getGalleryPosts, uploadGalleryFile, deleteGalleryPost,
   toggleLike, getLikeCounts, getUserLikes, validateGalleryFile, getFileCategory
@@ -38,7 +39,7 @@ function FullscreenLightbox({ items, startIndex, onClose }) {
       </button>
 
       <div onClick={e => e.stopPropagation()} style={{ position: 'relative', maxWidth: '90vw', maxHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        {item.file_type === 'image' && <img src={item.file_url} alt={item.caption || 'Gallery item'} style={{ maxWidth: '100%', maxHeight: '80vh', objectFit: 'contain' }} />}
+        {item.file_type === 'image' && <img src={img(item.file_url, 1280)} alt={item.caption || 'Gallery item'} style={{ maxWidth: '100%', maxHeight: '80vh', objectFit: 'contain' }} />}
         {item.file_type === 'video' && <video src={item.file_url} controls style={{ maxWidth: '100%', maxHeight: '80vh' }} />}
         {item.file_type === 'pdf' && <iframe src={item.file_url} style={{ width: '80vw', height: '80vh', border: 'none', background: '#fff' }} title="PDF Document" />}
       </div>
@@ -246,7 +247,7 @@ export default function Gallery({ listingId, isOwner, session }) {
             <div key={post.id} className="gal-card" style={{ position: 'relative', borderRadius: '8px', overflow: 'hidden', aspectRatio: '1/1', background: 'var(--surface)', border: '1px solid var(--border)', cursor: 'pointer' }} onClick={() => setLightboxIdx(i)}>
               
               {post.file_type === 'image' && (
-                <img src={post.file_url} alt={post.caption || ''} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <img src={img(post.file_url, 480)} alt={post.caption || ''} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               )}
               
               {post.file_type === 'video' && (

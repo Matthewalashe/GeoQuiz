@@ -97,7 +97,7 @@ export async function uploadGalleryFile(listingId, userId, file, caption = '') {
 
   const { error: uploadErr } = await supabase.storage
     .from('media')
-    .upload(path, file, { cacheControl: '3600', upsert: false })
+    .upload(path, file, { cacheControl: '31536000', upsert: false })
 
   if (uploadErr) throw new Error(`Upload failed: ${uploadErr.message}`)
 

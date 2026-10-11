@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
+import { img } from '../../lib/imageOptimizer.js'
 import '../../admin.css'
 import { adminFetch, adminUpsert, adminDelete, uploadFile, clearCache } from '../../lib/cms.js'
 import { supabase } from '../../lib/supabase.js'
@@ -1176,7 +1177,7 @@ function UsersSection({ session, profile }) {
                 const isSelf = u.id === session?.user?.id
                 return (
                   <tr key={u.id}>
- <td>{u.avatar_url && u.avatar_url.startsWith('http') ? <img src={u.avatar_url} alt="" style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.1)' }} onError={e => { e.target.style.display = 'none'; e.target.insertAdjacentText('afterend', '') }} /> : <span style={{ fontSize: '1.3rem' }}>{u.avatar_url || ''}</span>}</td>
+ <td>{u.avatar_url && u.avatar_url.startsWith('http') ? <img src={img(u.avatar_url, 96)} alt="" style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.1)' }} onError={e => { e.target.style.display = 'none'; e.target.insertAdjacentText('afterend', '') }} /> : <span style={{ fontSize: '1.3rem' }}>{u.avatar_url || ''}</span>}</td>
                     <td>
                       <strong>{u.username || 'Unnamed'}</strong>
                       {u.full_name && <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{u.full_name}</div>}
@@ -1472,7 +1473,7 @@ function SubmissionsSection({ session }) {
                 <tr key={sub.id}>
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      {sub.logo_url && <img src={sub.logo_url} alt="" style={{ width: 32, height: 32, borderRadius: '6px', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.1)' }} />}
+                      {sub.logo_url && <img src={img(sub.logo_url, 96)} alt="" style={{ width: 32, height: 32, borderRadius: '6px', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.1)' }} />}
                       <div>
                         <strong>{sub.name}</strong>
                         {sub.price_range && <span style={{ marginLeft: '0.4rem', fontSize: '0.7rem', color: '#cbd5e1' }}>{sub.price_range}</span>}

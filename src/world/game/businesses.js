@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase.js'
+import { img } from '../../lib/imageOptimizer.js'
 import { isLive } from '../../lib/plans.js'
 import { toWorld } from '../engine/geo.js'
 
@@ -41,7 +42,7 @@ export async function loadBusinesses(meta) {
     const photos = Array.isArray(r.photos) ? r.photos.filter((p) => typeof p === 'string') : []
     const biz = {
       id: r.id, name: (r.name || '').split(';')[0].trim(), category: r.trade || r.category || '', area: r.area || '', address: r.address || '',
-      description: r.description || '', logo: r.logo_url || null, photo: photos[0] || null, featured: !!r.is_featured,
+      description: r.description || '', logo: img(r.logo_url, 256) || null, photo: img(photos[0], 640) || null, featured: !!r.is_featured,
       products: Array.isArray(r.products) ? r.products.filter((p) => typeof p === 'string' && p.trim()) : [], whatsapp: r.whatsapp || null, phone: r.phone || null,
       pos: null, approx: false, placeName: null,
     }
@@ -83,7 +84,7 @@ export async function loadWorldAds() {
     .filter((a) => (!a.starts_at || a.starts_at <= today) && (!a.ends_at || a.ends_at >= today))
     .map((a) => ({
       id: `ad-${a.id}`, adId: a.id, cms: true, name: a.title, category: a.subtitle || '', area: '',
-      logo: a.full_artwork ? null : a.image, artwork: a.full_artwork ? a.image : null,
+      logo: a.full_artwork ? null : img(a.image, 256) || null, artwork: a.full_artwork ? img(a.image, 1280) || null : null,
       color: a.color || undefined, cta: a.cta || 'Tap to visit', link: a.link || null, businessId: a.business_id || null,
       placement: a.placement || 'rotation', weight: Math.max(1, Math.min(10, a.weight || 1)),
       lat: a.lat, lng: a.lng, heading: a.heading,

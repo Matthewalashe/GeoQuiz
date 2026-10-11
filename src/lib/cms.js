@@ -397,7 +397,7 @@ export async function uploadFile(file, folder = 'images') {
   file = await compressImage(file, { maxWidth: 1600, maxHeight: 1600 })
   const ext = file.name.split('.').pop()
   const name = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2,8)}.${ext}`
-  const { error } = await supabase.storage.from('media').upload(name, file)
+  const { error } = await supabase.storage.from('media').upload(name, file, { cacheControl: '31536000' })
   if (error) throw error
   const { data: { publicUrl } } = supabase.storage.from('media').getPublicUrl(name)
   return publicUrl
