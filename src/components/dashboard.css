@@ -1,0 +1,30 @@
+/* Dashboard overview (Dashboard.jsx) */
+.dbo-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 16px; align-items: center; padding: 18px; margin-bottom: 14px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); }
+.dbo-head span, .dbo-head small, .dbo-list, .dbo-invite span, .dbo-invite small { font-size: inherit; }
+.dbo-avatar { position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; }
+.dbo-avatar > span { position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--text); color: var(--bg); border: 2px solid var(--surface); font-size: 12px; }
+.dbo-who { min-width: 0; }
+.dbo-who h2 { margin: 0; font-size: 1.3rem; font-weight: 900; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dbo-who small { display: block; color: var(--text-secondary); font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dbo-level { margin-top: 8px; }
+.dbo-level span { display: block; color: var(--text-secondary); font-size: 0.8rem; }
+.dbo-level i { display: block; height: 6px; margin-top: 5px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.dbo-level b { display: block; height: 100%; border-radius: 3px; background: var(--wanda-gold); }
+.dbo-actions { grid-column: 1 / -1; display: flex; gap: 8px; }
+.dbo-actions .ui-btn { flex: 1; justify-content: center; }
+@media (min-width: 769px) { .dbo-head { grid-template-columns: auto minmax(0, 1fr) auto; } .dbo-actions { grid-column: auto; } .dbo-actions .ui-btn { flex: none; } }
+
+/* on phones the sidebar is behind the menu button, so the overview lists the sections */
+.dbo-list { display: flex; flex-direction: column; margin-bottom: 14px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); overflow: hidden; }
+.dbo-list button { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border: 0; border-top: 1px solid var(--border); background: none; color: var(--text); font: inherit; font-weight: 700; font-size: 0.95rem; text-align: left; cursor: pointer; }
+.dbo-list button:first-child { border-top: 0; }
+.dbo-list button:hover { background: var(--wanda-gold-soft); }
+.dbo-list button > svg:last-child { margin-left: auto; color: var(--text-secondary); }
+.dbo-list-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: var(--wanda-gold-soft); font-size: 18px; }
+@media (min-width: 769px) { .dbo-list { display: none; } }
+
+.dbo-invite { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 20px; background: var(--text); color: var(--bg); }
+.dbo-invite > svg { font-size: 26px; color: var(--wanda-gold); flex: none; }
+.dbo-invite > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dbo-invite small { opacity: 0.75; font-size: 0.84rem; line-height: 1.35; }
+.dbo-invite .ui-btn { flex: none; }

@@ -13,10 +13,11 @@ import { getExplorationPercent, getCheckIns } from '../engine/exploration.js'
 import ListBusiness from './ListBusiness.jsx'
 import { ProfileImg } from './Header.jsx'
 import {
-  EditRegular, FireRegular, GamesRegular, LocationRegular, GiftRegular, CheckmarkCircleRegular, WeatherSnowflakeRegular, CompassNorthwestRegular, EarthRegular, SettingsRegular, HeartRegular, StoreMicrosoftRegular, SignOutRegular, ChevronRightRegular, CameraRegular, DismissRegular, NavigationRegular, ImageRegular, ArrowLeftRegular, ShieldCheckmarkRegular, DeleteRegular, CalendarRegular, ShareRegular, CopyRegular, PeopleRegular, GlobeRegular, WalletRegular, ReceiptRegular,
+  EditRegular, FireRegular, LocationRegular, GiftRegular, CheckmarkCircleRegular, WeatherSnowflakeRegular, CompassNorthwestRegular, EarthRegular, SettingsRegular, HeartRegular, StoreMicrosoftRegular, SignOutRegular, ChevronRightRegular, CameraRegular, DismissRegular, NavigationRegular, ImageRegular, ArrowLeftRegular, ShieldCheckmarkRegular, DeleteRegular, CalendarRegular, ShareRegular, CopyRegular, PeopleRegular, GlobeRegular, WalletRegular, ReceiptRegular,
 } from '@fluentui/react-icons'
 
 import { UpdatesFeed } from './SellerPosts.jsx'
+import './dashboard.css'
 
 
 
@@ -53,7 +54,7 @@ const SIDEBAR_SECTIONS = [
   { id: 'events', label: 'My Events', icon: <CalendarRegular /> },
   { id: 'listings', label: 'My Shop', icon: <StoreMicrosoftRegular /> },
   { id: 'saved', label: 'Saved Places', icon: <HeartRegular /> },
-  { id: 'seller', label: 'Open a Shop', icon: <EditRegular /> },
+  { id: 'journey', label: 'Game journey', icon: <CompassNorthwestRegular /> },
   { id: 'account', label: 'Account', icon: <SettingsRegular /> },
 ]
 
@@ -62,7 +63,7 @@ const SIDEBAR_SECTIONS = [
 export default function Dashboard({ session: sessionProp, profile: profileProp }) {
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const [active, setActive] = useState(() => (SIDEBAR_SECTIONS.some((s) => s.id === params.get('tab')) ? params.get('tab') : 'overview'))
+  const [active, setActive] = useState(() => ([...SIDEBAR_SECTIONS.map((s) => s.id), 'seller', 'journey'].includes(params.get('tab')) ? params.get('tab') : 'overview'))
   const [drawerOpen, setDrawerOpen] = useState(false)
   // The app passes session and profile; if it hasn't yet (straight after OAuth), look them up here.
   const [ownSession, setSession] = useState(null)
@@ -247,7 +248,6 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
 
 // ─── OVERVIEW (merged with Profile) ──────────────────────
 function OverviewSection({ profile, session, xp, onNav, onRefresh }) {
-  const navigate = useNavigate()
   const displayXP = profile ? (profile.total_xp || 0) : xp.totalXP
   const displayLevel = getLevel(displayXP)
   const displayStreak = profile ? (profile.streak_days || 0) : (xp.streakDays || 0)
@@ -336,53 +336,22 @@ function OverviewSection({ profile, session, xp, onNav, onRefresh }) {
   return (
     <div className="user-section">
 
-      {/* ══ Profile Banner ══ */}
-      <div style={{
-        position: 'relative', height: '140px', borderRadius: '16px 16px 0 0', overflow: 'hidden',
-        background: profile?.cover_image ? `url(${profile.cover_image}) center/cover no-repeat` : `#0F1419`,
-      }}>
-        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, transparent 40%, rgba(0,0,0,0.7))' }} />
-        <button onClick={() => coverInputRef.current?.click()} disabled={uploadingCover}
-          style={{ position: 'absolute', bottom: 8, right: 8, background: 'rgba(0,0,0,0.45)', border: '1px solid rgba(0,0,0,0.15)', color: '#fff', padding: '5px 10px', borderRadius: '8px', cursor: 'pointer', fontSize: '0.7rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, backdropFilter: 'blur(4px)', zIndex: 2 }}>
-          <CameraRegular fontSize={12} /> {uploadingCover ? '...' : 'Banner'}
+      <div className="dbo-head">
+        <button type="button" className="dbo-avatar" aria-label="Change your photo" onClick={() => setShowAvatarPicker(!showAvatarPicker)}>
+          <ProfileImg profile={profile} size={64} />
+          <span><CameraRegular /></span>
         </button>
-        <input ref={coverInputRef} type="file" accept="image/*" onChange={handleCoverUpload} style={{ display: 'none' }} />
-      </div>
-
-      {/* ══ Profile Card (overlaps banner) ══ */}
-      <div className="db-overview-card" style={{ borderRadius: '0 0 16px 16px', marginTop: 0, paddingTop: '48px', textAlign: 'center', position: 'relative', borderTop: 'none' }}>
-        {/* Avatar */}
-        <div onClick={() => setShowAvatarPicker(!showAvatarPicker)} style={{ cursor: 'pointer', position: 'absolute', top: '-36px', left: '50%', transform: 'translateX(-50%)' }}>
-          <div style={{ position: 'relative', display: 'inline-block' }}>
-            <ProfileImg profile={profile} size={72} />
-            <div style={{ position: 'absolute', bottom: -2, right: -2, background: '#0F1419', borderRadius: '50%', width: 22, height: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--bg, #0f1923)' }}>
-              <CameraRegular fontSize={10} style={{ color: '#fff' }} />
-            </div>
+        <div className="dbo-who">
+          <h2>{profile?.full_name || displayName}</h2>
+          <small>{profile?.username ? `@${profile.username}` : session.user.email}</small>
+          <div className="dbo-level">
+            <span>Level {displayLevel} · {league.name} league · {displayXP.toLocaleString()} XP{displayStreak > 0 ? ` · ${displayStreak}-day streak` : ''}</span>
+            <i><b style={{ width: `${Math.round(progress * 100)}%` }} /></i>
           </div>
         </div>
-        <h2 style={{ fontSize: '1.15rem', fontWeight: 700, margin: '0 0 2px' }}>{displayName}</h2>
-        {profile?.full_name && profile?.username && <p style={{ fontSize: '0.82rem', color: 'var(--text-sub)', margin: '0 0 2px' }}>{profile.full_name}</p>}
-        <p style={{ fontSize: '0.75rem', color: 'rgba(15,20,25,0.5)', margin: '0 0 4px' }}>{session.user.email}</p>
-        {/* XP bar inside card */}
-        <div style={{ margin: '10px auto 4px', maxWidth: '280px' }}>
-          <div style={{ background: 'rgba(0,0,0,0.06)', borderRadius: '6px', height: '6px' }}>
-            <div style={{ background: '#0F1419', borderRadius: '6px', height: '100%', width: `${progress * 100}%`, transition: 'width 0.5s' }} />
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem', color: 'var(--text-sub)', marginTop: 3 }}>
-            <span>Level {displayLevel} · {league.name} league</span>
-            <span>{displayXP.toLocaleString()} XP</span>
-          </div>
-        </div>
-        {/* Action buttons */}
-        <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', marginTop: '10px' }}>
-          <button onClick={startEdit}
-            style={{ background: '#0F1419', color: '#fff', border: 'none', padding: '7px 18px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 5 }}>
-            <EditRegular fontSize={13} /> Edit Profile
-          </button>
-          <button onClick={() => navigate(`/profile/${session?.user?.id}`)}
-            style={{ background: 'rgba(255,255,255,0.06)', color: 'var(--text)', border: '1px solid rgba(0,0,0,0.10)', padding: '7px 18px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600 }}>
-            View Profile
-          </button>
+        <div className="dbo-actions">
+          <button type="button" className="ui-btn ui-btn--primary" onClick={startEdit}><EditRegular /> Edit profile</button>
+          <Link className="ui-btn" to={`/profile/${session?.user?.id}`}>View profile</Link>
         </div>
       </div>
 
@@ -422,6 +391,11 @@ function OverviewSection({ profile, session, xp, onNav, onRefresh }) {
             <div style={fGap}><label className="db-overview-label">Twitter / X</label><input className="db-overview-input" value={socialLinks.twitter || ''} onChange={setSoc('twitter')} placeholder="@handle" /></div>
             <div style={fGap}><label className="db-overview-label">TikTok</label><input className="db-overview-input" value={socialLinks.tiktok || ''} onChange={setSoc('tiktok')} placeholder="@username" /></div>
           </div>
+          <div style={fGap}>
+            <label className="db-overview-label">Profile banner</label>
+            <button type="button" className="ui-btn" onClick={() => coverInputRef.current?.click()} disabled={uploadingCover}><ImageRegular /> {uploadingCover ? 'Uploading…' : 'Change banner'}</button>
+            <input ref={coverInputRef} type="file" accept="image/*" onChange={handleCoverUpload} style={{ display: 'none' }} />
+          </div>
           <div style={{ display: 'flex', gap: '8px', marginTop: '14px' }}>
             <button onClick={handleSaveProfile} disabled={saving}
               style={{ flex: 1, background: '#0F1419', color: '#fff', border: 'none', padding: '10px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 700 }}>
@@ -435,68 +409,18 @@ function OverviewSection({ profile, session, xp, onNav, onRefresh }) {
         </div>
       )}
 
-      {/* ── Quick Stats ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem', marginBottom: '1rem' }}>
-        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '12px', padding: '0.75rem', textAlign: 'center' }}>
-          <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{displayStreak}</div>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-sub)' }}>Day Streak</div>
-        </div>
-        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '12px', padding: '0.75rem', textAlign: 'center' }}>
-          <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{displayLevel}</div>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-sub)' }}>Level</div>
-        </div>
-        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '12px', padding: '0.75rem', textAlign: 'center' }}>
-          <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{displayXP.toLocaleString()}</div>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-sub)' }}>Total XP</div>
-        </div>
-      </div>
-
-      {/* ── Main Actions ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem' }}>
-        <Link to="/play" style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '14px', padding: '1.25rem 1rem', textAlign: 'center', textDecoration: 'none', color: 'var(--text)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
-          <GamesRegular fontSize={28} style={{ color: 'var(--primary)' }} />
-          <strong style={{ fontSize: '0.9rem' }}>Play Now</strong>
-          <span style={{ fontSize: '0.75rem', color: 'var(--text-sub)' }}>Earn XP & rewards</span>
-        </Link>
-        <Link to="/explore" style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '14px', padding: '1.25rem 1rem', textAlign: 'center', textDecoration: 'none', color: 'var(--text)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
-          <CompassNorthwestRegular fontSize={28} style={{ color: '#0ea5e9' }} />
-          <strong style={{ fontSize: '0.9rem' }}>Explore</strong>
-          <span style={{ fontSize: '0.75rem', color: 'var(--text-sub)' }}>Discover Lagos</span>
-        </Link>
-        <button onClick={() => onNav('seller')} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '14px', padding: '1.25rem 1rem', textAlign: 'center', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', color: 'var(--text)' }}>
-          <StoreMicrosoftRegular fontSize={28} style={{ color: '#22c55e' }} />
-          <strong style={{ fontSize: '0.9rem' }}>Open a Shop</strong>
-          <span style={{ fontSize: '0.75rem', color: 'var(--text-sub)' }}>List for free</span>
-        </button>
-        <Link to="/messages" style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '14px', padding: '1.25rem 1rem', textAlign: 'center', textDecoration: 'none', color: 'var(--text)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
-          <PeopleRegular fontSize={28} style={{ color: '#8b5cf6' }} />
-          <strong style={{ fontSize: '0.9rem' }}>Messages</strong>
-          <span style={{ fontSize: '0.75rem', color: 'var(--text-sub)' }}>Chat with people</span>
-        </Link>
-      </div>
-
-      {/* ── Referral Card ── */}
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '14px', padding: '1rem 1.25rem', marginBottom: '1rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
-          <ShareRegular fontSize={18} style={{ color: 'var(--primary)' }} />
-          <strong style={{ fontSize: '0.9rem' }}>Invite Friends</strong>
-          {profile?.referral_count > 0 && <span style={{ background: 'var(--primary)', color: '#fff', borderRadius: '10px', padding: '1px 8px', fontSize: '0.72rem', fontWeight: 700 }}>{profile.referral_count} invited</span>}
-        </div>
-        <p style={{ fontSize: '0.82rem', color: 'var(--text-sub)', marginBottom: '0.75rem', lineHeight: 1.4 }}>Share your link with friends</p>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <input readOnly value={referralLink} onClick={e => e.target.select()} style={{ flex: 1, padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: '0.8rem', minWidth: 0 }} />
-          <button onClick={copyReferral} style={{ padding: '8px 14px', borderRadius: '8px', background: '#0F1419', color: '#fff', border: 'none', cursor: 'pointer', fontWeight: 600, fontSize: '0.82rem', whiteSpace: 'nowrap' }}>
-            {copied ? 'Copied!' : 'Copy'}
+      <nav className="dbo-list" aria-label="Your dashboard">
+        {SIDEBAR_SECTIONS.filter((x) => x.id !== 'overview').map((x) => (
+          <button key={x.id} type="button" onClick={() => onNav(x.id)}>
+            <span className="dbo-list-icon">{x.icon}</span>{x.label}<ChevronRightRegular />
           </button>
-        </div>
-      </div>
+        ))}
+      </nav>
 
-      {/* ── More Actions Row ── */}
-      <div style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', paddingBottom: '0.5rem' }}>
-        <button onClick={() => onNav('saved')} style={{ flex: '0 0 auto', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '10px', padding: '0.6rem 1rem', cursor: 'pointer', color: 'var(--text)', fontSize: '0.82rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.4rem', whiteSpace: 'nowrap' }}>Saved</button>
-        <button onClick={() => onNav('journey')} style={{ flex: '0 0 auto', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '10px', padding: '0.6rem 1rem', cursor: 'pointer', color: 'var(--text)', fontSize: '0.82rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.4rem', whiteSpace: 'nowrap' }}>Journey</button>
-        <Link to="/leaderboard" style={{ flex: '0 0 auto', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '10px', padding: '0.6rem 1rem', textDecoration: 'none', color: 'var(--text)', fontSize: '0.82rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.4rem', whiteSpace: 'nowrap' }}>Leaderboard</Link>
-        <Link to="/handymen" style={{ flex: '0 0 auto', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '10px', padding: '0.6rem 1rem', textDecoration: 'none', color: 'var(--text)', fontSize: '0.82rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.4rem', whiteSpace: 'nowrap' }}>Find a Pro</Link>
+      <div className="dbo-invite">
+        <PeopleRegular />
+        <span><b>Invite friends</b><small>{profile?.referral_count > 0 ? `${profile.referral_count} joined with your link. ` : ''}You both earn rewards when they join.</small></span>
+        <button type="button" className="ui-btn ui-btn--gold" onClick={copyReferral}>{copied ? 'Copied' : 'Share link'}</button>
       </div>
 
       {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
