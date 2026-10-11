@@ -80,6 +80,7 @@ declare
   v_until timestamptz;
   v_ad text;
 begin
+  perform set_config('wanda.trusted', '1', true);
   if v_user is null then return jsonb_build_object('success', false, 'reason', 'not_signed_in'); end if;
   if p_periods is null or p_periods < 1 or p_periods > 12 then return jsonb_build_object('success', false, 'reason', 'bad_period'); end if;
   select * into l from business_listings where id = p_listing;
@@ -125,6 +126,7 @@ grant execute on function public.buy_service(uuid, text, integer, jsonb) to auth
 create or replace function public.set_auto_renew(p_listing uuid, p_service text, p_on boolean)
 returns void language plpgsql security definer set search_path = public as $$
 begin
+  perform set_config('wanda.trusted', '1', true);
   if not exists (select 1 from business_listings where id = p_listing and submitted_by = auth.uid()) then
     raise exception 'not allowed' using errcode = '42501';
   end if;
@@ -146,6 +148,7 @@ declare
   svc text;
   v_end timestamptz;
 begin
+  perform set_config('wanda.trusted', '1', true);
   if coalesce(auth.role(), '') <> 'service_role' then raise exception 'not allowed' using errcode = '42501'; end if;
   foreach svc in array array['shop', 'verified'] loop
     select * into p from wanda_prices where key = svc;
@@ -186,6 +189,7 @@ create or replace function public.review_brand(p_listing uuid, p_approve boolean
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare l business_listings; v_slug text;
 begin
+  perform set_config('wanda.trusted', '1', true);
   if not exists (select 1 from profiles where id = auth.uid() and role = 'admin') then raise exception 'not allowed' using errcode = '42501'; end if;
   select * into l from business_listings where id = p_listing;
   if l.id is null then return jsonb_build_object('success', false); end if;
@@ -240,3 +244,38 @@ begin
 end;
 $$;
 grant execute on function public.business_stats(uuid, integer) to authenticated;
+
+-- 10. Owners edit their own listings, but plan dates, approval and brand verification
+--     only change through the functions above (which mark the transaction as trusted),
+--     admins and moderators, or the service role.
+create or replace function public.guard_listing_fields() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(current_setting('wanda.trusted', true), '') = '1'
+     or coalesce(auth.role(), 'service_role') not in ('authenticated', 'anon')
+     or exists (select 1 from profiles where id = auth.uid() and role in ('admin', 'moderator')) then
+    return new;
+  end if;
+  if tg_op = 'INSERT' then
+    new.status := 'pending';
+    new.shop_paid_until := null; new.grace_until := null; new.verified_until := null;
+    new.verified_brand := false; new.brand_slug := null;
+    if new.brand_status is distinct from 'pending' then new.brand_status := 'none'; end if;
+    return new;
+  end if;
+  new.status := old.status;
+  new.shop_paid_until := old.shop_paid_until; new.grace_until := old.grace_until; new.verified_until := old.verified_until;
+  new.verified_brand := old.verified_brand; new.brand_slug := old.brand_slug;
+  -- an owner may (re)submit their CAC details for review, nothing else
+  if new.brand_status is distinct from old.brand_status
+     and not (new.brand_status = 'pending' and coalesce(old.brand_status, 'none') in ('none', 'rejected')) then
+    new.brand_status := old.brand_status;
+  end if;
+  -- an approved brand keeps the CAC details it was approved with
+  if old.brand_status = 'approved' then new.cac_number := old.cac_number; new.cac_doc_url := old.cac_doc_url; end if;
+  return new;
+end;
+$$;
+drop trigger if exists trg_guard_listing_fields on public.business_listings;
+create trigger trg_guard_listing_fields before insert or update on public.business_listings
+  for each row execute function public.guard_listing_fields();

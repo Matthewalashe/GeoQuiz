@@ -8,6 +8,7 @@ import AdminGuard from './AdminGuard.jsx'
 import LocationPicker from '../LocationPicker.jsx'
 import WandaLogo from '../WandaLogo.jsx'
 const UsageAnalytics = lazy(() => import('./UsageAnalytics.jsx'))
+const BrandReview = lazy(() => import('./BrandReview.jsx'))
 import {
   DataBarVerticalRegular, LocationRegular, GiftRegular, DiamondRegular,
   MapRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular,
@@ -43,6 +44,7 @@ const SECTIONS = [
   // ─── Other ───
   { id: '_divider_other', label: '── Other ──', divider: true },
   { id: 'submissions', label: 'Submissions', icon: <MailInboxRegular />, },
+  { id: 'brands', label: 'Brands', icon: <ShieldCheckmarkRegular /> },
   { id: 'handymen', label: 'Handymen', icon: <WrenchRegular />, },
   { id: 'hero_page', label: 'Hero Page', icon: <ImageRegular /> },
   { id: 'seo_og', label: 'SEO / OG Images', icon: <GlobeRegular /> },
@@ -1342,6 +1344,17 @@ function UsersSection({ session, profile }) {
   )
 }
 
+function BrandsSection() {
+  const [toast, setToast] = useState(null)
+  const onToast = useCallback((msg, type) => setToast({ msg, type }), [])
+  return (
+    <>
+      {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
+      <Suspense fallback={null}><BrandReview onToast={onToast} /></Suspense>
+    </>
+  )
+}
+
 function SubmissionsSection({ session }) {
   const [submissions, setSubmissions] = useState([])
   const [loading, setLoading] = useState(true)
@@ -2296,6 +2309,7 @@ export default function AdminDashboard({ session, profile }) {
           {active === 'settings' && <SettingsSection session={session} />}
           {active === 'hero_page' && <HeroPageSection session={session} />}
           {active === 'submissions' && <SubmissionsSection session={session} />}
+          {active === 'brands' && <BrandsSection />}
           {active === 'handymen' && <HandymenCMSSection session={session} />}
           {active === 'seo_og' && <SEOSection session={session} />}
           {active === 'admin_messages' && <AdminMessagesSection session={session} />}
