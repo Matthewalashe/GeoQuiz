@@ -598,7 +598,7 @@ export default function ListBusiness({ embedded = false }) {
       <div className="lb-form-header">
         {!embedded && <Link to="/list-your-business" style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.25rem', marginBottom: '0.5rem' }}>← Back to info</Link>}
         <h1>{listingType === 'handyman' ? 'List your trade' : 'List your business'}</h1>
-        <p>Get found by people exploring Lagos, then chat and get paid on Wanda. Free to list.</p>
+        <p>Get found by people exploring Lagos, then chat and get paid on Wanda. Sending your details is free; once approved, your shop goes live for ₦10,000 a year.</p>
       </div>
 
       {/* ─── Progress Bar ─── */}

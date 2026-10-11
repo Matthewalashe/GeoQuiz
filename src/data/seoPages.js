@@ -81,13 +81,13 @@ export const SEO_PAGES = {
   },
   listBusiness: {
     fullTitle: "List Your Business Free on Wanda | Nigeria's Discovery App",
-    description: "Get your Nigerian business discovered by thousands. List your restaurant, hotel, service, or experience on Wanda for free. Reach new customers today.",
+    description: "Get your Nigerian business discovered by thousands. List your restaurant, hotel, service, or experience on Wanda. Reach new customers today.",
     image: `${BASE_URL}/og/og-list-business.png`,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
       name: 'List Your Business on Wanda',
-      description: 'Get your Nigerian business discovered by thousands. List for free.',
+      description: 'Get your Nigerian business discovered by thousands. Chat with customers and get paid on Wanda.',
       url: `${BASE_URL}/list-your-business`,
       isPartOf: { '@type': 'WebSite', name: 'Wanda: Experience Nigeria', url: BASE_URL },
     },

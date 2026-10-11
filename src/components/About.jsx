@@ -76,7 +76,7 @@ export default function About() {
           </div>
           <div className="user-card card card-accent-red">
             <h3><BuildingMultipleRegular fontSize={20} /> Open a Shop</h3>
-            <p>List your business for free. Get discovered by thousands of Nigerians looking for local products and services.</p>
+            <p>Open a shop on Wanda and get discovered by thousands of Nigerians looking for local products and services.</p>
           </div>
           <div className="user-card card card-accent-yellow">
             <h3><TicketDiagonalRegular fontSize={20} /> Create Events</h3>

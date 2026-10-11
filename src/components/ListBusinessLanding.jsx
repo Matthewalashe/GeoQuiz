@@ -46,7 +46,7 @@ export default function ListBusinessLanding() {
     <section className="lyb-page">
       {/* Hero */}
       <div className="lyb-hero">
-        <div className="lyb-hero-badge">FREE TO LIST</div>
+        <div className="lyb-hero-badge">₦10,000 A YEAR</div>
         <h1 className="lyb-hero-title">Open a Shop</h1>
         <p className="lyb-hero-sub">
           Get found by people exploring Lagos, in Explore, on the map and inside Wanda World, then chat and get paid on Wanda.
@@ -136,7 +136,7 @@ export default function ListBusinessLanding() {
  <div style={{ fontSize: '2rem' }}></div>
           <div style={{ flex: 1, minWidth: '200px' }}>
             <h3 style={{ margin: '0 0 0.25rem', fontSize: '1rem' }}>Handymen & Artisans</h3>
-            <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Plumbers, electricians, carpenters, mechanics, tailors and 13 more trades can now list for free.</p>
+            <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Plumbers, electricians, carpenters, mechanics, tailors and 13 more trades can open a shop.</p>
           </div>
           <Link to="/list-your-business/form?type=handyman" className="lyb-cta-btn" style={{ padding: '0.6rem 1.25rem', fontSize: '0.85rem', whiteSpace: 'nowrap' }}>List as Handyman →</Link>
         </div>
