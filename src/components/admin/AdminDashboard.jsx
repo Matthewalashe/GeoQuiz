@@ -10,7 +10,7 @@ import WandaLogo from '../WandaLogo.jsx'
 const UsageAnalytics = lazy(() => import('./UsageAnalytics.jsx'))
 const BrandReview = lazy(() => import('./BrandReview.jsx'))
 import {
-  DataBarVerticalRegular, LocationRegular, GiftRegular, DiamondRegular, MapRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular, DismissCircleRegular, MailInboxRegular, WrenchRegular, PeopleRegular, PersonRegular, ShieldCheckmarkRegular, EditRegular, PlayCircleRegular, BookQuestionMarkRegular, ImageRegular, TextFontRegular, GlobeRegular, ChatRegular, PulseRegular,
+  DataBarVerticalRegular, LocationRegular, GiftRegular, DiamondRegular, MapRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular, DismissCircleRegular, MailInboxRegular, WrenchRegular, PeopleRegular, PersonRegular, ShieldCheckmarkRegular, EditRegular, PlayCircleRegular, BookQuestionMarkRegular, ImageRegular, TextFontRegular, GlobeRegular, ChatRegular, PulseRegular, DismissRegular,
 } from '@fluentui/react-icons'
 
 // Section configs
@@ -71,7 +71,7 @@ const FIELD_DEFS = {
     { key: 'lng', label: 'Longitude', type: 'number', step: '0.000001' },
     { key: 'description', label: 'Description', type: 'textarea', full: true },
     { key: 'tags', label: 'Tags (comma-separated)', type: 'text', full: true, placeholder: 'fine dining, african, date night' },
- { key: 'is_featured', label: ' Featured (promoted to top)', type: 'checkbox' },
+ { key: 'is_featured', label: 'Featured (promoted to top)', type: 'checkbox' },
     { key: 'sort_order', label: 'Sort Order (lower = higher)', type: 'number', placeholder: '0 = top' },
     { key: 'status', label: 'Status', type: 'select', options: ['draft','published','archived'] },
   ],
@@ -521,7 +521,7 @@ function CrudSection({ table, profile }) {
           <div className="admin-modal" onClick={e => e.stopPropagation()}>
             <div className="admin-modal-header">
               <h2>{modal === 'create' ? 'Create New' : `Edit: ${form.name || form.id}`}</h2>
- <button className="admin-modal-close" onClick={() => setModal(null)}></button>
+              <button className="admin-modal-close" aria-label="Close" onClick={() => setModal(null)}><DismissRegular /></button>
             </div>
             <div className="admin-modal-body">
               <div className="admin-form-grid">
@@ -553,7 +553,7 @@ function CrudSection({ table, profile }) {
                         {form[f.key] && (
                           <div style={{ position: 'relative', width: 160, height: 100, borderRadius: 8, overflow: 'hidden', border: '1px solid var(--border)', background: '#1e293b' }}>
                             <img src={form[f.key]} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={e => { e.target.style.display = 'none' }} />
- <button type="button" onClick={() => setForm(prev => ({ ...prev, [f.key]: '' }))} style={{ position: 'absolute', top: 4, right: 4, background: 'rgba(239,68,68,0.9)', color: '#fff', border: 'none', borderRadius: '50%', width: 20, height: 20, cursor: 'pointer', fontSize: 11, lineHeight: 1, display: 'grid', placeItems: 'center' }}></button>
+ <button type="button" onClick={() => setForm(prev => ({ ...prev, [f.key]: '' }))} style={{ position: 'absolute', top: 4, right: 4, background: 'rgba(239,68,68,0.9)', color: '#fff', border: 'none', borderRadius: '50%', width: 20, height: 20, cursor: 'pointer', fontSize: 11, lineHeight: 1, display: 'grid', placeItems: 'center' }} aria-label="Remove image"><DismissRegular /></button>
                           </div>
                         )}
                         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -614,7 +614,7 @@ function CrudSection({ table, profile }) {
                               type="button"
                               onClick={() => removePhoto(i)}
                               style={{ position: 'absolute', top: '4px', right: '4px', background: 'rgba(239,68,68,0.9)', color: '#fff', border: 'none', borderRadius: '50%', width: '22px', height: '22px', cursor: 'pointer', fontSize: '12px', lineHeight: 1, display: 'grid', placeItems: 'center' }}
- ></button>
+                            aria-label="Remove photo"><DismissRegular /></button>
                             {i === 0 && <span style={{ position: 'absolute', bottom: '4px', left: '4px', background: 'rgba(0,0,0,0.7)', color: '#fff', fontSize: '0.6rem', padding: '0.1rem 0.4rem', borderRadius: '0.25rem' }}>Cover</span>}
                           </div>
                         ))}
@@ -658,7 +658,7 @@ function CrudSection({ table, profile }) {
           <div className="admin-modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 400 }}>
             <div className="admin-modal-header">
               <h2>Confirm Delete</h2>
- <button className="admin-modal-close" onClick={() => setConfirm(null)}></button>
+              <button className="admin-modal-close" aria-label="Close" onClick={() => setConfirm(null)}><DismissRegular /></button>
             </div>
             <div className="admin-modal-body">
               <p className="admin-confirm-msg">Are you sure you want to delete this record?</p>
@@ -938,7 +938,7 @@ function HeroPageSection({ session }) {
         {editing !== null && (
           <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.7)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setEditing(null)}>
             <div style={{ background: '#1e293b', borderRadius: '1rem', padding: '1.5rem', width: '90%', maxWidth: 480, maxHeight: '80vh', overflow: 'auto' }} onClick={e => e.stopPropagation()}>
- <h3 style={{ color: '#fff', marginBottom: '1rem' }}>{editing === 'new' ? ' New Slide' : ' Edit Slide'}</h3>
+ <h3 style={{ color: '#fff', marginBottom: '1rem' }}>{editing === 'new' ? 'New Slide' : 'Edit Slide'}</h3>
               {['title', 'subtitle', 'cta', 'link', 'emoji'].map(field => (
                 <div key={field} style={{ marginBottom: '0.75rem' }}>
                   <label style={{ display: 'block', color: '#94a3b8', fontSize: '0.75rem', marginBottom: '0.3rem', textTransform: 'capitalize' }}>{field === 'cta' ? 'CTA Button Text' : field}</label>
@@ -1393,7 +1393,7 @@ function SubmissionsSection({ session }) {
         // Broadcast to all users
         broadcastNotification({
           type: 'new_listing',
- title: ' New handyman on Wanda!',
+           title: 'New artisan on Wanda',
           body: `${sub.name} (${sub.trade || 'Handyman'}) in ${sub.area} is now available`,
  icon: '',
           link: `/business/${sub.id}`,
@@ -1473,7 +1473,7 @@ function SubmissionsSection({ session }) {
       // Broadcast to all users
       broadcastNotification({
         type: 'new_listing',
- title: ' New business on Wanda!',
+           title: 'New shop on Wanda',
         body: `${sub.name} in ${sub.area} just joined: check it out!`,
  icon: '',
         link: `/explore`,
@@ -1713,7 +1713,7 @@ function HandymenCMSSection() {
       // Broadcast to all users
       broadcastNotification({
         type: 'new_listing',
- title: ' New handyman on Wanda!',
+           title: 'New artisan on Wanda',
         body: `${item.name} (${item.trade || 'Handyman'}) in ${item.area} is now available`,
  icon: '',
         link: `/business/${item.id}`,
@@ -2648,7 +2648,7 @@ function AdminMessagesSection({ session }) {
     try {
       const result = await sendOfficialMessage(session.user.id, selectedUser.id, msgText.trim())
       if (result) {
- setStatus({ type: 'success', msg: ` Official message sent to @${selectedUser.username || selectedUser.full_name}` })
+ setStatus({ type: 'success', msg: `Official message sent to @${selectedUser.username || selectedUser.full_name}` })
         setMsgText('')
       } else {
         setStatus({ type: 'error', msg: 'Failed to send message.' })
@@ -2666,7 +2666,7 @@ function AdminMessagesSection({ session }) {
     setBroadcastStatus(null)
     try {
       const count = await broadcastOfficialMessage(session.user.id, broadcastText.trim())
- setBroadcastStatus({ type: 'success', msg: ` Broadcast sent to ${count} users` })
+ setBroadcastStatus({ type: 'success', msg: `Broadcast sent to ${count} users` })
       setBroadcastText('')
     } catch (e) {
       setBroadcastStatus({ type: 'error', msg: e.message })
@@ -2710,7 +2710,7 @@ function AdminMessagesSection({ session }) {
               rows={3} style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--admin-border)', background: 'var(--admin-input-bg)', color: 'var(--admin-text)', fontSize: '0.88rem', resize: 'vertical', fontFamily: 'inherit', boxSizing: 'border-box' }} />
             <button className="admin-btn admin-btn-primary" onClick={handleSendDM} disabled={sending || !msgText.trim()}
               style={{ marginTop: '0.5rem' }}>
- {sending ? 'Sending...' : ' Send Official DM'}
+ {sending ? 'Sending...' : 'Send Official DM'}
             </button>
           </>
         )}
@@ -2730,7 +2730,7 @@ function AdminMessagesSection({ session }) {
           rows={3} style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--admin-border)', background: 'var(--admin-input-bg)', color: 'var(--admin-text)', fontSize: '0.88rem', resize: 'vertical', fontFamily: 'inherit', boxSizing: 'border-box' }} />
         <button className="admin-btn admin-btn-danger" onClick={handleBroadcast} disabled={broadcasting || !broadcastText.trim()}
           style={{ marginTop: '0.5rem' }}>
- {broadcasting ? 'Broadcasting...' : ' Broadcast to All'}
+ {broadcasting ? 'Broadcasting...' : 'Broadcast to All'}
         </button>
         {broadcastStatus && (
           <p style={{ marginTop: '0.5rem', fontSize: '0.85rem', color: broadcastStatus.type === 'success' ? '#22c55e' : '#dc2626' }}>{broadcastStatus.msg}</p>

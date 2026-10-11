@@ -13,7 +13,7 @@ import { getExplorationPercent, getCheckIns } from '../engine/exploration.js'
 import ListBusiness from './ListBusiness.jsx'
 import { ProfileImg } from './Header.jsx'
 import {
-  EditRegular, FireRegular, LocationRegular, GiftRegular, CheckmarkCircleRegular, WeatherSnowflakeRegular, CompassNorthwestRegular, EarthRegular, SettingsRegular, HeartRegular, StoreMicrosoftRegular, SignOutRegular, ChevronRightRegular, CameraRegular, DismissRegular, NavigationRegular, ImageRegular, ArrowLeftRegular, ShieldCheckmarkRegular, DeleteRegular, CalendarRegular, ShareRegular, CopyRegular, PeopleRegular, GlobeRegular, WalletRegular, ReceiptRegular,
+  EditRegular, FireRegular, LocationRegular, GiftRegular, CheckmarkCircleRegular, WeatherSnowflakeRegular, CompassNorthwestRegular, EarthRegular, SettingsRegular, HeartRegular, StoreMicrosoftRegular, SignOutRegular, ChevronRightRegular, CameraRegular, DismissRegular, NavigationRegular, ImageRegular, ArrowLeftRegular, ShieldCheckmarkRegular, DeleteRegular, CalendarRegular, ShareRegular, CopyRegular, PeopleRegular, GlobeRegular, WalletRegular, ReceiptRegular, FlashRegular, PaintBrushRegular, RibbonRegular,
 } from '@fluentui/react-icons'
 
 import { UpdatesFeed } from './SellerPosts.jsx'
@@ -58,6 +58,9 @@ const SIDEBAR_SECTIONS = [
   { id: 'account', label: 'Account', icon: <SettingsRegular /> },
 ]
 
+
+// daily reward icons by kind
+const REWARD_ICONS = { xp: <FlashRegular />, freeze: <WeatherSnowflakeRegular />, skin: <PaintBrushRegular />, badge: <RibbonRegular /> }
 
 // ─── MAIN DASHBOARD ───────────────────────────────────────
 export default function Dashboard({ session: sessionProp, profile: profileProp }) {
@@ -476,9 +479,9 @@ function JourneySection({ profile, xp }) {
             return (
               <div key={i} className={`rw-day ${claimed ? 'claimed' : ''} ${isNext && canClaim ? 'today' : ''} ${isNext ? 'next' : ''}`}>
                 <div className="rw-day-num">Day {dayNum}</div>
-                <div className="rw-day-emoji">{r.emoji}</div>
+                <div className="rw-day-emoji">{REWARD_ICONS[r.type] || <GiftRegular />}</div>
                 <div className="rw-day-label">{r.label}</div>
- {claimed && <div className="rw-day-check"></div>}
+                {claimed && <div className="rw-day-check"><CheckmarkCircleRegular /></div>}
               </div>
             )
           })}
@@ -489,7 +492,7 @@ function JourneySection({ profile, xp }) {
           <div className="rw-claimed-msg">
             {claimResult ? (
               <div className="rw-claim-result">
-                <span className="rw-claim-emoji">{claimResult.reward.emoji}</span>
+                <span className="rw-claim-emoji">{REWARD_ICONS[claimResult.reward.type] || <GiftRegular />}</span>
                 <span>{claimResult.reward.label} claimed!</span>
                 {claimResult.xpAwarded > 0 && <span className="rw-claim-xp">+{claimResult.xpAwarded} XP</span>}
               </div>
@@ -604,7 +607,7 @@ function SavedSection({ session }) {
               <div className="user-saved-img">
                 {fav.listing_photo
                   ? <img src={fav.listing_photo} alt={fav.listing_name} onError={e => { e.target.style.display = 'none' }} />
-                  : <div className="user-saved-placeholder"></div>
+                  : <div className="user-saved-placeholder"><HeartRegular /></div>
                 }
               </div>
               <div className="user-saved-info">
@@ -786,7 +789,7 @@ function MyListingsSection({ session }) {
                     <img src={photo} alt={listing.name} className="my-listing-img"
                       onError={e => { e.target.style.display = 'none' }} />
                   )}
-                  {!photo && <div className="my-listing-img-placeholder"></div>}
+                  {!photo && <div className="my-listing-img-placeholder"><StoreMicrosoftRegular /></div>}
                   <div className="my-listing-meta">
                     <span className="my-listing-status" style={{ color: statusColors[listing.status] || '#888' }}>
                       {listing.status?.charAt(0).toUpperCase() + listing.status?.slice(1)}

@@ -4,7 +4,8 @@ import { pickRandomQuestions, REGIONS, getQuestionsByRegion } from '../data/ques
 import { getQuestions } from '../lib/cms.js'
 import { haversineDistance, calculateScore, getScoreClass, formatDistance } from '../engine/scoring.js'
 import { playCorrect, playWrong, playPinDrop, playTick, playTimeUp, playStreak, playComboBreaker, vibrate, vibrateSuccess, vibrateError, vibrateStreak } from '../engine/audio.js'
-import { MapRegular, TrophyRegular } from '@fluentui/react-icons'
+import { MapRegular, TrophyRegular, LayerRegular } from '@fluentui/react-icons'
+import { GameHud, QuitDialog, GameError } from './games/kit.jsx'
 import { SponsoredBanner } from './SponsoredBanner.jsx'
 import { trackAchievement } from './Achievements.jsx'
 import MapView from './MapView.jsx'
@@ -335,15 +336,7 @@ export default function GameScreen() {
   }
 
   if (fetchError) {
-    return (
-      <div className="game-screen" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem', padding: '2rem', textAlign: 'center' }}>
- <div style={{ fontSize: '3rem' }}></div>
-        <h2 style={{ fontFamily: 'var(--font-head)', fontSize: '1.2rem', color: 'var(--text)' }}>Could Not Load Questions</h2>
-        <p style={{ color: 'var(--text-secondary, #71767B)', fontSize: '0.9rem', maxWidth: '300px' }}>{fetchError}</p>
-        <button onClick={loadQuestions} style={{ padding: '0.7rem 2rem', background: '#0F1419', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer', fontSize: '1rem' }}>Try Again</button>
-        <button onClick={() => navigate('/play')} style={{ padding: '0.5rem 1.5rem', background: 'transparent', color: 'var(--text-secondary)', border: '1px solid var(--border)', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.85rem' }}>Back to Menu</button>
-      </div>
-    )
+    return <GameError message={fetchError} onRetry={loadQuestions} onBack={() => navigate('/play')} />
   }
 
   if (!config) {
@@ -394,45 +387,22 @@ export default function GameScreen() {
         </div>
       )}
 
-      {/* Quit modal */}
-      {showQuitModal && (
-        <div className="quit-overlay" onClick={() => setShowQuitModal(false)}>
-          <div className="quit-modal" onClick={e => e.stopPropagation()}>
-            <h3>Quit Game?</h3>
-            <p>{results.length}/{questions.length} answered · {totalScore} pts</p>
-            <div className="quit-actions">
-              <button className="btn btn-primary" onClick={() => setShowQuitModal(false)}>Keep Playing</button>
-              <button className="btn btn-outline quit-confirm" onClick={confirmQuit}>Quit</button>
-            </div>
-          </div>
+      <QuitDialog open={showQuitModal} summary={`${results.length} of ${questions.length} answered, ${totalScore} points. This round won’t count.`}
+        onStay={() => setShowQuitModal(false)} onQuit={confirmQuit} />
+
+      {/* map style and fog */}
+      <button type="button" className="gk-icon gk-layers" aria-label="Map style" aria-expanded={legendOpen} onClick={() => setLegendOpen((o) => !o)}><LayerRegular /></button>
+      {legendOpen && (
+        <div className="gk-layers-menu" role="menu">
+          {[['topo', 'Topographic'], ['light', 'Light'], ['terrain', 'Terrain'], ['satellite', 'Satellite']].map(([id, label]) => (
+            <button key={id} type="button" role="menuitemradio" aria-checked={activeLayers.includes(id)} className={activeLayers.includes(id) ? 'on' : ''}
+              onClick={() => { setActiveLayers([id]); setLegendOpen(false) }}>{label}</button>
+          ))}
+          <button type="button" role="menuitemcheckbox" aria-checked={showFog} className={showFog ? 'on' : ''} onClick={() => setShowFog((f) => !f)}>
+            {showFog ? 'Hide explored areas' : 'Show explored areas'}
+          </button>
         </div>
       )}
-
-
-      {/* Menu sidebar */}
-      <div className={`legend-sidebar ${legendOpen ? 'open' : ''}`}>
-        <div className="legend-section sidebar-nav">
-          <button className="sidebar-nav-btn" onClick={() => handleQuit('/')}>Home</button>
-          <button className="sidebar-nav-btn" onClick={() => handleQuit('/play')}>New Quiz</button>
-          <button className="sidebar-nav-btn" onClick={() => setShowFog(f => !f)}
-            style={{ color: showFog ? 'var(--primary)' : undefined }}>
-            {showFog ? ' Hide Fog' : ' Show Fog'}
-          </button>
-          <button className="sidebar-nav-btn sidebar-quit" onClick={() => handleQuit('/')}>Quit</button>
-        </div>
-        <div className="legend-section">
-          <h4>Map Style</h4>
-          {['topo', 'light', 'terrain', 'satellite'].map(l => (
-            <label className="layer-option" key={l}>
-              <input type="radio" name="base" checked={activeLayers.includes(l)} onChange={() => setActiveLayers([l])} />
-              {l === 'topo' ? 'Topographic' : l === 'light' ? 'Light' : l === 'terrain' ? 'Terrain' : 'Satellite'}
-            </label>
-          ))}
-        </div>
-      </div>
-      <button className={`legend-toggle ${legendOpen ? 'shifted' : ''}`} onClick={() => setLegendOpen(!legendOpen)}>
- {legendOpen ? '' : ''}
-      </button>
 
       {/* Full-screen map */}
       <div className="game-map-area">
@@ -449,45 +419,16 @@ export default function GameScreen() {
         />
       </div>
 
-      {/* ── Floating HUD (top) ── */}
-      {(() => {
-        const progress = ((currentIdx + (phase === 'feedback' ? 1 : 0)) / questions.length) * 100
-        return (
-          <div className="game-hud" style={{
-            borderImage: `conic-gradient(var(--primary) ${progress * 3.6}deg, var(--border) 0deg) 1`,
-            borderImageSlice: 1,
-          }}>
-            <div className="hud-left">
-              <span className="hud-counter">Q{currentIdx + 1}<span className="hud-dim">/{questions.length}</span></span>
-            </div>
-            <div className="hud-center">
-              <div className="hud-progress"><div className="hud-progress-fill" style={{ width: `${progress}%` }} /></div>
-            </div>
-            <div className="hud-right">
-              <span className="hud-score" key={totalScore}>{totalScore}</span>
- {streak >= 3 && <span className="hud-streak" key={`s${streak}`}>{streak}</span>}
-            </div>
-          </div>
-        )
-      })()}
+      <GameHud floating title="Map Quiz" index={currentIdx + (phase === 'feedback' ? 1 : 0)} total={questions.length || config?.count || 10}
+        score={totalScore} streak={streak} timeLeft={timerEnabled && phase === 'placing' ? timeLeft : null} timeMax={config?.timer}
+        onExit={() => handleQuit('/play')} />
 
       {/* ── Floating Reward Popup ── */}
       {rewardPopup && (
         <div className={`game-reward-popup ${rewardPopup.good ? 'reward-good' : 'reward-bad'}`} key={Date.now()}>
           <div className="reward-score">{rewardPopup.good ? '+' : ''}{rewardPopup.score}</div>
- {rewardPopup.xp > 0 && <div className="reward-xp"> +{rewardPopup.xp} XP</div>}
- {rewardPopup.streak >= 3 && <div className="reward-streak"> {rewardPopup.streak}x Streak!</div>}
-        </div>
-      )}
-
-      {/* Timer ring */}
-      {timerEnabled && phase === 'placing' && (
-        <div className="game-timer-float">
-           <div className="timer-ring" style={{
-            background: `conic-gradient(${timeLeft <= 10 ? '#71767B' : 'var(--primary, #0F1419)'} ${(timeLeft / config.timer) * 360}deg, rgba(0,0,0,0.15) 0deg)`
-          }}>
-            <span className="timer-num">{timeLeft}</span>
-          </div>
+          {rewardPopup.xp > 0 && <div className="reward-xp">+{rewardPopup.xp} XP</div>}
+          {rewardPopup.streak >= 3 && <div className="reward-streak">{rewardPopup.streak} in a row</div>}
         </div>
       )}
 
@@ -499,7 +440,7 @@ export default function GameScreen() {
             <div className="gqf-text">{currentQ.question}</div>
             {userPin ? (
               <button className="gqf-confirm" onClick={confirmPin}>
- Confirm Pin 
+                Confirm pin
               </button>
             ) : (
               <div className="gqf-hint">Tap the map to place your pin</div>
@@ -516,12 +457,12 @@ export default function GameScreen() {
               fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.3rem',
               color: lastResult.score >= 80 ? 'var(--green)' : lastResult.score >= 40 ? 'var(--primary)' : 'var(--secondary)'
             }}>
- {lastResult.score >= 100 ? 'Perfect! Right on target! '
- : lastResult.score >= 80 ? `Only ${formatDistance(lastResult.distance)} away: almost perfect! `
- : lastResult.score >= 60 ? `${formatDistance(lastResult.distance)} away: close! `
- : lastResult.score >= 40 ? `${formatDistance(lastResult.distance)} away: getting there! `
- : lastResult.score >= 20 ? `${formatDistance(lastResult.distance)} away: keep exploring! `
- : `${formatDistance(lastResult.distance)} away: try again next time! `}
+              {lastResult.score >= 100 ? 'Perfect! Right on target.'
+ : lastResult.score >= 80 ? `Only ${formatDistance(lastResult.distance)} away: almost perfect!`
+ : lastResult.score >= 60 ? `${formatDistance(lastResult.distance)} away: close!`
+ : lastResult.score >= 40 ? `${formatDistance(lastResult.distance)} away: getting there!`
+ : lastResult.score >= 20 ? `${formatDistance(lastResult.distance)} away: keep exploring!`
+ : `${formatDistance(lastResult.distance)} away: try again next time!`}
             </div>
             <div className="gqf-fb-name">{currentQ.answer.name}</div>
             <div className="gqf-fb-desc">{currentQ.answer.description}</div>

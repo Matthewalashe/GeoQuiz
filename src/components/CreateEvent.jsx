@@ -10,9 +10,9 @@ import {
 } from '@fluentui/react-icons'
 
 const VENUE_TYPES = [
- { id: 'physical', label: ' Physical Location', desc: 'In-person venue' },
- { id: 'virtual', label: ' Virtual / Online', desc: 'Google Meet, Zoom, WhatsApp' },
- { id: 'both', label: ' Hybrid (Both)', desc: 'Physical + virtual link' },
+ { id: 'physical', label: 'Physical Location', desc: 'In-person venue' },
+ { id: 'virtual', label: 'Virtual / Online', desc: 'Google Meet, Zoom, WhatsApp' },
+ { id: 'both', label: 'Hybrid (Both)', desc: 'Physical + virtual link' },
 ]
 
 function generateSlug(title) {
@@ -442,7 +442,7 @@ export default function CreateEvent() {
               {form.startTime && <div className="ce-summary-row"><strong>Time:</strong> {form.startTime}{form.endTime ? ` to ${form.endTime}` : ''}</div>}
  <div className="ce-summary-row"><strong>Price:</strong> {form.isFree ? 'Free ' : `${form.currency === 'NGN' ? '₦' : form.currency === 'USD' ? '$' : form.currency === 'GBP' ? '£' : '€'}${Number(form.price || 0).toLocaleString()}`}</div>
               <div className="ce-summary-row"><strong>Capacity:</strong> {form.maxCapacity || 'Unlimited'}</div>
- <div className="ce-summary-row"><strong>Visibility:</strong> {form.visibility === 'public' ? ' Public' : ' Private'}</div>
+ <div className="ce-summary-row"><strong>Visibility:</strong> {form.visibility === 'public' ? 'Public' : 'Private'}</div>
               {form.organizerName && <div className="ce-summary-row"><strong>Organized by:</strong> {form.organizerName}</div>}
               {form.sponsors.filter(s => s.name.trim()).length > 0 && (
                 <div className="ce-summary-row"><strong>Sponsors:</strong> {form.sponsors.filter(s => s.name.trim()).map(s => s.name).join(', ')}</div>

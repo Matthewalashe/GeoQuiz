@@ -55,19 +55,13 @@ const Leaderboard = lazy(() => import('./components/Leaderboard.jsx'))
 const About = lazy(() => import('./components/About.jsx'))
 const Challenge = lazy(() => import('./components/Challenge.jsx'))
 const Dashboard = lazy(() => import('./components/Dashboard.jsx'))
-// const Achievements = lazy(() => import('./components/Achievements.jsx'))
-// const Community = lazy(() => import('./components/Community.jsx'))
 const PostCards = lazy(() => import('./components/PostCards.jsx'))
 const WalletSheet = lazy(() => import('./components/WalletSheet.jsx'))
 const NotFound = lazy(() => import('./components/NotFound.jsx'))
 import { Toaster } from './components/ui/index.jsx'
-// const WordGame = lazy(() => import('./components/WordGame.jsx'))
-// const Rewards = lazy(() => import('./components/Rewards.jsx'))
 const TriviaGame = lazy(() => import('./components/TriviaGame.jsx'))
 const PinPointGame = lazy(() => import('./components/PinPointGame.jsx'))
-// const FlagStackGame = lazy(() => import('./components/FlagStackGame.jsx'))
 const Discovery = lazy(() => import('./components/Discovery.jsx'))
-// const DealsPage = lazy(() => import('./components/DealsPage.jsx'))
 const Explore = lazy(() => import('./components/Explore.jsx'))
 const ListingDetail = lazy(() => import('./components/ListingDetail.jsx'))
 const PassLanding = lazy(() => import('./components/PassLanding.jsx'))
@@ -76,10 +70,6 @@ const ListBusinessLanding = lazy(() => import('./components/ListBusinessLanding.
 const Handymen = lazy(() => import('./components/Handymen.jsx'))
 const BusinessDetail = lazy(() => import('./components/BusinessDetail.jsx'))
 const Notifications = lazy(() => import('./components/Notifications.jsx'))
-// const PuzzleGame = lazy(() => import('./components/PuzzleGame.jsx'))
-// const CrosswordGame = lazy(() => import('./components/CrosswordGame.jsx'))
-// const AdventureGame = lazy(() => import('./components/AdventureGame.jsx'))
-// const StoryMode = lazy(() => import('./components/StoryMode.jsx'))
 const Auth = lazy(() => import('./components/Auth.jsx'))
 const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard.jsx'))
 const Flyer = lazy(() => import('./components/Flyer.jsx'))
@@ -346,22 +336,12 @@ export default function App() {
             <Route path="/about" element={<><SEO {...SEO_PAGES.about} /><About /></>} />
             <Route path="/challenge" element={<><SEO title="Daily Challenge" description="Take on today's geography challenge and compete with other players." /><Challenge /></>} />
             <Route path="/dashboard" element={<><SEO {...SEO_PAGES.dashboard} /><Dashboard session={session} profile={profile} /></>} />
-            {/* <Route path="/achievements" element={<><SEO {...SEO_PAGES.achievements} /><Achievements /></>} /> */}
-            {/* <Route path="/community" element={<><SEO {...SEO_PAGES.community} /><Community session={session} profile={profile} /></>} /> */}
             <Route path="/postcards" element={<><SEO title="Postcards" description="Collect beautiful digital postcards of Nigerian landmarks and places." /><PostCards /></>} />
-            {/* <Route path="/wordgame" element={<><SEO {...SEO_PAGES.wordGame} /><WordGame /></>} /> */}
             <Route path="/trivia" element={<><SEO {...SEO_PAGES.trivia} /><TriviaGame /></>} />
             <Route path="/world" element={<><SEO title="Wanda World" description="Explore real Lagos in 3D, walk, drive a danfo, fly a drone, and play quiz games across the city." /><WorldPage /></>} />
             <Route path="/pinpoint" element={<><SEO title="PinPoint" description="How precisely can you locate places on the map? Test your accuracy!" /><PinPointGame /></>} />
-            {/* <Route path="/flagstack" element={<><SEO title="Flag Stack" description="Match flags to their Nigerian states and African countries." /><FlagStackGame /></>} /> */}
-            {/* <Route path="/puzzle" element={<><SEO title="Puzzle" description="Solve visual puzzles featuring Nigerian landmarks and scenery." /><PuzzleGame /></>} /> */}
-            {/* <Route path="/crossword" element={<><SEO title="Crossword" description="Complete crossword puzzles about Nigerian geography and culture." /><CrosswordGame /></>} /> */}
-            {/* <Route path="/adventure" element={<><SEO title="Adventure" description="Embark on a story-driven adventure through Nigeria's cities and landmarks." /><AdventureGame /></>} /> */}
-            {/* <Route path="/story" element={<><SEO title="Story Mode" description="Experience interactive stories set in Nigeria's vibrant cities." /><StoryMode /></>} /> */}
-            {/* <Route path="/rewards" element={<><SEO {...SEO_PAGES.rewards} /><Rewards session={session} profile={profile} /></>} /> */}
             <Route path="/discovery" element={<><SEO {...SEO_PAGES.discovery} /><Discovery /></>} />
             <Route path="/map" element={<><SEO title="Wanda Map" description="Explore businesses, ferries, BRT and rail on the map" /><WandaMap /></>} />
-            {/* <Route path="/deals" element={<><SEO {...SEO_PAGES.deals} /><DealsPage /></>} /> */}
             <Route path="/pass/create" element={<><SEO title="Create Event" description="Create and publish your event on Wanda." /><CreateEvent /></>} />
             <Route path="/pass/:slug/ticket" element={<><SEO title="Event Ticket" description="Your Wanda event ticket." /><EventPass /></>} />
             <Route path="/pass/:slug" element={<><SEO title="Event Details" description="View event details, get tickets, and RSVP on Wanda." /><EventDetail /></>} />

@@ -1,5 +1,6 @@
 // AudioControls: Floating button bar for music, sound, and vibration toggles
 import { useState } from 'react'
+import { MusicNote2Regular, MusicNoteOff2Regular, Speaker2Regular, SpeakerMuteRegular, PhoneVibrateRegular } from '@fluentui/react-icons'
 import { isSoundEnabled, toggleSound, isVibrationEnabled, toggleVibration } from '../engine/audio.js'
 import { isMusicEnabled, toggleMusic } from '../engine/music.js'
 
@@ -16,7 +17,7 @@ export default function AudioControls() {
         title={music ? 'Music On' : 'Music Off'}
         aria-label="Toggle music"
       >
- {music ? '' : ''}
+        {music ? <MusicNote2Regular /> : <MusicNoteOff2Regular />}
       </button>
       <button
         className={`ac-btn ${sound ? 'ac-on' : 'ac-off'}`}
@@ -24,7 +25,7 @@ export default function AudioControls() {
         title={sound ? 'Sound On' : 'Sound Off'}
         aria-label="Toggle sound"
       >
- {sound ? '' : ''}
+        {sound ? <Speaker2Regular /> : <SpeakerMuteRegular />}
       </button>
       <button
         className={`ac-btn ${vibration ? 'ac-on' : 'ac-off'}`}
@@ -32,7 +33,7 @@ export default function AudioControls() {
         title={vibration ? 'Haptic On' : 'Haptic Off'}
         aria-label="Toggle haptic feedback"
       >
- {vibration ? '' : ''}
+        {vibration ? <PhoneVibrateRegular /> : <PhoneVibrateRegular style={{ opacity: 0.4 }} />}
       </button>
     </div>
   )

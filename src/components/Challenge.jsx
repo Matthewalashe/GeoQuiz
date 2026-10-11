@@ -55,7 +55,6 @@ export default function Challenge() {
   return (
     <section className="challenge-page">
       <div className="challenge-card card card-accent-top">
- <div style={{ fontSize: '3rem', marginBottom: '0.5rem' }}></div>
         <h2>You've Been Challenged!</h2>
         <p className="subtitle" style={{ marginBottom: '1.5rem' }}>
           <strong>{challenge.p || 'A friend'}</strong> scored <strong style={{ color: 'var(--primary)', fontSize: '1.2rem' }}>{challenge.sc}</strong> points and dares you to beat them!

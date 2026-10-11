@@ -185,3 +185,15 @@
 /* answered buttons stay readable (a global rule dims every disabled button) */
 .gk-answer:disabled { opacity: 1 !important; cursor: default !important; }
 .gk-answer.dim:disabled { opacity: 0.45 !important; }
+.gk-choice--info { cursor: default; }
+.gk-choice--info:hover { border-color: var(--border); }
+
+/* Map Quiz: map style menu, under the HUD on the right */
+.gk-layers { position: absolute; right: 12px; top: calc(86px + env(safe-area-inset-top)); z-index: 6; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15); }
+.gk-layers-menu {
+  position: absolute; right: 12px; top: calc(132px + env(safe-area-inset-top)); z-index: 7; display: flex; flex-direction: column; min-width: 200px; padding: 6px;
+  border-radius: 16px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+}
+.gk-layers-menu button { padding: 10px 12px; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.gk-layers-menu button:hover { background: var(--wanda-gold-soft); }
+.gk-layers-menu button.on { background: var(--text); color: var(--bg); }

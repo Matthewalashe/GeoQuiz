@@ -1,14 +1,15 @@
 import { useLocation, useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { useState, useEffect, useRef } from 'react'
 import { getGrade, formatDistance } from '../engine/scoring.js'
-import { submitScore, fetchLeaderboard, getProfile } from '../lib/supabase.js'
+import { getProfile } from '../lib/supabase.js'
 import { supabase } from '../lib/supabase.js'
 import { getOrCreateConversation, sendMessage } from '../lib/messaging.js'
 import { ResultsMap } from './MapView.jsx'
+import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { encodeChallenge } from './Challenge.jsx'
 import { awardGameXP, getLevel, getLevelTitle, getLevelProgress, getXPToNextLevel } from '../engine/xp.js'
-import { calculateGameReward, addCoins } from '../engine/coinEconomy.js'
-import { playPerfect, playLevelUp, playXPGain, playCorrect, vibrateSuccess, vibrateLevelUp } from '../engine/audio.js'
+import { finishGame } from '../engine/gameRewards.js'
+import { playPerfect, playLevelUp, playXPGain, vibrateSuccess, vibrateLevelUp } from '../engine/audio.js'
 import { notifyChallenge, notifyChallengeEmail } from '../lib/push.js'
 import {
   LocationRegular, TargetRegular, FireRegular, QuestionCircleRegular, TrophyRegular, StarRegular, CheckmarkCircleRegular, ArrowRightRegular, HomeRegular, PlayRegular, ShareRegular, CopyRegular, InfoRegular, FlashRegular,
@@ -73,14 +74,10 @@ export default function ResultsScreen() {
   const [wandaChallengeSent, setWandaChallengeSent] = useState({})
 
   const [playerName, setPlayerName] = useState('')
-  const [saved, setSaved] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [showAchievement, setShowAchievement] = useState(null)
+  const [signedIn, setSignedIn] = useState(false)
   const [showConfetti, setShowConfetti] = useState(false)
-  const [leaderboard, setLeaderboard] = useState([])
   const [xpResult, setXpResult] = useState(null)
   const [coinsEarned, setCoinsEarned] = useState(0)
-  const [saveError, setSaveError] = useState(null)
 
   async function sendScoreToDM() {
     if (scoreSent || !data) return
@@ -91,7 +88,7 @@ export default function ResultsScreen() {
       if (!conversation) return
       const code = encodeChallenge(data.config, data.totalScore, playerName || 'Anonymous')
       const challengeUrl = `${window.location.origin}/challenge?code=${code}`
- const scoreText = ` I challenge you!\n\nI scored ${data.totalScore}/${data.maxScore} (${Math.round((data.totalScore/data.maxScore)*100)}%)!\nCan you beat me? \n\n${challengeUrl}`
+      const scoreText = `I challenge you!\n\nI scored ${data.totalScore}/${data.maxScore} (${Math.round((data.totalScore/data.maxScore)*100)}%)!\nCan you beat me?\n\n${challengeUrl}`
       await sendMessage(conversation.id, session.user.id, scoreText)
       setScoreSent(true)
 
@@ -146,7 +143,7 @@ export default function ResultsScreen() {
       try {
         const { conversation } = await getOrCreateConversation(session.user.id, targetUser.id)
         if (conversation) {
- const msg = ` I challenge you!\n\nI scored ${data.totalScore}/${data.maxScore} (${Math.round((data.totalScore/data.maxScore)*100)}%) on Wanda!\nThink you can beat me? \n\n${challengeUrl}`
+          const msg = `I challenge you!\n\nI scored ${data.totalScore}/${data.maxScore} (${Math.round((data.totalScore/data.maxScore)*100)}%) on Wanda!\nThink you can beat me?\n\n${challengeUrl}`
           await sendMessage(conversation.id, session.user.id, msg)
         }
       } catch {} // DM is non-critical
@@ -164,6 +161,7 @@ export default function ResultsScreen() {
       try {
         const { data: { session } } = await supabase.auth.getSession()
         if (session?.user) {
+          setSignedIn(true)
           const profile = await getProfile(session.user.id)
           const name = profile?.username || profile?.full_name || session.user.email?.split('@')[0] || 'Explorer'
           setPlayerName(name)
@@ -179,19 +177,15 @@ export default function ResultsScreen() {
     if (!data) { navigate('/', { replace: true }); return }
     if (awarded.current) return
     awarded.current = true
-    fetchLeaderboard(10).then(lb => setLeaderboard(lb)).catch(() => {})
     if (data?.results) {
       const xp = awardGameXP(data.results, data.config)
       setXpResult(xp) // eslint-disable-line react-hooks/set-state-in-effect -- shows the XP just awarded
-      // Award coins based on score percentage
-      try {
-        const pctScore = Math.round((data.totalScore / (data.results.length * 100)) * 100)
-        const coins = calculateGameReward(pctScore)
-        if (coins > 0) {
-          addCoins(coins, 'Map Quiz game reward')
-          setCoinsEarned(coins)
-        }
-      } catch {}
+      // coins and the score on the shared leaderboard, like every other game
+      const { coins } = finishGame({
+        game: 'map_quiz', score: data.totalScore, maxScore: data.results.length * 100,
+        correct: data.results.filter((r) => r.score >= 60).length, total: data.results.length, label: 'Map Quiz',
+      })
+      setCoinsEarned(coins)
       // Sound effects
       setTimeout(() => { playXPGain(); vibrateSuccess() }, 600)
       if (xp.leveledUp) {
@@ -203,42 +197,6 @@ export default function ResultsScreen() {
       }
     }
   }, [data, navigate])
-
-  async function handleSaveScore() {
-    if (!playerName.trim() || !data) return
-    setSaving(true)
-    setSaveError(null)
-    try {
-      const result = await submitScore({
-        playerName: playerName.trim(), score: data.totalScore,
-        maxScore: data.maxScore, questionCount: data.questionCount,
-        categories: data.config?.categories || [], difficulty: data.config?.difficulty || 'all',
-        avatar: '', gameType: 'quiz',
-      })
-      // Even if save failed silently, mark as saved so user sees results
-      playCorrect(); vibrateSuccess()
-      setSaved(true)
-      if (result?.success !== false && leaderboard.length > 0) {
-        const bestScore = leaderboard[0]?.score || 0
-        if (data.totalScore > bestScore) setShowAchievement({ type: 'best' })
-        else if (leaderboard.length < 3 || data.totalScore > (leaderboard[2]?.score || 0)) {
-          setShowAchievement({ type: 'top3', position: leaderboard.filter(e => e.score > data.totalScore).length + 1 })
-        }
-      } else if (leaderboard.length === 0) { setShowAchievement({ type: 'best' }) }
-      if (data.totalScore === data.maxScore) setShowAchievement({ type: 'gold' })
-    } catch (err) {
-      console.warn('Save score error (non-fatal):', err)
-      // Don't show error banner, just mark saved so user can continue
-      setSaved(true)
-    } finally { setSaving(false) }
-  }
-
-  // Auto-save score when playerName loads
-  useEffect(() => {
-    if (playerName && data && !saved && !saving) {
-      handleSaveScore() // eslint-disable-line react-hooks/set-state-in-effect -- saves the score once the player's name is known
-    }
-  }, [playerName]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!data) return null
 
@@ -261,35 +219,6 @@ export default function ResultsScreen() {
   return (
     <section className="results">
       {showConfetti && <Confetti />}
-
-      {/* Achievement overlay */}
-      {showAchievement && (
-        <div className="results-achievement-overlay" onClick={() => setShowAchievement(null)}>
-          <div className="results-achievement-modal glass glass-glow" onClick={e => e.stopPropagation()}>
-            <div className="results-achievement-icon">
-              {showAchievement.type === 'gold' ? <TrophyRegular fontSize={56} /> :
-               showAchievement.type === 'best' ? <StarRegular fontSize={56} /> :
-               <TrophyRegular fontSize={56} />}
-            </div>
-            <div className="results-achievement-title">
-              {showAchievement.type === 'gold' ? 'PERFECT GOLD!' :
-               showAchievement.type === 'best' ? 'NEW HIGH SCORE!' :
-               `TOP ${showAchievement.position || 3}!`}
-            </div>
-            <div className="results-achievement-subtitle">
-              {showAchievement.type === 'gold'
-                ? 'Every single pin was perfect! You are a true master!'
-                : showAchievement.type === 'best'
-                ? 'You just beat the highest score on the leaderboard!'
-                : `You've broken into the top ${showAchievement.position || 3}!`}
-            </div>
-            <button className="btn btn-primary" onClick={() => setShowAchievement(null)}
-              style={{ padding: '0.6rem 1.5rem', borderRadius: '0.75rem', border: 'none', background: '#0F1419', color: '#fff', fontWeight: 600, cursor: 'pointer' }}>
-              {showAchievement.type === 'gold' ? "Let's Go!" : 'Continue'}
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Hero Score Card */}
       <div className="results-hero glass glass-glow">
@@ -359,7 +288,7 @@ export default function ResultsScreen() {
             {xpResult.perfectXP > 0 && <span className="results-xp-chip"><TargetRegular /> Perfect: +{xpResult.perfectXP}</span>}
             <span className="results-xp-chip"><PlayRegular /> Complete: +{xpResult.completionXP}</span>
             {xpResult.bonusXP > 0 && <span className="results-xp-chip"><StarRegular /> Bonus: +{xpResult.bonusXP}</span>}
- {coinsEarned > 0 && <span className="results-xp-chip" style={{ color: '#eab308' }}> Coins: +{coinsEarned}</span>}
+            {coinsEarned > 0 && <span className="results-xp-chip" style={{ color: '#a16207' }}>Coins: +{coinsEarned}</span>}
           </div>
           <div className="results-xp-level-row">
             <span>Lv.{xpLevel} {xpTitle.title}</span>
@@ -374,19 +303,11 @@ export default function ResultsScreen() {
       {/* Encouragement */}
       <div className="results-encourage glass-subtle">{encouragement}</div>
 
-      {/* Score Status */}
-      {saved ? (
-        <div style={{ textAlign: 'center', padding: '0.5rem', color: 'var(--primary)', fontWeight: 600, fontSize: '0.9rem' }}>
-          <CheckmarkCircleRegular style={{ verticalAlign: 'middle', marginRight: '0.3rem' }} /> Score saved as "{playerName}"
-        </div>
-      ) : saving ? (
-        <div style={{ textAlign: 'center', padding: '0.5rem', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Saving score...</div>
-      ) : saveError ? (
-        <div className="glass" style={{ padding: '1rem', textAlign: 'center' }}>
- <div style={{ marginBottom: '0.5rem', color: '#ef4444', fontSize: '0.85rem' }}> {saveError}</div>
-          <button onClick={handleSaveScore} style={{ padding: '0.5rem 1.2rem', background: '#0F1419', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer' }}>Retry</button>
-        </div>
-      ) : null}
+      <div style={{ textAlign: 'center', padding: '0.5rem', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
+        {signedIn
+          ? <><CheckmarkCircleRegular style={{ verticalAlign: 'middle', marginRight: '0.3rem' }} /> Your XP counts on the <Link to="/leaderboard">Wanda leaderboard</Link>.</>
+          : <><Link to="/auth?redirect=/play">Sign in</Link> to keep your XP and coins and join the leaderboard.</>}
+      </div>
 
       {/* Map */}
       <div className="results-map-wrap glass-subtle" style={{ overflow: 'hidden' }}>
@@ -420,17 +341,17 @@ export default function ResultsScreen() {
         <button className="btn btn-primary" onClick={() => {
           const nextConfig = { ...data.config, seed: Math.floor(Math.random() * 99999) }
           navigate('/game', { state: nextConfig })
-        }}><ArrowRightRegular /> Continue to Next Level</button>
+        }}><ArrowRightRegular /> Play another round</button>
         <Link to="/leaderboard" className="btn btn-outline"><TrophyRegular /> Leaderboard</Link>
         <Link to="/" className="btn btn-outline"><HomeRegular /> Home</Link>
         
         {challengeUserId && !scoreSent && (
           <button onClick={sendScoreToDM} className="btn btn-primary" style={{ marginTop: '0.5rem' }}>
- Send Score to {challengeName}
+            Send my score to {challengeName}
           </button>
         )}
         {scoreSent && (
- <p style={{ color: '#22c55e', fontSize: '0.85rem', marginTop: '0.5rem' }}> Score sent!</p>
+          <p style={{ color: '#16a34a', fontSize: '0.85rem', marginTop: '0.5rem' }}>Score sent</p>
         )}
       </div>
 
@@ -452,7 +373,7 @@ export default function ResultsScreen() {
             <div style={{ margin: '1rem 0 0.75rem', position: 'relative' }}>
               <input
                 type="text"
- placeholder=" Search a Wanda user to challenge..."
+                placeholder="Search for someone on Wanda to challenge"
                 value={wandaSearch}
                 onChange={e => { setWandaSearch(e.target.value); searchWandaUsers(e.target.value) }}
                 style={{
@@ -477,8 +398,8 @@ export default function ResultsScreen() {
                       background: wandaChallengeSent[u.id] ? 'rgba(34,197,94,0.08)' : 'var(--surface)',
                       border: `1px solid ${wandaChallengeSent[u.id] ? 'rgba(34,197,94,0.2)' : 'var(--border)'}`,
                     }}>
-                      {u.avatar_url
-                        ? <img src={u.avatar_url} alt="" style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover' }} />
+                      {isImageUrl(u.avatar_url)
+                        ? <img src={img(u.avatar_url, 96)} alt="" style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover' }} />
                         : <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, color: 'var(--primary)' }}>{(u.username || u.full_name || '?')[0].toUpperCase()}</div>
                       }
                       <div style={{ flex: 1, minWidth: 0 }}>
@@ -497,7 +418,7 @@ export default function ResultsScreen() {
                           opacity: wandaChallengeSent[u.id] ? 0.7 : 1,
                         }}
                       >
- {wandaChallengeSent[u.id] ? ' Sent' : ' Challenge'}
+                        {wandaChallengeSent[u.id] ? 'Sent' : 'Challenge'}
                       </button>
                     </div>
                   ))}

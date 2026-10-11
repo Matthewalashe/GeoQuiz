@@ -61,7 +61,7 @@ function CheckInBtn({ poi, userPos, onCheckedIn }) {
  if (status === 'done') return <span className="disc-checkin-done"> Checked In</span>
   return (
     <button className="disc-checkin-btn" onClick={handleCheckIn} disabled={loading}>
- {loading ? '...' : ' Check In (+50 XP)'}
+ {loading ? '...' : 'Check In (+50 XP)'}
     </button>
   )
 }
@@ -249,12 +249,10 @@ export default function Discovery() {
 
       {loading ? (
         <div className="ex-empty" style={{ minHeight: '40vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
- <div className="loading-icon" style={{ animation: 'float 2s ease-in-out infinite', fontSize: '3rem' }}></div>
           <p style={{ marginTop: '1rem', color: 'var(--text-secondary)' }}>Loading spots...</p>
         </div>
       ) : fetchError ? (
         <div className="ex-empty" style={{ minHeight: '40vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem' }}>
- <div style={{ fontSize: '2.5rem' }}></div>
           <p style={{ color: '#ef4444', fontSize: '0.95rem', textAlign: 'center' }}>{fetchError}</p>
           <button onClick={loadPOIs} style={{ padding: '0.6rem 1.5rem', background: '#0F1419', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer' }}>Try Again</button>
         </div>

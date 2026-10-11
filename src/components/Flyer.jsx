@@ -1,5 +1,8 @@
 import { useState } from 'react'
-import { CopyRegular, ArrowDownloadRegular, ShareRegular, CheckmarkCircleRegular } from '@fluentui/react-icons'
+import {
+  CopyRegular, ArrowDownloadRegular, ShareRegular, CheckmarkCircleRegular, CompassNorthwestRegular, GlobeRegular, GamesRegular,
+  CalendarRegular, StoreMicrosoftRegular, WrenchRegular, ChatRegular, ImageRegular, HomeRegular, TrophyRegular, MapRegular,
+} from '@fluentui/react-icons'
 
 export default function Flyer() {
   const [copied, setCopied] = useState(false)
@@ -24,26 +27,26 @@ export default function Flyer() {
   }
 
   const features = [
-    { icon: '', title: 'Interactive Exploration', desc: 'Discover restaurants, hotels, beaches, resorts and hidden gems across Lagos with rich map experiences.' },
-    { icon: '', title: 'Games & Quizzes', desc: '560+ questions. Geography quiz, word games, trivia, puzzles, pinpoint challenges and more.' },
-    { icon: '', title: 'Events Calendar', desc: 'Browse Lagos happenings, create events, get tickets, and see what is going on near you.' },
-    { icon: '', title: 'List Your Business', desc: 'Free business listings. Get your restaurant, hotel, or service discovered by thousands of explorers.' },
-    { icon: '', title: 'Find Handymen', desc: 'Trusted electricians, plumbers, painters, and professionals in Lagos. Call or WhatsApp directly.' },
-    { icon: '', title: 'Community Updates', desc: 'Share tips, photos, and updates. Like, comment, and connect with fellow Nigerians.' },
-    { icon: '', title: 'Made in Nigeria', desc: 'We promote Nigerian-made products, local crafts, and homegrown businesses over imports.' },
-    { icon: '', title: 'Digital Postcards', desc: 'Create and share beautiful postcards featuring Nigerian landmarks and culture.' },
+    { icon: <CompassNorthwestRegular />, title: 'Explore Lagos', desc: 'Restaurants, hotels, beaches, nightlife and hidden gems, on a map and in lists.' },
+    { icon: <GlobeRegular />, title: 'Wanda World', desc: 'Real Lagos in 3D: drive a danfo, collect postcards and find shops on every street.' },
+    { icon: <GamesRegular />, title: 'Games', desc: 'Map Quiz, Trivia, PostCards and PinPoint. Earn XP and Wanda Coins and climb one leaderboard.' },
+    { icon: <CalendarRegular />, title: 'Events', desc: 'See what is on in Lagos, RSVP, get your pass and create your own events.' },
+    { icon: <StoreMicrosoftRegular />, title: 'Shops', desc: 'Open a shop on Wanda: get found, chat with customers and get paid.' },
+    { icon: <WrenchRegular />, title: 'Artisans', desc: 'Electricians, plumbers, tailors and more near you. Message them on Wanda.' },
+    { icon: <ChatRegular />, title: 'Updates', desc: 'New stock, promos and news from shops and people around Lagos.' },
+    { icon: <ImageRegular />, title: 'Postcards', desc: 'Collect postcards of Nigerian landmarks as you explore and play.' },
   ]
 
   const sitemap = [
- { label: 'Home', path: '/', icon: '' },
- { label: 'Explore', path: '/explore', icon: '' },
- { label: 'Play Games', path: '/play', icon: '' },
- { label: 'Events', path: '/pass', icon: '' },
- { label: 'Leaderboard', path: '/leaderboard', icon: '' },
- { label: 'Dashboard', path: '/dashboard', icon: '' },
- { label: 'List Business', path: '/list-your-business', icon: '' },
- { label: 'Find a Pro', path: '/handymen', icon: '' },
- { label: 'Discovery', path: '/discovery', icon: '' },
+    { label: 'Home', path: '/', icon: <HomeRegular /> },
+    { label: 'Explore', path: '/explore', icon: <CompassNorthwestRegular /> },
+    { label: 'Play', path: '/play', icon: <GamesRegular /> },
+    { label: 'Events', path: '/pass', icon: <CalendarRegular /> },
+    { label: 'Updates', path: '/updates', icon: <ChatRegular /> },
+    { label: 'Leaderboard', path: '/leaderboard', icon: <TrophyRegular /> },
+    { label: 'Open a shop', path: '/list-your-business', icon: <StoreMicrosoftRegular /> },
+    { label: 'Artisans', path: '/handymen', icon: <WrenchRegular /> },
+    { label: 'Discovery', path: '/discovery', icon: <MapRegular /> },
   ]
 
   return (
@@ -56,7 +59,7 @@ export default function Flyer() {
         <div className="flyer-hero-badges">
           <span className="flyer-badge">🇳🇬 Made in Nigeria</span>
  <span className="flyer-badge"> PWA: Works Offline</span>
-          <span className="flyer-badge">🆓 100% Free</span>
+          <span className="flyer-badge">Free to use</span>
         </div>
       </div>
 

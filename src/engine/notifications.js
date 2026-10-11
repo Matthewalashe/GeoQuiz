@@ -8,31 +8,31 @@ const NOTIF_KEY = 'geoquiz_notifs'
 // Notification templates
 const NOTIFICATIONS = {
   STREAK_DANGER: {
- title: ' Your streak is in danger!',
+ title: 'Your streak is in danger!',
     body: 'Play a quick game to keep your streak alive. Don\'t lose your progress!',
     tag: 'streak-danger',
     icon: '/icon-192.png',
   },
   DAILY_CHALLENGE: {
- title: ' Daily Challenge is ready!',
+ title: 'Daily Challenge is ready!',
     body: 'A new set of questions awaits. Can you beat yesterday\'s score?',
     tag: 'daily-challenge',
     icon: '/icon-192.png',
   },
   LEAGUE_NUDGE: {
- title: ' You\'re close to promotion!',
+ title: 'You\'re close to promotion!',
     body: 'Just a few more games and you\'ll move up a league tier!',
     tag: 'league-nudge',
     icon: '/icon-192.png',
   },
   REWARD_WAITING: {
- title: ' Daily reward waiting!',
+ title: 'Daily reward waiting!',
     body: 'Your daily reward is ready to claim. Don\'t miss out on free XP!',
     tag: 'reward-waiting',
     icon: '/icon-192.png',
   },
   COMEBACK: {
- title: ' Lagos misses you!',
+ title: 'Lagos misses you!',
     body: 'It\'s been a while since your last game. Come explore something new!',
     tag: 'comeback',
     icon: '/icon-192.png',

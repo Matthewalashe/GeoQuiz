@@ -115,7 +115,7 @@ export function notifyLevelUp(userId, level, title) {
 export function notifyAchievement(userId, badge, name) {
   return createNotification(userId, {
     type: 'achievement',
- title: ' Achievement unlocked!',
+ title: 'Achievement unlocked!',
     body: `${badge} ${name}`,
  icon: '',
     link: '/achievements',
@@ -125,7 +125,7 @@ export function notifyAchievement(userId, badge, name) {
 export function notifyListingApproved(userId, name) {
   return createNotification(userId, {
     type: 'listing',
- title: ' Listing approved!',
+ title: 'Listing approved!',
     body: `"${name}" is now live on Wanda`,
  icon: '',
     link: '/explore',
@@ -135,7 +135,7 @@ export function notifyListingApproved(userId, name) {
 export function notifyListingRejected(userId, name) {
   return createNotification(userId, {
     type: 'listing',
- title: ' Listing needs changes',
+ title: 'Listing needs changes',
     body: `"${name}" was not approved. Please review and resubmit.`,
  icon: '',
     link: '/list-your-business/form',
@@ -145,7 +145,7 @@ export function notifyListingRejected(userId, name) {
 export function notifyNewDeal(userId, business) {
   return createNotification(userId, {
     type: 'deal',
- title: ' New deal!',
+ title: 'New deal!',
     body: `${business} just posted a deal for you`,
  icon: '',
     link: '/deals',
@@ -165,7 +165,7 @@ export function notifyCommunity(userId, who, action) {
 export function notifyDailyReward(userId) {
   return createNotification(userId, {
     type: 'daily_reward',
- title: ' Daily reward ready!',
+ title: 'Daily reward ready!',
     body: 'Log in and claim your reward before it expires',
  icon: '',
     link: '/dashboard',
@@ -248,7 +248,7 @@ export async function notifyChallengeEmail(email, challengerName, challengeUrl) 
 export function notifyBusinessProfileUpdate(userId) {
   return createNotification(userId, {
     type: 'business_update',
- title: ' Update Your Business Profile',
+ title: 'Update Your Business Profile',
     body: 'Add your portfolio, cover image, bio, and contact details to attract more customers on Wanda!',
  icon: '',
     link: '/dashboard',
@@ -259,7 +259,7 @@ export function notifyBusinessProfileUpdate(userId) {
 export function notifyBusinessPortfolio(userId) {
   return createNotification(userId, {
     type: 'business_update',
- title: ' Create Your Portfolio',
+ title: 'Create Your Portfolio',
     body: 'Showcase your work! Add photos, descriptions, and services to your Wanda profile.',
  icon: '',
     link: '/dashboard',

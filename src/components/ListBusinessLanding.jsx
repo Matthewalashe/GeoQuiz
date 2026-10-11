@@ -133,7 +133,6 @@ export default function ListBusinessLanding() {
 
         {/* Handyman highlight */}
         <div className="lyb-handyman-highlight" style={{ background: '#0F1419', border: '1px solid rgba(34,197,94,0.25)', borderRadius: '12px', padding: '1.25rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
- <div style={{ fontSize: '2rem' }}></div>
           <div style={{ flex: 1, minWidth: '200px' }}>
             <h3 style={{ margin: '0 0 0.25rem', fontSize: '1rem' }}>Handymen & Artisans</h3>
             <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Plumbers, electricians, carpenters, mechanics, tailors and 13 more trades can open a shop.</p>

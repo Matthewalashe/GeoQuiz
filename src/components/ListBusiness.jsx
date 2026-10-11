@@ -2,7 +2,8 @@ import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase, uploadBusinessFile } from '../lib/supabase.js'
 import { compressImage } from '../lib/imageOptimizer.js'
-import { CheckmarkRegular, StoreMicrosoftRegular, ImageAddRegular, AddRegular, DismissRegular } from '@fluentui/react-icons'
+import { CheckmarkRegular, StoreMicrosoftRegular, ImageAddRegular, AddRegular, DismissRegular, CheckmarkCircleFilled, WrenchRegular,
+} from '@fluentui/react-icons'
 import BrandSection from './BrandSection.jsx'
 import './brand.css'
 
@@ -520,7 +521,7 @@ export default function ListBusiness({ embedded = false }) {
     return (
       <section className="lb-form-page">
         <div className="lb-success">
- <span className="lb-success-icon">{isEditMode ? '' : ''}</span>
+        <span className="lb-success-icon"><CheckmarkCircleFilled /></span>
           <h2>{isEditMode ? 'Listing updated!' : 'Listing submitted!'}</h2>
           <p>{isEditMode
             ? "Your changes have been saved. They're live now!"
@@ -636,14 +637,14 @@ export default function ListBusiness({ embedded = false }) {
                 className={`lb-type-btn ${listingType === 'business' ? 'active' : ''}`}
                 onClick={() => { setListingType('business'); update('trade', '') }}
               >
- <span></span> I'm a Business
+                <StoreMicrosoftRegular /> I'm a Business
               </button>
               <button
                 type="button"
                 className={`lb-type-btn ${listingType === 'handyman' ? 'active' : ''}`}
                 onClick={() => { setListingType('handyman'); update('category', '') }}
               >
- <span></span> I'm a Handyman / Artisan
+                <WrenchRegular /> I'm a Handyman / Artisan
               </button>
             </div>
 

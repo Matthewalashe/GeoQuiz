@@ -20,7 +20,7 @@ import {
   loadGameConfig, regenerateLives, getWallet, buyLives
 } from '../lib/gameService.js'
 import {
-  LockClosedRegular, CheckmarkCircleRegular, PlayCircleRegular, TimerRegular, ArrowLeftRegular,
+  LockClosedRegular, CheckmarkCircleRegular, PlayCircleRegular, TimerRegular, ArrowLeftRegular, HeartFilled, HeartRegular, StarFilled,
 } from '@fluentui/react-icons'
 
 const DIFF_COLORS = {
@@ -209,7 +209,7 @@ export default function LevelSelect({ session, gameSlug, gameName, gameColor, ga
           <div className="ls-info-item">
             <span className="ls-info-hearts">
               {Array.from({ length: maxLivesVal }).map((_, i) => (
- <span key={i} className={i < lives ? 'ls-h-full' : 'ls-h-empty'}>{i < lives ? '' : ''}</span>
+                <span key={i} className={i < lives ? 'ls-h-full' : 'ls-h-empty'}>{i < lives ? <HeartFilled /> : <HeartRegular />}</span>
               ))}
             </span>
           </div>
@@ -251,7 +251,7 @@ export default function LevelSelect({ session, gameSlug, gameName, gameColor, ga
                   <PlayCircleRegular fontSize={16} className="ls-level-play" />
                 ) : null}
                 <span className="ls-level-num">{l.num}</span>
- {l.isCompleted && <span className="ls-level-star"></span>}
+                {l.isCompleted && <span className="ls-level-star"><StarFilled /></span>}
               </button>
             ))}
           </div>
@@ -262,7 +262,7 @@ export default function LevelSelect({ session, gameSlug, gameName, gameColor, ga
       {showOutOfLives && (
         <div className="gj-modal-overlay" onClick={() => setShowOutOfLives(false)}>
           <div className="gj-modal" onClick={e => e.stopPropagation()}>
- <div className="gj-modal-hearts"> </div>
+            <div className="gj-modal-hearts"><HeartRegular /></div>
             <h2 className="gj-modal-title">Out of Lives!</h2>
             <p className="gj-modal-desc">Wait for lives to regenerate or spend coins.</p>
             {livesData?.seconds_until_next > 0 && (

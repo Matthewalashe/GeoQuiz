@@ -116,12 +116,16 @@ export function GameLobby({ title, subtitle, cover, accent = '#F5C518', level, o
 
 /** A choice in the lobby (a pack or category). */
 export function ChoiceCard({ icon, label, desc, meta, active, onClick, disabled }) {
-  return (
-    <button type="button" className={`gk-choice ${active ? 'on' : ''}`} onClick={onClick} disabled={disabled} aria-pressed={!!active}>
+  const inner = (
+    <>
       {icon && <span className="gk-choice-icon">{icon}</span>}
       <span className="gk-choice-text"><b>{label}</b>{desc && <small>{desc}</small>}</span>
       {meta && <span className="gk-choice-meta">{meta}</span>}
-    </button>
+    </>
+  )
+  if (!onClick) return <div className="gk-choice gk-choice--info">{inner}</div>
+  return (
+    <button type="button" className={`gk-choice ${active ? 'on' : ''}`} onClick={onClick} disabled={disabled} aria-pressed={!!active}>{inner}</button>
   )
 }
 

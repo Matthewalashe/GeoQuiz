@@ -34,7 +34,7 @@ export async function submitWaitlist({ name, email, role, message }) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify({
- _subject: ' New GeoQuiz Waitlist Signup!',
+ _subject: 'New GeoQuiz Waitlist Signup!',
         Name: name,
         Email: email,
         Role: role || 'Not specified',

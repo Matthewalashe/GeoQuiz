@@ -244,7 +244,7 @@ export default function Search() {
         {/* No results before search */}
         {!debouncedQuery && !showRecent && !loading && (
           <div className="srch-empty">
- <div className="srch-empty-ico"></div>
+            <div className="srch-empty-ico"><SearchRegular /></div>
             <h3>Discover Wanda</h3>
             <p>Search for people, places, shops, events, and services across Lagos and beyond.</p>
           </div>
@@ -253,7 +253,7 @@ export default function Search() {
         {/* Empty results */}
         {showEmpty && (
           <div className="srch-empty">
- <div className="srch-empty-ico"></div>
+            <div className="srch-empty-ico"><SearchRegular /></div>
             <h3>No results for "{debouncedQuery}"</h3>
             <p>Try different keywords or check for typos.</p>
           </div>

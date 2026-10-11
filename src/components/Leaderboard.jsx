@@ -143,13 +143,11 @@ export default function Leaderboard({ isEmbedded = false }) {
         </div>
       ) : fetchError ? (
         <div className="lb-empty" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
- <div style={{ fontSize: '2rem' }}></div>
           <p style={{ color: '#ef4444', fontSize: '0.9rem' }}>{fetchError}</p>
           <button onClick={loadLeaderboard} style={{ padding: '0.5rem 1.2rem', background: '#0F1419', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer' }}>Try Again</button>
         </div>
       ) : filtered.length === 0 ? (
         <div className="lb-empty">
-          <div style={{ fontSize: '3rem', marginBottom: '0.5rem' }}></div>
           <p>{timeFilter === 'all' ? 'No scores yet. Be the first!' : `No scores for ${timeFilter === 'week' ? 'this week' : 'this season'}.`}</p>
           <Link to="/play" className="btn btn-primary" style={{ marginTop: '1rem' }}>Play Now</Link>
         </div>
@@ -211,7 +209,7 @@ export default function Leaderboard({ isEmbedded = false }) {
           {/* If user not in top 30, show their rank */}
           {!myEntry && currentUserId && (
             <div className="lb2-not-ranked glass-subtle">
-              <span></span> Play more games to climb the leaderboard!
+              Play more games to climb the leaderboard.
             </div>
           )}
         </div>
