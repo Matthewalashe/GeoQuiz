@@ -92,36 +92,6 @@ export async function broadcastNotification({ type, title, body, icon, link }) {
 
 // ── Notification Trigger Helpers ──────────────────────
 
-export function notifyStreak(userId, days) {
-  return createNotification(userId, {
-    type: 'streak',
- title: ` ${days}-day streak!`,
-    body: days >= 7 ? 'Incredible! Keep the fire burning!' : 'Keep it going tomorrow!',
- icon: '',
-    link: '/dashboard',
-  })
-}
-
-export function notifyLevelUp(userId, level, title) {
-  return createNotification(userId, {
-    type: 'level_up',
- title: `⬆ Level ${level}!`,
-    body: `You're now "${title}", keep exploring Lagos!`,
- icon: '⬆',
-    link: '/dashboard',
-  })
-}
-
-export function notifyAchievement(userId, badge, name) {
-  return createNotification(userId, {
-    type: 'achievement',
- title: 'Achievement unlocked!',
-    body: `${badge} ${name}`,
- icon: '',
-    link: '/achievements',
-  })
-}
-
 export function notifyListingApproved(userId, name) {
   return createNotification(userId, {
     type: 'listing',
@@ -129,46 +99,6 @@ export function notifyListingApproved(userId, name) {
     body: `"${name}" is now live on Wanda`,
  icon: '',
     link: '/explore',
-  })
-}
-
-export function notifyListingRejected(userId, name) {
-  return createNotification(userId, {
-    type: 'listing',
- title: 'Listing needs changes',
-    body: `"${name}" was not approved. Please review and resubmit.`,
- icon: '',
-    link: '/list-your-business/form',
-  })
-}
-
-export function notifyNewDeal(userId, business) {
-  return createNotification(userId, {
-    type: 'deal',
- title: 'New deal!',
-    body: `${business} just posted a deal for you`,
- icon: '',
-    link: '/deals',
-  })
-}
-
-export function notifyCommunity(userId, who, action) {
-  return createNotification(userId, {
-    type: 'community',
- title: ` ${who} ${action}`,
-    body: 'Tap to see the conversation',
- icon: '',
-    link: '/community',
-  })
-}
-
-export function notifyDailyReward(userId) {
-  return createNotification(userId, {
-    type: 'daily_reward',
- title: 'Daily reward ready!',
-    body: 'Log in and claim your reward before it expires',
- icon: '',
-    link: '/dashboard',
   })
 }
 
@@ -195,20 +125,6 @@ export function showBrowserNotification(title, body) {
   navigator.serviceWorker?.ready
     .then((reg) => reg.showNotification(title, options))
     .catch(() => { try { new Notification(title, options) } catch { /* not supported here */ } })
-}
-
-/** Register service worker and subscribe to push (future use) */
-export async function registerPushSubscription(userId) {
-  if (!pushSupported() || !supabase || !userId) return null
-  try {
-    const registration = await navigator.serviceWorker.ready
-    // For now, just ensure SW is registered. Full VAPID push
-    // requires a server-side key pair, will be added when backend is ready.
-    return registration
-  } catch (e) {
-    console.warn('Push registration failed:', e)
-    return null
-  }
 }
 
 // ── Challenge Notifications ──────────────────────────────

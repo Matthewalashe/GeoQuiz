@@ -1,5 +1,4 @@
 import './auth.css'
-import './resultcard.css'
 import { Routes, Route, useLocation, Link } from 'react-router-dom'
 import { useState, useEffect, Component } from 'react'
 import {

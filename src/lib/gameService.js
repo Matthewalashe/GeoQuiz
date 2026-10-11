@@ -16,20 +16,17 @@ import { supabase } from './supabase.js'
 // ═══════════════════════════════════════════════════════════
 
 let _coinConfig = null
-let _gameConfig = null
 let _levelConfig = null
-let _storeItems = null
 
 /** Load all config tables once. Call on app boot.
  *  Gracefully handles missing tables (404): game engine SQL may not be applied yet. */
 export async function loadGameConfig() {
   if (!supabase) return
   try {
-    const [coins, games, levels, store] = await Promise.all([
+    const [coins, games, levels] = await Promise.all([
       supabase.from('coin_config').select('*').then(r => r, () => ({ data: null })),
       supabase.from('game_config').select('*').order('sort_order').then(r => r, () => ({ data: null })),
       supabase.from('level_config').select('*').order('level_min').then(r => r, () => ({ data: null })),
-      supabase.from('store_items').select('*').order('sort_order').then(r => r, () => ({ data: null })),
     ])
 
     // Silently skip if tables don't exist (404 / PGRST error)
@@ -41,9 +38,7 @@ export async function loadGameConfig() {
     _coinConfig = {}
     ;(coins.data || []).forEach(r => { _coinConfig[r.key] = r.value })
 
-    _gameConfig = (games.data || []).filter(g => g.is_enabled)
     _levelConfig = levels.data || []
-    _storeItems = store.data || []
   } catch (err) {
     // Network error or tables missing, don't crash the app
     console.info('[GameService] Config load skipped:', err.message || 'tables not available')
@@ -55,21 +50,10 @@ export function getCoinValue(key, fallback = 0) {
   return _coinConfig?.[key] ?? fallback
 }
 
-/** Get all enabled games */
-export function getGames() { return _gameConfig || [] }
-
-/** Get all store items */
-export function getStoreItems() { return _storeItems || [] }
-
 /** Get difficulty and time limit for a level number */
 export function getLevelDifficulty(level) {
   const cfg = (_levelConfig || []).find(c => level >= c.level_min && level <= c.level_max)
   return cfg || { difficulty: 1, time_limit_secs: 30, description: 'Unknown' }
-}
-
-/** Force-refresh config (e.g. after admin changes) */
-export async function refreshConfig() {
-  await loadGameConfig()
 }
 
 
@@ -234,62 +218,6 @@ export async function getGameProgressForType(userId, gameType) {
 // QUESTIONS: Fetch from bank with 30-day dedup
 // ═══════════════════════════════════════════════════════════
 
-/**
- * Get questions for a level, excluding ones the user has seen in 30 days.
- * @param {string} userId
- * @param {string} gameType
- * @param {number} level - used to determine difficulty
- * @param {number} count - questions to fetch (default 10)
- */
-export async function getQuestionsForLevel(userId, gameType, level, count = 10) {
-  if (!supabase) return []
-
-  const { difficulty } = getLevelDifficulty(level)
-
-  // Get question IDs user has seen in last 30 days
-  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
-  const { data: seen } = await supabase
-    .from('user_question_history')
-    .select('question_id')
-    .eq('user_id', userId)
-    .gte('answered_at', thirtyDaysAgo)
-
-  const seenIds = (seen || []).map(s => s.question_id)
-
-  // Fetch questions matching game_type and difficulty, excluding seen
-  let query = supabase
-    .from('questions')
-    .select('*')
-    .eq('game_type', gameType)
-    .eq('difficulty', difficulty)
-    .eq('is_active', true)
-    .limit(count * 3) // fetch extra to allow filtering
-
-  const { data: questions } = await query
-
-  // Filter out seen questions client-side (more reliable than .not())
-  let filtered = (questions || []).filter(q => !seenIds.includes(q.id))
-
-  // If not enough questions at exact difficulty, expand to adjacent
-  if (filtered.length < count) {
-    const adjDiff = difficulty > 1 ? difficulty - 1 : difficulty + 1
-    const { data: extra } = await supabase
-      .from('questions')
-      .select('*')
-      .eq('game_type', gameType)
-      .eq('difficulty', adjDiff)
-      .eq('is_active', true)
-      .limit(count * 2)
-
-    const extraFiltered = (extra || []).filter(q => !seenIds.includes(q.id) && !filtered.find(f => f.id === q.id))
-    filtered = [...filtered, ...extraFiltered]
-  }
-
-  // Shuffle and take the required count
-  const shuffled = filtered.sort(() => Math.random() - 0.5)
-  return shuffled.slice(0, count)
-}
-
 
 // ═══════════════════════════════════════════════════════════
 // STORE: Purchase items
@@ -304,29 +232,6 @@ export async function purchaseStoreItem(userId, itemSlug) {
   })
   if (error) { console.error('purchaseStoreItem:', error.message); return null }
   return data
-}
-
-/** Get user's purchase history */
-export async function getUserPurchases(userId) {
-  if (!supabase || !userId) return []
-  const { data } = await supabase
-    .from('user_purchases')
-    .select('*')
-    .eq('user_id', userId)
-    .order('purchased_at', { ascending: false })
-  return data || []
-}
-
-/** Check if user owns a specific item */
-export async function ownsItem(userId, itemSlug) {
-  if (!supabase || !userId) return false
-  const { data } = await supabase
-    .from('user_purchases')
-    .select('id')
-    .eq('user_id', userId)
-    .eq('item_slug', itemSlug)
-    .limit(1)
-  return (data || []).length > 0
 }
 
 
@@ -377,47 +282,6 @@ export async function awardDailyChallenge(userId, gameType) {
 // LEADERBOARDS (read-only)
 // ═══════════════════════════════════════════════════════════
 
-/** All-time leaderboard (by lifetime_coins) */
-export async function getLeaderboardAllTime(limit = 100) {
-  if (!supabase) return []
-  const { data } = await supabase
-    .from('wallets')
-    .select('user_id, lifetime_coins, profiles!inner(username, avatar_url, location)')
-    .order('lifetime_coins', { ascending: false })
-    .limit(limit)
-  return data || []
-}
-
-/** Season leaderboard */
-export async function getLeaderboardSeason(limit = 100) {
-  if (!supabase) return []
-  const { data: season } = await supabase
-    .from('seasons')
-    .select('id')
-    .eq('is_active', true)
-    .maybeSingle()
-  if (!season) return []
-  const { data } = await supabase
-    .from('season_progress')
-    .select('user_id, coins_earned_this_season, profiles!inner(username, avatar_url, location)')
-    .eq('season_id', season.id)
-    .order('coins_earned_this_season', { ascending: false })
-    .limit(limit)
-  return data || []
-}
-
-/** Per-game leaderboard */
-export async function getLeaderboardPerGame(gameType, limit = 100) {
-  if (!supabase) return []
-  const { data } = await supabase
-    .from('user_game_progress')
-    .select('user_id, highest_level_reached, total_coins_earned_here, profiles!inner(username, avatar_url, location)')
-    .eq('game_type', gameType)
-    .order('highest_level_reached', { ascending: false })
-    .limit(limit)
-  return data || []
-}
-
 /** Get user's rank in all-time leaderboard */
 export async function getUserRank(userId) {
   if (!supabase || !userId) return null
@@ -462,13 +326,3 @@ export async function submitCommunityQuestion(userId, { gameType, category, diff
 // SEASONS
 // ═══════════════════════════════════════════════════════════
 
-/** Get current active season */
-export async function getActiveSeason() {
-  if (!supabase) return null
-  const { data } = await supabase
-    .from('seasons')
-    .select('*')
-    .eq('is_active', true)
-    .single()
-  return data
-}

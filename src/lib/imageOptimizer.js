@@ -62,30 +62,21 @@ export async function compressImage(file, opts = {}) {
   }
 }
 
-/** Compress multiple files in parallel */
-export async function compressImages(files, opts = {}) {
-  return Promise.all(Array.from(files).map(f => compressImage(f, opts)))
-}
-
 const STORAGE = '/storage/v1/object/public/'
+
+/** True for something a browser can load as a picture (some profiles store an emoji instead). */
+export const isImageUrl = (url) => typeof url === 'string' && /^(https?:\/\/|\/|blob:|data:image\/)/.test(url.trim())
 
 /**
  * A resized copy of an uploaded image (Supabase storage) at about `width` CSS pixels,
  * doubled for sharp screens. Other URLs, and local development, get the original back.
  */
-/** True for something a browser can load as a picture (some profiles store an emoji instead). */
-export const isImageUrl = (url) => typeof url === 'string' && /^(https?:\/\/|\/|blob:|data:image\/)/.test(url.trim())
-
 export function img(url, width = 640) {
   if (!isImageUrl(url)) return ''
   if (!url.includes(STORAGE) || import.meta.env.DEV) return url
   const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1
   return `/api/img?w=${Math.round(width * dpr)}&u=${encodeURIComponent(url)}`
 }
-
-export const thumbUrl = (url) => img(url, 320)
-export const avatarUrl = (url) => img(url, 96)
-export const bannerUrl = (url) => img(url, 960)
 
 /**
  * Safety net for every <img> in the app: if a resized copy fails, try the original once;

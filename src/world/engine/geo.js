@@ -14,10 +14,6 @@ export function toLatLng(x, z) {
   return { lat: ORIGIN.lat - z / M_PER_DEG_LAT, lng: ORIGIN.lng + x / M_PER_DEG_LNG }
 }
 
-export function dist2d(ax, az, bx, bz) {
-  return Math.hypot(ax - bx, az - bz)
-}
-
 const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
 /** Compass direction from a to b (north = -Z). */
 export function bearingLabel(ax, az, bx, bz) {

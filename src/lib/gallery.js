@@ -61,13 +61,6 @@ export function validateGalleryFile(file, currentCounts = { image: 0, video: 0, 
 }
 
 /**
- * Get gallery limits info.
- */
-export function getGalleryLimits() {
-  return { ...LIMITS }
-}
-
-/**
  * Get all gallery posts for a listing.
  */
 export async function getGalleryPosts(listingId) {
@@ -86,16 +79,6 @@ export async function getGalleryPosts(listingId) {
     file_url: p.file_url || p.image_url || null,
     file_type: p.file_type || 'image',
   }))
-}
-
-/**
- * Get current file counts for a listing (for validation).
- */
-export async function getFileCounts(listingId) {
-  const posts = await getGalleryPosts(listingId)
-  const counts = { image: 0, video: 0, pdf: 0 }
-  posts.forEach(p => { counts[p.file_type] = (counts[p.file_type] || 0) + 1 })
-  return counts
 }
 
 /**

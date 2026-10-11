@@ -60,8 +60,8 @@ export default function ListBusinessLanding() {
           <span className="lyb-stat-label">Places on Wanda</span>
         </div>
         <div className="lyb-stat">
-          <span className="lyb-stat-num">₦0</span>
-          <span className="lyb-stat-label">To list</span>
+          <span className="lyb-stat-num">₦5k</span>
+          <span className="lyb-stat-label">A year</span>
         </div>
         <div className="lyb-stat">
           <span className="lyb-stat-num">Direct</span>

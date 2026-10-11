@@ -92,19 +92,6 @@ export function getActiveSkin() {
   return localStorage.getItem(SKIN_KEY) || 'default'
 }
 
-export function setActiveSkin(id) {
-  localStorage.setItem(SKIN_KEY, id)
-}
-
-export function isSkinUnlocked(skin, xpData) {
-  if (skin.unlock === 'free') return true
-  if (skin.unlock === 'level') return (xpData.level || 1) >= skin.unlockValue
-  if (skin.unlock === 'streak') return (xpData.streakDays || 0) >= skin.unlockValue
-  if (skin.id === 'inferno') return (xpData.badges || []).includes('duel-10')
-  if (skin.id === 'rainbow') return (xpData.badges || []).includes('perfect-blitz')
-  return false
-}
-
 export function getSkinById(id) {
   return MAP_SKINS.find(s => s.id === id) || MAP_SKINS[0]
 }

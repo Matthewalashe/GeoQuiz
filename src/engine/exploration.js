@@ -61,8 +61,6 @@ export function getExplorationPercent() {
   return Math.min(100, Math.round((exploredCells.size / LAGOS_CELLS_ESTIMATE) * 100))
 }
 
-export function getExploredCount() { return getExplored().length }
-
 // ── Check-ins ──
 export function getCheckIns() {
   try { return JSON.parse(localStorage.getItem(CHECKIN_KEY) || '[]') }

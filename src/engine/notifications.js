@@ -49,25 +49,12 @@ export function getNotifPermission() {
   return Notification.permission
 }
 
-// Request permission
-export async function requestNotifPermission() {
-  if (!isNotifSupported()) return 'denied'
-  const result = await Notification.requestPermission()
-  saveNotifPrefs({ enabled: result === 'granted' })
-  return result
-}
-
 // Get/save user notification preferences
 export function getNotifPrefs() {
   const raw = localStorage.getItem(NOTIF_KEY)
   if (!raw) return { enabled: false, streakReminder: true, dailyChallenge: true, rewards: true, league: true }
   try { return JSON.parse(raw) }
   catch { return { enabled: false, streakReminder: true, dailyChallenge: true, rewards: true, league: true } }
-}
-
-export function saveNotifPrefs(prefs) {
-  const current = getNotifPrefs()
-  localStorage.setItem(NOTIF_KEY, JSON.stringify({ ...current, ...prefs }))
 }
 
 // Show a local notification (via SW or fallback)

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { toWorld, toLatLng } from '../engine/geo.js'
-import { LANDMARKS, districtAt } from './landmarks.js'
+import { districtAt } from './landmarks.js'
 
 export const shuffle = (arr) => {
   const a = arr.slice()
@@ -36,8 +36,6 @@ export function districtOf(x, z) {
   const { lat, lng } = toLatLng(x, z)
   return districtAt(lat, lng)
 }
-
-export const landmarkById = (id) => LANDMARKS.find((l) => l.id === id)
 
 /** Aerial overview pose that frames two points. */
 export function framePoints(a, b) {

@@ -59,7 +59,6 @@ function read() {
 const write = (a) => { try { localStorage.setItem(KEY, JSON.stringify(a)) } catch { /* storage blocked */ } }
 
 export const album = () => read()
-export const hasCard = (id) => !!read().cards[id]
 export const cardCount = () => Object.keys(read().cards).filter((id) => POSTCARD_BY_ID[id]).length
 
 /** Unlock postcards; returns the ones that were new. Pays milestone bonuses. */

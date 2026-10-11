@@ -26,14 +26,3 @@ export const DISCOVERY_CATEGORIES = [
 
 // Images now come from Supabase CMS, not from local siteAssets
 
-export function getPOIsByCategory() {
-  return []
-}
-
-export function getSponsored() {
-  return []
-}
-
-export function getPOIById() {
-  return null
-}

@@ -126,28 +126,6 @@
   text-shadow: 0 1px 4px rgba(0,0,0,0.3);
 }
 
-.db-signout {
-  background: none; border: 1px solid var(--border); color: var(--text-secondary);
-  padding: 0.4rem 0.8rem; border-radius: var(--radius-sm); font-size: 0.75rem;
-  cursor: pointer; margin-left: auto; transition: all var(--transition);
-}
-.db-signout:hover { background: var(--red-container); color: var(--red); border-color: var(--red); }
-
-.db-guest-cta {
-  margin: 1.5rem 0;
-  background: var(--primary-container);
-  border: 1px solid var(--primary);
-  border-radius: var(--radius-lg);
-  padding: 1.25rem;
-}
-.db-guest-cta-inner {
-  display: flex; align-items: center; gap: 1rem;
-}
-.db-guest-icon { font-size: 1.8rem; }
-.db-guest-cta-inner div { flex: 1; }
-.db-guest-cta-inner strong { display: block; font-size: 1rem; color: var(--on-primary-container); }
-.db-guest-cta-inner p { font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem; }
-
 @media (max-width: 900px) {
   .auth-page { grid-template-columns: 1fr; }
   .auth-visual { display: none; }

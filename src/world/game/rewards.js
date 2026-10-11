@@ -1,6 +1,6 @@
 import { addCoins, getBalance, spendCoins } from '../../engine/coinEconomy.js'
 import { addXP } from '../../engine/xp.js'
-import { autoSubmitScore } from '../../engine/leaderboard.js'
+import { recordScore } from '../../engine/gameRewards.js'
 import { playCorrect, playWrong, playTick, playCelebration } from '../../engine/audio.js'
 import { worldStore } from '../store.js'
 
@@ -76,8 +76,9 @@ export function markDiscovered(id) {
 
 export const xp = (type, mult = 1) => addXP(type, mult)
 
+/** A finished city round goes on the shared leaderboard as Wanda World. */
 export function submitScore(gameType, score, maxScore, questionCount) {
-  autoSubmitScore({ gameType, score, maxScore, questionCount }).catch?.(() => {})
+  recordScore({ game: 'world', score, maxScore, total: questionCount })
 }
 
 export const sfx = { correct: playCorrect, wrong: playWrong, tick: playTick, celebrate: playCelebration }

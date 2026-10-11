@@ -47,54 +47,6 @@ export async function submitWaitlist({ name, email, role, message }) {
   return { success: true }
 }
 
-// ---- Leaderboard ----
-export async function submitScore({ playerName, score, maxScore, questionCount, categories, difficulty, gameType = 'quiz' }) {
-  if (!supabase) {
-    console.warn('Database connection unavailable for score save.')
-    return { success: false, offline: true }
-  }
-  // Core fields that must exist
-  const coreRow = {
-    player_name: playerName,
-    score,
-    max_score: maxScore,
-    question_count: questionCount,
-  }
-  // Optional fields: may not exist in table yet
-  const fullRow = { ...coreRow }
-  if (gameType) fullRow.game_type = gameType
-  if (categories) fullRow.categories = categories
-  if (difficulty) fullRow.difficulty = difficulty
-
-  // Try with all fields first
-  const { error } = await supabase.from('leaderboard').insert([fullRow])
-  if (error) {
-    // RLS violation or permission error, don't crash, just warn
-    if (error.code === '42501' || error.message?.includes('row-level security')) {
-      console.warn('Leaderboard RLS policy blocked insert, run fix-rls-and-sync.sql in Supabase')
-      // Try core fields only as fallback
-      const { error: retryErr } = await supabase.from('leaderboard').insert([coreRow])
-      if (retryErr) {
-        console.warn('Leaderboard insert retry also failed:', retryErr.message)
-        return { success: false, rls: true }
-      }
-      return { success: true }
-    }
-    // If column doesn't exist, retry with core fields only
-    if (error.message?.includes('schema cache') || error.code === 'PGRST204') {
-      const { error: retryErr } = await supabase.from('leaderboard').insert([coreRow])
-      if (retryErr) {
-        console.warn('Leaderboard core insert failed:', retryErr.message)
-        return { success: false }
-      }
-      return { success: true }
-    }
-    console.warn('Leaderboard insert error:', error.message)
-    return { success: false }
-  }
-  return { success: true }
-}
-
 /**
  * The one leaderboard every game feeds. period: 'all' (total XP), 'week' or 'season' (XP earned
  * in that time); game: one game's best scores. Falls back to total XP if the server function
@@ -124,38 +76,6 @@ export async function fetchLeaderboard(limit = 30, { period = 'all', game = null
   return (data || []).map((u) => toEntry(u, u.total_xp))
 }
 
-// Fetch real users in the same league/XP tier for the league table
-export async function fetchLeaguePeers(minXP = 0, maxXP = 999999, limit = 20) {
-  if (!supabase) return []
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('id, username, full_name, avatar_url, total_xp, level, streak_days')
-    .gte('total_xp', minXP)
-    .lte('total_xp', maxXP)
-    .order('total_xp', { ascending: false })
-    .limit(limit)
-  if (error) { console.warn('League peers fetch error:', error.message); return [] }
-  return (data || []).map(u => ({
-    id: u.id,
-    name: u.username || u.full_name || 'Explorer',
-    avatar: u.avatar_url || '',
-    xp: u.total_xp || 0,
-    level: u.level || 1,
-    streak: u.streak_days || 0,
-  }))
-}
-
-export async function getWaitlistCount() {
-  if (!supabase) {
-    return JSON.parse(localStorage.getItem('geoquiz_waitlist') || '[]').length
-  }
-  const { count, error } = await supabase
-    .from('waitlist')
-    .select('*', { count: 'exact', head: true })
-  if (error) return 0
-  return count || 0
-}
-
 // ---- Community Feed ----
 const POSTS_KEY = 'geoquiz_community'
 
@@ -164,40 +84,6 @@ function getLocalPosts() {
 }
 function saveLocalPosts(posts) {
   localStorage.setItem(POSTS_KEY, JSON.stringify(posts))
-}
-
-export async function fetchPosts(limit = 30) {
-  if (!supabase) {
-    return getLocalPosts()
-      .filter(p => !p.parent_id && !p.reported)
-      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-      .slice(0, limit)
-  }
-  const { data, error } = await supabase
-    .from('community_posts')
-    .select('*')
-    .is('parent_id', null)
-    .eq('reported', false)
-    .order('created_at', { ascending: false })
-    .limit(limit)
-  if (error) throw error
-  return data || []
-}
-
-export async function fetchReplies(parentId) {
-  if (!supabase) {
-    return getLocalPosts()
-      .filter(p => p.parent_id === parentId && !p.reported)
-      .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
-  }
-  const { data, error } = await supabase
-    .from('community_posts')
-    .select('*')
-    .eq('parent_id', parentId)
-    .eq('reported', false)
-    .order('created_at', { ascending: true })
-  if (error) throw error
-  return data || []
 }
 
 export async function createPost({ author, content, parentId = null, level = 1, avatar = '' }) {
@@ -254,20 +140,6 @@ export async function toggleLike(postId, username) {
   return data
 }
 
-export async function reportPost(postId) {
-  if (!supabase) {
-    const all = getLocalPosts()
-    const post = all.find(p => p.id === postId)
-    if (post) post.reported = true
-    saveLocalPosts(all)
-    return
-  }
-  await supabase
-    .from('community_posts')
-    .update({ reported: true })
-    .eq('id', postId)
-}
-
 // ---- Auth & Profiles ----
 
 export async function signUp({ email, password, username, fullName }) {
@@ -290,16 +162,6 @@ export async function signUp({ email, password, username, fullName }) {
 export async function signIn({ email, password }) {
   if (!supabase) throw new Error('Supabase not configured')
   const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-  if (error) throw error
-  return data
-}
-
-export async function signInWithGoogle() {
-  if (!supabase) throw new Error('Supabase not configured')
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: 'google',
-    options: { redirectTo: window.location.origin + '/dashboard' }
-  })
   if (error) throw error
   return data
 }
@@ -627,21 +489,3 @@ export async function toggleFavorite(userId, listingId, listingData = {}) {
   }
 }
 
-export async function isFavorited(userId, listingId) {
-  if (!supabase) {
-    const favs = JSON.parse(localStorage.getItem('wanda_favorites') || '[]')
-    return favs.some(f => f.listing_id === listingId)
-  }
-  const { data } = await supabase
-    .from('saved_listings')
-    .select('id')
-    .eq('user_id', userId)
-    .eq('listing_id', listingId)
-    .maybeSingle()
-  return !!data
-}
-
-// ---- User Preferences ----
-export async function updatePreferences(userId, preferences) {
-  return updateProfile(userId, { preferences })
-}

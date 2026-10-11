@@ -327,24 +327,8 @@ const Q = [
 
 
 
-export function getQuestionsByCategory(categoryId) {
-  return Q.filter(q => q.category === categoryId);
-}
 
-export function getQuestionsByDifficulty(difficulty) {
-  return Q.filter(q => q.difficulty === difficulty);
-}
 
-export function getFilteredQuestions(categoryIds, difficulty) {
-  let filtered = Q;
-  if (categoryIds && categoryIds.length > 0) {
-    filtered = filtered.filter(q => categoryIds.includes(q.category));
-  }
-  if (difficulty && difficulty !== 'all') {
-    filtered = filtered.filter(q => q.difficulty === difficulty);
-  }
-  return filtered;
-}
 
 export function pickRandomQuestions(pool, count, seed) {
   // Seeded shuffle for Daily Challenge (same questions for everyone)

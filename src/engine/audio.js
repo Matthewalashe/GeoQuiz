@@ -102,12 +102,6 @@ export function playButtonTap() {
   playTone(800, 0.02, 'sine', 0.08)
 }
 
-// Navigation: soft whoosh-like sweep
-export function playNavigate() {
-  playTone(400, 0.06, 'sine', 0.06)
-  setTimeout(() => playTone(600, 0.06, 'sine', 0.08), 40)
-}
-
 // XP gain: coin bling
 export function playXPGain() {
   playTone(1200, 0.06, 'sine', 0.15)
@@ -134,14 +128,6 @@ export function playComboBreaker() {
   setTimeout(() => playTone(262, 0.25, 'sawtooth', 0.06), 160)
 }
 
-// Countdown 3-2-1: dramatic beeps
-export function playCountdown321() {
-  playTone(600, 0.12, 'sine', 0.15)
-  setTimeout(() => playTone(600, 0.12, 'sine', 0.15), 800)
-  setTimeout(() => playTone(600, 0.12, 'sine', 0.15), 1600)
-  setTimeout(() => playTone(900, 0.25, 'sine', 0.25), 2400) // GO!
-}
-
 // Step complete: for onboarding wizard
 export function playStepComplete() {
   playTone(698, 0.06, 'sine', 0.15)
@@ -154,56 +140,7 @@ export function playCelebration() {
   notes.forEach((n, i) => setTimeout(() => playTone(n, 0.1, 'sine', 0.15 + i * 0.01), i * 70))
 }
 
-// Reward claim: satisfying pop
-export function playRewardClaim() {
-  playTone(600, 0.04, 'sine', 0.15)
-  setTimeout(() => playTone(900, 0.04, 'sine', 0.18), 40)
-  setTimeout(() => playTone(1200, 0.08, 'sine', 0.22), 80)
-  setTimeout(() => playTone(1800, 0.12, 'sine', 0.15), 130)
-}
-
 // ── Level Continuation Sounds (Tropical/Retro) ──
-
-// Level passed: warm tropical steel-drum fanfare
-export function playLevelPass() {
-  // Calypso-inspired ascending pattern
-  const notes = [
-    [523, 0], [659, 80], [784, 160],   // C-E-G rising
-    [1047, 300], [880, 400],            // high C, A
-    [1047, 500], [1319, 600],           // C, E octave
-  ]
-  notes.forEach(([freq, delay]) =>
-    setTimeout(() => playTone(freq, 0.18, 'sine', 0.22), delay)
-  )
-  // Triumphant chord at the end
-  setTimeout(() => playChord([1047, 1319, 1568], 0.5, 'sine', 0.12), 750)
-  // Bonus sparkle
-  setTimeout(() => playTone(2093, 0.08, 'sine', 0.1), 900)
-}
-
-// Level failed: gentle warm descending (encouraging, not harsh)
-export function playLevelFail() {
-  playTone(587, 0.15, 'triangle', 0.15)    // D5
-  setTimeout(() => playTone(523, 0.15, 'triangle', 0.13), 120) // C5
-  setTimeout(() => playTone(440, 0.15, 'triangle', 0.11), 240) // A4
-  setTimeout(() => playTone(392, 0.3, 'triangle', 0.1), 360)   // G4
-}
-
-// Level unlock: exciting ascending with shimmer
-export function playLevelUnlock() {
-  const arpeggio = [523, 659, 784, 988, 1175, 1319, 1568, 2093]
-  arpeggio.forEach((freq, i) =>
-    setTimeout(() => playTone(freq, 0.1, 'sine', 0.12 + i * 0.015), i * 55)
-  )
-  // Final sparkle chord
-  setTimeout(() => {
-    playChord([1568, 2093, 2637], 0.35, 'sine', 0.1)
-  }, arpeggio.length * 55 + 50)
-}
-
-// Vibration patterns for level events
-export function vibrateLevelPass() { vibrate([30, 20, 30, 20, 80, 40, 120]) }
-export function vibrateLevelFail() { vibrate([60, 40, 100]) }
 
 // ── Vibration ──
 

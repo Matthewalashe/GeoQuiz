@@ -224,9 +224,3 @@ export function stopMusic() {
   currentStyle = null
 }
 
-/**
- * Check if music is currently playing.
- */
-export function isMusicPlaying_() {
-  return isMusicPlaying
-}

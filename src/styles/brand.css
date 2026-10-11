@@ -51,7 +51,7 @@ input, select, textarea, button { font-family: inherit; }
 :focus-visible { outline: 2px solid var(--wanda-gold-strong); outline-offset: 2px; }
 
 /* ── Buttons & chips: pills, black primary ───────────────────────────── */
-.btn-primary, .lp-hero-cta, .ld-cta-primary, .play-start-btn {
+.btn-primary, .play-start-btn {
   border-radius: 999px !important;
   font-weight: 700 !important;
 }
@@ -62,14 +62,9 @@ input, select, textarea, button { font-family: inherit; }
 }
 .btn-gold:hover, .wanda-gold-btn:hover { background: var(--wanda-gold-strong); text-decoration: none; }
 
-.ex-cat-chip.active, .play-chip.active {
+.play-chip.active {
   background: var(--text) !important; color: var(--bg) !important; border-color: var(--text) !important;
 }
-.ex-cat-chip:hover, .ex-near-me-btn:hover, .ex-view-toggle:hover { border-color: var(--text); color: var(--text); }
-.ex-near-me-btn.active { border-color: var(--text); background: var(--primary-light); color: var(--text); box-shadow: none; }
-.ex-search-bar:focus-within { border-color: var(--text); box-shadow: var(--ring); }
-.ld-cta-primary { background: var(--text) !important; color: var(--bg) !important; }
-.ex-dist-badge { background: var(--wanda-gold-soft) !important; color: var(--text) !important; }
 
 /* ── Desktop shell: X-style left rail ────────────────────────────────── */
 .tab-brand, .tab-cta, .tab-desktop { display: none; }
@@ -91,7 +86,6 @@ input, select, textarea, button { font-family: inherit; }
     font-weight: 800; text-decoration: none !important;
   }
   .tab-cta:hover { opacity: 0.9; }
-  .tab-spacer { flex: 1; }
   .header { margin-left: 248px !important; }
   .app-main { margin-left: 248px !important; }
   .app-footer { margin-left: 248px !important; }
@@ -107,10 +101,8 @@ input, select, textarea, button { font-family: inherit; }
 }
 
 /* ── Cards ───────────────────────────────────────────────────────────── */
-.lp-card, .ex-card { border-radius: var(--radius-card) !important; }
 
 /* ── Games hub ───────────────────────────────────────────────────────── */
-.gh-card-img-overlay { background: linear-gradient(180deg, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.55) 100%) !important; }
 
 .ph { max-width: 1120px; margin: 0 auto; padding: 0.5rem 0 3rem; }
 .ph-world {
@@ -171,19 +163,6 @@ input, select, textarea, button { font-family: inherit; }
 }
 
 /* ── Home: Wanda World promo band + made-in-Nigeria strip ─────────────── */
-.home-world {
-  display: flex; align-items: center; gap: 18px; margin: 1.25rem 0; padding: 14px; border-radius: 20px;
-  background: #0b0f14; color: #fff; text-decoration: none !important; overflow: hidden; position: relative;
-}
-.home-world img { width: 150px; height: 96px; object-fit: cover; border-radius: 14px; flex: none; }
-.home-world b { display: block; font-size: 1.15rem; font-weight: 900; }
-.home-world p { margin: 3px 0 0; color: rgba(255, 255, 255, 0.75); font-size: 0.9rem; line-height: 1.4; }
-.home-world .btn-gold { margin-left: auto; flex: none; }
-@media (max-width: 640px) {
-  .home-world { flex-wrap: wrap; }
-  .home-world img { width: 100%; height: 140px; }
-  .home-world .btn-gold { margin-left: 0; }
-}
 
 /* ── Business page: branded header when a listing has no photos ───────── */
 .bd-brandhero {
@@ -193,13 +172,10 @@ input, select, textarea, button { font-family: inherit; }
 .bd-brandhero img, .bd-brandhero-ini { width: 92px; height: 92px; border-radius: 22px; object-fit: cover; background: #fff; flex: none; box-shadow: var(--shadow); }
 .bd-brandhero-ini { display: grid; place-items: center; font-size: 2.2rem; font-weight: 900; background: var(--text); color: var(--bg); }
 .bd-brandhero small { display: block; color: var(--text-secondary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.72rem; }
-.bd-world-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 14px; border-radius: 999px; background: var(--wanda-gold); color: var(--on-gold) !important; font-weight: 800; font-size: 0.85rem; text-decoration: none !important; }
 
 /* ── Photo overlays: these were solid fills that hid every hero photo ─── */
 .ld-hero-overlay { background: linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0) 32%) !important; }
 .gi-hero-overlay { background: linear-gradient(180deg, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.72) 100%) !important; color: #fff; }
-.deal-img-overlay { background: linear-gradient(180deg, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.5) 100%) !important; }
-.ed-hero-overlay { background: linear-gradient(180deg, rgba(0, 0, 0, 0.4) 0%, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.65) 100%) !important; }
 
 /* ── Wanda Coins (game currency) ─────────────────────────────────────── */
 .coins { display: inline-flex; align-items: center; gap: 0.28em; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -233,7 +209,5 @@ input, select, textarea, button { font-family: inherit; }
 }
 
 /* Updates: sign-in nudge in comments */
-.sp-signin-hint { display: block; width: 100%; margin-top: 8px; padding: 10px; border-radius: 12px; border: 1px dashed var(--border-strong); background: transparent; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
-.sp-remove-img { display: grid; place-items: center; }
 /* images that failed to load (see installImageFallback) */
 img[data-broken] { visibility: hidden; }

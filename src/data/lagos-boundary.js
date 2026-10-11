@@ -36,12 +36,3 @@ export async function fetchLagosFeature() {
   return feature || null;
 }
 
-export async function fetchNeighborStates() {
-  const data = await fetchNigeriaStates();
-  if (!data) return [];
-  // Ogun borders Lagos to the north/east
-  return data.features.filter(f => {
-    const name = (f.properties.shapeName || f.properties.statename || f.properties.NAME_1 || '').toLowerCase();
-    return name === 'ogun';
-  });
-}

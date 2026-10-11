@@ -4,7 +4,6 @@
 // ============================================
 
 const STORAGE_KEY = 'geoquiz_xp'
-const LEAGUE_KEY = 'geoquiz_league'
 const REWARDS_KEY = 'geoquiz_rewards'
 
 // Debounced XP sync to Supabase (2s delay to batch rapid gains)
@@ -248,65 +247,11 @@ function getWeekStart(date) {
   return d.toISOString().split('T')[0]
 }
 
-export function getLeagueData() {
-  const raw = localStorage.getItem(LEAGUE_KEY)
-  if (!raw) return defaultLeague()
-  try { return { ...defaultLeague(), ...JSON.parse(raw) } }
-  catch { return defaultLeague() }
-}
-
-function defaultLeague() {
-  return {
-    tier: 'bronze',
-    weekStart: null,
-    weeklyXP: 0,
-    rank: 15,       // virtual rank 1-30
-    promoted: false,
-    demoted: false,
-    peers: [],      // simulated 29 other players
-  }
-}
-
-export function saveLeague(data) { localStorage.setItem(LEAGUE_KEY, JSON.stringify(data)) }
 
 export function getCurrentLeague(totalXP) {
   let league = LEAGUE_TIERS[0]
   for (const t of LEAGUE_TIERS) { if (totalXP >= t.minXP) league = t }
   return league
-}
-
-export function getNextLeague(totalXP) {
-  for (const t of LEAGUE_TIERS) { if (totalXP < t.minXP) return t }
-  return null
-}
-
-export function getXPToNextLeague(totalXP) {
-  const next = getNextLeague(totalXP)
-  return next ? next.minXP - totalXP : 0
-}
-
-// Generate virtual peers for league table
-export function generateLeaguePeers(playerXP, playerName) {
-  const league = getCurrentLeague(playerXP)
-  const names = [
-    'Tunde', 'Ngozi', 'Emeka', 'Aisha', 'Bayo', 'Funmi', 'Chidi', 'Yemi',
-    'Kelechi', 'Amara', 'Segun', 'Halima', 'Ife', 'Obinna', 'Zainab',
-    'Dayo', 'Chiamaka', 'Femi', 'Blessing', 'Uche', 'Sade', 'Kabiru',
-    'Nkechi', 'Taiwo', 'Fatima', 'Gbenga', 'Chioma', 'Jide', 'Hadiza',
-  ]
-  // Scale peer XP relative to league tier boundaries for realism
-  const tierMin = league.minXP
-  const nextTier = getNextLeague(playerXP)
-  const tierMax = nextTier ? nextTier.minXP : playerXP * 2
-  const peers = names.map((name, i) => ({
-    name,
-    xp: Math.max(tierMin, Math.round(tierMin + Math.random() * (tierMax - tierMin))),
- avatar: ['', '', '', '', '', '', '', '', '', ''][i % 10],
-    isPlayer: false,
-  }))
- peers.push({ name: playerName, xp: playerXP, avatar: localStorage.getItem('geoquiz_avatar') || '', isPlayer: true })
-  peers.sort((a, b) => b.xp - a.xp)
-  return peers.slice(0, 30)
 }
 
 // ═══ DAILY REWARDS CALENDAR (Milestone 2.3) ═══

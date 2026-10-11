@@ -139,16 +139,6 @@
 .admin-search:focus { outline: none; border-color: #F5C518; }
 .admin-search::placeholder { color: #475569; }
 
-.admin-filter {
-  padding: 0.6rem 0.9rem;
-  border-radius: 10px;
-  border: 1px solid rgba(255,255,255,0.1);
-  background: rgba(255,255,255,0.04);
-  color: #e2e8f0;
-  font-size: 0.82rem;
-  cursor: pointer;
-}
-
 .admin-btn {
   padding: 0.6rem 1.2rem;
   border-radius: 10px;
@@ -316,31 +306,6 @@
 .admin-field select option { background: #16181c; }
 
 /* Upload area */
-.admin-upload-area {
-  border: 2px dashed rgba(255,255,255,0.1);
-  border-radius: 10px;
-  padding: 1.5rem;
-  text-align: center;
-  cursor: pointer;
-  transition: all 0.2s;
-  color: #64748b;
-  font-size: 0.85rem;
-}
-.admin-upload-area:hover { border-color: #F5C518; background: rgba(245,197,24,0.05); }
-.admin-upload-area.dragging { border-color: #F5C518; background: rgba(245,197,24,0.1); }
-.admin-upload-preview {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  margin-top: 0.75rem;
-}
-.admin-upload-preview img {
-  width: 60px;
-  height: 60px;
-  object-fit: cover;
-  border-radius: 8px;
-  border: 1px solid rgba(255,255,255,0.1);
-}
 
 /* -- Empty State -- */
 .admin-empty {

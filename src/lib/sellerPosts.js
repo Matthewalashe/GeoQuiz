@@ -61,8 +61,6 @@ export async function getLikedIds(postIds, userId) {
 // Older names still used around the app
 export const getRecentPosts = (limit = 12) => getFeed({ limit }).catch(() => [])
 export const getProfilePosts = (userId) => getFeed({ userId, limit: 50 }).catch(() => [])
-export const getPostsByListing = (listingId) => getFeed({ listingId, limit: 50 }).catch(() => [])
-
 /** Post an update. Throws an Error with a message people can act on. */
 export async function createPost({ listingId = null, userId, body, imageUrl = null }) {
   if (!supabase) throw new Error('Wanda is offline right now. Try again in a moment.')
