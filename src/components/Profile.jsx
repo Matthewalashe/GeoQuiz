@@ -4,7 +4,7 @@ import {
   LocationRegular, ShareRegular, ChatRegular, ArrowLeftRegular, CalendarRegular, EditRegular, StoreMicrosoftRegular,
   ChevronRightRegular, PeopleRegular, TrophyRegular, FireRegular, CheckmarkStarburstFilled,
 } from '@fluentui/react-icons'
-import { supabase } from '../lib/supabase.js'
+import { supabase, PUBLIC_PROFILE } from '../lib/supabase.js'
 import { getOrCreateConversation } from '../lib/messaging.js'
 import { getLevel } from '../engine/xp.js'
 import { parseStringArray } from '../lib/cms.js'
@@ -65,7 +65,7 @@ export default function Profile() {
     if (!userId || !supabase) return
     let live = true
     ;(async () => {
-      const { data: prof, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle()
+      const { data: prof, error } = await supabase.from('profiles').select(PUBLIC_PROFILE).eq('id', userId).maybeSingle()
       if (!live) return
       if (error || !prof) { setState('missing'); return }
       setProfile(prof)

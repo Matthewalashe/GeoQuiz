@@ -599,7 +599,7 @@ function Overview() {
       setStats(s)
       // User count
       try {
-        const { count } = await supabase.from('profiles').select('*', { count: 'exact', head: true })
+        const { count } = await supabase.from('profiles').select('id', { count: 'exact', head: true })
         setUserCount(count || 0)
       } catch { setUserCount(0) }
     }
@@ -934,11 +934,11 @@ function UsersSection({ session, profile }) {
   async function loadUsers() {
     setLoading(true)
     try {
-      // Try ordering by updated_at first; if column is missing, fall back to no ordering
-      let result = await supabase.from('profiles').select('*').order('updated_at', { ascending: false })
-      if (result.error) {
-        // Retry without ordering (handles missing updated_at column)
-        result = await supabase.from('profiles').select('*')
+      // full profiles (with emails) come through an admin-only function
+      let result = await supabase.rpc('admin_profiles', { p_limit: 5000 })
+      if (result.error && /PGRST202|42883|schema cache/i.test(`${result.error.code} ${result.error.message}`)) {
+        // before the 14 October update every column was readable
+        result = await supabase.from('profiles').select('*').order('updated_at', { ascending: false })
       }
       if (result.error) throw result.error
       setUsers(result.data || [])

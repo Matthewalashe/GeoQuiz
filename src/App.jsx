@@ -85,7 +85,7 @@ const WorldPage = lazy(() => import('./world/WorldPage.jsx'))
 import ProfileCompletePrompt from './components/ProfileCompletePrompt.jsx'
 import { processDailyLogin } from './engine/xp.js'
 import { scheduleNotifChecks, getNotifPermission } from './engine/notifications.js'
-import { supabase, getProfile, ensureProfile, syncLocalProgress } from './lib/supabase.js'
+import { supabase, getProfile, ensureProfile, syncLocalProgress, repairSession } from './lib/supabase.js'
 import { getServerBalance, resetGuestWallet, claimGuestCoins } from './engine/coinEconomy.js'
 import { toast } from './lib/share.js'
 import { trackPage, setAnalyticsToken } from './lib/analytics.js'
@@ -230,6 +230,12 @@ export default function App() {
       setAnalyticsToken(session?.access_token)
       if (session?.user) handleAuthUser(session.user)
       markReady()
+      // a stored session the server rejects is renewed, or cleared with a clear message
+      if (session) {
+        repairSession(session).then((ok) => {
+          if (!ok) toast('Your sign-in expired. Please sign in again.')
+        }).catch(() => {})
+      }
     }).catch(err => {
       console.warn('[Auth] getSession failed:', err)
       markReady()

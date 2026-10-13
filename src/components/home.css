@@ -168,3 +168,9 @@
 @media (max-width: 640px) {
   .ho-shops > :nth-child(n + 5) { display: none; }
 }
+/* text updates show their words, like a WhatsApp status */
+.ho-story-ring > .ho-story-text { padding: 7px; box-sizing: border-box; }
+.ho-story-text i {
+  font-style: normal; text-align: center; font-size: 8.5px; font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}

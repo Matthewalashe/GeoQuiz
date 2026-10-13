@@ -69,7 +69,7 @@ export default function Updates({ session, profile }) {
           <Link className="ui-btn" to="/auth?redirect=%2Fupdates">Sign in</Link>
         </div>
       )}
-      <UpdatesFeed session={session} profile={profile} composer autoCompose={params.get('new') === '1'} />
+      <UpdatesFeed session={session} profile={profile} composer fab autoCompose={params.get('new') === '1'} />
     </section>
   )
 }

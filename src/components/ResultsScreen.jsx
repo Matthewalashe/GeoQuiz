@@ -10,7 +10,7 @@ import { encodeChallenge } from './Challenge.jsx'
 import { awardGameXP, getLevel, getLevelTitle, getLevelProgress, getXPToNextLevel } from '../engine/xp.js'
 import { finishGame } from '../engine/gameRewards.js'
 import { playPerfect, playLevelUp, playXPGain, vibrateSuccess, vibrateLevelUp } from '../engine/audio.js'
-import { notifyChallenge, notifyChallengeEmail } from '../lib/push.js'
+import { notifyChallenge } from '../lib/push.js'
 import {
   LocationRegular, TargetRegular, FireRegular, QuestionCircleRegular, TrophyRegular, StarRegular, CheckmarkCircleRegular, ArrowRightRegular, HomeRegular, PlayRegular, ShareRegular, CopyRegular, InfoRegular, FlashRegular,
 } from '@fluentui/react-icons'
@@ -94,13 +94,6 @@ export default function ResultsScreen() {
 
       // Also fire app + email notification to the challenged user
       notifyChallenge(challengeUserId, playerName || 'Someone', 'quiz', challengeUrl).catch(() => {})
-      // Try to get their email for email notification
-      try {
-        const { data: recipientProfile } = await supabase.from('profiles').select('email').eq('id', challengeUserId).single()
-        if (recipientProfile?.email) {
-          notifyChallengeEmail(recipientProfile.email, playerName || 'Someone', challengeUrl).catch(() => {})
-        }
-      } catch {} // email notification is non-critical
     } catch (e) { console.error('Failed to send score:', e) }
   }
 
@@ -111,7 +104,7 @@ export default function ResultsScreen() {
     try {
       const { data: users } = await supabase
         .from('profiles')
-        .select('id, username, full_name, avatar_url, email')
+        .select('id, username, full_name, avatar_url')
         .or(`username.ilike.%${query}%,full_name.ilike.%${query}%`)
         .limit(6)
       // Filter out current user
@@ -134,12 +127,7 @@ export default function ResultsScreen() {
       // 1. Send app notification
       await notifyChallenge(targetUser.id, playerName || 'Someone', 'quiz', challengeUrl)
 
-      // 2. Send email notification
-      if (targetUser.email) {
-        notifyChallengeEmail(targetUser.email, playerName || 'Someone', challengeUrl).catch(() => {})
-      }
-
-      // 3. Send DM
+      // 2. Send DM (people's emails are private, so challenges arrive in the app)
       try {
         const { conversation } = await getOrCreateConversation(session.user.id, targetUser.id)
         if (conversation) {

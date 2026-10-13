@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   DeleteRegular, ImageRegular, SendFilled, DismissRegular, ShareRegular, ArrowDownloadRegular, CopyRegular,
-  HeartRegular, HeartFilled, ChatRegular, MoreHorizontalRegular, LinkRegular, CheckmarkStarburstFilled, ArrowClockwiseRegular,
+  HeartRegular, HeartFilled, ChatRegular, MoreHorizontalRegular, LinkRegular, CheckmarkStarburstFilled, ArrowClockwiseRegular, ComposeRegular,
 } from '@fluentui/react-icons'
 import { shareLink, copyText, toast } from '../lib/share.js'
 import { getFeed, getLikedIds, createPost, deletePost, uploadPostImage, checkPostImage, timeAgo, postUrl } from '../lib/sellerPosts.js'
@@ -94,11 +94,14 @@ async function savePhoto(url, id) {
 /* ─── Composer ─────────────────────────────────────────── */
 
 /**
- * "Share an update". Collapsed it's a single line; tapping opens the full form.
- * Paste or pick a photo, choose to post as yourself or one of your shops.
+ * "Share an update". Collapsed it's a single line; tapping opens the full form (or, with
+ * `onOpenRequest`, asks the feed to open the composer sheet). With `sheet` it is the form in
+ * a bottom sheet. Paste or pick a photo, choose to post as yourself or one of your shops.
  */
-export function Composer({ me, profile, onPosted, autoOpen = false }) {
-  const [open, setOpen] = useState(autoOpen)
+export function Composer({ me, profile, onPosted, autoOpen = false, sheet = false, onClose, onOpenRequest }) {
+  const [openState, setOpen] = useState(autoOpen)
+  const open = sheet || openState
+  const close = () => (sheet ? onClose?.() : setOpen(false))
   const [body, setBody] = useState(readDraft)
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState(null)
@@ -118,6 +121,13 @@ export function Composer({ me, profile, onPosted, autoOpen = false }) {
   }, [open, me])
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
+
+  useEffect(() => {
+    if (!sheet) return
+    const onKey = (e) => { if (e.key === 'Escape') onClose?.() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [sheet, onClose])
 
   function pick(f) {
     if (!f) return
@@ -145,7 +155,7 @@ export function Composer({ me, profile, onPosted, autoOpen = false }) {
       onPosted?.({ ...row, profiles: profile ? { id: me, ...profile } : null, business_listings: shop || null })
       trackFeature('updates.post', { photo: !!file, shop: !!shopId })
       edit('')
-      setFile(null); setPreview(null); setOpen(false)
+      setFile(null); setPreview(null); close()
       toast('Update posted')
     } catch (err) {
       setError(err.message)
@@ -156,7 +166,7 @@ export function Composer({ me, profile, onPosted, autoOpen = false }) {
   const name = profile?.full_name || profile?.username
   if (!open) {
     return (
-      <button type="button" className="up-compose-closed" onClick={() => setOpen(true)}>
+      <button type="button" className="up-compose-closed" onClick={() => (onOpenRequest ? onOpenRequest() : setOpen(true))}>
         <Avatar src={profile?.avatar_url} name={name} />
         <span>{body ? body.slice(0, 60) : 'Share an update…'}</span>
         <ImageRegular />
@@ -165,8 +175,8 @@ export function Composer({ me, profile, onPosted, autoOpen = false }) {
   }
 
   const left = 500 - body.length
-  return (
-    <form className="up-compose" onSubmit={submit}>
+  const form = (
+    <form className={`up-compose ${sheet ? 'up-compose--sheet' : ''}`} onSubmit={submit} onClick={(e) => e.stopPropagation()}>
       <div className="up-compose-top">
         <Avatar src={profile?.avatar_url} name={name} />
         <textarea
@@ -175,7 +185,7 @@ export function Composer({ me, profile, onPosted, autoOpen = false }) {
           onChange={(e) => edit(e.target.value)}
           onPaste={(e) => { const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith('image/')); if (f) { e.preventDefault(); pick(f) } }}
         />
-        <button type="button" className="cv-icon" aria-label="Close" onClick={() => setOpen(false)}><DismissRegular /></button>
+        <button type="button" className="cv-icon" aria-label="Close" onClick={close}><DismissRegular /></button>
       </div>
 
       {preview && (
@@ -209,6 +219,9 @@ export function Composer({ me, profile, onPosted, autoOpen = false }) {
       </div>
     </form>
   )
+  return sheet
+    ? <div className="up-sheet" role="dialog" aria-modal="true" aria-label="New update" onClick={posting ? undefined : close}>{form}</div>
+    : form
 }
 
 /* ─── Comments ─────────────────────────────────────────── */
@@ -427,9 +440,11 @@ function Skeleton() {
  * Updates, newest first, loading more as you scroll. Filter with `userId` or `listingId`.
  * With `composer`, signed-in people can post at the top.
  */
-export function UpdatesFeed({ session, profile, userId = null, listingId = null, composer = false, autoCompose = false, empty }) {
+export function UpdatesFeed({ session, profile, userId = null, listingId = null, composer = false, autoCompose = false, fab = false, empty }) {
   const navigate = useNavigate()
   const me = session?.user?.id || null
+  const [composing, setComposing] = useState(autoCompose)
+  const closeComposer = useCallback(() => setComposing(false), [])
   const [posts, setPosts] = useState([])
   const [liked, setLiked] = useState(() => new Set())
   const [state, setState] = useState('loading') // loading | ready | more | done | error
@@ -463,7 +478,11 @@ export function UpdatesFeed({ session, profile, userId = null, listingId = null,
 
   return (
     <div className="up-feed">
-      {composer && me && <Composer me={me} profile={profile} autoOpen={autoCompose} onPosted={(p) => setPosts((list) => [p, ...list])} />}
+      {composer && me && <Composer me={me} profile={profile} onOpenRequest={() => setComposing(true)} />}
+      {composer && me && composing && <Composer sheet me={me} profile={profile} onClose={closeComposer} onPosted={(p) => setPosts((list) => [p, ...list])} />}
+      {fab && !composing && (
+        <button type="button" className="up-fab" aria-label="Post an update" onClick={() => (me ? setComposing(true) : signIn())}><ComposeRegular /></button>
+      )}
 
       {state === 'loading' ? <><Skeleton /><Skeleton /></>
         : state === 'error' && posts.length === 0 ? (

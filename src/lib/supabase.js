@@ -190,6 +190,24 @@ export async function signOut() {
   if (error) throw error
 }
 
+/**
+ * A saved session the server no longer accepts (for example after Supabase's signing keys
+ * change) is renewed with its refresh token; if that fails too it is cleared, so the person
+ * sees a clean "sign in again" instead of a half-signed-in app. Returns the usable session
+ * or null. Offline or a slow network leaves the session alone.
+ */
+export async function repairSession(session) {
+  if (!supabase || !session) return session
+  const { error } = await supabase.auth.getUser()
+  if (!error) return session
+  const rejected = error.status === 401 || error.status === 403 || /jwt|token|session|not found/i.test(error.message || '')
+  if (!rejected) return session
+  const { data, error: refreshError } = await supabase.auth.refreshSession()
+  if (!refreshError && data?.session) return data.session
+  await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+  return null
+}
+
 export async function getSession() {
   const { data: { session }, error } = await supabase.auth.getSession()
   if (error) throw error
@@ -200,14 +218,20 @@ export function onAuthStateChange(callback) {
   return supabase.auth.onAuthStateChange(callback)
 }
 
+/** Profile fields anyone can read. Email, phone and preferences are private (my_profile). */
+export const PUBLIC_PROFILE = 'id, updated_at, username, full_name, avatar_url, total_xp, streak_days, level, achievements, last_login, role, created_at, first_name, last_name, bio, location, referral_code, referral_count, website, social_links, is_business, business_name, business_category, portfolio_images, cover_image, verified'
+
+const missingFn = (e) => /PGRST202|42883|schema cache|does not exist/i.test(`${e?.code} ${e?.message}`)
+
+/** The signed-in person's own full profile, including their private fields. */
 export async function getProfile(userId) {
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', userId)
-    .maybeSingle()
-  if (error) throw error
-  return data
+  const { data, error } = await supabase.rpc('my_profile').maybeSingle()
+  if (!error) return data
+  if (!missingFn(error)) throw error
+  // before the 14 October update every column was readable
+  const { data: row, error: e2 } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle()
+  if (e2) throw e2
+  return row
 }
 
 /**
@@ -221,11 +245,7 @@ export async function ensureProfile(user) {
 
   try {
     // First, try to get the existing profile
-    const { data: existing } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', user.id)
-      .maybeSingle()  // won't throw if no row found
+    const existing = await getProfile(user.id)
 
     if (existing) {
       // Profile exists: try to update missing core fields
@@ -252,9 +272,9 @@ export async function ensureProfile(user) {
             .from('profiles')
             .update(updates)
             .eq('id', user.id)
-            .select()
+            .select(PUBLIC_PROFILE)
             .single()
-          if (!updateErr && updated) return updated
+          if (!updateErr && updated) return { ...existing, ...updated }
         } catch { /* update is non-critical */ }
       }
 
@@ -277,9 +297,9 @@ export async function ensureProfile(user) {
             .from('profiles')
             .update(extUpdates)
             .eq('id', user.id)
-            .select()
+            .select(PUBLIC_PROFILE)
             .single()
-          if (extUpdated) return extUpdated
+          if (extUpdated) return { ...existing, ...extUpdated }
         }
       } catch {
         // Extended columns don't exist yet: that's OK, skip silently
@@ -307,7 +327,7 @@ export async function ensureProfile(user) {
     const { data: created, error: insertErr } = await supabase
       .from('profiles')
       .upsert(coreProfile, { onConflict: 'id' })
-      .select()
+      .select(PUBLIC_PROFILE)
       .single()
 
     if (insertErr) {
@@ -315,7 +335,7 @@ export async function ensureProfile(user) {
       return coreProfile  // Return client-side fallback
     }
 
-    return created
+    return { ...coreProfile, ...created }
   } catch (err) {
     console.warn('ensureProfile failed:', err.message)
     // Absolute fallback: return a minimal profile so the UI works
@@ -342,7 +362,7 @@ export async function updateProfile(userId, updates) {
     .from('profiles')
     .update({ ...updates, updated_at: new Date().toISOString() })
     .eq('id', userId)
-    .select()
+    .select(PUBLIC_PROFILE)
   if (error) {
     if (error.code === '23505') throw new Error('That username is already taken. Try another one.')
     throw new Error(error.message || 'Could not save your profile. Try again.')

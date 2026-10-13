@@ -83,6 +83,11 @@ function Shop({ s }) {
   )
 }
 
+const STORY_TONES = [
+  { background: '#0f1419', color: '#fff' }, { background: '#F5C518', color: '#0f1419' }, { background: '#14532d', color: '#fff' },
+  { background: '#7c2d12', color: '#fff' }, { background: '#1e3a8a', color: '#fff' }, { background: '#581c87', color: '#fff' },
+]
+
 export default function Landing({ session, profile }) {
   const [places, setPlaces] = useState(null)
   const [slides, setSlides] = useState(null)
@@ -184,11 +189,14 @@ export default function Landing({ session, profile }) {
             : posts.map((p) => {
               const shop = p.business_listings?.id ? p.business_listings : null
               const who = shop?.name || p.profiles?.full_name || p.profiles?.username || 'Someone'
-              const pic = shop?.logo_url || p.profiles?.avatar_url || p.image_url
+              // like a WhatsApp status: the photo that was posted, or the words on a colour
+              const tone = STORY_TONES[[...p.id].reduce((n, c) => n + c.charCodeAt(0), 0) % STORY_TONES.length]
               return (
-                <Link key={p.id} to={`/updates/${p.id}`} className="ho-story">
+                <Link key={p.id} to={`/updates/${p.id}`} className="ho-story" aria-label={`Update from ${who}`}>
                   <span className={`ho-story-ring ${p.fresh ? 'fresh' : ''}`}>
-                    {isImageUrl(pic) ? <img src={img(pic, 160)} alt="" loading="lazy" onError={hide} /> : <span>{who.charAt(0)}</span>}
+                    {isImageUrl(p.image_url)
+                      ? <img src={img(p.image_url, 160)} alt="" loading="lazy" onError={hide} />
+                      : <span className="ho-story-text" style={tone}><i>{(p.body || '').trim().slice(0, 60) || who}</i></span>}
                   </span>
                   <small>{who.split(' ')[0]}</small>
                 </Link>

@@ -1,4 +1,4 @@
-import { supabase } from './supabase.js'
+import { supabase, PUBLIC_PROFILE } from './supabase.js'
 import { trackFeature } from './analytics.js'
 
 // ═══════════════════════════════════════════════════════════════════
@@ -399,7 +399,7 @@ export async function getUserProfile(userId) {
 
   const { data, error } = await supabase
     .from('profiles')
-    .select('*')
+    .select(PUBLIC_PROFILE)
     .eq('id', userId)
     .single()
 

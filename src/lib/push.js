@@ -140,23 +140,6 @@ export function notifyChallenge(userId, challengerName, gameType, challengeUrl) 
   })
 }
 
-/** Send a challenge notification via email */
-export async function notifyChallengeEmail(email, challengerName, challengeUrl) {
-  if (!email) return
-  try {
-    await fetch('/api/send-email', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        type: 'challenge',
-        to: email,
-        data: { challengerName, challengeUrl },
-      }),
-    })
-  } catch (e) {
-    console.warn('Challenge email failed:', e.message)
-  }
-}
 
 // ── Business Notifications ──────────────────────────────
 
@@ -226,14 +209,9 @@ export async function broadcastToBusinessUsers() {
         await notifyBusinessPortfolio(biz.submitted_by)
 
         // Get email separately (simple query, no joins)
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('email')
-          .eq('id', biz.submitted_by)
-          .maybeSingle()
-        if (profile?.email) {
-          notifyBusinessEmail(profile.email, biz.name).catch(() => {})
-        }
+        // emails are private; admins look them up through admin_user_email
+        const { data: email } = await supabase.rpc('admin_user_email', { p_user: biz.submitted_by })
+        if (email) notifyBusinessEmail(email, biz.name).catch(() => {})
       } catch { /* skip this user, continue with others */ }
     }
     console.log(`[Push] Broadcast sent to ${uniqueOwners.length} business users`)

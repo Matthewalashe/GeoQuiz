@@ -8,7 +8,7 @@ import {
   getXPData, getLevel, getLevelProgress, getCurrentLeague, DAILY_REWARDS, getRewardsData, claimDailyReward, canClaimToday,
 } from '../engine/xp.js'
 import {
-  signOut, updateProfile, uploadProfileImage, uploadCoverImage, getFavorites,
+  signOut, updateProfile, getProfile, uploadProfileImage, uploadCoverImage, getFavorites,
   toggleFavorite, supabase
 } from '../lib/supabase.js'
 import { getExplorationPercent, getCheckIns } from '../engine/exploration.js'
@@ -88,8 +88,7 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
       if (s) {
         setSession(s)
         // Also fetch profile
-        supabase.from('profiles').select('*').eq('id', s.user.id).single()
-          .then(({ data }) => { if (data) setProfile(data) })
+        getProfile(s.user.id).then((data) => { if (data) setProfile(data) }).catch(() => {})
       }
       setLoading(false)
     })
@@ -97,8 +96,7 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s)
       if (s?.user) {
-        supabase.from('profiles').select('*').eq('id', s.user.id).single()
-          .then(({ data }) => { if (data) setProfile(data) })
+        getProfile(s.user.id).then((data) => { if (data) setProfile(data) }).catch(() => {})
       }
     })
     return () => subscription.unsubscribe()
@@ -121,8 +119,7 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
           console.log('[Dashboard] Session found on resume')
           setSession(s)
           setLoading(false)
-          supabase.from('profiles').select('*').eq('id', s.user.id).single()
-            .then(({ data }) => { if (data) setProfile(data) })
+          getProfile(s.user.id).then((data) => { if (data) setProfile(data) }).catch(() => {})
         }
       })
     }
@@ -170,8 +167,7 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
 
   function refreshProfile() {
     if (supabase && session?.user?.id) {
-      supabase.from('profiles').select('*').eq('id', session.user.id).single()
-        .then(({ data }) => { if (data) setProfile(data) })
+      getProfile(session.user.id).then((data) => { if (data) setProfile(data) }).catch(() => {})
     }
   }
 

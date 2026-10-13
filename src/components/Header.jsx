@@ -8,7 +8,7 @@ import { getUnreadCount as getUnreadMsgCount } from '../lib/messaging.js'
 import {
   CompassNorthwestRegular, AlertRegular, WeatherSunnyRegular, WeatherMoonRegular, SettingsRegular,
   HeartRegular, StoreMicrosoftRegular, PersonRegular, SignOutRegular, DismissRegular,
-  WrenchRegular, DataBarVerticalRegular, ShareRegular, ChatRegular,
+  WrenchRegular, DataBarVerticalRegular, ShareRegular, ChatRegular, MegaphoneRegular,
 } from '@fluentui/react-icons'
 
 // Initial avatars are monochrome (brand): black on light, white on dark. Kept as a function for callers.
@@ -42,6 +42,7 @@ const MENU_ITEMS = [
   { to: '/dashboard', label: 'Profile & Settings', icon: <PersonRegular />, hash: 'account', section: 'main' },
   { to: '/dashboard', label: 'Saved Places', icon: <HeartRegular />, hash: 'saved', section: 'main' },
   { to: '/notifications', label: 'Alerts', icon: <AlertRegular />, section: 'main' },
+  { to: '/updates', label: 'Updates', icon: <MegaphoneRegular />, section: 'discover' },
   { to: '/list-your-business', label: 'Open a Shop', icon: <StoreMicrosoftRegular />, section: 'discover' },
   { to: '/discovery', label: 'Discovery', icon: <CompassNorthwestRegular />, section: 'discover' },
   { to: '/handymen', label: 'Handymen & Artisans', icon: <WrenchRegular />, section: 'discover' },
