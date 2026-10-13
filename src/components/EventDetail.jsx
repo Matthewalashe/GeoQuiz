@@ -8,44 +8,25 @@ import { getOrCreateConversation } from '../lib/messaging.js'
 import { trackFeature } from '../lib/analytics.js'
 import { FullscreenViewer } from './PhotoGallery.jsx'
 import { EmptyState } from './ui/index.jsx'
+import QRCode from './ui/QRCode.jsx'
+import { qrPng } from '../lib/qr.js'
+import EventRegister from './EventRegister.jsx'
+import EventPayoutSetup from './EventPayoutSetup.jsx'
 import {
   CalendarRegular, LocationRegular, ShareRegular, CopyRegular, CheckmarkCircleFilled, ArrowLeftRegular,
   VideoRegular, MoneyRegular, ImageRegular, ChatRegular, CalendarAddRegular, DirectionsRegular,
-  TicketDiagonalRegular, PeopleRegular, ChevronDownRegular, DismissRegular,
+  TicketDiagonalRegular, PeopleRegular, ChevronDownRegular, DismissRegular, ArrowDownloadRegular, QrCodeRegular,
+  WarningRegular, PersonAvailableRegular,
 } from '@fluentui/react-icons'
-import { eventWindow, eventStatus } from '../lib/events.js'
+import {
+  eventWindow, eventStatus, money, naira, paysInApp, downloadIcs, eventLink, passPath, answerText,
+  rsvpEvent, eventStats, getTicket, checkInGuest, savedPass, ticketSales, myEventPayout,
+} from '../lib/events.js'
 import './event.css'
-
-const SITE = 'https://visitnaija.online'
-
-function money(event) {
-  const p = Number(event?.price)
-  if (event?.is_free) return 'Free'
-  if (!p) return 'Ask the organiser'
-  const sym = event.currency === 'USD' ? '$' : event.currency === 'GBP' ? '£' : event.currency === 'EUR' ? '€' : '₦'
-  return `${sym}${p.toLocaleString('en-NG')}`
-}
 
 const longDate = (d) => d.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })
 const time = (d) => d.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })
-
-/** A calendar file people can add to their phone's calendar. */
-function downloadIcs(e) {
-  const { start, end } = eventWindow(e)
-  if (!start) return
-  const f = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
-  const esc = (s) => String(s || '').replace(/[\\,;]/g, (c) => `\\${c}`).replace(/\n/g, '\\n')
-  const ics = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Wanda//Events//EN', 'BEGIN:VEVENT',
-    `UID:${e.id}@visitnaija.online`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(start)}`, `DTEND:${f(end || start)}`,
-    `SUMMARY:${esc(e.title)}`, `LOCATION:${esc([e.venue_name, e.venue_address].filter(Boolean).join(', ') || e.meeting_link || '')}`,
-    `URL:${SITE}/pass/${e.slug}`, `DESCRIPTION:${esc(`${SITE}/pass/${e.slug}`)}`, 'END:VEVENT', 'END:VCALENDAR',
-  ].join('\r\n')
-  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }))
-  const a = Object.assign(document.createElement('a'), { href: url, download: `${e.slug || 'event'}.ics` })
-  document.body.appendChild(a); a.click(); a.remove()
-  URL.revokeObjectURL(url)
-}
+const guestName = (r) => r.guest_name || r.profiles?.full_name || r.profiles?.username || 'Guest'
 
 function Linkified({ text }) {
   return String(text || '').split(/(https?:\/\/[^\s]+)/g).map((p, i) => (i % 2
@@ -61,46 +42,68 @@ function Avatar({ src, name, size = 36 }) {
   )
 }
 
-/** Guests give a name to RSVP; signed-in people skip this. */
-function GuestSheet({ onSubmit, onClose, busy, slug }) {
-  const [form, setForm] = useState({ name: '', phone: '', email: '' })
-  return (
-    <div className="ed-sheet" role="dialog" aria-modal="true" aria-label="Your details" onClick={onClose}>
-      <form className="ed-sheet-panel" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (form.name.trim()) onSubmit(form) }}>
-        <div className="ed-sheet-head"><b>Who’s coming?</b><button type="button" className="cv-icon" aria-label="Close" onClick={onClose}><DismissRegular /></button></div>
-        <p className="ed-muted">So the organiser knows you’re coming. <Link to={`/auth?redirect=/pass/${slug}`}>Sign in</Link> to get your pass and updates.</p>
-        <label className="ed-field"><span>Your name</span><input autoFocus required maxLength={60} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-        <label className="ed-field"><span>Phone (optional)</span><input type="tel" inputMode="tel" maxLength={20} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
-        <label className="ed-field"><span>Email (optional)</span><input type="email" maxLength={80} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
-        <button className="ui-btn ui-btn--primary ed-wide" disabled={busy || !form.name.trim()}>{busy ? 'Saving…' : 'I’m going'}</button>
-      </form>
-    </div>
-  )
+/** A spreadsheet of the guest list and answers. */
+function exportCsv(event, rsvps) {
+  const fields = Array.isArray(event.registration_fields) ? event.registration_fields : []
+  const head = ['Name', 'Email', 'Phone', 'Status', 'Tickets', 'Paid', 'Checked in', 'Registered', ...fields.map((f) => f.label)]
+  const rows = rsvps.filter((r) => r.status !== 'not_interested').map((r) => [
+    guestName(r), r.guest_email || '', r.guest_phone || '', r.status === 'interested' ? 'Going' : r.status === 'pending' ? 'Paying' : 'Maybe',
+    r.qty || 1, r.payment_status === 'paid' ? `₦${r.amount}` : r.has_paid ? (r.organizer_confirmed ? 'Confirmed' : 'Says paid') : '',
+    r.checked_in_at ? new Date(r.checked_in_at).toLocaleString('en-NG') : '', new Date(r.created_at).toLocaleString('en-NG'),
+    ...fields.map((f) => answerText(r.answers?.[f.id])),
+  ])
+  const csv = [head, ...rows].map((row) => row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n')
+  const url = URL.createObjectURL(new Blob(['﻿', csv], { type: 'text/csv' }))
+  const a = Object.assign(document.createElement('a'), { href: url, download: `${event.slug}-guests.csv` })
+  document.body.appendChild(a); a.click(); a.remove()
+  URL.revokeObjectURL(url)
 }
 
 export default function EventDetail() {
   const { slug } = useParams()
   const navigate = useNavigate()
-  const ticketId = useSearchParams()[0].get('ticket') // set by the QR code on a guest's pass
+  const [params, setParams] = useSearchParams()
+  const ticketId = params.get('ticket') // set by the QR code on a pass
   const [event, setEvent] = useState(undefined)
   const [me, setMe] = useState(null)
-  const [rsvps, setRsvps] = useState([])
+  const [myName, setMyName] = useState('')
+  const [stats, setStats] = useState(null)
+  const [rsvps, setRsvps] = useState([]) // organiser only
   const [mine, setMine] = useState(null)
   const [organizer, setOrganizer] = useState(null)
   const [busy, setBusy] = useState(false)
-  const [guestSheet, setGuestSheet] = useState(false)
+  const [register, setRegister] = useState(false)
   const [changing, setChanging] = useState(false)
   const [viewer, setViewer] = useState(false)
   const [moreText, setMoreText] = useState(false)
   const [moreAso, setMoreAso] = useState(false)
   const [tools, setTools] = useState(false)
+  const [openGuest, setOpenGuest] = useState(null)
+  const [scanned, setScanned] = useState(null) // the pass an organiser just scanned
+  const [sales, setSales] = useState({ enabled: false })
+  const [payout, setPayout] = useState(undefined)
   const [now, setNow] = useState(() => Date.now())
   const imageInput = useRef(null)
 
-  const loadRsvps = useCallback(async (eventId, uid) => {
-    const { data } = await supabase.from('event_rsvps').select('*, profiles:user_id(username,full_name,avatar_url)').eq('event_id', eventId)
-    setRsvps(data || [])
-    if (uid) setMine((data || []).find((r) => r.user_id === uid) || null)
+  const refresh = useCallback(async (ev, uid) => {
+    const s = await eventStats(ev.id)
+    if (s) setStats(s)
+    if (uid && uid === ev.organizer_id) {
+      const { data } = await supabase.from('event_rsvps').select('*, profiles:user_id(username,full_name,avatar_url)').eq('event_id', ev.id).order('created_at', { ascending: false })
+      setRsvps(data || [])
+      if (!s) { // before the 13 October update: count from the list
+        const going = (data || []).filter((r) => r.status === 'interested')
+        setStats({ going: going.length, maybe: (data || []).filter((r) => r.status === 'maybe').length, left: ev.max_capacity ? Math.max(0, ev.max_capacity - going.length) : null, faces: [] })
+      }
+    }
+    if (uid) {
+      const { data } = await supabase.from('event_rsvps').select('*').eq('event_id', ev.id).eq('user_id', uid).maybeSingle()
+      setMine(data || null)
+    } else {
+      const id = savedPass(ev.slug)
+      const t = id ? await getTicket(id) : null
+      setMine(t && t.event_id === ev.id ? { ...t, guest: true } : null)
+    }
   }, [])
 
   useEffect(() => {
@@ -114,17 +117,34 @@ export default function EventDetail() {
       if (!live) return
       const uid = auth?.session?.user?.id || null
       setMe(uid)
-      setEvent(ev || null)
+      setEvent(ev && ev.kind !== 'appointment' ? ev : null)
       setNow(Date.now())
       if (!ev) return
-      loadRsvps(ev.id, uid)
+      refresh(ev, uid)
+      ticketSales().then((s) => live && setSales(s))
+      if (uid) supabase.from('profiles').select('full_name, username').eq('id', uid).maybeSingle().then(({ data }) => live && setMyName(data?.full_name || data?.username || ''))
+      if (uid && uid === ev.organizer_id && paysInApp(ev)) myEventPayout().then((p) => live && setPayout(p))
       if (ev.organizer_id) {
         supabase.from('profiles').select('id, username, full_name, avatar_url').eq('id', ev.organizer_id).maybeSingle()
           .then(({ data }) => { if (live) setOrganizer(data) })
       }
     })()
     return () => { live = false }
-  }, [slug, loadRsvps])
+  }, [slug, refresh])
+
+  // an organiser scanning a pass at the door
+  const isOrganizer = !!me && !!event && me === event.organizer_id
+  useEffect(() => {
+    if (!isOrganizer || !ticketId) return
+    let live = true
+    getTicket(ticketId).then((t) => {
+      if (!live) return
+      const row = rsvps.find((r) => r.id === ticketId)
+      setScanned(t && t.event_id === event.id ? { ...t, answers: row?.answers } : row ? { ...row, name: guestName(row) } : 'none')
+    })
+    return () => { live = false }
+  }, [isOrganizer, ticketId, event, rsvps])
+  const scan = isOrganizer && ticketId && (scanned === 'none' || scanned?.id === ticketId) ? scanned : null
 
   if (event === undefined) {
     return (
@@ -138,10 +158,11 @@ export default function EventDetail() {
     return <EmptyState mark title="We couldn’t find this event" action={<Link to="/pass" className="ui-btn ui-btn--primary">See events</Link>}>It may have been removed or the link is wrong.</EmptyState>
   }
 
-  const isOrganizer = !!me && me === event.organizer_id
-  const going = rsvps.filter((r) => r.status === 'interested')
-  const maybes = rsvps.filter((r) => r.status === 'maybe')
-  const full = !!event.max_capacity && going.length >= event.max_capacity
+  const fields = Array.isArray(event.registration_fields) ? event.registration_fields : []
+  const going = Number(stats?.going || 0)
+  const maybes = Number(stats?.maybe || 0)
+  const left = stats?.left ?? (event.max_capacity ? Math.max(0, event.max_capacity - going) : null)
+  const full = left === 0
   const status = eventStatus(event, now)
   const { start, end } = eventWindow(event)
   const sameDay = start && end && start.toDateString() === end.toDateString()
@@ -151,35 +172,27 @@ export default function EventDetail() {
     ? `https://www.google.com/maps/dir/?api=1&destination=${event.lat},${event.lng}`
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([event.venue_name, event.venue_address].filter(Boolean).join(', '))}`
   const orgName = event.organizer_name || organizer?.full_name || organizer?.username || 'The organiser'
-  const longText = (event.description || '').length > 420
+  const about = [event.description, event.about].filter(Boolean).join('\n\n')
+  const longText = about.length > 420
   const isGoing = mine?.status === 'interested'
-  const ticket = isOrganizer && ticketId ? rsvps.find((r) => r.id === ticketId) || 'none' : null
+  const pendingPay = mine?.status === 'pending'
+  const inApp = paysInApp(event)
+  const canBuy = inApp && sales.enabled
+  const myPass = mine?.guest ? passPath(slug, mine.id) : passPath(slug)
+  const list = rsvps.filter((r) => r.status !== 'not_interested')
+  const revenue = rsvps.filter((r) => r.payment_status === 'paid').reduce((s, r) => s + (r.amount || 0), 0)
+  const checkedIn = rsvps.filter((r) => r.checked_in_at).length
 
-  async function rsvp(statusValue, guest) {
+  async function quickRsvp(statusValue) {
     if (busy) return
     setBusy(true)
     try {
-      if (me) {
-        const { data, error } = await supabase.from('event_rsvps')
-          .upsert({ event_id: event.id, user_id: me, status: statusValue, updated_at: new Date().toISOString() }, { onConflict: 'event_id,user_id' })
-          .select().single()
-        if (error) throw error
-        setMine(data)
-      } else {
-        const { error } = await supabase.from('event_rsvps').insert({
-          event_id: event.id, guest_name: guest.name.trim(), guest_phone: guest.phone.trim() || null, guest_email: guest.email.trim() || null, status: statusValue,
-        })
-        if (error) throw error
-        setMine({ status: statusValue, guest: true })
-        setGuestSheet(false)
-      }
+      await rsvpEvent(event, statusValue, { userId: me })
       trackFeature('event.rsvp', { status: statusValue })
-      toast(statusValue === 'interested' ? 'You’re going. See you there!' : statusValue === 'maybe' ? 'Saved as maybe' : 'Got it. You’re not going')
+      toast(statusValue === 'maybe' ? 'Saved as maybe' : 'Got it. You’re not going')
       setChanging(false)
-      loadRsvps(event.id, me)
-    } catch {
-      toast('That didn’t save. Check your connection and try again.')
-    }
+      refresh(event, me)
+    } catch (e) { toast(e.message) }
     setBusy(false)
   }
 
@@ -196,20 +209,24 @@ export default function EventDetail() {
   function share() {
     trackFeature('event.share')
     const when = start ? start.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' }) : ''
-    shareLink({ title: event.title, text: [when, event.venue_name?.split(',')[0], money(event)].filter(Boolean).join(' · '), url: `${SITE}/pass/${event.slug}` })
+    shareLink({ title: event.title, text: [when, event.venue_name?.split(',')[0], money(event)].filter(Boolean).join(' · '), url: eventLink(event.slug) })
   }
 
   function copyInvite() {
-    const left = event.max_capacity ? event.max_capacity - going.length : null
     const lines = [
       event.title,
       start ? `${longDate(start)}${event.start_time ? `, ${time(start)}` : ''}` : '',
       event.venue_name ? event.venue_name.split(',')[0] : online ? 'Online' : '',
       money(event),
-      `${going.length} going${left !== null && left > 0 && left <= 10 ? `, only ${left} spots left` : ''}`,
-      '', `RSVP on Wanda: ${SITE}/pass/${event.slug}`,
+      going > 0 ? `${going} going${left !== null && left > 0 && left <= 10 ? `, only ${left} spots left` : ''}` : '',
+      '', `${canBuy ? 'Get tickets' : 'RSVP'} on Wanda: ${eventLink(event.slug)}`,
     ]
     copyText(lines.filter((l, i) => l || i === 5).join('\n'), 'Invite copied. Paste it in your groups.')
+  }
+
+  function downloadQr() {
+    const a = Object.assign(document.createElement('a'), { href: qrPng(eventLink(event.slug)), download: `${event.slug}-qr.png` })
+    document.body.appendChild(a); a.click(); a.remove()
   }
 
   async function message() {
@@ -232,13 +249,30 @@ export default function EventDetail() {
     } catch { toast('The image didn’t upload. Try again.') }
   }
 
+  async function checkIn(id, undo = false) {
+    try {
+      const r = await checkInGuest(id, undo)
+      toast(undo ? 'Check-in undone' : r.already ? 'Already checked in' : 'Checked in')
+      setRsvps((list) => list.map((x) => (x.id === id ? { ...x, checked_in_at: r.checked_in_at } : x)))
+      setScanned((s) => (s && s !== 'none' && s.id === id ? { ...s, checked_in_at: r.checked_in_at, already: r.already } : s))
+    } catch (e) { toast(e.message) }
+  }
+
+  async function confirmPayment(r) {
+    const { error } = await supabase.from('event_rsvps').update({ organizer_confirmed: true }).eq('id', r.id)
+    if (error) { toast('That didn’t save. Try again.'); return }
+    setRsvps((list) => list.map((x) => (x.id === r.id ? { ...x, organizer_confirmed: true } : x)))
+  }
+
   // the main button at the bottom
   let cta
   if (status.ended) cta = <button className="ui-btn ed-cta" disabled>This event has ended</button>
-  else if (isGoing && !mine.guest) cta = <Link className="ui-btn ui-btn--gold ed-cta" to={`/pass/${slug}/ticket`}><TicketDiagonalRegular /> View my pass</Link>
-  else if (isGoing) cta = <Link className="ui-btn ui-btn--primary ed-cta" to={`/auth?redirect=/pass/${slug}/ticket`}>Sign in to get your pass</Link>
-  else if (full) cta = <button className="ui-btn ed-cta" disabled>This event is full</button>
-  else cta = <button className="ui-btn ui-btn--primary ed-cta" disabled={busy} onClick={() => (me ? rsvp('interested') : setGuestSheet(true))}>{busy ? 'Saving…' : 'I’m going'}</button>
+  else if (isOrganizer) cta = <button className="ui-btn ui-btn--primary ed-cta" onClick={() => { setTools(true); setTimeout(() => document.getElementById('ed-tools')?.scrollIntoView({ behavior: 'smooth' }), 50) }}><PeopleRegular /> Manage</button>
+  else if (isGoing) cta = <Link className="ui-btn ui-btn--gold ed-cta" to={myPass}><TicketDiagonalRegular /> My pass</Link>
+  else if (full) cta = <button className="ui-btn ed-cta" disabled>Sold out</button>
+  else if (pendingPay) cta = <button className="ui-btn ui-btn--gold ed-cta" onClick={() => setRegister(true)}>Finish payment</button>
+  else if (inApp && !sales.enabled) cta = <button className="ui-btn ed-cta" disabled>Tickets open soon</button>
+  else cta = <button className="ui-btn ui-btn--primary ed-cta" onClick={() => { setRegister(true); trackFeature('event.rsvp_open') }}>{canBuy ? 'Get tickets' : 'RSVP'}</button>
 
   return (
     <div className="ed">
@@ -254,17 +288,28 @@ export default function EventDetail() {
       </div>
 
       <div className="ed-body">
-        {ticket && (
-          <div className={`ed-ticket ${ticket !== 'none' && ticket.status === 'interested' ? 'ok' : 'bad'}`} role="status">
-            {ticket === 'none' ? <><b>Not on your guest list</b><small>This pass doesn’t match anyone who RSVP’d.</small></>
-              : ticket.status !== 'interested' ? <><b>{ticket.guest_name || ticket.profiles?.full_name || 'This guest'} isn’t going</b><small>They changed their RSVP.</small></>
-                : <><b>Valid pass: {ticket.guest_name || ticket.profiles?.full_name || ticket.profiles?.username || 'Guest'}</b>
-                  <small>{event.is_free ? 'Free event' : ticket.has_paid ? (ticket.organizer_confirmed ? 'Payment confirmed' : 'Says they’ve paid: check your account') : 'Not paid yet'}</small></>}
+        {scan && (
+          <div className={`ed-scan ${scan !== 'none' && scan.status === 'interested' ? (scan.checked_in_at && scan.already ? 'warn' : 'ok') : 'bad'}`} role="status">
+            <button type="button" className="ed-scan-x" aria-label="Close" onClick={() => setParams({}, { replace: true })}><DismissRegular /></button>
+            {scan === 'none' ? <><b>Not on your guest list</b><small>This pass doesn’t match anyone who registered.</small></>
+              : scan.status !== 'interested' ? <><b>{scan.name} isn’t going</b><small>{scan.status === 'pending' ? 'Their payment didn’t go through.' : 'They changed their RSVP.'}</small></>
+                : (
+                  <>
+                    <small>{scan.checked_in_at ? `Checked in ${new Date(scan.checked_in_at).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}` : 'Valid pass'}</small>
+                    <b>{scan.name}{scan.qty > 1 ? ` · admits ${scan.qty}` : ''}</b>
+                    <small>{event.is_free ? 'Free event' : scan.payment_status === 'paid' ? `Paid ${naira(scan.amount)} on Wanda` : scan.has_paid ? (scan.organizer_confirmed ? 'Payment confirmed' : 'Says they’ve paid: check your account') : 'Not paid yet'}</small>
+                    {fields.length > 0 && scan.answers && fields.map((f) => answerText(scan.answers[f.id]) && <small key={f.id}>{f.label}: {answerText(scan.answers[f.id])}</small>)}
+                    {scan.checked_in_at
+                      ? <button className="ui-btn" onClick={() => checkIn(scan.id, true)}>Undo check-in</button>
+                      : <button className="ui-btn ui-btn--gold" onClick={() => checkIn(scan.id)}><PersonAvailableRegular /> Check in</button>}
+                  </>
+                )}
           </div>
         )}
         <div className="ed-chips">
           {status.label && <span className={`ed-chip ${status.live ? 'live' : status.ended ? 'ended' : 'soon'}`}>{status.live && <i aria-hidden="true" />}{status.label}</span>}
           {event.category && <span className="ed-chip">{event.category}</span>}
+          {event.visibility === 'private' && <span className="ed-chip">Invite only</span>}
         </div>
         <h1 className="ed-title">{event.title}</h1>
 
@@ -302,37 +347,38 @@ export default function EventDetail() {
             <MoneyRegular />
             <div>
               <b>{money(event)}{!event.is_free && Number(event.price) > 0 && <small className="ed-inline"> per person</small>}</b>
-              {event.max_capacity && <small>{Math.max(0, event.max_capacity - going.length)} of {event.max_capacity} spots left</small>}
+              {inApp && <small>Pay securely on Wanda. Your pass arrives instantly.</small>}
+              {left !== null && <small>{left > 0 ? `${left} of ${event.max_capacity} ${left === 1 ? 'place' : 'places'} left` : 'No places left'}</small>}
             </div>
           </div>
         </div>
 
-        {(going.length > 0 || maybes.length > 0) && (
+        {(going > 0 || maybes > 0) && (
           <div className="ed-crowd">
-            <span className="ed-stack">
-              {going.slice(0, 5).map((r, i) => <Avatar key={r.id || i} src={r.profiles?.avatar_url} name={r.guest_name || r.profiles?.full_name || r.profiles?.username} size={32} />)}
-            </span>
-            <span><b>{going.length}</b> going{maybes.length > 0 && <> · {maybes.length} maybe</>}</span>
+            {stats?.faces?.length > 0 && (
+              <span className="ed-stack">{stats.faces.slice(0, 5).map((f, i) => <Avatar key={i} src={f.avatar_url} name={f.name} size={32} />)}</span>
+            )}
+            <span><b>{going}</b> going{maybes > 0 && <> · {maybes} maybe</>}{stats?.faces?.[0]?.name && <> · including {stats.faces[0].name}</>}</span>
           </div>
         )}
 
-        {isGoing && !event.is_free && event.payment_link && !status.ended && (
+        {isGoing && !event.is_free && !inApp && event.payment_link && !status.ended && (
           <div className="ed-card ed-pay">
             <b>{mine.has_paid ? (mine.organizer_confirmed ? 'Payment confirmed' : 'Payment sent: waiting for the organiser') : `Pay ${money(event)} to hold your spot`}</b>
             {!mine.has_paid && (
-              <div className="ed-row">
-                <a className="ui-btn ui-btn--gold" href={event.payment_link} target="_blank" rel="noopener noreferrer">How to pay</a>
-                {mine.id && <button className="ui-btn" disabled={busy} onClick={markPaid}>I’ve paid</button>}
-              </div>
+              <>
+                <p className="ed-about"><Linkified text={event.payment_link} /></p>
+                {mine.id && !mine.guest && <div className="ed-row"><button className="ui-btn ui-btn--gold" disabled={busy} onClick={markPaid}>I’ve paid</button></div>}
+              </>
             )}
             {mine.has_paid && mine.organizer_confirmed && <CheckmarkCircleFilled className="ed-ok" />}
           </div>
         )}
 
-        {event.description && (
+        {about && (
           <section className="ed-sec">
             <h2>About</h2>
-            <p className={`ed-about ${longText && !moreText ? 'clamped' : ''}`}><Linkified text={event.description} /></p>
+            <p className={`ed-about ${longText && !moreText ? 'clamped' : ''}`}><Linkified text={about} /></p>
             {longText && <button type="button" className="ed-more" onClick={() => setMoreText((v) => !v)}>{moreText ? 'Show less' : 'Read more'}</button>}
           </section>
         )}
@@ -371,32 +417,80 @@ export default function EventDetail() {
         )}
 
         {isOrganizer && (
-          <section className="ed-sec">
+          <section className="ed-sec" id="ed-tools">
             <button type="button" className="ed-tools-head" aria-expanded={tools} onClick={() => setTools((v) => !v)}>
-              <span><b>Organiser tools</b><small>{going.length} going · {maybes.length} maybe{!event.is_free ? ` · ${rsvps.filter((r) => r.has_paid).length} say they’ve paid` : ''}</small></span>
+              <span><b>Organiser tools</b><small>{going} going · {maybes} maybe{checkedIn ? ` · ${checkedIn} checked in` : ''}{revenue ? ` · ${naira(revenue)} sold` : ''}</small></span>
               <ChevronDownRegular style={{ transform: tools ? 'rotate(180deg)' : 'none' }} />
             </button>
             {tools && (
-              <div className="ed-card ed-tools">
+              <div className="ed-tools">
+                {inApp && payout === null && sales.enabled && (
+                  <>
+                    <div className="ed-card ed-warn"><WarningRegular /><span><b>Connect your bank to sell tickets</b><small>People can’t buy tickets until you add the account Paystack pays into.</small></span></div>
+                    <EventPayoutSetup commission={sales.commission} onConnected={setPayout} />
+                  </>
+                )}
+                <div className="ed-kpis">
+                  <span><b>{going}</b><small>Going</small></span>
+                  <span><b>{maybes}</b><small>Maybe</small></span>
+                  <span><b>{checkedIn}</b><small>Checked in</small></span>
+                  {inApp ? <span><b>{naira(revenue)}</b><small>Ticket sales</small></span> : <span><b>{left ?? '∞'}</b><small>Places left</small></span>}
+                </div>
+
+                <div className="ed-card ed-share">
+                  <QRCode value={eventLink(event.slug)} size={132} label="QR code for the event page" />
+                  <div>
+                    <b>Share your event</b>
+                    <small className="ed-url">{eventLink(event.slug).replace('https://', '')}</small>
+                    <div className="ed-row">
+                      <button className="ui-btn ui-btn--primary" onClick={share}><ShareRegular /> Share</button>
+                      <button className="ui-btn" onClick={copyInvite}><CopyRegular /> Copy invite</button>
+                      <button className="ui-btn" onClick={downloadQr}><ArrowDownloadRegular /> QR code</button>
+                    </div>
+                  </div>
+                </div>
+
                 <div className="ed-row">
-                  <button className="ui-btn" onClick={copyInvite}><CopyRegular /> Copy invite</button>
                   <button className="ui-btn" onClick={() => imageInput.current?.click()}><ImageRegular /> Change image</button>
+                  {list.length > 0 && <button className="ui-btn" onClick={() => exportCsv(event, rsvps)}><ArrowDownloadRegular /> Export guest list</button>}
                   <input ref={imageInput} type="file" accept="image/*" hidden onChange={(e) => { changeImage(e.target.files?.[0]); e.target.value = '' }} />
                 </div>
+                <p className="ed-muted"><QrCodeRegular /> At the door, scan a guest’s pass with your phone camera to check them in.</p>
+
                 <h3><PeopleRegular /> Guest list</h3>
-                {rsvps.filter((r) => r.status !== 'not_interested').length === 0 ? <p className="ed-muted">No one yet. Share the event to get people in.</p>
-                  : rsvps.filter((r) => r.status !== 'not_interested').map((r) => {
-                    const name = r.guest_name || r.profiles?.full_name || r.profiles?.username || 'Guest'
+                {list.length === 0 ? <p className="ed-muted">No one yet. Share the event to get people in.</p>
+                  : list.map((r) => {
+                    const name = guestName(r)
+                    const open = openGuest === r.id
+                    const hasDetail = fields.length > 0 || r.guest_email || r.guest_phone
                     return (
-                      <div key={r.id} className="ed-guest">
-                        <Avatar src={r.profiles?.avatar_url} name={name} size={32} />
-                        <span><b>{name}</b><small>{[r.guest_phone, r.guest_email].filter(Boolean).join(' · ')}</small></span>
-                        <em className={r.status}>{r.status === 'interested' ? 'Going' : 'Maybe'}</em>
-                        {!event.is_free && <em className={r.has_paid ? 'paid' : ''}>{r.has_paid ? (r.organizer_confirmed ? 'Paid' : 'Says paid') : 'Unpaid'}</em>}
+                      <div key={r.id} className={`ed-guest ${open ? 'open' : ''}`}>
+                        <button type="button" className="ed-guest-row" onClick={() => setOpenGuest(open ? null : r.id)} aria-expanded={open} disabled={!hasDetail}>
+                          <Avatar src={r.profiles?.avatar_url} name={name} size={34} />
+                          <span><b>{name}{r.qty > 1 ? ` +${r.qty - 1}` : ''}</b><small>{new Date(r.created_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}{r.checked_in_at ? ' · checked in' : ''}</small></span>
+                          <em className={r.status}>{r.status === 'interested' ? 'Going' : r.status === 'pending' ? 'Paying' : 'Maybe'}</em>
+                          {!event.is_free && (
+                            <em className={r.payment_status === 'paid' || r.organizer_confirmed ? 'paid' : ''}>
+                              {r.payment_status === 'paid' ? naira(r.amount) : r.has_paid ? (r.organizer_confirmed ? 'Paid' : 'Says paid') : 'Unpaid'}
+                            </em>
+                          )}
+                        </button>
+                        {open && (
+                          <div className="ed-guest-more">
+                            {r.guest_email && <small><b>Email</b> <a href={`mailto:${r.guest_email}`}>{r.guest_email}</a></small>}
+                            {r.guest_phone && <small><b>Phone</b> <a href={`tel:${r.guest_phone}`}>{r.guest_phone}</a></small>}
+                            {fields.map((f) => <small key={f.id}><b>{f.label}</b> {answerText(r.answers?.[f.id]) || 'No answer'}</small>)}
+                            <div className="ed-row">
+                              {r.status === 'interested' && (r.checked_in_at
+                                ? <button className="ui-btn" onClick={() => checkIn(r.id, true)}>Undo check-in</button>
+                                : <button className="ui-btn ui-btn--gold" onClick={() => checkIn(r.id)}><PersonAvailableRegular /> Check in</button>)}
+                              {!event.is_free && !inApp && r.has_paid && !r.organizer_confirmed && <button className="ui-btn" onClick={() => confirmPayment(r)}>Confirm payment</button>}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )
                   })}
-                <Link to="/dashboard?tab=events" className="ed-link">Confirm payments in your dashboard</Link>
               </div>
             )}
           </section>
@@ -404,10 +498,15 @@ export default function EventDetail() {
       </div>
 
       <div className="ed-bar">
-        {isGoing && !status.ended ? (
-          <button type="button" className="ed-bar-state" onClick={() => setChanging(true)}><CheckmarkCircleFilled /> <span>You’re going<small>Change</small></span></button>
+        {(isGoing || mine?.status === 'maybe') && !status.ended && !isOrganizer && !mine?.guest ? (
+          <button type="button" className="ed-bar-state" onClick={() => setChanging(true)}>
+            {isGoing ? <CheckmarkCircleFilled /> : <span className="ed-maybe" aria-hidden="true">?</span>}
+            <span>{isGoing ? 'You’re going' : 'You said maybe'}<small>Change</small></span>
+          </button>
+        ) : isGoing && !status.ended ? (
+          <span className="ed-bar-state"><CheckmarkCircleFilled /><span>You’re going</span></span>
         ) : (
-          <span className="ed-bar-price"><b>{money(event)}</b>{!status.ended && mine?.status === 'maybe' ? <small>You said maybe</small> : going.length > 0 ? <small>{going.length} going</small> : null}</span>
+          <span className="ed-bar-price"><b>{money(event)}</b>{going > 0 ? <small>{going} going</small> : left !== null && left > 0 ? <small>{left} places</small> : null}</span>
         )}
         {cta}
       </div>
@@ -416,13 +515,17 @@ export default function EventDetail() {
         <div className="ed-sheet" role="dialog" aria-modal="true" aria-label="Change your RSVP" onClick={() => setChanging(false)}>
           <div className="ed-sheet-panel" onClick={(e) => e.stopPropagation()}>
             <div className="ed-sheet-head"><b>Change your RSVP</b><button type="button" className="cv-icon" aria-label="Close" onClick={() => setChanging(false)}><DismissRegular /></button></div>
-            <button className="ui-btn ed-wide" disabled={busy} onClick={() => rsvp('maybe')}>Maybe</button>
-            <button className="ui-btn ed-wide" disabled={busy} onClick={() => rsvp('not_interested')}>I can’t make it</button>
+            {mine?.status === 'maybe' && <button className="ui-btn ui-btn--primary ed-wide" onClick={() => { setChanging(false); setRegister(true) }}>{canBuy ? 'Get tickets' : 'I’m going'}</button>}
+            {mine?.status !== 'maybe' && !(inApp && mine?.payment_status === 'paid') && <button className="ui-btn ed-wide" disabled={busy} onClick={() => quickRsvp('maybe')}>Maybe</button>}
+            <button className="ui-btn ed-wide" disabled={busy} onClick={() => quickRsvp('not_interested')}>I can’t make it</button>
+            {inApp && mine?.payment_status === 'paid' && <small className="ed-muted">For a refund, message the organiser.</small>}
           </div>
         </div>
       )}
-      {!me && !isGoing && !status.ended && !full && mine?.status !== 'maybe' && guestSheet && (
-        <GuestSheet slug={slug} busy={busy} onClose={() => setGuestSheet(false)} onSubmit={(g) => rsvp('interested', g)} />
+      {register && (
+        <EventRegister event={event} me={me} myName={myName} placesLeft={left} salesOn={sales.enabled}
+          onClose={() => setRegister(false)} onShare={share}
+          onDone={(r) => { setMine((m) => ({ ...(m || {}), ...r })); refresh(event, me) }} />
       )}
       {viewer && <FullscreenViewer images={[img(event.image_url, 1600)]} startIndex={0} onClose={() => setViewer(false)} />}
     </div>

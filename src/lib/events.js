@@ -1,4 +1,13 @@
-// Event timing shared by the events list and event pages.
+// Events: timing, RSVPs, registration questions, passes and paid tickets.
+import { supabase } from './supabase.js'
+import { loadPaystack, PAYSTACK_PUBLIC_KEY } from './paystack.js'
+
+export const SITE = 'https://visitnaija.online'
+export const eventLink = (slug) => `${SITE}/pass/${slug}`
+/** What a pass's QR code opens: the organiser sees whether it's valid and checks the guest in. */
+export const checkLink = (slug, id) => `${SITE}/pass/${slug}?ticket=${id}`
+/** A guest's own pass (no account needed; the id is unguessable). */
+export const passPath = (slug, id) => `/pass/${slug}/ticket${id ? `?t=${id}` : ''}`
 
 /** When it starts and ends. Dates are stored at midnight with an optional "HH:MM" time. */
 export function eventWindow(e) {
@@ -25,4 +34,189 @@ export function eventStatus(e, now) {
   if (now >= start) return { label: 'Happening now', live: true, ended: false }
   const days = Math.round((new Date(start).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 864e5)
   return { label: days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days < 7 ? `In ${days} days` : '', live: false, ended: false }
+}
+
+const SYMBOL = { USD: '$', GBP: '£', EUR: '€' }
+export const naira = (n) => `₦${Math.round(Number(n) || 0).toLocaleString('en-NG')}`
+export function money(event) {
+  const p = Number(event?.price)
+  if (event?.is_free) return 'Free'
+  if (!p) return 'Ask the organiser'
+  return `${SYMBOL[event.currency] || '₦'}${p.toLocaleString('en-NG')}`
+}
+/** Tickets are bought inside Wanda (Paystack), not arranged with the organiser. */
+export const paysInApp = (e) => !!e?.pay_in_app && !e.is_free && Number(e.price) > 0
+
+/** A calendar file people can add to their phone's calendar. */
+export function downloadIcs(e) {
+  const { start, end } = eventWindow(e)
+  if (!start) return
+  const f = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+  const esc = (s) => String(s || '').replace(/[\\,;]/g, (c) => `\\${c}`).replace(/\n/g, '\\n')
+  const ics = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Wanda//Events//EN', 'BEGIN:VEVENT',
+    `UID:${e.id}@visitnaija.online`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(start)}`, `DTEND:${f(end || start)}`,
+    `SUMMARY:${esc(e.title)}`, `LOCATION:${esc([e.venue_name, e.venue_address].filter(Boolean).join(', ') || e.meeting_link || '')}`,
+    ...(e.slug ? [`URL:${eventLink(e.slug)}`, `DESCRIPTION:${esc(eventLink(e.slug))}`] : e.note ? [`DESCRIPTION:${esc(e.note)}`] : []),
+    'END:VEVENT', 'END:VCALENDAR',
+  ].join('\r\n')
+  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }))
+  const a = Object.assign(document.createElement('a'), { href: url, download: `${e.slug || 'event'}.ics` })
+  document.body.appendChild(a); a.click(); a.remove()
+  URL.revokeObjectURL(url)
+}
+
+// ── Registration questions (the organiser's own form) ──
+
+export const FIELD_TYPES = [
+  ['text', 'Short answer'], ['long', 'Paragraph'], ['choice', 'One choice'], ['multi', 'Checkboxes'],
+  ['email', 'Email'], ['phone', 'Phone number'], ['number', 'Number'], ['date', 'Date'],
+]
+export const newField = (type = 'text') => ({ id: `q${Math.random().toString(36).slice(2, 8)}`, label: '', type, required: false, ...(type === 'choice' || type === 'multi' ? { options: ['', ''] } : {}) })
+
+/** Questions ready to save: labelled, with at least two options where needed. */
+export function cleanFields(fields) {
+  return (fields || []).map((f) => ({
+    id: f.id, label: f.label.trim().slice(0, 120), type: f.type, required: !!f.required,
+    ...(f.type === 'choice' || f.type === 'multi' ? { options: [...new Set(f.options.map((o) => o.trim().slice(0, 80)).filter(Boolean))].slice(0, 20) } : {}),
+  })).filter((f) => f.label && (!f.options || f.options.length >= 2)).slice(0, 20)
+}
+
+const filled = (v) => (Array.isArray(v) ? v.length > 0 : String(v ?? '').trim() !== '')
+/** The first problem with the answers, as a message, or null. */
+export function checkAnswers(fields, answers) {
+  for (const f of fields || []) {
+    const v = answers?.[f.id]
+    if (!filled(v)) { if (f.required) return `Answer “${f.label}”`; continue }
+    if (f.type === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v).trim())) return `Check the email in “${f.label}”`
+    if (f.type === 'phone' && String(v).replace(/\D/g, '').length < 7) return `Check the phone number in “${f.label}”`
+    if (f.type === 'number' && !Number.isFinite(Number(v))) return `“${f.label}” needs a number`
+  }
+  return null
+}
+
+/** An answer as text, for the organiser's guest list and exports. */
+export const answerText = (v) => (Array.isArray(v) ? v.join(', ') : v == null ? '' : String(v))
+
+// ── RSVPs ──
+
+const missingFn = (e) => /PGRST202|42883|does not exist|schema cache/i.test(`${e?.code} ${e?.message}`)
+const REASONS = {
+  full: 'This event is full.',
+  ended: 'This event has ended.',
+  not_found: 'This event is not taking RSVPs.',
+  name_required: 'Enter your name.',
+  bad_email: 'Check your email address.',
+  payment_required: 'Get a ticket to say you’re going.',
+}
+
+/**
+ * Say you're going (or maybe / can't). Signed-in people and guests alike; answers to the
+ * organiser's questions are checked on the server. Returns { id, status }.
+ */
+export async function rsvpEvent(event, status, { answers = {}, guest = null, userId = null } = {}) {
+  const { data, error } = await supabase.rpc('event_register', { p_event: event.id, p_status: status, p_answers: answers, p_guest: guest })
+  if (error && !missingFn(error)) throw new Error(/full/i.test(error.message) ? REASONS.full : 'That didn’t save. Check your connection and try again.')
+  if (!error) {
+    if (!data?.success) throw new Error(data?.reason === 'missing_answer' ? `Answer “${data.field}”` : REASONS[data?.reason] || 'That didn’t save. Try again.')
+    return { id: data.id, status: data.status }
+  }
+  // before the 13 October database update: write the RSVP directly
+  if (userId) {
+    const { data: row, error: e2 } = await supabase.from('event_rsvps')
+      .upsert({ event_id: event.id, user_id: userId, status, updated_at: new Date().toISOString() }, { onConflict: 'event_id,user_id' }).select().single()
+    if (e2) throw new Error('That didn’t save. Try again.')
+    return { id: row.id, status: row.status }
+  }
+  const { error: e3 } = await supabase.from('event_rsvps').insert({
+    event_id: event.id, guest_name: guest?.name || null, guest_phone: guest?.phone || null, guest_email: guest?.email || null, status,
+  })
+  if (e3) throw new Error('That didn’t save. Try again.')
+  return { id: null, status }
+}
+
+/** Going / maybe counts, places left and a few faces, without anyone's contact details. */
+export async function eventStats(eventId) {
+  const { data, error } = await supabase.rpc('event_public_stats', { p_event: eventId })
+  if (error) return null
+  return data
+}
+
+/** A pass by its id (guests open theirs from a link). */
+export async function getTicket(id) {
+  const { data, error } = await supabase.rpc('event_ticket', { p_rsvp: id })
+  if (error) return null
+  return data
+}
+
+/** The organiser checks a guest in at the door (or undoes it). */
+export async function checkInGuest(id, undo = false) {
+  const { data, error } = await supabase.rpc('event_check_in', { p_rsvp: id, p_undo: undo })
+  if (error || !data?.success) throw new Error('Could not check this guest in')
+  return data
+}
+
+// Guests' passes are remembered on this device so they can open them again.
+const PASSES = 'wanda_passes'
+export function rememberPass(slug, id) {
+  try { const all = JSON.parse(localStorage.getItem(PASSES) || '{}'); all[slug] = id; localStorage.setItem(PASSES, JSON.stringify(all)) } catch { /* storage blocked */ }
+}
+export function savedPass(slug) {
+  try { return JSON.parse(localStorage.getItem(PASSES) || '{}')[slug] || null } catch { return null }
+}
+
+// ── Paid tickets (Paystack straight to the organiser; Wanda keeps a commission) ──
+
+const PAY_API = '/api/event-payments'
+async function accessToken() {
+  const { data } = (await supabase?.auth.getSession()) || { data: {} }
+  return data?.session?.access_token || null
+}
+async function payCall(action, body, { auth = true } = {}) {
+  const t = auth ? await accessToken() : null
+  const r = await fetch(`${PAY_API}?action=${action}`, body
+    ? { method: 'POST', headers: { 'Content-Type': 'application/json', ...(t ? { Authorization: `Bearer ${t}` } : {}) }, body: JSON.stringify(body) }
+    : undefined)
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(j.error || 'Something went wrong')
+  return j
+}
+
+let statusPromise = null
+/** { enabled, commission }: whether tickets can be sold in the app right now. */
+export function ticketSales() {
+  if (!PAYSTACK_PUBLIC_KEY) return Promise.resolve({ enabled: false, commission: 5 })
+  if (!statusPromise) statusPromise = payCall('status').catch(() => ({ enabled: false, commission: 5 }))
+  return statusPromise
+}
+export const getPayoutBanks = () => payCall('banks').then((j) => j.banks)
+export const checkPayoutAccount = (bankCode, accountNumber) => payCall('resolve', { bank_code: bankCode, account_number: accountNumber })
+export const connectEventPayout = (bankCode, accountNumber) => payCall('connect', { bank_code: bankCode, account_number: accountNumber })
+export async function myEventPayout() {
+  const { data } = await supabase.from('event_payouts').select('bank_name, account_last4, account_name, percentage_charge').maybeSingle()
+  return data || null
+}
+
+/**
+ * Buy tickets: reserves the places, opens Paystack, then has our server confirm the charge.
+ * Resolves with { rsvpId }; rejects with { cancelled: true } if the buyer closes Paystack.
+ */
+export async function buyTickets({ eventId, qty, answers, guest }) {
+  const { access_code, reference, rsvp_id } = await payCall('checkout', { event_id: eventId, qty, answers, guest })
+  const PaystackPop = await loadPaystack()
+  await new Promise((resolve, reject) => {
+    new PaystackPop().resumeTransaction(access_code, {
+      onSuccess: resolve,
+      onCancel: () => reject(Object.assign(new Error('Payment cancelled'), { cancelled: true })),
+      onError: (e) => reject(new Error(e?.message || 'Payment could not start')),
+    })
+  })
+  // the webhook also confirms it, so a dropped connection here still ends with a valid pass
+  for (let i = 0; i < 3; i++) {
+    try { const r = await payCall('confirm', { reference }, { auth: false }); return { rsvpId: r.rsvp_id || rsvp_id } } catch (e) {
+      if (i === 2) throw new Error(`${e.message}. If you were charged, your pass appears shortly.`, { cause: e })
+      await new Promise((r) => setTimeout(r, 1500))
+    }
+  }
+  return { rsvpId: rsvp_id }
 }

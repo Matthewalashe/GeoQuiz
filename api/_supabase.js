@@ -7,6 +7,8 @@ const ANON = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY
 const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
 
 export const supabaseConfigured = () => !!(SUPABASE_URL && ANON && SERVICE)
+/** The public key is enough for functions that check the caller themselves. */
+export const anonConfigured = () => !!(SUPABASE_URL && ANON)
 
 /** The signed-in Supabase user behind an access token, or null. */
 export async function userFromToken(token) {
@@ -34,6 +36,18 @@ export async function serviceRest(path, { method = 'GET', body } = {}) {
   })
   const j = await r.json().catch(() => null)
   if (!r.ok) throw new Error(j?.message || `${method} ${path.split('?')[0]} failed (${r.status})`)
+  return j
+}
+
+/** Call a database function as the visitor (public key, plus their access token if signed in). */
+export async function anonRpc(name, args, token) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+    method: 'POST',
+    headers: { apikey: ANON, Authorization: `Bearer ${token || ANON}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(args),
+  })
+  const j = await r.json().catch(() => null)
+  if (!r.ok) throw new Error(j?.message || `${name} failed (${r.status})`)
   return j
 }
 

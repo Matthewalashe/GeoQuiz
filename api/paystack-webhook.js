@@ -3,7 +3,7 @@
 // Set the webhook URL in the Paystack dashboard to https://<your-domain>/api/paystack-webhook
 import crypto from 'crypto'
 import { configured, PAYSTACK_SECRET, verifyTransaction, checkCharge, creditTopup } from './_wallet.js'
-import { markOrderPaid } from './_payments.js'
+import { markOrderPaid, markTicketPaid } from './_payments.js'
 
 export const config = { api: { bodyParser: false } }
 
@@ -31,6 +31,12 @@ export default async function handler(req, res) {
   try {
     // re-verify with the API rather than trusting the payload alone
     const tx = await verifyTransaction(event.data?.reference)
+    if (tx?.metadata?.purpose === 'ticket') {
+      // event ticket (settled by Paystack to the organiser's bank); a ticket we can't match is logged, not retried
+      await markTicketPaid(tx).catch((e) => { if (!/^(Ticket not found|The amount)/.test(e.message)) throw e; console.error('ticket webhook', tx.reference, e.message) })
+      res.status(200).end()
+      return
+    }
     if (tx?.metadata?.purpose === 'order') {
       await markOrderPaid(tx) // payment to a business (settled by Paystack to their bank)
       res.status(200).end()

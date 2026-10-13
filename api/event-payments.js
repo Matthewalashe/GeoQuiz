@@ -1,0 +1,130 @@
+// /api/event-payments?action=…: tickets paid in the app, settled by Paystack straight to the
+// organiser's bank. Wanda keeps WANDA_COMMISSION_PERCENT (default 5%) of each sale.
+//   GET  status                                        → { enabled, commission }
+//   GET  banks                                         → Nigerian banks for the payout form
+//   POST resolve  { bank_code, account_number }        → the account name (organiser confirms it)
+//   POST connect  { bank_code, account_number }        → creates/updates the organiser's Paystack subaccount
+//   POST checkout { event_id, qty, answers, guest? }   → holds the places + Paystack access code
+//   POST confirm  { reference }                        → verifies with Paystack and issues the pass
+// resolve and connect need Authorization: Bearer <Supabase access token>; checkout works for
+// guests too (they give a name and email).
+import { supabaseConfigured, userFromToken, serviceRest, serviceRpc } from './_supabase.js'
+import { paystack, paystackConfigured, banks, resolveAccount, markTicketPaid, COMMISSION_PERCENT, ORDER_MIN, ORDER_MAX } from './_payments.js'
+
+const bad = (res, code, error) => res.status(code).json({ error })
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+
+const HOLD_ERRORS = {
+  not_found: 'This event is not taking registrations',
+  ended: 'This event has ended',
+  full: 'Not enough places left',
+  missing_answer: 'Answer the required questions first',
+  name_required: 'Enter your name',
+  bad_email: 'Enter a valid email address',
+  already_paid: 'You already have a paid ticket for this event',
+}
+
+export default async function handler(req, res) {
+  const action = String(req.query?.action || '')
+  const enabled = supabaseConfigured() && paystackConfigured()
+  if (req.method === 'GET' && action === 'status') {
+    res.setHeader('Cache-Control', 'public, max-age=300')
+    return res.status(200).json({ enabled, commission: COMMISSION_PERCENT })
+  }
+  if (!enabled) return bad(res, 503, 'Payments are not switched on yet')
+  try {
+    if (req.method === 'GET' && action === 'banks') {
+      res.setHeader('Cache-Control', 'public, max-age=86400')
+      return res.status(200).json({ banks: await banks() })
+    }
+    if (req.method !== 'POST') return bad(res, 405, 'Method not allowed')
+    const body = req.body || {}
+    const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '')
+    const user = token ? await userFromToken(token) : null
+
+    if (action === 'resolve' || action === 'connect') {
+      if (!user) return bad(res, 401, 'Please sign in again')
+      const { account_number, account_name } = await resolveAccount(body.bank_code, body.account_number)
+      if (action === 'resolve') return res.status(200).json({ account_number, account_name })
+      const bank = (await banks()).find((b) => b.code === String(body.bank_code))
+      const [profile] = await serviceRest(`profiles?id=eq.${user.id}&select=full_name,username`)
+      const [existing] = await serviceRest(`event_payouts?organizer_id=eq.${user.id}&select=subaccount_code`)
+      const payload = {
+        business_name: `${profile?.full_name || profile?.username || account_name} (Wanda events)`.slice(0, 100),
+        settlement_bank: String(body.bank_code), account_number, percentage_charge: COMMISSION_PERCENT, primary_contact_email: user.email,
+      }
+      const sub = existing
+        ? await paystack(`/subaccount/${existing.subaccount_code}`, { method: 'PUT', body: payload })
+        : await paystack('/subaccount', { method: 'POST', body: payload })
+      await serviceRest('event_payouts', {
+        method: 'POST',
+        body: {
+          organizer_id: user.id, bank_code: String(body.bank_code), bank_name: bank?.name || null, account_last4: account_number.slice(-4),
+          account_name, subaccount_code: sub.subaccount_code || existing.subaccount_code, percentage_charge: COMMISSION_PERCENT, updated_at: new Date().toISOString(),
+        },
+      })
+      return res.status(200).json({ ok: true, account_name, bank_name: bank?.name, account_last4: account_number.slice(-4), commission: COMMISSION_PERCENT })
+    }
+
+    if (action === 'checkout') {
+      if (!UUID.test(String(body.event_id || ''))) return bad(res, 400, 'Event not found')
+      const [ev] = await serviceRest(`events?id=eq.${body.event_id}&select=id,slug,title,organizer_id,is_free,price,currency,pay_in_app,status`)
+      if (!ev || ev.status !== 'published') return bad(res, 404, 'Event not found')
+      if (!ev.pay_in_app || ev.is_free || ev.currency !== 'NGN') return bad(res, 400, 'This event does not sell tickets on Wanda')
+      if (user && user.id === ev.organizer_id) return bad(res, 400, "You can't buy a ticket to your own event")
+      const [payout] = await serviceRest(`event_payouts?organizer_id=eq.${ev.organizer_id}&select=subaccount_code`)
+      if (!payout) return bad(res, 400, 'The organiser has not finished setting up payments yet')
+      const qty = Math.max(1, Math.min(10, Math.round(Number(body.qty) || 1)))
+      const unit = Math.round(Number(ev.price))
+      const amount = unit * qty
+      if (!(unit >= ORDER_MIN && amount <= ORDER_MAX)) return bad(res, 400, 'This ticket price cannot be paid online')
+      const guest = user ? null : {
+        name: String(body.guest?.name || '').trim().slice(0, 60),
+        email: String(body.guest?.email || '').trim().toLowerCase().slice(0, 120),
+        phone: String(body.guest?.phone || '').trim().slice(0, 30),
+      }
+      const email = user?.email || guest?.email
+      if (!email || !EMAIL.test(email)) return bad(res, 400, 'Enter your email so we can send your receipt')
+      const reference = `wev_${ev.id.slice(0, 8)}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+      const commission = Math.round((amount * COMMISSION_PERCENT) / 100)
+      const hold = await serviceRpc('event_hold_paid', {
+        p_event: ev.id, p_user: user?.id || null, p_guest: guest, p_answers: body.answers && typeof body.answers === 'object' ? body.answers : {},
+        p_qty: qty, p_reference: reference, p_amount: amount, p_commission: commission,
+      })
+      if (!hold?.success) {
+        const msg = hold?.reason === 'missing_answer' ? `Answer “${hold.field}” first`
+          : hold?.reason === 'full' && hold.left > 0 ? `Only ${hold.left} ${hold.left === 1 ? 'place' : 'places'} left` : HOLD_ERRORS[hold?.reason] || 'Could not reserve your place'
+        return bad(res, 400, msg)
+      }
+      let tx
+      try {
+        tx = await paystack('/transaction/initialize', {
+          method: 'POST',
+          body: {
+            email, amount: amount * 100, currency: 'NGN', reference,
+            subaccount: payout.subaccount_code, bearer: 'subaccount',
+            metadata: { purpose: 'ticket', event_id: ev.id, rsvp_id: hold.id, user_id: user?.id || null, qty },
+          },
+        })
+      } catch (e) {
+        await serviceRpc('event_mark_failed', { p_reference: reference }).catch(() => null)
+        throw e
+      }
+      return res.status(200).json({ access_code: tx.access_code, reference, rsvp_id: hold.id, amount })
+    }
+
+    if (action === 'confirm') {
+      const reference = String(body.reference || '')
+      if (!/^wev_[a-z0-9_]{6,60}$/i.test(reference)) return bad(res, 400, 'Payment not found')
+      const tx = await paystack(`/transaction/verify/${encodeURIComponent(reference)}`)
+      const r = await markTicketPaid(tx)
+      return res.status(200).json({ ok: true, rsvp_id: r.id, reference })
+    }
+
+    return bad(res, 400, 'Unknown action')
+  } catch (e) {
+    console.error('event-payments', action, e.message)
+    return bad(res, e.status || 400, e.message || 'Something went wrong')
+  }
+}

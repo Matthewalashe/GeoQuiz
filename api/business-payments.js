@@ -6,27 +6,9 @@
 //   POST confirm  { reference }                   → verifies with Paystack and marks the order paid
 // All POSTs need Authorization: Bearer <Supabase access token>.
 import { supabaseConfigured, userFromToken, serviceRest } from './_supabase.js'
-import { paystack, paystackConfigured, markOrderPaid, COMMISSION_PERCENT, ORDER_MIN, ORDER_MAX } from './_payments.js'
-
-let bankCache = null
+import { paystack, paystackConfigured, markOrderPaid, banks, resolveAccount, COMMISSION_PERCENT, ORDER_MIN, ORDER_MAX } from './_payments.js'
 
 const bad = (res, code, error) => res.status(code).json({ error })
-const digits = (s, n) => String(s || '').replace(/\D/g, '').slice(0, n)
-
-async function banks() {
-  if (bankCache && Date.now() - bankCache.at < 864e5) return bankCache.list
-  const data = await paystack('/bank?country=nigeria&perPage=200&use_cursor=false')
-  const list = data.filter((b) => b.active && !b.is_deleted).map((b) => ({ name: b.name, code: b.code })).sort((a, b) => a.name.localeCompare(b.name))
-  bankCache = { at: Date.now(), list }
-  return list
-}
-
-async function resolveAccount(bankCode, accountNumber) {
-  const acct = digits(accountNumber, 10)
-  if (acct.length !== 10 || !/^\d{3,6}$/.test(String(bankCode))) throw Object.assign(new Error('Enter a 10-digit account number and pick the bank'), { status: 400 })
-  const data = await paystack(`/bank/resolve?account_number=${acct}&bank_code=${encodeURIComponent(bankCode)}`)
-  return { account_number: acct, account_name: data.account_name }
-}
 
 export default async function handler(req, res) {
   if (!supabaseConfigured() || !paystackConfigured()) return bad(res, 503, 'Payments are not switched on yet')

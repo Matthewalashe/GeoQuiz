@@ -1,6 +1,6 @@
 // Paystack helpers for paying businesses (files starting with "_" are not routes).
 // Env: PAYSTACK_SECRET_KEY, WANDA_COMMISSION_PERCENT (Wanda's share of each order, default 5).
-import { serviceRest } from './_supabase.js'
+import { serviceRest, serviceRpc } from './_supabase.js'
 
 const SECRET = process.env.PAYSTACK_SECRET_KEY || ''
 export const COMMISSION_PERCENT = Math.min(50, Math.max(0, Number(process.env.WANDA_COMMISSION_PERCENT ?? 5)))
@@ -19,6 +19,39 @@ export async function paystack(path, { method = 'GET', body } = {}) {
   const j = await r.json().catch(() => null)
   if (!r.ok || !j?.status) throw new Error(j?.message || `Paystack ${path.split('?')[0]} failed (${r.status})`)
   return j.data
+}
+
+// ── Banks and accounts (business and event payouts) ──
+let bankCache = null
+const digits = (s, n) => String(s || '').replace(/\D/g, '').slice(0, n)
+
+/** Nigerian banks for payout forms (cached for a day). */
+export async function banks() {
+  if (bankCache && Date.now() - bankCache.at < 864e5) return bankCache.list
+  const data = await paystack('/bank?country=nigeria&perPage=200&use_cursor=false')
+  const list = data.filter((b) => b.active && !b.is_deleted).map((b) => ({ name: b.name, code: b.code })).sort((a, b) => a.name.localeCompare(b.name))
+  bankCache = { at: Date.now(), list }
+  return list
+}
+
+/** The account holder's name, so the owner can confirm it before connecting. */
+export async function resolveAccount(bankCode, accountNumber) {
+  const acct = digits(accountNumber, 10)
+  if (acct.length !== 10 || !/^\d{3,6}$/.test(String(bankCode))) throw Object.assign(new Error('Enter a 10-digit account number and pick the bank'), { status: 400 })
+  const data = await paystack(`/bank/resolve?account_number=${acct}&bank_code=${encodeURIComponent(bankCode)}`)
+  return { account_number: acct, account_name: data.account_name }
+}
+
+/** Ticket payment confirmed by Paystack (verify or webhook). Idempotent. */
+export async function markTicketPaid(tx) {
+  if (!tx?.reference) throw new Error('No reference')
+  if (tx.status !== 'success' || tx.currency !== 'NGN') {
+    if (tx.status === 'failed' || tx.status === 'abandoned') await serviceRpc('event_mark_failed', { p_reference: tx.reference }).catch(() => null)
+    throw new Error(`Payment ${tx.status || 'not completed'}`)
+  }
+  const r = await serviceRpc('event_mark_paid', { p_reference: tx.reference, p_amount: Math.round(tx.amount / 100), p_channel: tx.channel || null })
+  if (!r?.success) throw new Error(r?.reason === 'amount_mismatch' ? 'The amount paid does not match the ticket' : 'Ticket not found')
+  return r
 }
 
 const notify = (userId, n) => serviceRest('notifications', { method: 'POST', body: { user_id: userId, icon: '', ...n } }).catch(() => null)

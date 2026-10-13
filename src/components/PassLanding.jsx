@@ -2,35 +2,46 @@ import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { submitWaitlist, supabase } from '../lib/supabase.js'
 import { img } from '../lib/imageOptimizer.js'
-import { AddRegular, ChevronLeftRegular, ChevronRightRegular, LocationRegular, CalendarRegular, TicketDiagonalRegular, QrCodeRegular, CheckmarkCircleFilled } from '@fluentui/react-icons'
+import {
+  AddRegular, ChevronLeftRegular, ChevronRightRegular, LocationRegular, TicketDiagonalRegular, QrCodeRegular,
+  CheckmarkCircleFilled, CalendarLtrRegular, ClockRegular, ArrowRightRegular, VideoRegular,
+} from '@fluentui/react-icons'
 import { PageHeader, EmptyState, Segmented } from './ui/index.jsx'
-import { eventWindow, eventStatus } from '../lib/events.js'
+import { eventWindow, eventStatus, paysInApp } from '../lib/events.js'
+import { seedsOn, upcomingSeeds } from '../lib/calendarSeeds.js'
 import './events.css'
 
-// Public holidays that fall on the same date every year. Movable ones (Easter, Eid) and
-// festival dates change yearly, so they come from real events in the database instead.
-const HOLIDAYS = [
-  [1, 1, "New Year's Day"], [5, 1, "Workers' Day"], [5, 27, "Children's Day"], [6, 12, 'Democracy Day'],
-  [10, 1, 'Independence Day'], [12, 25, 'Christmas Day'], [12, 26, 'Boxing Day'],
-]
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-const naira = (n) => `₦${Number(n || 0).toLocaleString('en-NG')}`
 const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const QUICK = [['all', 'All'], ['today', 'Today'], ['weekend', 'This weekend'], ['week', 'Next 7 days'], ['free', 'Free']]
+const priceLabel = (ev) => (ev.is_free ? 'Free' : Number(ev.price) > 0 ? `${{ USD: '$', GBP: '£', EUR: '€' }[ev.currency] || '₦'}${Number(ev.price).toLocaleString('en-NG')}` : 'Paid')
 
 function EventCard({ ev, status }) {
-  const d = eventWindow(ev).start
+  const { start } = eventWindow(ev)
+  const online = ev.venue_type === 'virtual'
   return (
-    <Link to={`/pass/${ev.slug}`} className="ev-card">
-      <div className="ev-card-img">
-        {ev.image_url ? <img src={img(ev.image_url, 480)} alt="" loading="lazy" decoding="async" /> : <TicketDiagonalRegular />}
-        <span className="ev-date"><b>{d.getDate()}</b>{MONTHS[d.getMonth()].slice(0, 3)}</span>
-        {status?.label && !status.ended && <span className={`ev-when ${status.live ? 'live' : ''}`}>{status.label}</span>}
+    <Link to={`/pass/${ev.slug}`} className={`evc ${status?.ended ? 'is-past' : ''}`}>
+      <div className="evc-media">
+        {ev.image_url ? (
+          <>
+            <img className="evc-bg" src={img(ev.image_url, 120)} alt="" aria-hidden="true" loading="lazy" />
+            <img className="evc-img" src={img(ev.image_url, 640)} alt="" loading="lazy" decoding="async" />
+          </>
+        ) : <span className="evc-blank"><TicketDiagonalRegular /></span>}
+        <span className="evc-date"><small>{MONTHS[start.getMonth()].slice(0, 3)}</small><b>{start.getDate()}</b></span>
+        {status?.label && !status.ended && <span className={`evc-when ${status.live ? 'live' : ''}`}>{status.live && <i aria-hidden="true" />}{status.label}</span>}
+        <span className={`evc-price ${ev.is_free ? 'free' : ''}`}>{priceLabel(ev)}</span>
       </div>
-      <div className="ev-card-body">
+      <div className="evc-body">
+        {ev.category && <small className="evc-cat">{ev.category}</small>}
         <h3>{ev.title}</h3>
-        <p><CalendarRegular /> {d.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' })}{ev.start_time ? ` · ${d.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}` : ''}</p>
-        <p><LocationRegular /> {ev.venue_name ? ev.venue_name.split(',')[0] : 'Lagos'}</p>
-        <span className={`ev-price ${ev.is_free ? 'ev-price--free' : ''}`}>{ev.is_free ? 'Free' : naira(ev.price)}</span>
+        <p><ClockRegular /> {start.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' })}{ev.start_time ? `, ${start.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}` : ''}</p>
+        <p>{online ? <VideoRegular /> : <LocationRegular />} {online ? 'Online' : ev.venue_name ? ev.venue_name.split(',')[0] : 'Lagos'}</p>
+        <span className="evc-foot">
+          {paysInApp(ev) ? <em className="evc-badge">Tickets on Wanda</em> : ev.max_capacity ? <em className="evc-badge evc-badge--soft">Limited places</em> : <span />}
+          <span className="evc-go" aria-hidden="true"><ArrowRightRegular /></span>
+        </span>
       </div>
     </Link>
   )
@@ -55,7 +66,7 @@ function PassTab() {
         <p>Pick a handful of attractions or go all-day, show one QR code at the door, and get partner deals on food and rides in between.</p>
       </div>
       <div className="ev-steps">
-        {[[<TicketDiagonalRegular key="a" />, 'Pick a pass', 'Explorer (3, 5 or 7 places) or All-Day (1–3 days).'],
+        {[[<TicketDiagonalRegular key="a" />, 'Pick a pass', 'Explorer (3, 5 or 7 places) or All-Day (1 to 3 days).'],
           [<QrCodeRegular key="b" />, 'Get one QR code', 'It lives on your phone. No printing.'],
           [<CheckmarkCircleFilled key="c" />, 'Scan and enter', 'At any partner venue, at your own pace.']].map(([icon, t, d]) => (
           <div key={t} className="ev-step">{icon}<b>{t}</b><small>{d}</small></div>
@@ -83,19 +94,51 @@ function PassTab() {
   )
 }
 
+/** The next seven days, each linking to that day on the calendar page. */
+function WeekStrip({ events }) {
+  const days = useMemo(() => {
+    const t = new Date(); t.setHours(0, 0, 0, 0)
+    return Array.from({ length: 7 }, (_, i) => { const d = new Date(t); d.setDate(t.getDate() + i); return d })
+  }, [])
+  return (
+    <Link to="/pass/calendar" className="ev-week" aria-label="Open the calendar">
+      <span className="ev-week-head"><CalendarLtrRegular /><b>Calendar</b><small>Plan events and appointments</small><ChevronRightRegular /></span>
+      <span className="ev-week-days">
+        {days.map((d, i) => {
+          const n = (events || []).filter((e) => sameDay(eventWindow(e).start, d)).length
+          const seeds = seedsOn(d)
+          return (
+            <span key={i} className={`ev-wd ${i === 0 ? 'today' : ''} ${seeds.some((s) => s.kind === 'holiday') ? 'holiday' : ''}`}>
+              <small>{i === 0 ? 'Today' : d.toLocaleDateString('en-NG', { weekday: 'short' })}</small>
+              <b>{d.getDate()}</b>
+              <i className={n ? 'on' : seeds.length ? 'seed' : ''} />
+            </span>
+          )
+        })}
+      </span>
+    </Link>
+  )
+}
+
 export default function PassLanding() {
   const [tab, setTab] = useState('events')
+  const [quick, setQuick] = useState('all')
   const [events, setEvents] = useState(() => (supabase ? null : []))
   const today = new Date()
   const [month, setMonth] = useState({ y: today.getFullYear(), m: today.getMonth() })
-  const [picked, setPicked] = useState(null)
 
   useEffect(() => {
     let live = true
     if (!supabase) return
-    supabase.from('events').select('id, slug, title, start_date, end_date, start_time, end_time, venue_name, image_url, is_free, price, category')
-      .eq('visibility', 'public').eq('status', 'published').order('start_date').limit(200)
-      .then(({ data }) => { if (live) setEvents(data || []) })
+    supabase.from('events').select('id, slug, title, start_date, end_date, start_time, end_time, venue_name, venue_type, image_url, is_free, price, currency, category, max_capacity, pay_in_app')
+      .eq('visibility', 'public').eq('status', 'published').gte('start_date', new Date(Date.now() - 120 * 864e5).toISOString()).order('start_date').limit(200)
+      .then(({ data, error }) => {
+        if (!error) { if (live) setEvents(data || []); return }
+        // before the 13 October update there is no pay_in_app column
+        supabase.from('events').select('id, slug, title, start_date, end_date, start_time, end_time, venue_name, venue_type, image_url, is_free, price, currency, category, max_capacity')
+          .eq('visibility', 'public').eq('status', 'published').order('start_date').limit(200)
+          .then(({ data: d2 }) => { if (live) setEvents(d2 || []) })
+      })
     return () => { live = false }
   }, [])
 
@@ -103,52 +146,76 @@ export default function PassLanding() {
   const { upcoming, recent } = useMemo(() => {
     const now = new Date()
     const all = (events || []).map((e) => ({ ev: e, status: eventStatus(e, now) }))
+    const t0 = new Date(now); t0.setHours(0, 0, 0, 0)
+    const inDays = (e, from, to) => { const s = eventWindow(e).start; return s >= from && s < to }
+    const add = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x }
+    const dow = t0.getDay()
+    const sat = add(t0, dow === 0 ? -1 : 6 - dow) // this weekend's Saturday (yesterday on a Sunday)
+    const keep = {
+      all: () => true,
+      today: (x) => x.status.live || inDays(x.ev, t0, add(t0, 1)),
+      weekend: (x) => ((dow === 0 || dow >= 5) && x.status.live) || inDays(x.ev, add(sat, -1), add(sat, 2)),
+      week: (x) => x.status.live || inDays(x.ev, t0, add(t0, 7)),
+      free: (x) => x.ev.is_free,
+    }[quick]
     return {
-      upcoming: all.filter((x) => !x.status.ended).slice(0, 12),
+      upcoming: all.filter((x) => !x.status.ended).filter(keep),
       recent: all.filter((x) => x.status.ended).reverse().slice(0, 6),
     }
-  }, [events])
+  }, [events, quick])
 
   const cells = useMemo(() => {
     const first = new Date(month.y, month.m, 1).getDay()
     const days = new Date(month.y, month.m + 1, 0).getDate()
     return [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)]
   }, [month])
-
-  const dayInfo = (day) => {
-    const date = new Date(month.y, month.m, day)
-    return {
-      date,
-      events: (events || []).filter((e) => sameDay(new Date(e.start_date), date)),
-      holiday: HOLIDAYS.find(([m, d]) => m === month.m + 1 && d === day)?.[2],
-    }
-  }
-  const shift = (n) => { setPicked(null); setMonth(({ y, m }) => { const d = new Date(y, m + n, 1); return { y: d.getFullYear(), m: d.getMonth() } }) }
-  const pickedInfo = picked ? dayInfo(picked) : null
+  const shift = (n) => setMonth(({ y, m }) => { const d = new Date(y, m + n, 1); return { y: d.getFullYear(), m: d.getMonth() } })
+  const seeds = useMemo(() => upcomingSeeds(new Date(), 4), [])
 
   return (
     <section className="ev">
       <PageHeader title="Events" subtitle="Concerts, festivals, food fairs and meetups across Lagos."
-        actions={<Link to="/pass/create" className="ui-btn ui-btn--primary"><AddRegular /> Create event</Link>} />
+        actions={<>
+          <Link to="/pass/calendar" className="ui-btn ev-cal-btn" aria-label="Calendar"><CalendarLtrRegular /><span>Calendar</span></Link>
+          <Link to="/pass/create" className="ui-btn ui-btn--primary"><AddRegular /> Create event</Link>
+        </>} />
       <Segmented value={tab} onChange={setTab} label="Events or Wanda Pass" options={[['events', 'Events'], ['pass', 'Wanda Pass']]} />
 
       {tab === 'pass' ? <PassTab /> : (
         <div className="ev-layout">
           <div className="ev-main">
-            <h2 className="ev-h">Coming up</h2>
+            <WeekStrip events={events} />
+            <div className="ev-quick" role="tablist" aria-label="When">
+              {QUICK.map(([k, l]) => <button key={k} role="tab" aria-selected={quick === k} className={quick === k ? 'on' : ''} onClick={() => setQuick(k)}>{l}</button>)}
+            </div>
             {!events ? (
-              <div className="ev-grid">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="ev-card ev-skel"><div className="ev-card-img" /><div className="ev-card-body"><i /><i /></div></div>)}</div>
+              <div className="ev-grid">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="evc ev-skel"><div className="evc-media" /><div className="evc-body"><i /><i /><i /></div></div>)}</div>
             ) : upcoming.length === 0 ? (
-              <EmptyState icon={<TicketDiagonalRegular />} title="No upcoming events yet" action={<Link to="/pass/create" className="ui-btn ui-btn--primary">Create the first one</Link>}>
-                Hosting something in Lagos? Publish it on Wanda and sell tickets in minutes.
+              <EmptyState icon={<TicketDiagonalRegular />} title={quick === 'all' ? 'No upcoming events yet' : 'Nothing listed for then'} action={<Link to="/pass/create" className="ui-btn ui-btn--primary">Create an event</Link>}>
+                {quick === 'all' ? 'Hosting something? Publish it on Wanda, collect RSVPs and sell tickets in minutes.' : 'Try another filter, or put your own event on the map.'}
               </EmptyState>
             ) : (
               <div className="ev-grid">{upcoming.map(({ ev, status }) => <EventCard key={ev.id} ev={ev} status={status} />)}</div>
             )}
-            {upcoming.length === 0 && recent.length > 0 && (
+
+            {seeds.length > 0 && (
               <>
-                <h2 className="ev-h ev-h--past">Recent events</h2>
-                <div className="ev-grid ev-grid--past">{recent.map(({ ev }) => <EventCard key={ev.id} ev={ev} />)}</div>
+                <h2 className="ev-h">On the calendar</h2>
+                <div className="ev-seeds">
+                  {seeds.map((s) => (
+                    <Link key={s.id} to={`/pass/calendar?d=${dayKey(s.date)}`} className={`ev-seed ${s.kind}`}>
+                      <span className="ev-seed-date"><small>{MONTHS[s.date.getMonth()].slice(0, 3)}</small><b>{s.date.getDate()}</b></span>
+                      <span><b>{s.title}</b><small>{s.kind === 'holiday' ? 'Public holiday' : s.place || 'Nationwide'}</small></span>
+                    </Link>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {quick === 'all' && upcoming.length < 3 && recent.length > 0 && (
+              <>
+                <h2 className="ev-h">Recent events</h2>
+                <div className="ev-grid">{recent.map(({ ev, status }) => <EventCard key={ev.id} ev={ev} status={status} />)}</div>
               </>
             )}
           </div>
@@ -160,29 +227,23 @@ export default function PassLanding() {
               <button onClick={() => shift(1)} aria-label="Next month"><ChevronRightRegular /></button>
             </div>
             <div className="ev-cal-grid">
-              {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i} className="ev-wd">{d}</span>)}
+              {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i} className="ev-cal-wd">{d}</span>)}
               {cells.map((day, i) => {
                 if (!day) return <span key={`x${i}`} />
-                const info = dayInfo(day)
-                const isToday = sameDay(info.date, today)
+                const date = new Date(month.y, month.m, day)
+                const n = (events || []).filter((e) => sameDay(eventWindow(e).start, date)).length
+                const sd = seedsOn(date)
                 return (
-                  <button key={day} className={`ev-day ${isToday ? 'ev-day--today' : ''} ${picked === day ? 'ev-day--on' : ''}`} onClick={() => setPicked(picked === day ? null : day)}
-                    aria-label={`${day} ${MONTHS[month.m]}${info.events.length ? `, ${info.events.length} events` : ''}${info.holiday ? `, ${info.holiday}` : ''}`}>
+                  <Link key={day} to={`/pass/calendar?d=${dayKey(date)}`} className={`ev-day ${sameDay(date, today) ? 'ev-day--today' : ''} ${sd.some((s) => s.kind === 'holiday') ? 'ev-day--holiday' : ''}`}
+                    aria-label={`${day} ${MONTHS[month.m]}${n ? `, ${n} events` : ''}${sd.length ? `, ${sd.map((s) => s.title).join(', ')}` : ''}`}>
                     {day}
-                    <span className="ev-marks">{info.events.length > 0 && <i className="ev-mark" />}{info.holiday && <i className="ev-mark ev-mark--holiday" />}</span>
-                  </button>
+                    <span className="ev-marks">{n > 0 && <i className="ev-mark" />}{sd.some((s) => s.kind !== 'holiday') && <i className="ev-mark ev-mark--seed" />}</span>
+                  </Link>
                 )
               })}
             </div>
-            <div className="ev-legend"><span><i className="ev-mark" /> Events</span><span><i className="ev-mark ev-mark--holiday" /> Public holiday</span></div>
-            {pickedInfo && (
-              <div className="ev-picked">
-                <b>{pickedInfo.date.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' })}</b>
-                {pickedInfo.holiday && <p className="ev-holiday">{pickedInfo.holiday} · public holiday</p>}
-                {pickedInfo.events.map((ev) => <Link key={ev.id} to={`/pass/${ev.slug}`} className="ev-picked-row">{ev.title}<small>{ev.venue_name}</small></Link>)}
-                {!pickedInfo.events.length && !pickedInfo.holiday && <p className="ev-muted">Nothing listed yet.</p>}
-              </div>
-            )}
+            <div className="ev-legend"><span><i className="ev-mark" /> Events</span><span><i className="ev-mark ev-mark--seed" /> Festivals</span><span><i className="ev-swatch" /> Holiday</span></div>
+            <Link to="/pass/calendar" className="ui-btn ev-cal-open"><CalendarLtrRegular /> Open full calendar</Link>
           </aside>
         </div>
       )}

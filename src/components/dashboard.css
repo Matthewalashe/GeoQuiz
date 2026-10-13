@@ -28,3 +28,32 @@
 .dbo-invite > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .dbo-invite small { opacity: 0.75; font-size: 0.84rem; line-height: 1.35; }
 .dbo-invite .ui-btn { flex: none; }
+
+/* My events (dashboard/MyEvents.jsx) */
+.mev { display: grid; gap: 18px; }
+.mev span, .mev small, .mev b { font-size: inherit; }
+.mev-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.mev-row .ui-btn { min-height: 44px; }
+.mev-sec { display: grid; gap: 10px; }
+.mev-sec h3 { margin: 0; font-size: 1.05rem; font-weight: 900; }
+.mev-sec .de-empty a { color: var(--text); font-weight: 700; }
+.mev-card { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); color: var(--text) !important; text-decoration: none !important; }
+.mev-card.is-off { opacity: 0.7; }
+.mev-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mev-main img, .mev-thumb { flex: none; width: 60px; height: 60px; border-radius: 14px; object-fit: cover; }
+.mev-thumb { display: grid; place-items: center; background: var(--wanda-gold-soft); font-size: 24px; }
+.mev-main > span:not(.mev-thumb) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.mev-main b { font-size: 1rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mev-main small { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 0.84rem; }
+.mev-chip { padding: 2px 8px; border-radius: 999px; background: var(--surface-container); color: var(--text); font-style: normal; font-weight: 800; font-size: 0.72rem; }
+.mev-chip.live { background: rgba(22, 163, 74, 0.14); color: #15803d; }
+.mev-chip.off { background: rgba(185, 28, 28, 0.12); color: #b91c1c; }
+.mev-go { flex: none; font-size: 18px; color: var(--text-secondary); }
+.mev-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.mev-actions .ui-btn { min-height: 38px; padding: 0 12px; font-size: 0.88rem; }
+.mev-quiet { color: var(--text-secondary) !important; }
+.mev-edit { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
+.mev-edit label { display: grid; gap: 4px; color: var(--text-secondary); font-size: 0.82rem; font-weight: 700; }
+.mev-edit input, .mev-edit textarea, .mev-edit select { width: 100%; box-sizing: border-box; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 0.98rem; }
+.mev-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mev-edit .mev-row { justify-content: flex-end; }

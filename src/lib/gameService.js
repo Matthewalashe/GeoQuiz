@@ -285,6 +285,9 @@ export async function awardDailyChallenge(userId, gameType) {
 /** Get user's rank in all-time leaderboard */
 export async function getUserRank(userId) {
   if (!supabase || !userId) return null
+  // other people's wallets are private, so the server works out the rank
+  const { data: ranked, error } = await supabase.rpc('my_coin_rank')
+  if (!error) return ranked || null
   const { data: wallet } = await supabase
     .from('wallets')
     .select('lifetime_coins')

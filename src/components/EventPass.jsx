@@ -1,430 +1,215 @@
-import { useState, useEffect, useRef } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
-import { ArrowLeftRegular, ArrowDownloadRegular, ShareRegular, TicketDiagonalRegular } from '@fluentui/react-icons'
-import { shareLink } from '../lib/share.js'
+import { ArrowLeftRegular, ArrowDownloadRegular, ShareRegular, TicketDiagonalRegular, CalendarAddRegular, DirectionsRegular, CheckmarkCircleFilled } from '@fluentui/react-icons'
+import { shareLink, toast } from '../lib/share.js'
+import { img } from '../lib/imageOptimizer.js'
 import { EmptyState } from './ui/index.jsx'
+import QRCode from './ui/QRCode.jsx'
+import { drawQR } from '../lib/qr.js'
+import { eventWindow, checkLink, eventLink, getTicket, savedPass, downloadIcs, naira, money } from '../lib/events.js'
+import './pass.css'
 
-function formatDate(d) {
-  if (!d) return ''
-  return new Date(d).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
-}
+const fmtDate = (d) => d.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+const fmtTime = (d) => d.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })
 
-// Real QR code via QR Server API, returns a Promise
-function drawQRCode(ctx, x, y, size, url) {
+function loadImage(src) {
   return new Promise((resolve) => {
-    const qrImg = new Image()
-    qrImg.crossOrigin = 'anonymous'
-    qrImg.onload = () => {
-      // White rounded background
-      ctx.fillStyle = '#ffffff'
-      ctx.beginPath()
-      ctx.roundRect(x - 6, y - 6, size + 12, size + 12, 8)
-      ctx.fill()
-      ctx.drawImage(qrImg, x, y, size, size)
-      resolve()
-    }
-    qrImg.onerror = () => {
-      // Fallback: draw URL as text if API fails
-      ctx.fillStyle = '#ffffff'
-      ctx.beginPath()
-      ctx.roundRect(x - 6, y - 6, size + 12, size + 12, 8)
-      ctx.fill()
-      ctx.fillStyle = '#1a1a2e'
-      ctx.font = '600 11px "Public Sans", sans-serif'
-      ctx.textAlign = 'center'
-      ctx.fillText('Scan at:', x + size / 2, y + size / 2 - 8)
-      ctx.font = '500 9px "Public Sans", sans-serif'
-      ctx.fillText(url, x + size / 2, y + size / 2 + 8)
-      resolve()
-    }
-    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&format=png&margin=0&data=${encodeURIComponent(url)}`
+    const i = new Image()
+    i.crossOrigin = 'anonymous'
+    i.onload = () => resolve(i)
+    i.onerror = () => resolve(null)
+    i.src = src
   })
 }
 
-// Canvas text wrapping helper
-function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 2) {
-  const words = text.split(' ')
-  let line = ''
-  let currentY = y
-  let linesDrawn = 0
-  for (let i = 0; i < words.length; i++) {
-    const test = line + (line ? ' ' : '') + words[i]
-    if (ctx.measureText(test).width > maxWidth && line) {
-      ctx.fillText(line, x, currentY)
-      line = words[i]
-      currentY += lineHeight
-      linesDrawn++
-      if (linesDrawn >= maxLines - 1) {
-        // Last line: join remaining words and truncate
-        const remaining = [line, ...words.slice(i + 1)].join(' ')
-        if (ctx.measureText(remaining).width > maxWidth) {
-          let truncated = remaining
-          while (ctx.measureText(truncated + '\u2026').width > maxWidth && truncated.length > 0) {
-            truncated = truncated.slice(0, -1)
-          }
-          ctx.fillText(truncated + '\u2026', x, currentY)
-        } else {
-          ctx.fillText(remaining, x, currentY)
-        }
-        return currentY + lineHeight - y
-      }
-    } else {
-      line = test
-    }
+/** The pass as a PNG, drawn on this device (works without data once the page is open). */
+async function passImage(event, pass) {
+  const W = 720, H = 1180
+  const c = document.createElement('canvas')
+  c.width = W; c.height = H
+  const ctx = c.getContext('2d')
+  const font = (w, s) => `${w} ${s}px "Public Sans", system-ui, sans-serif`
+  ctx.fillStyle = '#0f1419'
+  ctx.beginPath(); ctx.roundRect(0, 0, W, H, 40); ctx.fill()
+  const posterH = 300
+  const poster = event.image_url ? await loadImage(img(event.image_url, 960)) : null
+  if (poster) {
+    ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, W, posterH, [40, 40, 0, 0]); ctx.clip()
+    const r = Math.max(W / poster.width, posterH / poster.height)
+    ctx.drawImage(poster, (W - poster.width * r) / 2, (posterH - poster.height * r) / 2, poster.width * r, poster.height * r)
+    const g = ctx.createLinearGradient(0, posterH * 0.4, 0, posterH)
+    g.addColorStop(0, 'rgba(15,20,25,0)'); g.addColorStop(1, 'rgba(15,20,25,1)')
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, posterH)
+    ctx.restore()
+  } else {
+    ctx.fillStyle = '#F5C518'; ctx.fillRect(0, 0, W, 10)
   }
-  if (line) ctx.fillText(line, x, currentY)
-  return currentY + lineHeight - y
+  let y = poster ? posterH + 10 : 90
+  ctx.fillStyle = '#F5C518'; ctx.font = font(800, 22); ctx.textAlign = 'left'
+  ctx.fillText('WANDA PASS', 56, y)
+  y += 52
+  ctx.fillStyle = '#fff'; ctx.font = font(900, 44)
+  const words = event.title.split(' ')
+  let line = '', lines = 0
+  for (const w of words) {
+    const t = line ? `${line} ${w}` : w
+    if (ctx.measureText(t).width > W - 112 && line) { ctx.fillText(line, 56, y); y += 52; line = w; if (++lines === 2) break } else line = t
+  }
+  if (lines < 2 && line) { ctx.fillText(line, 56, y); y += 52 }
+  const { start } = eventWindow(event)
+  const label = (t, v, x, yy) => { ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = font(700, 18); ctx.fillText(t, x, yy); ctx.fillStyle = '#fff'; ctx.font = font(800, 26); ctx.fillText(v, x, yy + 34) }
+  y += 10
+  if (start) { label('DATE', fmtDate(start), 56, y); if (event.start_time) label('TIME', fmtTime(start), 420, y) }
+  y += 86
+  label('VENUE', (event.venue_type === 'virtual' ? 'Online' : event.venue_name || 'To be announced').slice(0, 34), 56, y)
+  y += 86
+  label('GUEST', pass.name.slice(0, 26), 56, y)
+  label(pass.qty > 1 ? 'ADMITS' : 'TICKET', pass.qty > 1 ? String(pass.qty) : pass.id.slice(0, 8).toUpperCase(), 420, y)
+  y += 80
+  ctx.setLineDash([12, 10]); ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 2
+  ctx.beginPath(); ctx.moveTo(40, y); ctx.lineTo(W - 40, y); ctx.stroke(); ctx.setLineDash([])
+  ctx.globalCompositeOperation = 'destination-out'
+  ctx.beginPath(); ctx.arc(0, y, 22, 0, Math.PI * 2); ctx.arc(W, y, 22, 0, Math.PI * 2); ctx.fill()
+  ctx.globalCompositeOperation = 'source-over'
+  const q = 300
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect((W - q) / 2 - 18, y + 36, q + 36, q + 36, 24); ctx.fill()
+  drawQR(ctx, checkLink(event.slug, pass.id), (W - q) / 2, y + 54, q)
+  ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.font = font(600, 20); ctx.textAlign = 'center'
+  ctx.fillText('Show this code at the door', W / 2, y + q + 110)
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.font = font(600, 18)
+  ctx.fillText('visitnaija.online', W / 2, H - 34)
+  return c
 }
 
 export default function EventPass() {
   const { slug } = useParams()
   const navigate = useNavigate()
-  const canvasRef = useRef(null)
+  const t = useSearchParams()[0].get('t')
   const [event, setEvent] = useState(null)
-  const [profile, setProfile] = useState(null)
-  const [rsvp, setRsvp] = useState(null)
-  const [state, setState] = useState('loading') // loading | ready | missing | not_going
+  const [pass, setPass] = useState(null)
+  const [state, setState] = useState('loading') // loading | ready | missing | not_going | sign_in | organiser
 
   useEffect(() => {
     if (!supabase) return
     let live = true
     ;(async () => {
-      const { data: auth } = await supabase.auth.getSession()
-      const uid = auth?.session?.user?.id
-      if (!uid) { navigate(`/auth?redirect=/pass/${slug}/ticket`, { replace: true }); return }
-      const [{ data: prof }, { data: ev }] = await Promise.all([
-        supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
+      const [{ data: auth }, { data: ev }] = await Promise.all([
+        supabase.auth.getSession(),
         supabase.from('events').select('*').eq('slug', slug).maybeSingle(),
       ])
       if (!live) return
       if (!ev) { setState('missing'); return }
-      // only people on the guest list get a pass
+      setEvent(ev)
+      const uid = auth?.session?.user?.id
+      const id = t || (!uid ? savedPass(slug) : null)
+      if (id) {
+        const tk = await getTicket(id)
+        if (!live) return
+        if (!tk || tk.event_id !== ev.id) { setState('missing'); return }
+        setPass(tk)
+        setState(tk.status === 'interested' ? 'ready' : 'not_going')
+        return
+      }
+      if (!uid) { setState('sign_in'); return }
       const { data: mine } = await supabase.from('event_rsvps').select('*').eq('event_id', ev.id).eq('user_id', uid).maybeSingle()
       if (!live) return
-      setProfile(prof)
-      setEvent(ev)
-      setRsvp(mine)
-      setState(mine?.status === 'interested' || ev.organizer_id === uid ? 'ready' : 'not_going')
+      if (!mine) { setState(ev.organizer_id === uid ? 'organiser' : 'not_going'); return }
+      const { data: prof } = await supabase.from('profiles').select('full_name, username').eq('id', uid).maybeSingle()
+      if (!live) return
+      setPass({ ...mine, name: prof?.full_name || prof?.username || 'Guest' })
+      setState(mine.status === 'interested' ? 'ready' : 'not_going')
     })()
     return () => { live = false }
-  }, [slug, navigate])
+  }, [slug, t])
 
-  function renderPass() {
-    const canvas = canvasRef.current
-    const ctx = canvas.getContext('2d')
-    const W = 400, H = 740
-    canvas.width = W * 2
-    canvas.height = H * 2
-    ctx.scale(2, 2)
-
-    // Background - solid monochrome
-    ctx.fillStyle = '#0F1419'
-    ctx.fillRect(0, 0, W, H)
-
-    // Subtle dot pattern overlay
-    ctx.fillStyle = 'rgba(0,0,0,0.03)'
-    for (let px = 0; px < W; px += 20) {
-      for (let py = 0; py < H; py += 20) {
-        ctx.beginPath()
-        ctx.arc(px, py, 1, 0, Math.PI * 2)
-        ctx.fill()
-      }
-    }
-
-    // Top holographic stripe
-    const holo = ctx.createLinearGradient(0, 0, W, 0)
-    holo.addColorStop(0, '#0F1419')
-    holo.addColorStop(0.3, '#e8c86a')
-    holo.addColorStop(0.5, '#0F1419')
-    holo.addColorStop(0.7, '#e8c86a')
-    holo.addColorStop(1, '#0F1419')
-    ctx.fillStyle = holo
-    ctx.fillRect(0, 0, W, 6)
-
-    // Ticket number (top right)
-    const ticketNum = `#${(profile?.id || 'guest').slice(0, 6).toUpperCase()}`
-    ctx.fillStyle = 'rgba(255,255,255,0.2)'
-    ctx.font = '500 10px "Public Sans", sans-serif'
-    ctx.textAlign = 'right'
-    ctx.fillText(ticketNum, W - 24, 24)
-
-    // Event image area (top section)
-    const imgH = 170
-    if (event.image_url) {
-      // Shimmer placeholder while image loads
-      const shimmer = ctx.createLinearGradient(20, 20, W - 20, 20)
-      shimmer.addColorStop(0, 'rgba(0,0,0,0.06)')
-      shimmer.addColorStop(0.5, 'rgba(0,0,0,0.06)')
-      shimmer.addColorStop(1, 'rgba(0,0,0,0.06)')
-      ctx.fillStyle = shimmer
-      ctx.beginPath()
-      ctx.roundRect(20, 20, W - 40, imgH, 10)
-      ctx.fill()
-    }
-
-    const yStart = event.image_url ? 20 + imgH + 20 : 40
-
-    // "WANDA PASS" header
-    ctx.fillStyle = '#0F1419'
-    ctx.font = '700 11px "Public Sans", sans-serif'
-    ctx.textAlign = 'center'
-    ctx.fillText('\u2726  W A N D A   P A S S  \u2726', W / 2, yStart)
-
-    // "ADMIT ONE" decorative text
-    ctx.fillStyle = 'rgba(0,0,0,0.06)'
-    ctx.font = '700 9px "Public Sans", sans-serif'
-    ctx.fillText('A D M I T   O N E', W / 2, yStart + 16)
-
-    // Event title
-    ctx.fillStyle = '#ffffff'
-    ctx.font = '700 22px "Public Sans", sans-serif'
-    ctx.textAlign = 'center'
-    const titleH = wrapText(ctx, event.title, W / 2, yStart + 40, W - 60, 28, 2)
-
-    // Category badge
-    ctx.fillStyle = '#F5C518'
-    const catText = event.category || 'Event'
-    ctx.font = '600 11px "Public Sans", sans-serif'
-    const catW = ctx.measureText(catText).width + 24
-    const catY = yStart + 24 + titleH + 6
-    ctx.beginPath()
-    ctx.roundRect((W - catW) / 2, catY, catW, 24, 12)
-    ctx.fill()
-    ctx.fillStyle = '#0F1419'
-    ctx.fillText(catText, W / 2, catY + 16)
-
-    // Dashed separator with notches
-    const sep1Y = catY + 40
-    ctx.setLineDash([6, 4])
-    ctx.strokeStyle = 'rgba(255,255,255,0.15)'
-    ctx.lineWidth = 1
-    ctx.beginPath()
-    ctx.moveTo(30, sep1Y)
-    ctx.lineTo(W - 30, sep1Y)
-    ctx.stroke()
-    ctx.setLineDash([])
-    // Notch circles
-    ctx.fillStyle = '#1a1a2e'
-    ctx.beginPath(); ctx.arc(0, sep1Y, 10, 0, Math.PI * 2); ctx.fill()
-    ctx.beginPath(); ctx.arc(W, sep1Y, 10, 0, Math.PI * 2); ctx.fill()
-
-    // Details section
-    const detailY = yStart + 116
-    ctx.textAlign = 'left'
-
-    // Date
-    ctx.fillStyle = 'rgba(255,255,255,0.45)'
-    ctx.font = '500 10px "Public Sans", sans-serif'
-    ctx.fillText('DATE', 40, detailY)
-    ctx.fillStyle = '#ffffff'
-    ctx.font = '600 14px "Public Sans", sans-serif'
-    ctx.fillText(formatDate(event.start_date), 40, detailY + 18)
-
-    // Time
-    if (event.start_time) {
-      ctx.fillStyle = 'rgba(255,255,255,0.45)'
-      ctx.font = '500 10px "Public Sans", sans-serif'
-      ctx.fillText('TIME', W / 2, detailY)
-      ctx.fillStyle = '#ffffff'
-      ctx.font = '600 14px "Public Sans", sans-serif'
-      ctx.fillText(`${event.start_time}${event.end_time ? ' to ' + event.end_time : ''}`, W / 2, detailY + 18)
-    }
-
-    // Venue
-    ctx.fillStyle = 'rgba(255,255,255,0.45)'
-    ctx.font = '500 10px "Public Sans", sans-serif'
-    ctx.fillText('VENUE', 40, detailY + 46)
-    ctx.fillStyle = '#ffffff'
-    ctx.font = '600 14px "Public Sans", sans-serif'
-    const venue = event.venue_type === 'virtual' ? 'Online Event' : (event.venue_name || 'TBA')
-    wrapText(ctx, venue, 40, detailY + 64, W / 2 - 50, 16, 2)
-
-    // Price
-    ctx.fillStyle = 'rgba(255,255,255,0.45)'
-    ctx.font = '500 10px "Public Sans", sans-serif'
-    ctx.fillText('PRICE', W / 2, detailY + 46)
-    ctx.fillStyle = '#ffffff'
-    ctx.font = '600 14px "Public Sans", sans-serif'
-    ctx.fillText(event.is_free ? 'FREE \ud83c\udf89' : `\u20a6${Number(event.price).toLocaleString()}`, W / 2, detailY + 64)
-
-    // Dashed separator 2 with notches
-    const sep2Y = detailY + 90
-    ctx.setLineDash([6, 4])
-    ctx.strokeStyle = 'rgba(255,255,255,0.15)'
-    ctx.beginPath()
-    ctx.moveTo(30, sep2Y)
-    ctx.lineTo(W - 30, sep2Y)
-    ctx.stroke()
-    ctx.setLineDash([])
-    ctx.fillStyle = '#1a1a2e'
-    ctx.beginPath(); ctx.arc(0, sep2Y, 10, 0, Math.PI * 2); ctx.fill()
-    ctx.beginPath(); ctx.arc(W, sep2Y, 10, 0, Math.PI * 2); ctx.fill()
-
-    // Attendee name
-    const attendeeY = detailY + 112
-    ctx.fillStyle = 'rgba(255,255,255,0.45)'
-    ctx.font = '500 10px "Public Sans", sans-serif'
-    ctx.textAlign = 'center'
-    ctx.fillText('ATTENDEE', W / 2, attendeeY)
-    ctx.fillStyle = '#ffffff'
-    ctx.font = '700 18px "Public Sans", sans-serif'
-    const attendeeName = profile?.display_name || profile?.full_name || 'Guest'
-    ctx.fillText(attendeeName, W / 2, attendeeY + 24)
-
-    // QR Code: real scannable QR linking to event RSVP page
-    const qrSize = 130
-    const qrX = (W - qrSize) / 2
-    const qrY = attendeeY + 44
-    const qrUrl = `https://visitnaija.online/pass/${event.slug}${rsvp?.id ? `?ticket=${rsvp.id}` : ''}`
-    drawQRCode(ctx, qrX, qrY, qrSize, qrUrl)
-
-    // Scan instruction
-    ctx.fillStyle = 'rgba(255,255,255,0.4)'
-    ctx.font = '400 10px "Public Sans", sans-serif'
-    ctx.textAlign = 'center'
-    ctx.fillText('Scan to verify', W / 2, qrY + qrSize + 16)
-
-    // Bottom holographic stripe
-    ctx.fillStyle = holo
-    ctx.fillRect(0, H - 6, W, 6)
-
-    // Footer
-    ctx.fillStyle = 'rgba(255,255,255,0.3)'
-    ctx.font = '400 9px "Public Sans", sans-serif'
-    ctx.fillText('visitnaija.online', W / 2, H - 16)
-
-    // Load and draw event image if available
-    if (event.image_url) {
-      const img = new Image()
-      img.crossOrigin = 'anonymous'
-      img.onload = () => {
-        ctx.save()
-        ctx.beginPath()
-        ctx.roundRect(20, 20, W - 40, imgH, 10)
-        ctx.clip()
-        const imgRatio = img.width / img.height
-        const boxRatio = (W - 40) / imgH
-        let sw, sh, sx, sy
-        if (imgRatio > boxRatio) {
-          sh = img.height; sw = sh * boxRatio
-          sx = (img.width - sw) / 2; sy = 0
-        } else {
-          sw = img.width; sh = sw / boxRatio
-          sx = 0; sy = (img.height - sh) / 2
-        }
-        ctx.drawImage(img, sx, sy, sw, sh, 20, 20, W - 40, imgH)
-        ctx.restore()
-      }
-      img.src = event.image_url
-    }
-  }
-
-  function downloadPass() {
-    if (!canvasRef.current) return
-    const link = document.createElement('a')
-    link.download = `wanda-pass-${event.slug}.png`
-    link.href = canvasRef.current.toDataURL('image/png')
-    link.click()
-  }
-
-  useEffect(() => {
-    if (state === 'ready' && canvasRef.current) renderPass()
-  }, [state]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  async function sharePass() {
-    if (!canvasRef.current) return
-    const url = `https://visitnaija.online/pass/${event.slug}`
-    const text = `\ud83c\udf9f\ufe0f I'm going to ${event.title}! Join me \ud83d\udc47`
-    // Try sharing the canvas image directly
+  async function save() {
     try {
-      const blob = await new Promise(resolve => canvasRef.current.toBlob(resolve, 'image/png'))
-      if (blob && navigator.share && navigator.canShare) {
-        const file = new File([blob], `wanda-pass-${event.slug}.png`, { type: 'image/png' })
-        const shareData = { title: event.title, text, url, files: [file] }
-        if (navigator.canShare(shareData)) {
-          await navigator.share(shareData)
-          return
-        }
-      }
-    } catch { /* fall back to sharing the link */ }
+      const c = await passImage(event, pass)
+      const a = Object.assign(document.createElement('a'), { href: c.toDataURL('image/png'), download: `wanda-pass-${event.slug}.png` })
+      document.body.appendChild(a); a.click(); a.remove()
+      toast('Pass saved to your photos or downloads')
+    } catch { toast('Couldn’t save the image. Take a screenshot instead.') }
+  }
+
+  async function share() {
+    const url = eventLink(event.slug)
+    const text = `I’m going to ${event.title}. Come with me!`
+    try {
+      const c = await passImage(event, pass)
+      const blob = await new Promise((r) => c.toBlob(r, 'image/png'))
+      const file = blob && new File([blob], `wanda-pass-${event.slug}.png`, { type: 'image/png' })
+      if (file && navigator.canShare?.({ files: [file] })) { await navigator.share({ title: event.title, text, url, files: [file] }); return }
+    } catch (e) { if (e?.name === 'AbortError') return }
     shareLink({ title: event.title, text, url })
   }
 
-  if (state === 'loading') return (
-    <div className="ed-loading">
-      <div className="ed-spinner" />
-      <p>Getting your pass…</p>
-    </div>
-  )
+  if (state === 'loading') {
+    return <div className="ps"><div className="ps-ticket ps-skel" aria-busy="true" /></div>
+  }
   if (state === 'missing') {
-    return <EmptyState mark title="We couldn’t find this event" action={<Link to="/pass" className="ui-btn ui-btn--primary">See events</Link>}>It may have been removed or the link is wrong.</EmptyState>
+    return <EmptyState mark title="We couldn’t find this pass" action={<Link to={`/pass/${slug}`} className="ui-btn ui-btn--primary">Go to the event</Link>}>The link may be wrong or the RSVP was removed.</EmptyState>
+  }
+  if (state === 'sign_in') {
+    return (
+      <EmptyState icon={<TicketDiagonalRegular />} title="Sign in to see your pass" action={<Link to={`/auth?redirect=${encodeURIComponent(`/pass/${slug}/ticket`)}`} className="ui-btn ui-btn--primary">Sign in</Link>}>
+        RSVP’d as a guest? Open the pass link from your confirmation on the phone you used.
+      </EmptyState>
+    )
+  }
+  if (state === 'organiser') {
+    return <EmptyState icon={<TicketDiagonalRegular />} title="You’re the organiser" action={<Link to={`/pass/${slug}`} className="ui-btn ui-btn--primary">Manage the event</Link>}>Guests show you their pass at the door. Scan it with your camera to check them in.</EmptyState>
   }
   if (state === 'not_going') {
     return (
-      <EmptyState icon={<TicketDiagonalRegular />} title="You don’t have a pass yet" action={<Link to={`/pass/${slug}`} className="ui-btn ui-btn--primary">Go to the event</Link>}>
-        Say you’re going on the event page and your pass appears here.
+      <EmptyState icon={<TicketDiagonalRegular />} title={pass?.status === 'pending' ? 'Payment not finished' : 'You don’t have a pass yet'} action={<Link to={`/pass/${slug}`} className="ui-btn ui-btn--primary">Go to the event</Link>}>
+        {pass?.status === 'pending' ? 'Finish paying on the event page and your pass appears here.' : 'RSVP on the event page and your pass appears here.'}
       </EmptyState>
     )
   }
 
-  return (
-    <div className="ep-wrapper">
-      <div className="ep-header">
-        <button className="cv-icon" aria-label="Back to the event" onClick={() => navigate(`/pass/${slug}`)}>
-          <ArrowLeftRegular fontSize={18} />
-        </button>
-        <h2>Your Event Pass</h2>
-      </div>
-      <div className="ep-canvas-wrap">
-        <canvas ref={canvasRef} className="ep-canvas" />
-      </div>
-      <div className="ep-actions">
-        <button className="ui-btn ui-btn--primary ep-download" onClick={downloadPass}>
-          <ArrowDownloadRegular fontSize={18} /> Save pass
-        </button>
-        <button className="ui-btn ep-share" onClick={sharePass}>
-          <ShareRegular fontSize={18} /> Share
-        </button>
-      </div>
-      <p className="ep-note">Show this at the door. Save it so it works without data.</p>
+  const { start, end } = eventWindow(event)
+  const paidLine = event.is_free ? 'Free entry' : pass.payment_status === 'paid' ? `Paid ${naira(pass.amount)}` : pass.has_paid ? (pass.organizer_confirmed ? 'Payment confirmed' : 'Payment awaiting confirmation') : `${money(event)} · pay the organiser`
+  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([event.venue_name, event.venue_address].filter(Boolean).join(', '))}`
 
-      <style>{`
-        .ep-wrapper {
-          max-width: 480px; margin: 0 auto; padding: 1.5rem 1.25rem 6rem;
-          font-family: var(--font-body); color: var(--text); animation: ep-fadeIn 0.5s ease;
-        }
-        @keyframes ep-fadeIn {
-          from { opacity: 0; transform: translateY(16px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        .ep-header {
-          display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem;
-        }
-        .ep-header h2 {
-          font-size: 1.3rem; font-weight: 900; letter-spacing: -0.02em; margin: 0;
-        }
-        .ep-canvas-wrap {
-          display: flex; justify-content: center; margin-bottom: 1.5rem;
-          animation: ep-floatIn 0.7s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        @keyframes ep-floatIn {
-          from { opacity: 0; transform: scale(0.92) translateY(20px); }
-          to { opacity: 1; transform: scale(1) translateY(0); }
-        }
-        .ep-canvas {
-          width: 100%; max-width: 400px; height: auto;
-          border-radius: 16px;
-          box-shadow: 0 20px 60px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.06);
-        }
-        .ep-actions {
-          display: flex; gap: 0.75rem; margin-bottom: 0.75rem;
-        }
-        .ep-download, .ep-share { flex: 1; min-height: 48px; justify-content: center; white-space: nowrap; }
-        .ep-note {
-          text-align: center; font-size: 0.8rem; color: var(--text-secondary);
-        }
-      `}</style>
+  return (
+    <div className="ps">
+      <header className="ps-top">
+        <button className="ps-icon" aria-label="Back to the event" onClick={() => navigate(`/pass/${slug}`)}><ArrowLeftRegular /></button>
+        <h1>Your pass</h1>
+      </header>
+
+      <article className="ps-ticket">
+        <div className="ps-poster">
+          {event.image_url ? <img src={img(event.image_url, 720)} alt="" /> : <span className="ps-poster-blank" />}
+          <span className="ps-brand">Wanda Pass</span>
+          {pass.checked_in_at && <span className="ps-in"><CheckmarkCircleFilled /> Checked in</span>}
+        </div>
+        <div className="ps-main">
+          <h2>{event.title}</h2>
+          <dl className="ps-grid">
+            {start && <div><dt>Date</dt><dd>{fmtDate(start)}</dd></div>}
+            {start && event.start_time && <div><dt>Time</dt><dd>{fmtTime(start)}{event.end_time && end ? ` to ${fmtTime(end)}` : ''}</dd></div>}
+            <div className="wide"><dt>Venue</dt><dd>{event.venue_type === 'virtual' ? 'Online' : event.venue_name || 'To be announced'}</dd></div>
+            <div><dt>Guest</dt><dd>{pass.name}</dd></div>
+            <div><dt>{pass.qty > 1 ? 'Admits' : 'Ticket'}</dt><dd>{pass.qty > 1 ? pass.qty : `#${pass.id.slice(0, 8).toUpperCase()}`}</dd></div>
+          </dl>
+          <p className="ps-paid">{paidLine}</p>
+        </div>
+        <div className="ps-tear" aria-hidden="true" />
+        <div className="ps-qr">
+          <QRCode value={checkLink(event.slug, pass.id)} size={220} label="Pass QR code" />
+          <small>Show this code at the door</small>
+        </div>
+      </article>
+
+      <div className="ps-actions">
+        <button className="ui-btn ui-btn--gold" onClick={save}><ArrowDownloadRegular /> Save pass</button>
+        <button className="ui-btn" onClick={share}><ShareRegular /> Share</button>
+        {start && <button className="ui-btn" onClick={() => downloadIcs(event)}><CalendarAddRegular /> Calendar</button>}
+        {event.venue_type !== 'virtual' && (event.venue_name || event.venue_address) && <a className="ui-btn" href={mapUrl} target="_blank" rel="noopener noreferrer"><DirectionsRegular /> Directions</a>}
+      </div>
+      <p className="ps-note">Save it to your photos so it works without data.{t && ' Keep this link: it’s your pass.'}</p>
     </div>
   )
 }

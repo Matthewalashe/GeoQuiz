@@ -75,6 +75,7 @@ const Flyer = lazy(() => import('./components/Flyer.jsx'))
 const CreateEvent = lazy(() => import('./components/CreateEvent.jsx'))
 const EventDetail = lazy(() => import('./components/EventDetail.jsx'))
 const EventPass = lazy(() => import('./components/EventPass.jsx'))
+const EventCalendar = lazy(() => import('./components/EventCalendar.jsx'))
 const Messages = lazy(() => import('./components/Messages.jsx'))
 const Profile = lazy(() => import('./components/Profile.jsx'))
 const Updates = lazy(() => import('./components/Updates.jsx'))
@@ -347,6 +348,7 @@ export default function App() {
             <Route path="/pinpoint" element={<><SEO title="PinPoint" description="How precisely can you locate places on the map? Test your accuracy!" /><PinPointGame /></>} />
             <Route path="/discovery" element={<><SEO {...SEO_PAGES.discovery} /><Discovery /></>} />
             <Route path="/map" element={<><SEO title="Wanda Map" description="Explore businesses, ferries, BRT and rail on the map" /><WandaMap /></>} />
+            <Route path="/pass/calendar" element={<><SEO title="Events calendar" description="What's on in Lagos and Nigeria: events, public holidays and festivals. Plan events and appointments." /><EventCalendar /></>} />
             <Route path="/pass/create" element={<><SEO title="Create Event" description="Create and publish your event on Wanda." /><CreateEvent /></>} />
             <Route path="/pass/:slug/ticket" element={<><SEO title="Event Ticket" description="Your Wanda event ticket." /><EventPass /></>} />
             <Route path="/pass/:slug" element={<><SEO title="Event Details" description="View event details, get tickets, and RSVP on Wanda." /><EventDetail /></>} />

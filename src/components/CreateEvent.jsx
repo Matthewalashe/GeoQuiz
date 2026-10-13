@@ -1,479 +1,447 @@
-import { useState, useEffect } from 'react'
-import { GlobeRegular, LockClosedRegular } from '@fluentui/react-icons'
-import { useNavigate } from 'react-router-dom'
+import { useState, useEffect, useMemo } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import {
+  ArrowLeftRegular, ImageRegular, GlobeRegular, LockClosedRegular, LocationRegular, VideoRegular, PeopleRegular,
+  AddRegular, DeleteRegular, ArrowUpRegular, ArrowDownRegular, CheckmarkCircleFilled, ShareRegular, CopyRegular,
+  ArrowDownloadRegular, EyeRegular, TicketDiagonalRegular, WalletRegular, ChatRegular, DismissRegular,
+} from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { uploadFile } from '../lib/cms.js'
-import {
-  CalendarRegular, LocationRegular, MoneyRegular, PeopleRegular,
-  ImageRegular, ArrowLeftRegular, CheckmarkCircleRegular,
-  LinkRegular, VideoRegular
-} from '@fluentui/react-icons'
+import { shareLink, copyText, toast } from '../lib/share.js'
+import { trackFeature } from '../lib/analytics.js'
+import { FIELD_TYPES, newField, cleanFields, eventLink, ticketSales, myEventPayout, naira } from '../lib/events.js'
+import QRCode from './ui/QRCode.jsx'
+import { qrPng } from '../lib/qr.js'
+import { FieldInput } from './EventRegister.jsx'
+import EventPayoutSetup from './EventPayoutSetup.jsx'
+import './create.css'
 
-const VENUE_TYPES = [
- { id: 'physical', label: 'Physical Location', desc: 'In-person venue' },
- { id: 'virtual', label: 'Virtual / Online', desc: 'Google Meet, Zoom, WhatsApp' },
- { id: 'both', label: 'Hybrid (Both)', desc: 'Physical + virtual link' },
+const STEPS = ['Basics', 'When and where', 'Tickets', 'Registration', 'Extras', 'Review']
+const VENUES = [['physical', 'In person', LocationRegular], ['virtual', 'Online', VideoRegular], ['both', 'Both', GlobeRegular]]
+const PRESETS = [
+  { label: 'Phone number', type: 'phone', required: true },
+  { label: 'How did you hear about this event?', type: 'choice', options: ['Instagram', 'WhatsApp', 'A friend', 'Wanda', 'Other'] },
+  { label: 'Dietary needs', type: 'text' },
+  { label: 'T-shirt size', type: 'choice', options: ['S', 'M', 'L', 'XL', 'XXL'] },
+  { label: 'Company or school', type: 'text' },
 ]
+const DRAFT = 'wanda_event_draft'
+const BLANK = {
+  category: '', customCategory: '', title: '', description: '',
+  venueType: 'physical', venueName: '', venueAddress: '', meetingLink: '',
+  startDate: '', endDate: '', startTime: '', endTime: '',
+  isFree: true, price: '', currency: 'NGN', payMode: 'wanda', paymentLink: '', maxCapacity: '',
+  fields: [], visibility: 'public',
+  asoEbiDetails: '', asoEbiLink: '', organizerName: '', sponsors: [{ name: '', link: '' }],
+}
 
-function generateSlug(title) {
-  return title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)
-    + '-' + Math.random().toString(36).slice(2, 8)
+function slugify(title) {
+  return `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)}-${Math.random().toString(36).slice(2, 8)}`
+}
+const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+
+/** One question in the organiser's registration form. */
+function QuestionEditor({ field, index, count, onChange, onRemove, onMove }) {
+  const set = (k, v) => onChange({ ...field, [k]: v })
+  const hasOptions = field.type === 'choice' || field.type === 'multi'
+  return (
+    <div className="cq">
+      <div className="cq-top">
+        <span className="cq-n">{index + 1}</span>
+        <input className="cq-label" placeholder="Question" maxLength={120} value={field.label} onChange={(e) => set('label', e.target.value)} aria-label={`Question ${index + 1}`} />
+      </div>
+      <div className="cq-row">
+        <select value={field.type} aria-label="Answer type" onChange={(e) => {
+          const type = e.target.value
+          const opts = type === 'choice' || type === 'multi' ? (field.options?.length ? field.options : ['', '']) : undefined
+          onChange({ ...field, type, options: opts })
+        }}>
+          {FIELD_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+        <label className="cq-req"><input type="checkbox" checked={!!field.required} onChange={(e) => set('required', e.target.checked)} /> Required</label>
+      </div>
+      {hasOptions && (
+        <div className="cq-opts">
+          {field.options.map((o, i) => (
+            <div key={i} className="cq-opt">
+              <i className={field.type === 'multi' ? 'sq' : ''} aria-hidden="true" />
+              <input placeholder={`Option ${i + 1}`} maxLength={80} value={o} onChange={(e) => set('options', field.options.map((x, j) => (j === i ? e.target.value : x)))} />
+              {field.options.length > 2 && <button type="button" aria-label="Remove option" onClick={() => set('options', field.options.filter((_, j) => j !== i))}><DismissRegular /></button>}
+            </div>
+          ))}
+          {field.options.length < 20 && <button type="button" className="cq-add-opt" onClick={() => set('options', [...field.options, ''])}><AddRegular /> Add option</button>}
+        </div>
+      )}
+      <div className="cq-tools">
+        <button type="button" aria-label="Move up" disabled={index === 0} onClick={() => onMove(-1)}><ArrowUpRegular /></button>
+        <button type="button" aria-label="Move down" disabled={index === count - 1} onClick={() => onMove(1)}><ArrowDownRegular /></button>
+        <button type="button" aria-label="Delete question" onClick={onRemove}><DeleteRegular /></button>
+      </div>
+    </div>
+  )
+}
+
+/** After publishing: the link and QR code to share. */
+function Published({ event, onAnother }) {
+  const url = eventLink(event.slug)
+  const share = () => { trackFeature('event.share', { from: 'create' }); shareLink({ title: event.title, text: 'Join me. RSVP on Wanda:', url }) }
+  const download = () => { const a = Object.assign(document.createElement('a'), { href: qrPng(url), download: `${event.slug}-qr.png` }); document.body.appendChild(a); a.click(); a.remove() }
+  const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${event.title}\n${event.when}\n\nRSVP on Wanda: ${url}`)}`
+  return (
+    <div className="ce ce-done">
+      <span className="ce-burst" aria-hidden="true"><CheckmarkCircleFilled /></span>
+      <h1>Your event is live</h1>
+      <p className="ce-lead">{event.title}<br /><small>{event.when}</small></p>
+      <div className="ce-qr">
+        <QRCode value={url} size={200} label="QR code for your event" />
+        <small>Print it on your flyer or put it on a screen at the venue. It opens the RSVP page.</small>
+      </div>
+      <button type="button" className="ce-link" onClick={() => copyText(url, 'Link copied')}>
+        <span>{url.replace('https://', '')}</span><CopyRegular />
+      </button>
+      <div className="ce-share">
+        <button type="button" className="ui-btn ui-btn--primary" onClick={share}><ShareRegular /> Share</button>
+        <a className="ui-btn" href={whatsapp} target="_blank" rel="noopener noreferrer"><ChatRegular /> WhatsApp</a>
+        <button type="button" className="ui-btn" onClick={download}><ArrowDownloadRegular /> Save QR</button>
+      </div>
+      <div className="ce-next">
+        <Link className="ui-btn ui-btn--gold" to={`/pass/${event.slug}`}><TicketDiagonalRegular /> View event page</Link>
+        <button type="button" className="ui-btn" onClick={onAnother}><AddRegular /> Create another</button>
+      </div>
+    </div>
+  )
 }
 
 export default function CreateEvent() {
   const navigate = useNavigate()
-  const [step, setStep] = useState(1)
+  const [params] = useSearchParams()
+  const [step, setStep] = useState(0)
   const [categories, setCategories] = useState([])
   const [session, setSession] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
-
-  // Form state
-  const [form, setForm] = useState({
-    category: '', subcategory: '', customCategory: '',
-    title: '', description: '', image: null, imagePreview: null,
-    venueType: 'physical', venueName: '', venueAddress: '', meetingLink: '',
-    startDate: '', endDate: '', startTime: '', endTime: '',
-    isFree: true, price: '', currency: 'NGN', paymentLink: '',
-    maxCapacity: '', visibility: 'public',
-    asoEbiDetails: '', asoEbiLink: '',
-    organizerName: '', organizerLogo: null, organizerLogoPreview: null,
-    sponsors: [{ name: '', logoUrl: '', link: '' }],
-    coAdminEmails: [''],
+  const [image, setImage] = useState(null)
+  const [logo, setLogo] = useState(null)
+  const [preview, setPreview] = useState(false)
+  const [sales, setSales] = useState({ enabled: false, commission: 5 })
+  const [payout, setPayout] = useState(undefined)
+  const [done, setDone] = useState(null)
+  const [form, setForm] = useState(() => {
+    let draft = null
+    try { draft = JSON.parse(localStorage.getItem(DRAFT) || 'null') } catch { /* storage blocked */ }
+    const date = params.get('date')
+    return { ...BLANK, ...(draft || {}), ...(date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? { startDate: date } : {}) }
   })
 
   useEffect(() => {
     supabase?.auth.getSession().then(({ data }) => {
       setSession(data?.session)
-      if (!data?.session) navigate('/auth?redirect=/pass/create')
+      if (!data?.session) navigate(`/auth?redirect=${encodeURIComponent(`/pass/create${window.location.search}`)}`)
     })
-    // Load categories
-    supabase?.from('event_categories').select('*').order('name').then(({ data }) => {
-      setCategories(data || [])
-    })
+    supabase?.from('event_categories').select('name').order('name').then(({ data }) => setCategories((data || []).map((c) => c.name)))
+    ticketSales().then(setSales)
+    myEventPayout().then(setPayout).catch(() => setPayout(null))
   }, [navigate])
 
-  function update(key, val) { setForm(p => ({ ...p, [key]: val })) }
+  // keep a draft on this device (not the images)
+  useEffect(() => {
+    if (done) return
+    const t = setTimeout(() => { try { localStorage.setItem(DRAFT, JSON.stringify(form)) } catch { /* storage blocked */ } }, 400)
+    return () => clearTimeout(t)
+  }, [form, done])
 
-  async function handleSubmit() {
+  const update = (k, v) => setForm((p) => ({ ...p, [k]: v }))
+  const sellOnWanda = !form.isFree && form.payMode === 'wanda' && sales.enabled
+  const fields = form.fields
+  const setFields = (f) => update('fields', f)
+  const imageUrl = useMemo(() => (image ? URL.createObjectURL(image) : null), [image])
+  const logoUrl = useMemo(() => (logo ? URL.createObjectURL(logo) : null), [logo])
+  useEffect(() => () => { if (imageUrl) URL.revokeObjectURL(imageUrl) }, [imageUrl])
+  useEffect(() => () => { if (logoUrl) URL.revokeObjectURL(logoUrl) }, [logoUrl])
+
+  const problem = (() => {
+    if (step === 0) {
+      if ((form.category === '_custom' ? form.customCategory.trim() : form.category) === '') return 'Pick a category'
+      if (form.title.trim().length < 3) return 'Give your event a name'
+    }
+    if (step === 1) {
+      if (!form.startDate) return 'Pick a start date'
+      if (form.startDate < todayKey()) return 'The start date has passed'
+      if (form.endDate && form.endDate < form.startDate) return 'The end date is before the start'
+      if (form.venueType !== 'virtual' && !form.venueName.trim()) return 'Add the venue'
+      if (form.venueType !== 'physical' && !/^https?:\/\/\S+\.\S+/.test(form.meetingLink.trim())) return 'Add the meeting link (starting with https://)'
+    }
+    if (step === 2 && !form.isFree) {
+      const p = Number(form.price)
+      if (!(p > 0)) return 'Set the ticket price'
+      if (sellOnWanda && p < 100) return 'Tickets sold on Wanda start at ₦100'
+      if (sellOnWanda && !payout) return 'Connect the bank account for ticket sales'
+      if (!sellOnWanda && !form.paymentLink.trim()) return 'Tell guests how to pay you'
+      if (form.maxCapacity && !(Number(form.maxCapacity) >= 1)) return 'Capacity must be 1 or more'
+    }
+    if (step === 3) {
+      const bad = fields.find((f) => !f.label.trim() || ((f.type === 'choice' || f.type === 'multi') && f.options.filter((o) => o.trim()).length < 2))
+      if (bad) return !bad.label.trim() ? 'Every question needs a title (or delete it)' : `“${bad.label}” needs at least two options`
+    }
+    return null
+  })()
+
+  async function publish() {
     if (!session) return navigate('/auth?redirect=/pass/create')
     setSubmitting(true)
     setError(null)
     try {
-      let imageUrl = null
-      if (form.image) {
-        imageUrl = await uploadFile(form.image, 'events')
-      }
-
+      const imageUrlUp = image ? await uploadFile(image, 'events') : null
+      const logoUrlUp = logo ? await uploadFile(logo, 'events') : null
       const cat = form.category === '_custom' ? form.customCategory.trim() : form.category
-      // If custom category, insert into event_categories
-      if (form.category === '_custom' && form.customCategory.trim()) {
-        await supabase.from('event_categories')
-          .upsert({ name: form.customCategory.trim(), is_custom: true, created_by: session.user.id },
-            { onConflict: 'name' })
+      if (form.category === '_custom' && cat) {
+        await supabase.from('event_categories').upsert({ name: cat, is_custom: true, created_by: session.user.id }, { onConflict: 'name' })
       }
-
-      const slug = generateSlug(form.title)
-
-      // Upload organizer logo if provided
-      let orgLogoUrl = null
-      if (form.organizerLogo) {
-        orgLogoUrl = await uploadFile(form.organizerLogo, 'events')
-      }
-
-      // Filter valid sponsors
-      const validSponsors = form.sponsors.filter(s => s.name.trim()).map(s => ({
-        name: s.name.trim(), link: s.link.trim() || null
-      }))
-
-      const { error: insertError } = await supabase.from('events').insert({
+      const slug = slugify(form.title)
+      const sponsors = form.sponsors.filter((s) => s.name.trim()).map((s) => ({ name: s.name.trim(), link: s.link.trim() || null }))
+      const questions = cleanFields(fields)
+      const row = {
         organizer_id: session.user.id,
         title: form.title.trim(),
         slug,
         description: form.description.trim() || null,
         category: cat,
-        subcategory: form.subcategory.trim() || null,
-        image_url: imageUrl,
+        image_url: imageUrlUp,
         venue_type: form.venueType,
-        venue_name: form.venueName.trim() || null,
-        venue_address: form.venueAddress.trim() || null,
-        meeting_link: form.meetingLink.trim() || null,
-        start_date: new Date(form.startDate + 'T' + (form.startTime || '00:00')).toISOString(),
-        end_date: form.endDate ? new Date(form.endDate + 'T' + (form.endTime || '23:59')).toISOString() : null,
+        venue_name: form.venueType === 'virtual' ? null : form.venueName.trim() || null,
+        venue_address: form.venueType === 'virtual' ? null : form.venueAddress.trim() || null,
+        meeting_link: form.venueType === 'physical' ? null : form.meetingLink.trim() || null,
+        start_date: new Date(`${form.startDate}T${form.startTime || '00:00'}`).toISOString(),
+        end_date: form.endDate ? new Date(`${form.endDate}T${form.endTime || '23:59'}`).toISOString() : null,
         start_time: form.startTime || null,
         end_time: form.endTime || null,
         is_free: form.isFree,
-        price: form.isFree ? null : parseFloat(form.price) || null,
-        currency: form.currency,
-        payment_link: form.isFree ? null : form.paymentLink.trim() || null,
-        max_capacity: form.maxCapacity ? parseInt(form.maxCapacity) : null,
+        price: form.isFree ? null : Number(form.price),
+        currency: sellOnWanda ? 'NGN' : form.currency,
+        payment_link: form.isFree || sellOnWanda ? null : form.paymentLink.trim(),
+        max_capacity: form.maxCapacity ? parseInt(form.maxCapacity, 10) : null,
         visibility: form.visibility,
         aso_ebi_details: form.asoEbiDetails.trim() || null,
         aso_ebi_link: form.asoEbiLink.trim() || null,
         organizer_name: form.organizerName.trim() || null,
-        organizer_logo_url: orgLogoUrl || null,
-        sponsors: validSponsors.length > 0 ? validSponsors : null,
+        organizer_logo_url: logoUrlUp,
+        sponsors: sponsors.length ? sponsors : null,
         status: 'published',
-      })
-      if (insertError) throw insertError
-
-      // Insert co-admins
-      const validEmails = form.coAdminEmails.filter(e => e.trim() && e.includes('@'))
-      if (validEmails.length > 0) {
-        const { data: eventData } = await supabase.from('events').select('id').eq('slug', slug).single()
-        if (eventData) {
-          await supabase.from('event_admins').insert(
-            validEmails.map(email => ({
-              event_id: eventData.id, email: email.trim().toLowerCase(),
-              role: 'admin', invited_by: session.user.id, status: 'pending'
-            }))
-          )
-        }
+        // only sent when used, so events still publish on a database without the 13 October update
+        ...(questions.length ? { registration_fields: questions } : {}),
+        ...(sellOnWanda ? { pay_in_app: true } : {}),
       }
-
-      navigate(`/pass/${slug}`)
+      const { error: e } = await supabase.from('events').insert(row)
+      if (e) {
+        if (/registration_fields|pay_in_app|column/i.test(e.message)) throw new Error('Questions and ticket sales are being switched on. Try again shortly, or publish without them.')
+        throw e
+      }
+      try { localStorage.removeItem(DRAFT) } catch { /* storage blocked */ }
+      trackFeature('event.created', { questions: questions.length, paid: !form.isFree, in_app: sellOnWanda })
+      const d = new Date(`${form.startDate}T${form.startTime || '00:00'}`)
+      setDone({ slug, title: row.title, when: d.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' }) + (form.startTime ? `, ${d.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}` : '') })
+      window.scrollTo(0, 0)
     } catch (e) {
-      setError(e.message || 'Failed to create event')
+      setError(e.message || 'The event didn’t publish. Try again.')
     }
     setSubmitting(false)
   }
 
-  const totalSteps = 6
-  const canNext = () => {
-    if (step === 1) return form.category && form.title.trim().length >= 3
-    if (step === 2) return (form.venueType === 'virtual' ? form.meetingLink.trim() : form.venueName.trim())
-    if (step === 3) return form.startDate
-    return true
-  }
+  if (done) return <Published event={done} onAnother={() => { setDone(null); setForm(BLANK); setImage(null); setLogo(null); setStep(0) }} />
+
+  const next = () => { if (problem) { toast(problem); return } setStep((s) => s + 1); window.scrollTo(0, 0) }
+  const back = () => (step > 0 ? setStep((s) => s - 1) : navigate(-1))
+  const moveField = (i, dir) => { const f = [...fields]; const [x] = f.splice(i, 1); f.splice(i + dir, 0, x); setFields(f) }
+  const startLabel = form.startDate ? new Date(`${form.startDate}T${form.startTime || '00:00'}`).toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : ''
 
   return (
-    <div className="ce-wrapper">
-      <div className="ce-container">
-        {/* Header */}
-        <div className="ce-header">
-          <button className="ce-back" onClick={() => step > 1 ? setStep(s => s - 1) : navigate('/pass')}>
-            <ArrowLeftRegular fontSize={18} />
-          </button>
-          <div className="ce-progress">
-            {Array.from({ length: totalSteps }, (_, i) => (
-              <div key={i} className={`ce-dot ${i + 1 <= step ? 'active' : ''} ${i + 1 === step ? 'current' : ''}`} />
+    <div className="ce">
+      <header className="ce-top">
+        <button className="ce-icon" aria-label={step ? 'Back' : 'Close'} onClick={back}><ArrowLeftRegular /></button>
+        <span><small>Step {step + 1} of {STEPS.length}</small><b>{STEPS[step]}</b></span>
+      </header>
+      <div className="ce-bar" aria-hidden="true"><i style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} /></div>
+
+      {step === 0 && (
+        <section className="ce-step">
+          <h1>What are you hosting?</h1>
+          <div className="ce-chips" role="radiogroup" aria-label="Category">
+            {[...categories, '_custom'].map((c) => (
+              <button key={c} type="button" role="radio" aria-checked={form.category === c} className={form.category === c ? 'on' : ''} onClick={() => update('category', c)}>{c === '_custom' ? 'Something else' : c}</button>
             ))}
           </div>
-          <span className="ce-step-label">Step {step}/{totalSteps}</span>
-        </div>
+          {form.category === '_custom' && <input className="ce-in" placeholder="Type the category, e.g. Brunch, Pool party" maxLength={40} value={form.customCategory} onChange={(e) => update('customCategory', e.target.value)} />}
+          <label className="ce-f"><span>Event name</span><input className="ce-in ce-in--lg" placeholder="Give it a name people will remember" maxLength={80} value={form.title} onChange={(e) => update('title', e.target.value)} /></label>
+          <label className="ce-f"><span>About (optional)</span><textarea className="ce-in" rows={4} maxLength={2000} placeholder="What should guests expect? Dress code, line-up, what to bring…" value={form.description} onChange={(e) => update('description', e.target.value)} /></label>
+          <label className={`ce-poster ${imageUrl ? 'has' : ''}`}>
+            {imageUrl ? <img src={imageUrl} alt="Event poster preview" /> : <span><ImageRegular /><b>Add a poster or photo</b><small>Events with a poster get far more RSVPs</small></span>}
+            <input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) setImage(f); e.target.value = '' }} />
+          </label>
+        </section>
+      )}
 
-        {/* Step 1: Category + Details */}
-        {step === 1 && (
-          <div className="ce-step">
-            <h2 className="ce-title">What are you planning?</h2>
-            <p className="ce-subtitle">Pick a category and name your event</p>
-
-            <select className="ce-input"
-              value={form.category}
-              onChange={e => update('category', e.target.value)}>
-              <option value="">Select a category</option>
-              {categories.map(cat => (
-                <option key={cat.name} value={cat.name}>{cat.name}</option>
-              ))}
-              <option value="_custom">Other (type your own)</option>
-            </select>
-
-            {form.category === '_custom' && (
-              <input className="ce-input" placeholder="Type category, e.g. Brunch, Pool Party..."
-                value={form.customCategory} onChange={e => update('customCategory', e.target.value)} />
-            )}
-
-            <input className="ce-input ce-input-lg" placeholder="Event title *"
-              value={form.title} onChange={e => update('title', e.target.value)} maxLength={80} />
-
-            <textarea className="ce-textarea" placeholder="Add a description (optional)"
-              value={form.description} onChange={e => update('description', e.target.value)}
-              rows={3} maxLength={500} />
-
-            <label className="ce-upload-label">
-              <ImageRegular fontSize={18} /> {form.imagePreview ? 'Change Image' : 'Upload Event Image (optional)'}
-              <input type="file" accept="image/*" hidden onChange={e => {
-                const f = e.target.files?.[0]
-                if (f) { update('image', f); update('imagePreview', URL.createObjectURL(f)) }
-              }} />
-            </label>
-            {form.imagePreview && <img src={form.imagePreview} alt="Preview" className="ce-preview-img" />}
+      {step === 1 && (
+        <section className="ce-step">
+          <h1>When and where?</h1>
+          <div className="ce-two">
+            <label className="ce-f"><span>Starts</span><input className="ce-in" type="date" min={todayKey()} value={form.startDate} onChange={(e) => update('startDate', e.target.value)} /></label>
+            <label className="ce-f"><span>Time</span><input className="ce-in" type="time" value={form.startTime} onChange={(e) => update('startTime', e.target.value)} /></label>
+            <label className="ce-f"><span>Ends (optional)</span><input className="ce-in" type="date" min={form.startDate || todayKey()} value={form.endDate} onChange={(e) => update('endDate', e.target.value)} /></label>
+            <label className="ce-f"><span>Time</span><input className="ce-in" type="time" value={form.endTime} onChange={(e) => update('endTime', e.target.value)} /></label>
           </div>
-        )}
+          <div className="ce-seg" role="radiogroup" aria-label="Venue type">
+            {VENUES.map(([v, l, Icon]) => <button key={v} type="button" role="radio" aria-checked={form.venueType === v} className={form.venueType === v ? 'on' : ''} onClick={() => update('venueType', v)}><Icon /> {l}</button>)}
+          </div>
+          {form.venueType !== 'virtual' && (
+            <>
+              <label className="ce-f"><span>Venue</span><input className="ce-in" placeholder="e.g. Muri Okunola Park" maxLength={120} value={form.venueName} onChange={(e) => update('venueName', e.target.value)} /></label>
+              <label className="ce-f"><span>Address (optional)</span><input className="ce-in" placeholder="Street, area" maxLength={200} value={form.venueAddress} onChange={(e) => update('venueAddress', e.target.value)} /></label>
+            </>
+          )}
+          {form.venueType !== 'physical' && (
+            <label className="ce-f"><span>Meeting link</span><input className="ce-in" type="url" inputMode="url" placeholder="https://meet.google.com/…" value={form.meetingLink} onChange={(e) => update('meetingLink', e.target.value)} /><small>Only guests who RSVP see it.</small></label>
+          )}
+        </section>
+      )}
 
-        {/* Step 2: Venue */}
-        {step === 2 && (
-          <div className="ce-step">
-            <h2 className="ce-title"><LocationRegular fontSize={22} /> Where?</h2>
-            <p className="ce-subtitle">Set the venue for your event</p>
-
-            <div className="ce-venue-types">
-              {VENUE_TYPES.map(vt => (
-                <button key={vt.id}
-                  className={`ce-venue-chip ${form.venueType === vt.id ? 'selected' : ''}`}
-                  onClick={() => update('venueType', vt.id)}>
-                  <strong>{vt.label}</strong>
-                  <span>{vt.desc}</span>
+      {step === 2 && (
+        <section className="ce-step">
+          <h1>Tickets</h1>
+          <div className="ce-cards">
+            <button type="button" className={`ce-card ${form.isFree ? 'on' : ''}`} onClick={() => update('isFree', true)}>
+              <TicketDiagonalRegular /><b>Free</b><small>Guests RSVP and get a pass</small>
+            </button>
+            <button type="button" className={`ce-card ${!form.isFree ? 'on' : ''}`} onClick={() => update('isFree', false)}>
+              <WalletRegular /><b>Paid</b><small>Sell tickets or collect a fee</small>
+            </button>
+          </div>
+          {!form.isFree && (
+            <>
+              <div className="ce-subhead">How will guests pay?</div>
+              <div className="ce-cards">
+                <button type="button" className={`ce-card ${form.payMode === 'wanda' ? 'on' : ''}`} disabled={!sales.enabled} onClick={() => update('payMode', 'wanda')}>
+                  <b>On Wanda</b>
+                  <small>{sales.enabled ? `Card, transfer or USSD by Paystack. Paid into your bank; Wanda keeps ${sales.commission}%.` : 'Coming soon: card and transfer payments.'}</small>
+                  {sales.enabled && <em>Recommended</em>}
                 </button>
-              ))}
-            </div>
-
-            {(form.venueType === 'physical' || form.venueType === 'both') && (
-              <>
-                <input className="ce-input" placeholder="Venue name *"
-                  value={form.venueName} onChange={e => update('venueName', e.target.value)} />
-                <input className="ce-input" placeholder="Address"
-                  value={form.venueAddress} onChange={e => update('venueAddress', e.target.value)} />
-              </>
-            )}
-            {(form.venueType === 'virtual' || form.venueType === 'both') && (
-              <div className="ce-field-group">
-                <label><VideoRegular fontSize={16} /> Meeting Link *</label>
-                <input className="ce-input" placeholder="https://meet.google.com/... or zoom link"
-                  value={form.meetingLink} onChange={e => update('meetingLink', e.target.value)} />
+                <button type="button" className={`ce-card ${form.payMode === 'self' || !sales.enabled ? 'on' : ''}`} onClick={() => update('payMode', 'self')}>
+                  <b>I’ll collect it</b><small>Share your account or a link. You confirm who has paid.</small>
+                </button>
               </div>
-            )}
-          </div>
-        )}
-
-        {/* Step 3: Date & Time */}
-        {step === 3 && (
-          <div className="ce-step">
-            <h2 className="ce-title"><CalendarRegular fontSize={22} /> When?</h2>
-            <p className="ce-subtitle">Set the date and time</p>
-            <div className="ce-row">
-              <div className="ce-field-group">
-                <label>Start Date *</label>
-                <input className="ce-input" type="date" value={form.startDate}
-                  onChange={e => update('startDate', e.target.value)} />
-              </div>
-              <div className="ce-field-group">
-                <label>End Date</label>
-                <input className="ce-input" type="date" value={form.endDate}
-                  onChange={e => update('endDate', e.target.value)} />
-              </div>
-            </div>
-            <div className="ce-row">
-              <div className="ce-field-group">
-                <label>Start Time</label>
-                <input className="ce-input" type="time" value={form.startTime}
-                  onChange={e => update('startTime', e.target.value)} />
-              </div>
-              <div className="ce-field-group">
-                <label>End Time</label>
-                <input className="ce-input" type="time" value={form.endTime}
-                  onChange={e => update('endTime', e.target.value)} />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Step 4: Pricing & Capacity */}
-        {step === 4 && (
-          <div className="ce-step">
-            <h2 className="ce-title"><MoneyRegular fontSize={22} /> Pricing & Capacity</h2>
-            <p className="ce-subtitle">Set pricing and attendee limits</p>
-
-            <div className="ce-toggle-row">
-              <span>This event is free</span>
-              <button className={`ce-toggle ${form.isFree ? 'on' : ''}`}
-                onClick={() => update('isFree', !form.isFree)}>
-                <div className="ce-toggle-thumb" />
-              </button>
-            </div>
-
-            {!form.isFree && (
-              <>
-                <div className="ce-row">
-                  <div className="ce-field-group" style={{ flex: 1 }}>
-                    <label>Price</label>
-                    <div style={{ display: 'flex', gap: '0.5rem' }}>
-                      <select className="ce-input" value={form.currency}
-                        onChange={e => update('currency', e.target.value)}
-                        style={{ width: '90px', flex: 'none' }}>
-                        <option value="NGN">₦ NGN</option>
-                        <option value="USD">$ USD</option>
-                        <option value="GBP">£ GBP</option>
-                        <option value="EUR">€ EUR</option>
+              <div className="ce-two">
+                <label className="ce-f">
+                  <span>Price per ticket</span>
+                  <span className="ce-money">
+                    {sellOnWanda ? <i>₦</i> : (
+                      <select value={form.currency} aria-label="Currency" onChange={(e) => update('currency', e.target.value)}>
+                        <option value="NGN">₦</option><option value="USD">$</option><option value="GBP">£</option><option value="EUR">€</option>
                       </select>
-                      <input className="ce-input" type="number" inputMode="decimal" step="any" min="0"
-                        placeholder="e.g. 5000"
-                        value={form.price} onChange={e => update('price', e.target.value)} />
-                    </div>
-                  </div>
-                </div>
-                <div className="ce-field-group">
-                  <label><LinkRegular fontSize={14} /> Payment Link / Bank Details</label>
-                  <input className="ce-input" placeholder="Bank account details or WhatsApp link"
-                    value={form.paymentLink} onChange={e => update('paymentLink', e.target.value)} />
-                </div>
-              </>
-            )}
-
-            <div className="ce-field-group">
-              <label><PeopleRegular fontSize={14} /> Max Capacity (leave empty for unlimited)</label>
-              <input className="ce-input" type="number" placeholder="e.g. 50"
-                value={form.maxCapacity} onChange={e => update('maxCapacity', e.target.value)} />
-            </div>
-
-            <div style={{ marginTop: '1.25rem', padding: '1rem', background: 'rgba(156,39,176,0.06)', borderRadius: '12px', border: '1px solid rgba(156,39,176,0.15)' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600, fontSize: '0.9rem', color: '#ce93d8', marginBottom: '0.75rem' }}>
- Aso-Ebi / Souvenir Sales (Optional)
-              </label>
-              <textarea className="ce-input" placeholder="Describe the Aso-Ebi, souvenir package, or dress code details..."
-                value={form.asoEbiDetails} onChange={e => update('asoEbiDetails', e.target.value)}
-                rows={3} style={{ resize: 'vertical', minHeight: '60px' }} />
-              <input className="ce-input" placeholder="Purchase link, WhatsApp number, or contact details"
-                value={form.asoEbiLink} onChange={e => update('asoEbiLink', e.target.value)}
-                style={{ marginTop: '0.5rem' }} />
-            </div>
-          </div>
-        )}
-
-        {/* Step 5: Organizer, Sponsors & Admins */}
-        {step === 5 && (
-          <div className="ce-step">
-            <h2 className="ce-title">Organizer & Sponsors</h2>
-            <p className="ce-subtitle">Brand your event with organizer details, sponsors, and co-admins</p>
-
-            {/* Organizer Branding */}
-            <div style={{ padding: '1rem', background: 'rgba(0,0,0,0.06)', borderRadius: '12px', border: '1px solid rgba(0,0,0,0.06)', marginBottom: '1.25rem' }}>
-              <label style={{ display: 'block', fontWeight: 600, fontSize: '0.9rem', color: 'var(--primary)', marginBottom: '0.75rem' }}>
- Organized By (Optional)
-              </label>
-              <input className="ce-input" placeholder="Company or organizer name, e.g. WhiteArts Events"
-                value={form.organizerName} onChange={e => update('organizerName', e.target.value)} />
-              <label className="ce-upload-label" style={{ marginTop: '0.5rem' }}>
-                <ImageRegular fontSize={16} /> {form.organizerLogoPreview ? 'Change Logo' : 'Upload Organizer Logo'}
-                <input type="file" accept="image/*" hidden onChange={e => {
-                  const f = e.target.files[0]
-                  if (f) update('organizerLogo', f) || update('organizerLogoPreview', URL.createObjectURL(f))
-                }} />
-              </label>
-              {form.organizerLogoPreview && <img src={form.organizerLogoPreview} alt="" style={{ height: 48, borderRadius: 8, marginTop: '0.5rem', objectFit: 'contain' }} />}
-            </div>
-
-            {/* Sponsors */}
-            <div style={{ padding: '1rem', background: 'rgba(59,130,246,0.06)', borderRadius: '12px', border: '1px solid rgba(59,130,246,0.15)', marginBottom: '1.25rem' }}>
-              <label style={{ display: 'block', fontWeight: 600, fontSize: '0.9rem', color: '#60a5fa', marginBottom: '0.75rem' }}>
- Event Sponsors (Optional)
-              </label>
-              {form.sponsors.map((s, i) => (
-                <div key={i} style={{ display: 'flex', gap: '0.4rem', marginBottom: '0.5rem', alignItems: 'center' }}>
-                  <input className="ce-input" placeholder="Sponsor name" style={{ flex: 1 }}
-                    value={s.name} onChange={e => {
-                      const arr = [...form.sponsors]; arr[i] = { ...arr[i], name: e.target.value }; update('sponsors', arr)
-                    }} />
-                  <input className="ce-input" placeholder="Website or link" style={{ flex: 1 }}
-                    value={s.link} onChange={e => {
-                      const arr = [...form.sponsors]; arr[i] = { ...arr[i], link: e.target.value }; update('sponsors', arr)
-                    }} />
-                  {form.sponsors.length > 1 && (
-                    <button type="button" onClick={() => {
-                      update('sponsors', form.sponsors.filter((_, j) => j !== i))
- }} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '1.2rem', padding: '0.25rem' }}></button>
-                  )}
-                </div>
-              ))}
-              <button type="button" className="btn btn-outline" style={{ fontSize: '0.8rem', padding: '0.4rem 0.8rem' }}
-                onClick={() => update('sponsors', [...form.sponsors, { name: '', logoUrl: '', link: '' }])}>
-                + Add Sponsor
-              </button>
-            </div>
-
-            {/* Co-Admin Invites */}
-            <div style={{ padding: '1rem', background: 'rgba(168,85,247,0.06)', borderRadius: '12px', border: '1px solid rgba(168,85,247,0.15)' }}>
-              <label style={{ display: 'block', fontWeight: 600, fontSize: '0.9rem', color: '#c084fc', marginBottom: '0.75rem' }}>
- Invite Co-Admins (Optional)
-              </label>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
-                Co-admins can manage RSVPs and event details. Enter their email addresses.
-              </p>
-              {form.coAdminEmails.map((email, i) => (
-                <div key={i} style={{ display: 'flex', gap: '0.4rem', marginBottom: '0.5rem', alignItems: 'center' }}>
-                  <input className="ce-input" type="email" placeholder="co-admin@email.com" style={{ flex: 1 }}
-                    value={email} onChange={e => {
-                      const arr = [...form.coAdminEmails]; arr[i] = e.target.value; update('coAdminEmails', arr)
-                    }} />
-                  {form.coAdminEmails.length > 1 && (
-                    <button type="button" onClick={() => {
-                      update('coAdminEmails', form.coAdminEmails.filter((_, j) => j !== i))
- }} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '1.2rem', padding: '0.25rem' }}></button>
-                  )}
-                </div>
-              ))}
-              <button type="button" className="btn btn-outline" style={{ fontSize: '0.8rem', padding: '0.4rem 0.8rem' }}
-                onClick={() => update('coAdminEmails', [...form.coAdminEmails, ''])}>
-                + Add Another
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Step 6: Visibility & Publish */}
-        {step === 6 && (
-          <div className="ce-step">
-            <h2 className="ce-title">Almost done!</h2>
-            <p className="ce-subtitle">Choose visibility and publish your event</p>
-
-            <div className="ce-visibility">
-              <button className={`ce-vis-card ${form.visibility === 'public' ? 'selected' : ''}`}
-                onClick={() => update('visibility', 'public')}>
-                <span className="ce-vis-icon"><GlobeRegular /></span>
-                <strong>Public</strong>
-                <span>Visible on Wanda: hero, events, pass pages</span>
-              </button>
-              <button className={`ce-vis-card ${form.visibility === 'private' ? 'selected' : ''}`}
-                onClick={() => update('visibility', 'private')}>
-                <span className="ce-vis-icon"><LockClosedRegular /></span>
-                <strong>Private</strong>
-                <span>Invite only: accessible via shareable link</span>
-              </button>
-            </div>
-
-            {/* Summary */}
-            <div className="ce-summary">
-              <h3>Event Summary</h3>
-              {form.imagePreview && <img src={form.imagePreview} alt="" className="ce-summary-img" />}
-              <div className="ce-summary-row"><strong>Title:</strong> {form.title}</div>
-              <div className="ce-summary-row"><strong>Category:</strong> {form.category === '_custom' ? form.customCategory : form.category}</div>
-              <div className="ce-summary-row"><strong>Venue:</strong> {form.venueType === 'virtual' ? 'Online' : form.venueName || 'TBD'}</div>
-              <div className="ce-summary-row"><strong>Date:</strong> {form.startDate}{form.endDate ? ` to ${form.endDate}` : ''}</div>
-              {form.startTime && <div className="ce-summary-row"><strong>Time:</strong> {form.startTime}{form.endTime ? ` to ${form.endTime}` : ''}</div>}
- <div className="ce-summary-row"><strong>Price:</strong> {form.isFree ? 'Free ' : `${form.currency === 'NGN' ? '₦' : form.currency === 'USD' ? '$' : form.currency === 'GBP' ? '£' : '€'}${Number(form.price || 0).toLocaleString()}`}</div>
-              <div className="ce-summary-row"><strong>Capacity:</strong> {form.maxCapacity || 'Unlimited'}</div>
- <div className="ce-summary-row"><strong>Visibility:</strong> {form.visibility === 'public' ? 'Public' : 'Private'}</div>
-              {form.organizerName && <div className="ce-summary-row"><strong>Organized by:</strong> {form.organizerName}</div>}
-              {form.sponsors.filter(s => s.name.trim()).length > 0 && (
-                <div className="ce-summary-row"><strong>Sponsors:</strong> {form.sponsors.filter(s => s.name.trim()).map(s => s.name).join(', ')}</div>
+                    )}
+                    <input className="ce-in" type="number" inputMode="decimal" min="0" step="any" placeholder="5000" value={form.price} onChange={(e) => update('price', e.target.value)} />
+                  </span>
+                </label>
+                <label className="ce-f"><span><PeopleRegular /> Capacity (optional)</span><input className="ce-in" type="number" inputMode="numeric" min="1" placeholder="Unlimited" value={form.maxCapacity} onChange={(e) => update('maxCapacity', e.target.value)} /></label>
+              </div>
+              {sellOnWanda && Number(form.price) > 0 && (
+                <p className="ce-hint">You receive about <b>{naira(Number(form.price) * (1 - sales.commission / 100))}</b> per ticket after Wanda’s {sales.commission}%. Paystack’s fee comes out of each payout.</p>
               )}
-              {form.coAdminEmails.filter(e => e.trim()).length > 0 && (
-                <div className="ce-summary-row"><strong>Co-Admins:</strong> {form.coAdminEmails.filter(e => e.trim()).join(', ')}</div>
+              {sellOnWanda && payout !== undefined && <EventPayoutSetup payout={payout} commission={sales.commission} onConnected={setPayout} />}
+              {!sellOnWanda && (
+                <label className="ce-f"><span>How to pay you</span><textarea className="ce-in" rows={3} maxLength={500} placeholder="Bank name, account number and name, or a payment link" value={form.paymentLink} onChange={(e) => update('paymentLink', e.target.value)} /><small>Guests see this after they RSVP.</small></label>
               )}
+            </>
+          )}
+          {form.isFree && (
+            <label className="ce-f"><span><PeopleRegular /> Capacity (optional)</span><input className="ce-in" type="number" inputMode="numeric" min="1" placeholder="Unlimited" value={form.maxCapacity} onChange={(e) => update('maxCapacity', e.target.value)} /><small>RSVPs close when it’s full.</small></label>
+          )}
+        </section>
+      )}
+
+      {step === 3 && (
+        <section className="ce-step">
+          <h1>Registration form</h1>
+          <p className="ce-lead">Guests give their name{!form.isFree && sellOnWanda ? ' and email' : ''} already. Ask anything else you need, like a form.</p>
+          {fields.map((f, i) => (
+            <QuestionEditor key={f.id} field={f} index={i} count={fields.length}
+              onChange={(nf) => setFields(fields.map((x) => (x.id === f.id ? nf : x)))}
+              onRemove={() => setFields(fields.filter((x) => x.id !== f.id))}
+              onMove={(dir) => moveField(i, dir)} />
+          ))}
+          {fields.length < 20 && (
+            <div className="ce-addq">
+              <button type="button" className="ui-btn ui-btn--primary" onClick={() => setFields([...fields, newField()])}><AddRegular /> Add a question</button>
+              <div className="ce-presets">
+                {PRESETS.filter((p) => !fields.some((f) => f.label === p.label)).map((p) => (
+                  <button key={p.label} type="button" onClick={() => setFields([...fields, { ...newField(p.type), ...p, options: p.options ? [...p.options] : undefined }])}><AddRegular /> {p.label}</button>
+                ))}
+              </div>
             </div>
+          )}
+          {fields.length > 0 && (
+            <>
+              <button type="button" className="ce-preview-btn" onClick={() => setPreview((v) => !v)}><EyeRegular /> {preview ? 'Hide preview' : 'Preview what guests see'}</button>
+              {preview && <div className="ce-preview">{fields.map((f) => <FieldInput key={f.id} field={f} value={undefined} onChange={() => {}} preview />)}</div>}
+            </>
+          )}
+        </section>
+      )}
 
-            {error && <p className="ce-error">{error}</p>}
+      {step === 4 && (
+        <section className="ce-step">
+          <h1>Finishing touches</h1>
+          <div className="ce-subhead">Who can see it</div>
+          <div className="ce-cards">
+            <button type="button" className={`ce-card ${form.visibility === 'public' ? 'on' : ''}`} onClick={() => update('visibility', 'public')}><GlobeRegular /><b>Public</b><small>Listed on Wanda Events and the calendar</small></button>
+            <button type="button" className={`ce-card ${form.visibility === 'private' ? 'on' : ''}`} onClick={() => update('visibility', 'private')}><LockClosedRegular /><b>Invite only</b><small>Only people with the link can find it</small></button>
           </div>
-        )}
+          <div className="ce-subhead">Organiser (optional)</div>
+          <div className="ce-org">
+            <label className="ce-logo">{logoUrl ? <img src={logoUrl} alt="Logo preview" /> : <ImageRegular />}<input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) setLogo(f); e.target.value = '' }} /></label>
+            <input className="ce-in" placeholder="Brand or organiser name" maxLength={80} value={form.organizerName} onChange={(e) => update('organizerName', e.target.value)} />
+          </div>
+          <div className="ce-subhead">Sponsors (optional)</div>
+          {form.sponsors.map((s, i) => (
+            <div key={i} className="ce-sponsor">
+              <input className="ce-in" placeholder="Sponsor" maxLength={60} value={s.name} onChange={(e) => update('sponsors', form.sponsors.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+              <input className="ce-in" placeholder="Website (optional)" maxLength={200} value={s.link} onChange={(e) => update('sponsors', form.sponsors.map((x, j) => (j === i ? { ...x, link: e.target.value } : x)))} />
+              {form.sponsors.length > 1 && <button type="button" className="ce-icon" aria-label="Remove sponsor" onClick={() => update('sponsors', form.sponsors.filter((_, j) => j !== i))}><DismissRegular /></button>}
+            </div>
+          ))}
+          {form.sponsors.length < 10 && <button type="button" className="ce-text-btn" onClick={() => update('sponsors', [...form.sponsors, { name: '', link: '' }])}><AddRegular /> Add sponsor</button>}
+          <div className="ce-subhead">Aso-ebi or souvenirs (optional)</div>
+          <textarea className="ce-in" rows={3} maxLength={1500} placeholder="Colours, fabric, prices, dress code…" value={form.asoEbiDetails} onChange={(e) => update('asoEbiDetails', e.target.value)} />
+          <input className="ce-in" placeholder="Where to order: link or WhatsApp number" maxLength={200} value={form.asoEbiLink} onChange={(e) => update('asoEbiLink', e.target.value)} />
+        </section>
+      )}
 
-        {/* Navigation */}
-        <div className="ce-nav">
-          {step > 1 && (
-            <button className="btn btn-outline" onClick={() => setStep(s => s - 1)}>← Back</button>
-          )}
-          <div style={{ flex: 1 }} />
-          {step < totalSteps ? (
-            <button className="btn btn-primary" disabled={!canNext()} onClick={() => setStep(s => s + 1)}>
-              Next →
-            </button>
-          ) : (
-            <button className="btn btn-primary ce-publish-btn" disabled={submitting} onClick={handleSubmit}>
-              <CheckmarkCircleRegular fontSize={18} />
- {submitting ? 'Publishing...' : 'Publish Event '}
-            </button>
-          )}
-        </div>
-      </div>
+      {step === 5 && (
+        <section className="ce-step">
+          <h1>Ready to publish?</h1>
+          <article className="ce-review">
+            {imageUrl ? <img src={imageUrl} alt="" /> : <span className="ce-review-blank"><TicketDiagonalRegular /></span>}
+            <div>
+              <small>{form.category === '_custom' ? form.customCategory : form.category}</small>
+              <h2>{form.title}</h2>
+              <p>{startLabel}{form.startTime ? ` · ${form.startTime}` : ''}</p>
+              <p>{form.venueType === 'virtual' ? 'Online' : form.venueName}{form.venueType === 'both' ? ' + online' : ''}</p>
+            </div>
+          </article>
+          <dl className="ce-sum">
+            <div><dt>Tickets</dt><dd>{form.isFree ? 'Free' : `${sellOnWanda ? '₦' : { NGN: '₦', USD: '$', GBP: '£', EUR: '€' }[form.currency]}${Number(form.price).toLocaleString('en-NG')} · ${sellOnWanda ? 'sold on Wanda' : 'you collect payment'}`}</dd></div>
+            <div><dt>Capacity</dt><dd>{form.maxCapacity || 'Unlimited'}</dd></div>
+            <div><dt>Questions</dt><dd>{cleanFields(fields).length || 'None'}</dd></div>
+            <div><dt>Visibility</dt><dd>{form.visibility === 'public' ? 'Public' : 'Invite only'}</dd></div>
+          </dl>
+          {error && <p className="ce-err" role="alert">{error}</p>}
+        </section>
+      )}
+
+      <footer className="ce-foot">
+        {step > 0 && <button type="button" className="ui-btn" onClick={back}>Back</button>}
+        {step < STEPS.length - 1
+          ? <button type="button" className={`ui-btn ui-btn--primary ${problem ? 'is-blocked' : ''}`} onClick={next}>Continue</button>
+          : <button type="button" className="ui-btn ui-btn--gold" disabled={submitting} onClick={publish}>{submitting ? 'Publishing…' : 'Publish event'}</button>}
+      </footer>
     </div>
   )
 }

@@ -1,7 +1,7 @@
 // POST /api/track  { token?, events: [...] }: first-party usage analytics.
 // Sent with navigator.sendBeacon (so no auth header: the access token, if any, rides in the body).
 // Location comes from Vercel's edge headers; the IP address itself is never stored.
-import { supabaseConfigured, userFromToken, serviceRpc } from './_supabase.js'
+import { supabaseConfigured, anonConfigured, userFromToken, serviceRpc, anonRpc } from './_supabase.js'
 
 const EVENTS = new Set(['session_start', 'page_view', 'page_time', 'feature', 'install_prompt', 'install', 'launch', 'error'])
 const VERTICALS = new Set(['home', 'explore', 'events', 'games', 'world', 'artisans', 'business', 'messages', 'deals', 'account', 'admin', 'other'])
@@ -25,13 +25,15 @@ function readJson(req) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') { res.status(405).end(); return }
-  if (!supabaseConfigured()) { res.status(204).end(); return }
+  if (!anonConfigured()) { res.status(204).end(); return }
+  const trusted = supabaseConfigured() // with the service key; otherwise the database checks each row itself
   let body
   try { body = await readJson(req) } catch { res.status(400).end(); return }
   const events = Array.isArray(body?.events) ? body.events.slice(0, MAX_BATCH) : []
   if (!events.length) { res.status(204).end(); return }
 
-  const user = body.token ? await userFromToken(String(body.token)).catch(() => null) : null
+  const token = typeof body.token === 'string' && body.token.length < 4000 ? body.token : null
+  const user = trusted && token ? await userFromToken(token).catch(() => null) : null
   const geo = {
     country: header(req, 'x-vercel-ip-country'),
     region: header(req, 'x-vercel-ip-country-region'),
@@ -61,7 +63,11 @@ export default async function handler(req, res) {
   }
   if (!rows.length) { res.status(204).end(); return }
   try {
-    await serviceRpc('analytics_ingest', { p_rows: rows })
+    if (trusted) await serviceRpc('analytics_ingest', { p_rows: rows })
+    else {
+      // analytics_track sets the user from the token; an expired token falls back to anonymous
+      await anonRpc('analytics_track', { p_rows: rows }, token).catch((e) => (token && /JWT|token/i.test(e.message) ? anonRpc('analytics_track', { p_rows: rows }) : Promise.reject(e)))
+    }
     res.status(204).end()
   } catch (err) {
     console.error('track', err.message)
