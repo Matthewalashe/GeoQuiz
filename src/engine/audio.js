@@ -26,8 +26,19 @@ export function toggleVibration() {
   return !on
 }
 
+/** Sound effects volume 0 to 100 (Play → Settings). */
+export function getSoundVolume() {
+  const v = parseInt(localStorage.getItem('wanda_sound_volume') || '80', 10)
+  return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 80
+}
+export function setSoundVolume(v) {
+  try { localStorage.setItem('wanda_sound_volume', String(Math.round(v))) } catch { /* storage blocked */ }
+}
+
 function playTone(freq, duration, type = 'sine', vol = 0.3) {
   if (!isSoundEnabled()) return
+  vol = vol * (getSoundVolume() / 80)
+  if (vol <= 0.0005) return
   try {
     const c = getCtx()
     const osc = c.createOscillator()

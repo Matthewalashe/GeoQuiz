@@ -1,16 +1,18 @@
 // Shared pieces for the 2D games (Map Quiz, PostCards, Trivia, PinPoint): one look for the lobby,
 // the HUD, answers, the quit dialog and the end of a round.
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import {
-  DismissRegular, FireFilled, ArrowLeftRegular, ArrowClockwiseRegular, ArrowRightRegular,
+  DismissRegular, FireFilled, SettingsRegular, ArrowLeftRegular, ArrowClockwiseRegular, ArrowRightRegular,
   CheckmarkCircleFilled, DismissCircleFilled, StarFilled, TrophyRegular,
 } from '@fluentui/react-icons'
 import { CoinIcon } from '../Coins.jsx'
 import { img } from '../../lib/imageOptimizer.js'
+import GameSettings from './GameSettings.jsx'
 import './games.css'
 
 /** Top bar while playing: exit, level, progress, timer, streak and score. */
 export function GameHud({ onExit, title, level, index, total, score, streak = 0, timeLeft = null, timeMax = null, floating = false }) {
+  const [settings, setSettings] = useState(false)
   const progress = total ? Math.min(1, index / total) : 0
   const low = timeLeft !== null && timeLeft <= 5
   return (
@@ -32,10 +34,12 @@ export function GameHud({ onExit, title, level, index, total, score, streak = 0,
           <span>{timeLeft}</span>
         </span>
       )}
+      <button type="button" className="gk-icon gk-icon--small" aria-label="Game settings" onClick={() => setSettings(true)}><SettingsRegular /></button>
       <div className="gk-hud-score">
         {streak >= 2 && <span className="gk-streak" key={streak}><FireFilled /> {streak}</span>}
         <b key={score}>{score.toLocaleString('en-NG')}</b>
       </div>
+      <GameSettings open={settings} onClose={() => setSettings(false)} />
     </header>
   )
 }

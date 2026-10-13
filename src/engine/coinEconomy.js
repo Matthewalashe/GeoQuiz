@@ -71,6 +71,7 @@ function reconcile(serverBalance, reason) {
 export async function getServerBalance() {
   const s = await serverUser()
   if (!s) return getBalance()
+  if (pending > 0 || rewardBatch > 0) { flushRewards(); await chain; if (pending > 0 || rewardBatch > 0) return getBalance() }
   try {
     const { data, error } = await s.supabase.from('wallets').select('coins, naira').eq('user_id', s.userId).maybeSingle()
     if (error) throw error
@@ -82,9 +83,77 @@ export async function getServerBalance() {
   return getBalance()
 }
 
+// ── Talking to the server wallet ──
+// Every coin change goes into one queue so the server sees them in the order they happened.
+// Small rewards (street pickups) are added up and sent together. The counter only adopts the
+// server's figure once nothing is waiting, so an older reply can never undo a newer pickup.
+let chain = Promise.resolve()
+let pending = 0           // operations queued or in flight
+let rewardBatch = 0       // reward coins not sent yet
+let rewardReasons = []
+let rewardTimer = null
+const GUEST_EARNED_KEY = 'wanda_guest_earned'
+
+function enqueue(op) {
+  pending++
+  chain = chain.then(op).catch((e) => console.warn('wallet:', e?.message || e)).finally(() => { pending-- })
+  return chain
+}
+
+/** Adopt the server balance only when this was the last thing in the queue. */
+function settle(serverBalance, reason) {
+  if (pending <= 1 && rewardBatch === 0) reconcile(serverBalance, reason)
+}
+
+function flushRewards() {
+  clearTimeout(rewardTimer); rewardTimer = null
+  if (!rewardBatch) return
+  const amount = rewardBatch
+  const reason = rewardReasons.length === 1 ? rewardReasons[0] : `${rewardReasons[0]} and ${rewardReasons.length - 1} more`
+  rewardBatch = 0; rewardReasons = []
+  enqueue(async () => {
+    const s = await serverUser()
+    if (!s) { addGuestEarned(amount); return }
+    let left = amount, last = null
+    while (left > 0) {
+      const part = Math.min(left, 1000) // the server takes at most 1,000 per call
+      const { data, error } = await s.supabase.rpc('wallet_reward', { p_amount: part, p_reason: String(reason).slice(0, 120) })
+      if (error) { console.warn('wallet_reward failed:', error.message); last = null; break }
+      last = data
+      left -= part
+      if (data?.reason === 'daily_cap') break
+    }
+    if (last && typeof last.new_balance === 'number') settle(last.new_balance, last.reason === 'daily_cap' ? 'daily_cap' : 'sync')
+    else if (pending <= 1 && !rewardBatch) await syncFromServer(s)
+  })
+}
+
+async function syncFromServer(s) {
+  const { data, error } = await s.supabase.from('wallets').select('coins, naira').eq('user_id', s.userId).maybeSingle()
+  if (error) return
+  setNaira(data?.naira ?? 0, 'sync')
+  reconcile(data?.coins ?? 0, 'sync')
+}
+
+function addGuestEarned(n) {
+  try { localStorage.setItem(GUEST_EARNED_KEY, String((parseInt(localStorage.getItem(GUEST_EARNED_KEY) || '0', 10) || 0) + n)) } catch { /* storage blocked */ }
+}
+
 /**
- * Credit the wallet. `serverAwarded: true` means the server already credits this reward
- * itself (via complete_level), so we only show it locally and then resync.
+ * Coins won while signed out are kept on this device; when the player signs in they go into
+ * the account (the server's daily reward cap still applies).
+ */
+export function claimGuestCoins() {
+  let earned = 0
+  try { earned = parseInt(localStorage.getItem(GUEST_EARNED_KEY) || '0', 10) || 0; localStorage.removeItem(GUEST_EARNED_KEY) } catch { /* storage blocked */ }
+  if (earned > 0) { rewardBatch += earned; rewardReasons.push('coins won before signing in'); flushRewards() }
+  return earned
+}
+
+/**
+ * Credit the wallet. Shows at once; the server is told shortly after (rewards within about a
+ * second are sent together). `serverAwarded: true` means the server already credited it
+ * (complete_level), so we only show it and then take the server's figure.
  */
 export function addCoins(amount, reason = 'earned', { serverAwarded = false } = {}) {
   amount = Math.floor(amount)
@@ -93,21 +162,15 @@ export function addCoins(amount, reason = 'earned', { serverAwarded = false } = 
   setBalance(newBal)
   logTransaction(amount, reason, newBal)
   announce(newBal, amount, reason)
-  serverReward(amount, reason, serverAwarded).catch(() => {})
-  return newBal
-}
-
-async function serverReward(amount, reason, serverAwarded) {
-  const s = await serverUser()
-  if (!s) return
   if (serverAwarded) {
-    // give complete_level a moment to land, then take the server's figure
-    setTimeout(() => { getServerBalance() }, 2500)
-    return
+    setTimeout(() => enqueue(async () => { const s = await serverUser(); if (s && pending <= 1 && !rewardBatch) await syncFromServer(s) }), 2500)
+    return newBal
   }
-  const { data, error } = await s.supabase.rpc('wallet_reward', { p_amount: Math.min(amount, 1000), p_reason: String(reason).slice(0, 120) })
-  if (error) { console.warn('wallet_reward failed:', error.message); getServerBalance(); return }
-  reconcile(data?.new_balance, data?.reason === 'daily_cap' ? 'daily_cap' : 'sync')
+  rewardBatch += amount
+  if (!rewardReasons.includes(reason)) rewardReasons.push(reason)
+  clearTimeout(rewardTimer)
+  rewardTimer = setTimeout(flushRewards, rewardBatch >= 1000 ? 0 : 1200)
+  return newBal
 }
 
 export function spendCoins(amount, reason = 'purchase') {
@@ -119,26 +182,32 @@ export function spendCoins(amount, reason = 'purchase') {
   setBalance(newBal)
   logTransaction(-amount, reason, newBal)
   announce(newBal, -amount, reason)
-  serverSpend(amount, reason).catch(() => {})
+  flushRewards() // earlier rewards reach the server before this spend
+  enqueue(async () => {
+    const s = await serverUser()
+    if (!s) return
+    const { data, error } = await s.supabase.rpc('wallet_spend', { p_amount: amount, p_reason: String(reason).slice(0, 120) })
+    if (error || !data?.success) {
+      if (error) console.warn('wallet_spend failed:', error.message)
+      if (pending <= 1 && !rewardBatch) await syncFromServer(s)
+      return
+    }
+    settle(data.new_balance, 'sync')
+  })
   return { success: true, balance: newBal }
 }
 
-async function serverSpend(amount, reason) {
-  const s = await serverUser()
-  if (!s) return
-  const { data, error } = await s.supabase.rpc('wallet_spend', { p_amount: amount, p_reason: String(reason).slice(0, 120) })
-  if (error || !data?.success) {
-    if (error) console.warn('wallet_spend failed:', error.message)
-    getServerBalance()
-    return
-  }
-  reconcile(data.new_balance, 'sync')
+// send any waiting rewards before the page goes away
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', flushRewards)
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushRewards() })
 }
 
 /** After sign-out the device goes back to a fresh guest play balance. */
 export function resetGuestWallet() {
   const before = getBalance()
   localStorage.removeItem(NAIRA_KEY)
+  try { localStorage.removeItem(GUEST_EARNED_KEY) } catch { /* storage blocked */ }
   setBalance(GUEST_START)
   if (before !== GUEST_START) announce(GUEST_START, GUEST_START - before, 'signed_out')
 }

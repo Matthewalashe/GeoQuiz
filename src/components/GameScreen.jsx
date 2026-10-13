@@ -10,7 +10,6 @@ import { SponsoredBanner } from './SponsoredBanner.jsx'
 import { trackAchievement } from './Achievements.jsx'
 import MapView from './MapView.jsx'
 import { markExplored, getExplored } from '../engine/exploration.js'
-import AudioControls from './AudioControls.jsx'
 import { useGameMusic } from '../engine/useGameMusic.js'
 
 const LABELED_DOTS = [
@@ -369,7 +368,6 @@ export default function GameScreen() {
   // ─── RENDER ───
   return (
     <div className="game-screen">
-      <AudioControls />
       {/* Loading overlay */}
       {(phase === 'loading' || phase === 'finishing') && (
         <div className="game-loading-overlay">

@@ -338,14 +338,18 @@ export function isAdmin(profile) {
 }
 
 export async function updateProfile(userId, updates) {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('profiles')
     .update({ ...updates, updated_at: new Date().toISOString() })
     .eq('id', userId)
+    .select()
   if (error) {
     if (error.code === '23505') throw new Error('That username is already taken. Try another one.')
     throw new Error(error.message || 'Could not save your profile. Try again.')
   }
+  if (!data?.length) throw new Error('Your profile didn’t save. Sign in again and retry.')
+  window.dispatchEvent(new CustomEvent('wanda:profile-updated', { detail: data[0] }))
+  return data[0]
 }
 
 /**

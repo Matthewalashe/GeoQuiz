@@ -291,12 +291,17 @@ function OverviewSection({ profile, session, xp, onNav, onRefresh }) {
   }
 
   async function handleSaveProfile() {
+    const fullName = formData.full_name.trim().replace(/\s+/g, ' ')
+    const username = formData.username.trim().replace(/^@/, '')
+    if (fullName.length < 2) { setToast({ msg: 'Enter your name.', type: 'error' }); return }
+    if (!/^[A-Za-z0-9_.]{3,20}$/.test(username)) { setToast({ msg: 'Usernames are 3 to 20 letters, numbers, dots or underscores.', type: 'error' }); return }
+    const [first, ...rest] = fullName.split(' ')
     setSaving(true)
     try {
       await updateProfile(session.user.id, {
-        username: formData.username,
-        full_name: formData.first_name && formData.last_name ? `${formData.first_name} ${formData.last_name}`.trim() : formData.full_name,
-        first_name: formData.first_name, last_name: formData.last_name,
+        username,
+        full_name: fullName,
+        first_name: first, last_name: rest.join(' '),
         phone: formData.phone, bio: formData.bio,
         location: formData.location, website: formData.website,
         social_links: JSON.stringify(socialLinks),
@@ -381,10 +386,7 @@ function OverviewSection({ profile, session, xp, onNav, onRefresh }) {
         <div className="db-overview-card">
           <h3 style={{ fontSize: '0.95rem', fontWeight: 700, margin: '0 0 14px', display: 'flex', alignItems: 'center', gap: 5 }}><EditRegular fontSize={15} style={{ color: '#0F1419' }} /> Edit Profile</h3>
           <div style={fGap}><label className="db-overview-label">Username</label><input className="db-overview-input" value={formData.username} onChange={set('username')} maxLength={20} placeholder="@yourname" /></div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', ...fGap }}>
-            <div><label className="db-overview-label">First Name</label><input className="db-overview-input" value={formData.first_name} onChange={set('first_name')} placeholder="First" /></div>
-            <div><label className="db-overview-label">Last Name</label><input className="db-overview-input" value={formData.last_name} onChange={set('last_name')} placeholder="Last" /></div>
-          </div>
+          <div style={fGap}><label className="db-overview-label">Name</label><input className="db-overview-input" value={formData.full_name} onChange={set('full_name')} maxLength={60} placeholder="Your name" autoComplete="name" /></div>
           <div style={fGap}><label className="db-overview-label">Phone</label><input className="db-overview-input" type="tel" value={formData.phone} onChange={set('phone')} placeholder="+234..." /></div>
           <div style={fGap}><label className="db-overview-label">Address / Location</label><input className="db-overview-input" value={formData.location} onChange={set('location')} placeholder="Lagos, Nigeria" /></div>
           <div style={fGap}><label className="db-overview-label">Bio</label><textarea className="db-overview-input" style={{ resize: 'vertical', minHeight: '60px' }} value={formData.bio} onChange={set('bio')} placeholder="Tell us about yourself..." maxLength={200} /></div>

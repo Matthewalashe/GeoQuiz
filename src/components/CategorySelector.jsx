@@ -7,11 +7,13 @@ import { getGameCards } from '../lib/cms.js'
 import { CATEGORIES, REGIONS, getQuestionsByRegion } from '../data/questions.js'
 import { openTopUp } from '../lib/topup.js'
 import { trackFeature } from '../lib/analytics.js'
+import { getXPData } from '../engine/xp.js'
+import GameSettings from './games/GameSettings.jsx'
 import {
   getWallet, getStreak, getGameProgress, loadGameConfig, processDailyLogin, getUserRank,
 } from '../lib/gameService.js'
 import {
-  MapRegular, CameraRegular, TextFontRegular, BrainCircuitRegular, LocationRegular, TrophyRegular, ImageRegular, BookOpenRegular, TimerRegular, QuestionCircleRegular, CalendarLtrRegular, FlashRegular, TargetRegular, GlobeRegular, VehicleBusRegular, EyeRegular, PlayRegular,
+  MapRegular, CameraRegular, TextFontRegular, BrainCircuitRegular, LocationRegular, TrophyRegular, ImageRegular, BookOpenRegular, TimerRegular, QuestionCircleRegular, CalendarLtrRegular, FlashRegular, TargetRegular, GlobeRegular, VehicleBusRegular, EyeRegular, PlayRegular, SettingsRegular,
 } from '@fluentui/react-icons'
 
 const QUESTION_COUNTS = [10, 15, 20, 25, 30]
@@ -120,6 +122,13 @@ const GAMES = [
 // MAIN COMPONENT
 // ═══════════════════════════════════════════
 export default function CategorySelector({ session }) {
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [xpNow, setXpNow] = useState(() => getXPData())
+  useEffect(() => {
+    const onXp = () => setXpNow(getXPData())
+    window.addEventListener('wanda:xp-changed', onXp)
+    return () => window.removeEventListener('wanda:xp-changed', onXp)
+  }, [])
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const preselected = searchParams.get('cat')
@@ -474,8 +483,8 @@ export default function CategorySelector({ session }) {
       {userId && (
         <div className="ph-stats">
           <button type="button" className="ph-stat ph-stat--gold ph-stat--btn" onClick={() => openTopUp('coins')} title="Get coins"><small>Wanda Coins · get more</small><b><CoinIcon /> {(wallet?.coins ?? 0).toLocaleString('en-NG')}</b></button>
-          <Link to="/dashboard" onClick={() => setTimeout(() => window.dispatchEvent(new CustomEvent('dashboard-tab', { detail: 'journey' })), 100)} className="ph-stat"><small>Day streak</small><b>{streak?.current_streak ?? 0}</b></Link>
-          <div className="ph-stat"><small>All-time XP</small><b>{(wallet?.lifetime_coins ?? 0).toLocaleString('en-NG')}</b></div>
+          <Link to="/dashboard" onClick={() => setTimeout(() => window.dispatchEvent(new CustomEvent('dashboard-tab', { detail: 'journey' })), 100)} className="ph-stat"><small>Day streak</small><b>{streak?.current_streak ?? xpNow.streakDays ?? 0}</b></Link>
+          <div className="ph-stat"><small>All-time XP</small><b>{(xpNow.totalXP || 0).toLocaleString('en-NG')}</b></div>
           <Link to="/leaderboard" className="ph-stat"><small>Rank</small><b>{userRank?.rank ? `#${userRank.rank}` : '-'}</b></Link>
         </div>
       )}
@@ -492,8 +501,12 @@ export default function CategorySelector({ session }) {
           <h2>More ways to play</h2>
           <p>Quick games about Nigerian places, culture and history</p>
         </div>
-        <Link to="/leaderboard" className="lp-see-all">Leaderboard</Link>
+        <div className="ph-head-actions">
+          <button type="button" className="gk-icon" aria-label="Game settings" title="Settings: sound, music, vibration" onClick={() => setSettingsOpen(true)}><SettingsRegular /></button>
+          <Link to="/leaderboard" className="lp-see-all">Leaderboard</Link>
+        </div>
       </div>
+      <GameSettings open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <div className="ph-grid">
         {others.map((game) => {
           const isComingSoon = game.status === 'coming_soon'

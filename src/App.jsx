@@ -85,7 +85,8 @@ import ProfileCompletePrompt from './components/ProfileCompletePrompt.jsx'
 import { processDailyLogin } from './engine/xp.js'
 import { scheduleNotifChecks, getNotifPermission } from './engine/notifications.js'
 import { supabase, getProfile, ensureProfile, syncLocalProgress } from './lib/supabase.js'
-import { getServerBalance, resetGuestWallet } from './engine/coinEconomy.js'
+import { getServerBalance, resetGuestWallet, claimGuestCoins } from './engine/coinEconomy.js'
+import { toast } from './lib/share.js'
 import { trackPage, setAnalyticsToken } from './lib/analytics.js'
 
 // Dark mode hook: monochrome theme (black/white, no gold)
@@ -125,12 +126,18 @@ export default function App() {
     return () => window.removeEventListener('wanda:topup', open)
   }, [])
   const [profile, setProfile] = useState(null)
+  useEffect(() => {
+    const onUpdate = (e) => { if (e.detail) setProfile((p) => (p && p.id === e.detail.id ? { ...p, ...e.detail } : p)) }
+    window.addEventListener('wanda:profile-updated', onUpdate)
+    return () => window.removeEventListener('wanda:profile-updated', onUpdate)
+  }, [])
 
   async function handleAuthUser(user) {
     try {
       // ensureProfile: checks if profile exists, creates it if not
       const p = await ensureProfile(user)
-      getServerBalance() // the server wallet replaces any guest play balance
+      // the server wallet replaces the guest play balance, then coins won while signed out are added
+      getServerBalance().then(() => { const won = claimGuestCoins(); if (won > 0) toast(`${won} coins you won before signing in are now in your wallet`) })
       setProfile(p)
 
       // Send welcome notifications for brand-new users

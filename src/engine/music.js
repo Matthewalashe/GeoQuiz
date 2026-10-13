@@ -26,6 +26,16 @@ export function toggleMusic() {
   return !wasOn
 }
 
+/** Music volume 0 to 100 (Play → Settings). */
+export function getMusicVolume() {
+  const v = parseInt(localStorage.getItem('wanda_music_volume') || '70', 10)
+  return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 70
+}
+export function setMusicVolume(v) {
+  try { localStorage.setItem('wanda_music_volume', String(Math.round(v))) } catch { /* storage blocked */ }
+}
+const mv = (vol) => vol * (getMusicVolume() / 70) // 70 is the level the styles were tuned at
+
 // ── Music Styles ──
 // Each style defines a chord progression, tempo, and tone color
 
@@ -116,6 +126,8 @@ let currentChordIdx = 0
 let currentStyle = null
 
 function playPadChord(c, freqs, vol, waveform, duration) {
+  vol = mv(vol)
+  if (vol <= 0) return
   freqs.forEach(freq => {
     const osc = c.createOscillator()
     const gain = c.createGain()
@@ -136,6 +148,8 @@ function playPadChord(c, freqs, vol, waveform, duration) {
 }
 
 function playMelodyNote(c, freq, vol, waveform, delay) {
+  vol = mv(vol)
+  if (vol <= 0) return
   const osc = c.createOscillator()
   const gain = c.createGain()
   osc.type = waveform
