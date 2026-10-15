@@ -11,6 +11,7 @@ import { trackAchievement } from './Achievements.jsx'
 import MapView from './MapView.jsx'
 import { markExplored, getExplored } from '../engine/exploration.js'
 import { placeByName } from '../lib/lagosPlaces.js'
+import Mascot from './Mascot.jsx'
 import { unlockCards } from '../world/game/album.js'
 import { img } from '../lib/imageOptimizer.js'
 import { toast } from '../lib/share.js'
@@ -244,7 +245,8 @@ export default function GameScreen() {
       const ct = { lgas: 3, transport: 1.5, nature: 1.5, education: 0.8, tourism: 0.5, culture: 0.5, industry: 0.5, islands: 0.5, health: 0.3, markets: 0.3, landmarks: 0.2, history: 0.3 }
       tolerance = ct[currentQ.category] || 0.3
     }
-    const score = calculateScore(dist, tolerance)
+    // questions across Nigeria or Africa carry a scale so a nearby pin still scores well
+    const score = calculateScore(dist / (currentQ.scale || 1), tolerance)
     setTotalScore(prev => prev + score)
     let newStreak
     if (score >= 60) {
@@ -347,7 +349,7 @@ export default function GameScreen() {
               {phase === 'finishing' ? `${results.length} questions · Score: ${totalScore}`
                 : config?.mode === 'blitz' ? 'Blitz Mode: Race!'
                 : config?.daily ? 'Daily Challenge'
-                : `${config?.count || 10}Q · ${config?.region === 'abuja' ? 'Abuja' : 'Lagos'}`}
+                : `${config?.count || 10}Q · ${REGIONS.find((r) => r.id === config?.region)?.label || 'Lagos'}`}
             </p>
             <div className="neon-bar-wrap"><div className="neon-bar" style={{ width: `${loadProgress}%` }} /></div>
           </div>
@@ -377,8 +379,8 @@ export default function GameScreen() {
           onMapClick={handleMapClick} userPin={userPin}
           correctPin={phase === 'feedback' ? { lat: currentQ.answer.lat, lng: currentQ.answer.lng } : null}
           activeLayers={activeLayers}
-          referenceDots={config?.region === 'abuja' ? [] : LABELED_DOTS}
-          unlabeledDots={config?.region === 'abuja' ? [] : UNLABELED_DOTS}
+          referenceDots={(config?.region || 'lagos') === 'lagos' ? LABELED_DOTS : []}
+          unlabeledDots={(config?.region || 'lagos') === 'lagos' ? UNLABELED_DOTS : []}
           distanceKm={lastResult?.distance}
           mapCenter={config?.region ? (REGIONS.find(r => r.id === config.region)?.center) : undefined}
           mapZoom={config?.region ? (REGIONS.find(r => r.id === config.region)?.zoom) : undefined}
@@ -417,6 +419,7 @@ export default function GameScreen() {
         {phase === 'feedback' && lastResult && (
           <div className="gqf-fb">
             <div className="gqf-fb-top">
+              <Mascot key={currentIdx} mood={lastResult.score >= 60 ? 'cheer' : lastResult.score >= 20 ? 'think' : 'sad'} size={46} className="mm-react" />
               <span className={`gqf-fb-score ${getScoreClass(lastResult.score)}`}>+{lastResult.score}</span>
               <span className="gqf-fb-dist">{formatDistance(lastResult.distance)}</span>
             </div>

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { goBack } from '../lib/nav.js'
 import { supabase } from '../lib/supabase.js'
 import { shareLink, copyText, toast } from '../lib/share.js'
 import { uploadFile } from '../lib/cms.js'
@@ -283,7 +284,7 @@ export default function EventDetail() {
             <img className="ed-poster-img" src={img(event.image_url, 960)} alt={`${event.title} poster`} fetchPriority="high" />
           </>
         ) : <span className="ed-poster-blank"><CalendarRegular /></span>}
-        <button className="ed-float ed-float--l" aria-label="Back" onClick={(e) => { e.stopPropagation(); window.history.length > 1 ? navigate(-1) : navigate('/pass') }}><ArrowLeftRegular /></button>
+        <button className="ed-float ed-float--l" aria-label="Back" onClick={(e) => { e.stopPropagation(); goBack(navigate, '/pass') }}><ArrowLeftRegular /></button>
         <button className="ed-float ed-float--r" aria-label="Share" onClick={(e) => { e.stopPropagation(); share() }}><ShareRegular /></button>
       </div>
 

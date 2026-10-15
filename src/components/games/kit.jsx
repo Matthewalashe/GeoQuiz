@@ -1,18 +1,23 @@
 // Shared pieces for the 2D games (GeoQuiz, PostCards, Pin Drop, Trivia): one look for the lobby,
 // the HUD, answers, the quit dialog and the end of a round.
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   DismissRegular, FireFilled, SettingsRegular, ArrowLeftRegular, ArrowClockwiseRegular, ArrowRightRegular,
-  CheckmarkCircleFilled, DismissCircleFilled, StarFilled, TrophyRegular,
+  CheckmarkCircleFilled, DismissCircleFilled, StarFilled, 
 } from '@fluentui/react-icons'
 import { CoinIcon } from '../Coins.jsx'
 import { img } from '../../lib/imageOptimizer.js'
 import GameSettings from './GameSettings.jsx'
+import Mascot from '../Mascot.jsx'
 import './games.css'
 
 /** Top bar while playing: exit, level, progress, timer, streak and score. */
 export function GameHud({ onExit, title, level, index, total, score, streak = 0, timeLeft = null, timeMax = null, floating = false }) {
   const [settings, setSettings] = useState(false)
+  // Dafe drives in with the level for a moment when a round starts
+  const [intro, setIntro] = useState(true)
+  useEffect(() => { const t = setTimeout(() => setIntro(false), 1750); return () => clearTimeout(t) }, [])
   const progress = total ? Math.min(1, index / total) : 0
   const low = timeLeft !== null && timeLeft <= 5
   return (
@@ -40,6 +45,16 @@ export function GameHud({ onExit, title, level, index, total, score, streak = 0,
         <b key={score}>{score.toLocaleString('en-NG')}</b>
       </div>
       <GameSettings open={settings} onClose={() => setSettings(false)} />
+      {intro && createPortal(
+        <div className="mm-intro" aria-hidden="true">
+          <div className="mm-intro-inner">
+            <Mascot mood="wave" size={130} />
+            <small>{title}</small>
+            <b>{level ? `Level ${level}` : 'Let’s go!'}</b>
+          </div>
+        </div>,
+        document.body,
+      )}
     </header>
   )
 }
@@ -90,6 +105,7 @@ export function AnswerOptions({ options, correct, picked, revealed, onPick }) {
 export function NextBar({ good, headline, fact, label, onNext }) {
   return (
     <div className={`gk-next ${good ? 'good' : 'bad'}`}>
+      <Mascot key={good ? 'g' : 'b'} mood={good ? 'cheer' : 'sad'} size={54} className="mm-react" />
       <div className="gk-next-text">
         {headline && <b>{headline}</b>}
         {fact && <p>{fact}</p>}
@@ -157,21 +173,22 @@ export function RoundEnd({ passed, level, score, maxScore, correct, total, passT
   return (
     <section className={`gk-end ${passed ? 'pass' : 'fail'}`}>
       <div className="gk-end-card">
-        <span className="gk-end-badge"><TrophyRegular /></span>
+        {passed && <Confetti />}
+        <Mascot mood={passed ? 'cheer' : 'sad'} size={128} className="gk-end-mascot" />
         <p className="gk-end-game">{title}{level ? ` · Level ${level}` : ''}</p>
-        <h1>{passed ? 'Level complete' : 'So close'}</h1>
+        <h1>{passed ? (stars === 3 ? 'Perfect run!' : 'Level complete') : 'So close'}</h1>
         <div className="gk-stars" aria-label={`${stars} of 3 stars`}>
           {[0, 1, 2].map((i) => <StarFilled key={i} className={i < stars ? 'on' : ''} />)}
         </div>
         <div className="gk-end-stats">
           <div><b>{correct}/{total}</b><small>right</small></div>
-          <div><b>{score.toLocaleString('en-NG')}</b><small>points</small></div>
+          <div><b><CountUp to={score} /></b><small>points</small></div>
           <div><b>{pct}%</b><small>score</small></div>
         </div>
         {(xp > 0 || coins > 0) && (
           <div className="gk-end-rewards">
             {xp > 0 && <span className="gk-reward"><StarFilled /> +{xp} XP</span>}
-            {coins > 0 && <span className="gk-reward gk-reward--coin"><CoinIcon /> +{coins}</span>}
+            {coins > 0 && <span className="gk-reward gk-reward--coin"><CoinIcon /> +<CountUp to={coins} /></span>}
           </div>
         )}
         {extra && <p className="gk-end-extra">{extra}</p>}
@@ -191,4 +208,31 @@ export function RoundEnd({ passed, level, score, maxScore, correct, total, passT
       </div>
     </section>
   )
+}
+
+/** Numbers that count up, like a score being tallied. */
+const calm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+function CountUp({ to, ms = 900 }) {
+  const [n, setN] = useState(() => (calm() ? to : 0))
+  useEffect(() => {
+    if (calm()) return
+    let raf, start
+    const step = (now) => {
+      start ??= now
+      const k = Math.min(1, (now - start) / ms)
+      setN(Math.round(to * (1 - (1 - k) ** 3)))
+      if (k < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [to, ms])
+  return n.toLocaleString('en-NG')
+}
+
+const CONFETTI = Array.from({ length: 36 }, (_, i) => ({
+  x: `${(i * 37) % 100}%`, c: ['#F5C518', '#0f1419', '#ff4b45', '#2d6cff', '#16a34a'][i % 5],
+  t: `${2.2 + (i % 5) * 0.4}s`, d: `${(i % 9) * 0.12}s`, r: `${(i % 2 ? 1 : -1) * (240 + i * 20)}deg`,
+}))
+function Confetti() {
+  return <div className="mm-confetti" aria-hidden="true">{CONFETTI.map((p, i) => <i key={i} style={{ '--x': p.x, '--c': p.c, '--t': p.t, '--d': p.d, '--r': p.r }} />)}</div>
 }

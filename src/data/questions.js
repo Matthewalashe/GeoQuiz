@@ -5,6 +5,8 @@ import { EXPANSION_Q2 } from './questions-expansion2.js'
 import { LAGOS_STREETS_Q } from './questions-lagos-streets.js'
 import { LAGOS_LANDMARKS_Q } from './questions-lagos-landmarks.js'
 import { LANDMARK_MAP_QUESTIONS } from '../lib/lagosPlaces.js'
+import { DEEP_MAP } from './questions-deep.js'
+import { orderRound } from '../lib/rounds.js'
 
 export const CATEGORIES = [
   { id: 'lgas', label: 'LGAs', icon: '🏛️', color: 'var(--primary)', description: 'Locate all 20 Local Government Areas', accent: 'card-accent-top' },
@@ -334,7 +336,7 @@ export function pickRandomQuestions(pool, count, seed) {
   function seededRandom(s) { s = Math.sin(s) * 10000; return s - Math.floor(s); }
   let s = seed || Math.random() * 99999;
   const shuffled = [...pool].sort(() => { s++; return seededRandom(s) - 0.5; });
-  return shuffled.slice(0, Math.min(count, shuffled.length));
+  return orderRound(shuffled.slice(0, Math.min(count, shuffled.length)));
 }
 
 // Region support
@@ -343,7 +345,9 @@ const ABUJA_Q = [] // migrated to Supabase CMS
 export const REGIONS = [
   { id: 'lagos', label: 'Lagos', icon: '🌊', center: [6.5, 3.4], zoom: 11 },
   { id: 'abuja', label: 'Abuja FCT', icon: '🏛️', center: [9.06, 7.49], zoom: 12 },
-  { id: 'all', label: 'All Nigeria', icon: '🇳🇬', center: [7.5, 5.5], zoom: 7 },
+  { id: 'nigeria', label: 'Nigeria', icon: '🇳🇬', center: [9.1, 8.2], zoom: 6 },
+  { id: 'africa', label: 'Africa', icon: '🌍', center: [3, 18], zoom: 3 },
+  { id: 'all', label: 'Everywhere', icon: '🧭', center: [7.5, 5.5], zoom: 5 },
 ]
 
 // ===== CONTENT LIBRARY: CULTURAL KNOWLEDGE =====
@@ -407,7 +411,7 @@ export function mergeMapQuestions(...lists) {
   return out
 }
 
-const MAP_Q = mergeMapQuestions(LANDMARK_MAP_QUESTIONS, Q, ABUJA_Q.map(q => ({ ...q, region: 'abuja' })))
+const MAP_Q = mergeMapQuestions(LANDMARK_MAP_QUESTIONS, DEEP_MAP, Q, ABUJA_Q.map(q => ({ ...q, region: 'abuja' })))
 
 export function getQuestionsByRegion(region, categoryIds, difficulty, extra = []) {
   const all = extra.length ? mergeMapQuestions(extra, MAP_Q) : MAP_Q

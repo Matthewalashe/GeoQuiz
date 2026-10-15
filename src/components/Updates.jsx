@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { goBack } from '../lib/nav.js'
 import { ArrowLeftRegular, ChatRegular } from '@fluentui/react-icons'
 import { getPost, getLikedIds } from '../lib/sellerPosts.js'
 import { UpdatesFeed, PostCard } from './SellerPosts.jsx'
@@ -24,7 +25,7 @@ function OneUpdate({ id, session }) {
     return () => { live = false }
   }, [id, me])
 
-  const back = () => (window.history.length > 1 ? navigate(-1) : navigate('/updates'))
+  const back = () => goBack(navigate, '/updates')
 
   return (
     <section className="up-page">

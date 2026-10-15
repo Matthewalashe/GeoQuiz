@@ -10,6 +10,8 @@ import { addXP } from '../engine/xp.js'
 import { finishGame } from '../engine/gameRewards.js'
 import { getTriviaPacks } from '../lib/cms.js'
 import { getQuestions } from '../engine/questionBank.js'
+import { DEEP_TRIVIA } from '../data/questions-deep.js'
+import { orderRound } from '../lib/rounds.js'
 import { completeLevel } from '../lib/gameService.js'
 import { supabase } from '../lib/supabase.js'
 import { useGameMusic } from '../engine/useGameMusic.js'
@@ -45,15 +47,19 @@ function levelConfig(level) {
 const POINTS_MAX = 150 // a fast right answer
 
 // Quick play pulls fresh questions from the question bank
+// Quick play: curated questions with a story behind every answer (questions-deep.js and the
+// Wanda World landmarks); "World" adds flags, capitals and general knowledge from the question bank.
 const QUICK = [
+  { id: 'mixed', label: 'Naija mix', desc: 'Every topic, from easy to hard', icon: <SparkleRegular />, cats: null },
   { id: 'lagos', label: 'Lagos landmarks', desc: 'Real photos. Win the postcard for your album', icon: <CityRegular /> },
-  { id: 'mixed', label: 'Mixed', desc: 'A bit of everything', icon: <SparkleRegular /> },
-  { id: 'nigeria', label: 'Nigeria', desc: 'Places, people and culture', icon: <FlagRegular /> },
-  { id: 'africa', label: 'Africa', desc: 'Countries and capitals', icon: <EarthRegular /> },
-  { id: 'geography', label: 'World', desc: 'Flags, capitals and currencies', icon: <GlobeRegular /> },
-  { id: 'general', label: 'General', desc: 'General knowledge', icon: <LightbulbRegular /> },
-  { id: 'science', label: 'Science', desc: 'Science and nature', icon: <BeakerRegular /> },
-  { id: 'history', label: 'History', desc: 'Events and figures', icon: <HistoryRegular /> },
+  { id: 'history', label: 'History and heroes', desc: 'Empires, independence and the people who shaped Nigeria', icon: <HistoryRegular />, cats: ['history', 'heroes', 'politics'] },
+  { id: 'culture', label: 'Culture, gods and food', desc: 'Orishas, festivals, dress, language and the kitchen', icon: <FlagRegular />, cats: ['culture', 'folklore', 'food'] },
+  { id: 'arts', label: 'Music, film and books', desc: 'Afrobeat to Nollywood, Achebe to Adichie', icon: <BookOpenRegular />, cats: ['music', 'film', 'literature', 'arts'] },
+  { id: 'sport', label: 'Sport', desc: 'Eagles, Falcons, Olympians and champions', icon: <LightbulbRegular />, cats: ['sport'] },
+  { id: 'science', label: 'Science and money', desc: 'Inventors, satellites, oil and the naira', icon: <BeakerRegular />, cats: ['science', 'economy'] },
+  { id: 'places', label: 'Places in Nigeria', desc: 'Rivers, rocks, cities and parks across the 36 states', icon: <EarthRegular />, cats: ['places'] },
+  { id: 'africa', label: 'Africa', desc: 'Kingdoms, wonders and leaders of the continent', icon: <GlobeRegular />, cats: ['africa'] },
+  { id: 'geography', label: 'World', desc: 'Flags, capitals and general knowledge', icon: <GlobeRegular />, bank: true },
 ]
 const cleanLabel = (s) => String(s || '').replace(/^[^\p{L}\p{N}]+/u, '').trim() // CMS labels may start with an emoji
 
@@ -95,14 +101,20 @@ export default function TriviaGame() {
 
   async function questionsFor(src, lvl) {
     const n = levelConfig(lvl).questionsPerRound
-    if (src.quick === 'lagos') {
+    const quick = QUICK.find((x) => x.id === src.quick)
+    if (quick && !quick.bank) {
+      // curated: fresh questions first, ordered easy → hard with the topics mixed
+      const pool = quick.id === 'lagos' ? LANDMARK_TRIVIA
+        : quick.cats ? DEEP_TRIVIA.filter((r) => quick.cats.includes(r.category)) : [...DEEP_TRIVIA, ...LANDMARK_TRIVIA]
       const used = getUsedIds()
-      const fresh = LANDMARK_TRIVIA.filter((r) => !used.includes(r.id))
-      return shuffle(fresh.length >= n ? fresh : LANDMARK_TRIVIA).slice(0, n)
-        .map((r) => {
-          const options = shuffle(r.options) // the station questions list the answer first
-          return { q: r.question, options, ans: options.indexOf(r.correct), fact: r.funFact || '', image: r.image, _id: r.id, card: LAGOS_PLACES.find((p) => p.id === r.place)?.card }
-        })
+      const fresh = pool.filter((r) => !used.includes(r.id))
+      return orderRound(shuffle(fresh.length >= n ? fresh : pool).slice(0, n)).map((r) => {
+        const options = shuffle(r.options) // stored with the answer first
+        return {
+          q: r.question, options, ans: options.indexOf(r.correct), fact: r.funFact || '', image: r.image || null, _id: r.id,
+          tag: r.categoryLabel || (r.place ? 'Lagos landmarks' : null), card: r.place ? LAGOS_PLACES.find((p) => p.id === r.place)?.card : null,
+        }
+      })
     }
     if (src.quick) {
       const raw = await getQuestions({ count: n, category: src.quick })
@@ -256,7 +268,7 @@ export default function TriviaGame() {
         score={score} streak={streak} timeLeft={timer} timeMax={cfg.timerSecs} onExit={() => setQuitting(true)} />
       <div className="gk-body">
         <div className="gk-question">
-          <small>Question {idx + 1}</small>
+          <small>Question {idx + 1}{q.tag ? ` · ${q.tag}` : ''}</small>
           {q.image && <img className="gk-question-img" src={img(q.image, 480)} alt="" />}
           <h2>{q.q}</h2>
         </div>

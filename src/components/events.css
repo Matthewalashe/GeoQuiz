@@ -128,3 +128,4 @@
 .ev-partner input, .ev-partner select { font: inherit; font-size: 1rem; padding: 12px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); }
 .ev-partner .ui-btn { justify-self: start; }
 .ev-err { color: var(--red) !important; }
+.evc-when.past { background: rgba(15, 20, 25, 0.8); color: #fff; }

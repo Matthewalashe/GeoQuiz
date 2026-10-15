@@ -31,6 +31,7 @@ function EventCard({ ev, status }) {
         ) : <span className="evc-blank"><TicketDiagonalRegular /></span>}
         <span className="evc-date"><small>{MONTHS[start.getMonth()].slice(0, 3)}</small><b>{start.getDate()}</b></span>
         {status?.label && !status.ended && <span className={`evc-when ${status.live ? 'live' : ''}`}>{status.live && <i aria-hidden="true" />}{status.label}</span>}
+        {status?.ended && <span className="evc-when past">Past event</span>}
         <span className={`evc-price ${ev.is_free ? 'free' : ''}`}>{priceLabel(ev)}</span>
       </div>
       <div className="evc-body">

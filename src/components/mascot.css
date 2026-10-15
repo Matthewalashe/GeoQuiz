@@ -1,0 +1,66 @@
+/* Dafe the danfo (Mascot.jsx) and the moments it appears in (game transitions, coin effects) */
+.mascot { display: block; overflow: visible; }
+.mascot-body { transform-origin: 100px 200px; }
+.mascot--anim.mascot--happy .mascot-body, .mascot--anim.mascot--wave .mascot-body { animation: mascot-bob 1.6s ease-in-out infinite; }
+.mascot--anim.mascot--cheer .mascot-body { animation: mascot-jump 0.9s cubic-bezier(0.3, 1.6, 0.5, 1) infinite; }
+.mascot--anim.mascot--sad .mascot-body { animation: mascot-droop 2.4s ease-in-out infinite; }
+.mascot--anim.mascot--think .mascot-body { animation: mascot-tilt 2.4s ease-in-out infinite; }
+.mascot--anim .mascot-sparks { animation: mascot-twinkle 0.9s ease-in-out infinite alternate; transform-origin: center; }
+@keyframes mascot-bob { 50% { transform: translateY(-5px); } }
+@keyframes mascot-jump { 0%, 100% { transform: translateY(0) scale(1, 1); } 15% { transform: translateY(0) scale(1.06, 0.92); } 50% { transform: translateY(-22px) scale(0.96, 1.05); } }
+@keyframes mascot-droop { 50% { transform: rotate(-4deg) translateY(3px); } }
+@keyframes mascot-tilt { 50% { transform: rotate(5deg); } }
+@keyframes mascot-twinkle { to { opacity: 0.35; transform: scale(0.8); } }
+
+/* level intro: Dafe drives in with the level, then the card slides away */
+.mm-intro {
+  position: fixed; inset: 0; z-index: 12000; display: grid; place-items: center; background: #0f1419; color: #fff;
+  animation: mm-intro-out 0.45s ease 1.25s forwards; pointer-events: none;
+}
+.mm-intro-inner { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.mm-intro .mascot { animation: mm-drive-in 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.mm-intro small { color: #F5C518; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.8rem; animation: mm-rise 0.4s 0.2s both; }
+.mm-intro b { font-size: clamp(2rem, 9vw, 3rem); font-weight: 900; letter-spacing: -0.03em; animation: mm-rise 0.4s 0.3s both; }
+@keyframes mm-drive-in { from { transform: translateX(-60vw) rotate(-8deg); } }
+@keyframes mm-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes mm-intro-out { to { opacity: 0; transform: translateY(-30px); visibility: hidden; } }
+
+/* answer feedback: Dafe reacts next to the result */
+.mm-react { flex: none; animation: mm-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+@keyframes mm-pop { from { transform: scale(0.3) rotate(-12deg); opacity: 0; } }
+
+/* coins earned or spent anywhere in the app */
+.coinfx { position: fixed; z-index: 13000; pointer-events: none; inset: 0; }
+.coinfx-coin {
+  position: absolute; left: var(--x); top: var(--y); width: 26px; height: 26px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe680, #F5C518 55%, #c99a0a); border: 2px solid #0f1419;
+  animation: coinfx-fly 0.9s cubic-bezier(0.5, -0.2, 0.7, 1) var(--d) both;
+}
+@keyframes coinfx-fly {
+  0% { transform: translate(0, 0) scale(0.4); opacity: 0; }
+  15% { opacity: 1; transform: translate(var(--sx), var(--sy)) scale(1.15); }
+  100% { transform: translate(var(--tx), var(--ty)) scale(0.5); opacity: 0.2; }
+}
+.coinfx-label {
+  position: absolute; left: 50%; top: 42%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 18px; border-radius: 999px; background: #0f1419; color: #F5C518; font-weight: 900; font-size: 1.3rem;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3); animation: coinfx-label 1.6s ease both;
+}
+.coinfx-label.minus { color: #fff; background: #b91c1c; }
+@keyframes coinfx-label { 0% { opacity: 0; transform: translate(-50%, 20px) scale(0.7); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.08); } 25% { transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -40px); } }
+.coinfx-drop {
+  position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; border-radius: 50%; background: #F5C518; border: 2px solid #0f1419;
+  animation: coinfx-drop 1s ease-in var(--d) both;
+}
+@keyframes coinfx-drop { from { transform: translate(var(--sx), -30px); opacity: 1; } to { transform: translate(var(--sx), 220px) rotate(200deg); opacity: 0; } }
+
+/* level complete: confetti behind the end card */
+.mm-confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.mm-confetti i { position: absolute; top: -20px; left: var(--x); width: 10px; height: 16px; border-radius: 3px; background: var(--c); animation: mm-fall var(--t) linear var(--d) both; }
+@keyframes mm-fall { to { transform: translateY(110vh) rotate(var(--r)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot-body, .mascot-sparks, .mm-intro .mascot, .mm-react, .coinfx-coin, .coinfx-drop, .mm-confetti i { animation: none !important; }
+  .mm-intro { animation: mm-intro-out 0.2s ease 0.8s forwards; }
+  .mm-confetti { display: none; }
+}

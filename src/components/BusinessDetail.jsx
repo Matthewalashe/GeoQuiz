@@ -1,4 +1,5 @@
 import { useParams, useNavigate, Link } from 'react-router-dom'
+import { goBack } from '../lib/nav.js'
 import { trackFeature } from '../lib/analytics.js'
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { useState, useEffect } from 'react'
@@ -42,7 +43,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
   const slug = idProp ? null : params.slug
   const id = idProp ?? params.id
   const navigate = useNavigate()
-  const goBack = () => (onBack ? onBack() : navigate(-1))
+  const back = () => (onBack ? onBack() : goBack(navigate, '/explore'))
   const [listing, setListing] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -127,7 +128,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
 
   if (error || !listing) {
     return (
-      <EmptyState mark title="We couldn't find this business" action={<button className="ui-btn ui-btn--primary" onClick={goBack}>Go back</button>}>
+      <EmptyState mark title="We couldn't find this business" action={<button className="ui-btn ui-btn--primary" onClick={back}>Go back</button>}>
         It may have been removed or the link is wrong.
       </EmptyState>
     )
@@ -136,7 +137,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
   const isOwnerView = !!currentUserId && currentUserId === listing.submitted_by
   if (!isOwnerView && !isLive(listing)) {
     return (
-      <EmptyState mark title={`${listing.name} isn't open on Wanda right now`} action={<button className="ui-btn ui-btn--primary" onClick={goBack}>Go back</button>}>
+      <EmptyState mark title={`${listing.name} isn't open on Wanda right now`} action={<button className="ui-btn ui-btn--primary" onClick={back}>Go back</button>}>
         The shop's plan has ended. Try again later, or explore similar places.
       </EmptyState>
     )
@@ -177,7 +178,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
           </div>
         )}
         <div className="ld-hero-overlay">
-          <button className="ld-back-btn" onClick={goBack} aria-label="Back"><ArrowLeftRegular fontSize={20} /></button>
+          <button className="ld-back-btn" onClick={back} aria-label="Back"><ArrowLeftRegular fontSize={20} /></button>
           <div className="ld-hero-actions">
             <button className="ld-icon-btn" onClick={handleShare} aria-label="Share"><ShareRegular fontSize={18} /></button>
           </div>

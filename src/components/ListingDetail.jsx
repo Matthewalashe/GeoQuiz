@@ -1,4 +1,5 @@
 import { useParams, useNavigate, Link } from 'react-router-dom'
+import { goBack } from '../lib/nav.js'
 import { shareLink } from '../lib/share.js'
 import { useState, useEffect } from 'react'
 import {
@@ -96,7 +97,7 @@ export default function ListingDetail() {
           ? <PhotoGallery photos={photos} name={listing.name} onPhotoClick={setFullscreenIdx} />
           : <div className="bd-brandhero"><span className="bd-brandhero-ini">{listing.name.charAt(0).toUpperCase()}</span></div>}
         <div className="ld-hero-overlay">
-          <button className="ld-back-btn" onClick={() => navigate(-1)} aria-label="Back"><ArrowLeftRegular fontSize={20} /></button>
+          <button className="ld-back-btn" onClick={() => goBack(navigate, '/explore')} aria-label="Back"><ArrowLeftRegular fontSize={20} /></button>
           <div className="ld-hero-actions">
             <button className="ld-icon-btn" onClick={share} aria-label="Share"><ShareRegular fontSize={18} /></button>
           </div>

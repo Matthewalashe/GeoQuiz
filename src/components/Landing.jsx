@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { useState, useEffect, useMemo } from 'react'
 import { getListings, getConfig, parseStringArray } from '../lib/cms.js'
 import { supabase } from '../lib/supabase.js'
+import { eventStatus } from '../lib/events.js'
 import { getRecentPosts } from '../lib/sellerPosts.js'
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { isLive } from '../lib/plans.js'
@@ -112,11 +113,12 @@ export default function Landing({ session, profile }) {
     if (!supabase) return
 
     supabase.from('events')
-      .select('id, title, slug, start_date, image_url, venue_name, is_free, price, category')
+      .select('id, title, slug, start_date, end_date, start_time, end_time, image_url, venue_name, is_free, price, category')
       .eq('visibility', 'public').eq('status', 'published')
-      .gte('start_date', new Date(Date.now() - DAY).toISOString())
-      .order('start_date').limit(8)
-      .then(({ data }) => setEvents(data || []), () => setEvents([]))
+      .gte('start_date', new Date(Date.now() - 30 * DAY).toISOString())
+      .order('start_date').limit(30)
+      // only events that haven't finished (multi-day events that started earlier still count)
+      .then(({ data }) => setEvents((data || []).filter((e) => !eventStatus(e, Date.now()).ended).slice(0, 8)), () => setEvents([]))
 
     supabase.from('business_listings').select('*').eq('status', 'approved')
       .order('created_at', { ascending: false }).limit(40)

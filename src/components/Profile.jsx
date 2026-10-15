@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
+import { goBack } from '../lib/nav.js'
 import {
   LocationRegular, ShareRegular, ChatRegular, ArrowLeftRegular, CalendarRegular, EditRegular, StoreMicrosoftRegular,
   ChevronRightRegular, PeopleRegular, TrophyRegular, FireRegular, CheckmarkStarburstFilled,
@@ -93,7 +94,7 @@ export default function Profile() {
     )
   }
   if (state === 'missing') {
-    return <EmptyState mark title="This profile doesn't exist" action={<button className="ui-btn ui-btn--primary" onClick={() => navigate(-1)}>Go back</button>}>The link may be wrong or the account was removed.</EmptyState>
+    return <EmptyState mark title="This profile doesn't exist" action={<button className="ui-btn ui-btn--primary" onClick={() => goBack(navigate, '/')}>Go back</button>}>The link may be wrong or the account was removed.</EmptyState>
   }
 
   const isMe = me?.id === userId
@@ -120,7 +121,7 @@ export default function Profile() {
   return (
     <div className="pf">
       <header className="pf-top">
-        <button className="cv-icon" onClick={() => navigate(-1)} aria-label="Back"><ArrowLeftRegular /></button>
+        <button className="cv-icon" onClick={() => goBack(navigate, '/')} aria-label="Back"><ArrowLeftRegular /></button>
         <div><b>{name}</b><small>{posts.length} {posts.length === 1 ? 'update' : 'updates'}</small></div>
       </header>
 

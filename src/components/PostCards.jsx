@@ -11,6 +11,7 @@ import { img } from '../lib/imageOptimizer.js'
 import { useGameMusic } from '../engine/useGameMusic.js'
 import { GameHud, QuitDialog, AnswerOptions, NextBar, GameLobby, ChoiceCard, GameLoading, GameError, RoundEnd } from './games/kit.jsx'
 import { LAGOS_PLACES } from '../lib/lagosPlaces.js'
+import { orderRound } from '../lib/rounds.js'
 import { unlockCards } from '../world/game/album.js'
 import { toast } from '../lib/share.js'
 
@@ -56,7 +57,8 @@ const LAGOS_CARDS = LAGOS_PLACES.filter((p) => p.postcard).map((p, i, all) => {
   const options = shuffle([p.name, ...others])
   return {
     id: `wl-${p.id}`, image: p.postcard.src, credit: p.postcard.credit, question: 'Which Lagos landmark is this?',
-    options, correct: options.indexOf(p.name), category: 'lagos', fact: p.didYouKnow || p.blurb, card: p.card,
+    options, correct: options.indexOf(p.name), category: 'lagos', card: p.card,
+    fact: [p.story || p.blurb, p.didYouKnow && `Did you know? ${p.didYouKnow}`].filter(Boolean).join(String.fromCharCode(10, 10)),
   }
 })
 
@@ -117,7 +119,7 @@ export default function PostCards() {
     const pool = pack === 'all' ? all : all.filter((q) => q.category === pack)
     const used = getUsedIds()
     const fresh = pool.filter((q) => !used.includes(q.id || q.question))
-    const picks = shuffle(fresh.length >= PER_ROUND ? fresh : pool).slice(0, PER_ROUND)
+    const picks = orderRound(shuffle(fresh.length >= PER_ROUND ? fresh : pool).slice(0, PER_ROUND))
     if (!picks.length) { setError('No postcards in this pack yet.'); return }
     setQuestions(picks)
     setIdx(0); setPicked(null); setPhase('playing'); setScore(0); setStreak(0); setResults([])

@@ -95,14 +95,16 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
 
   function handleMenuNav(item) {
     setMenuOpen(false)
+    // already there: switch in place instead of stacking another history entry
+    const same = pathname === item.to
     if (item.hash) {
-      navigate(item.to)
+      navigate(item.to, { replace: same })
       // Set active tab after navigation via custom event
       setTimeout(() => {
         window.dispatchEvent(new CustomEvent('dashboard-tab', { detail: item.hash }))
       }, 100)
     } else {
-      navigate(item.to)
+      navigate(item.to, { replace: same })
     }
   }
 

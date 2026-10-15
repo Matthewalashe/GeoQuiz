@@ -71,7 +71,7 @@
 
 /* after answering */
 .gk-next {
-  position: sticky; bottom: 0; display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin-top: auto; padding: 14px;
+  position: sticky; bottom: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 10px 12px; margin-top: auto; padding: 14px;
   border-radius: 20px; background: var(--surface); border: 2px solid var(--border); box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.06);
   animation: gk-rise 0.25s ease-out;
 }
@@ -81,9 +81,10 @@
 .gk-next-text b { display: block; font-size: 1rem; }
 .gk-next.good .gk-next-text b { color: #15803d; }
 .gk-next.bad .gk-next-text b { color: #b91c1c; }
-.gk-next-text p { margin: 3px 0 0; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.gk-next-btn { min-height: 48px; justify-content: center; }
-@media (min-width: 560px) { .gk-next { flex-direction: row; align-items: center; } .gk-next-btn { flex: none; } }
+/* the story behind the answer: room to read, scrolls when long */
+.gk-next-text p { margin: 4px 0 0; color: var(--text); font-size: 0.9rem; line-height: 1.55; max-height: 34vh; overflow-y: auto; white-space: pre-line; }
+.gk-next-btn { grid-column: 1 / -1; min-height: 48px; justify-content: center; }
+@media (min-width: 560px) { .gk-next { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; } .gk-next-btn { grid-column: auto; } }
 @keyframes gk-rise { from { transform: translateY(16px); opacity: 0; } }
 
 /* lobby */
@@ -131,8 +132,6 @@
 .gk-end.fail { background: radial-gradient(120% 90% at 50% 0%, rgba(148, 163, 184, 0.25), transparent 60%), #0f1419; }
 .gk-end-card { width: min(420px, 100%); padding: 26px 20px 20px; border-radius: 28px; background: var(--surface); color: var(--text); text-align: center; animation: gk-pop 0.4s cubic-bezier(0.2, 1.4, 0.4, 1); }
 @keyframes gk-pop { from { transform: scale(0.85); opacity: 0; } }
-.gk-end-badge { width: 64px; height: 64px; margin: -60px auto 8px; display: grid; place-items: center; border-radius: 50%; background: var(--wanda-gold); color: #0f1419; font-size: 32px; border: 5px solid var(--surface); }
-.gk-end.fail .gk-end-badge { background: var(--border-strong); color: var(--text); }
 .gk-end-game { margin: 0; color: var(--text-secondary); font-weight: 700; font-size: 0.85rem; }
 .gk-end h1 { margin: 2px 0 8px; font-size: 1.9rem; font-weight: 900; letter-spacing: -0.03em; }
 .gk-stars { display: flex; justify-content: center; gap: 6px; font-size: 34px; color: var(--border); }
@@ -237,3 +236,7 @@
 .gk-place b { font-size: 0.95rem; }
 .gk-place-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; color: inherit; font-weight: 800; text-decoration: underline; text-decoration-color: var(--wanda-gold); text-underline-offset: 3px; }
 .gk-end-extra { margin: 6px 0 0; padding: 8px 12px; border-radius: 12px; background: var(--wanda-gold-soft); font-weight: 700; }
+
+/* Dafe on the end card (replaces the trophy badge) */
+.gk-end-mascot { margin: -96px auto 0; position: relative; z-index: 1; }
+.gk-end-card { position: relative; z-index: 1; }

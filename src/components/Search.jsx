@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { isLive } from '../lib/plans.js'
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { goBack } from '../lib/nav.js'
 import { supabase } from '../lib/supabase.js';
 import { getListings, getDiscoveryPOIs } from '../lib/cms.js';
 import { 
@@ -66,8 +67,8 @@ export default function Search() {
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedQuery(query);
-      if (query) setSearchParams({ q: query });
-      else setSearchParams({});
+      if (query) setSearchParams({ q: query }, { replace: true });
+      else setSearchParams({}, { replace: true });
     }, 350);
     return () => clearTimeout(timer);
   }, [query]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -148,7 +149,7 @@ export default function Search() {
     performSearch();
   }, [debouncedQuery]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleClear = () => { setQuery(''); setSearchParams({}); inputRef.current?.focus(); };
+  const handleClear = () => { setQuery(''); setSearchParams({}, { replace: true }); inputRef.current?.focus(); };
   const handleRecentClick = (term) => setQuery(term);
   const hasResults = Object.values(results).some(arr => arr.length > 0);
   const showRecent = !debouncedQuery && recentSearches.length > 0;
@@ -173,7 +174,7 @@ export default function Search() {
       {/* ─── Sticky Header ─── */}
       <div className="srch-head">
         <div className="srch-bar">
-          <button className="srch-back" onClick={() => navigate(-1)} aria-label="Go back">
+          <button className="srch-back" onClick={() => goBack(navigate, '/')} aria-label="Go back">
             <ArrowLeftRegular fontSize={22} />
           </button>
           <div className="srch-input-wrap">

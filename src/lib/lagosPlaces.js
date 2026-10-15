@@ -39,10 +39,14 @@ export function placeByName(name) {
   return null
 }
 
+const PARA = String.fromCharCode(10, 10) // a blank line between the fact and the story
+
 /** Trivia from the landmark quiz stations, each with a photo of the place. */
 export const LANDMARK_TRIVIA = LANDMARKS.flatMap((l) => (l.q || []).map((q, i) => ({
   id: `lm-${l.id}-${i}`, type: 'trivia', category: 'landmarks', difficulty: i ? 'medium' : 'easy',
-  question: q.q, correct: q.o[q.a], options: q.o, funFact: q.fact,
+  question: q.q, correct: q.o[q.a], options: q.o,
+  // the answer's fact, then the place's story, so every answer teaches something
+  funFact: [q.fact, STORIES[l.id]?.story?.[0]].filter(Boolean).join(PARA),
   image: LAGOS_PLACES.find((p) => p.id === l.id)?.postcard?.src || null, place: l.id,
 })))
 
@@ -51,5 +55,5 @@ export const LANDMARK_MAP_QUESTIONS = LAGOS_PLACES.map((p) => ({
   id: `wl-${p.id}`, category: 'landmarks', categoryLabel: 'Landmarks', difficulty: 'intermediate', region: 'lagos',
   question: `Where is ${p.name}?`, hint: p.blurb,
   answer: { lat: p.lat, lng: p.lng, name: p.name, description: p.blurb },
-  funFact: p.didYouKnow || p.story || p.blurb,
+  funFact: [p.story, p.didYouKnow && `Did you know? ${p.didYouKnow}`].filter(Boolean).join(PARA) || p.blurb,
 }))

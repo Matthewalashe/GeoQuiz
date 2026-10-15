@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { goBack } from '../lib/nav.js'
 import {
   ArrowLeftRegular, ImageRegular, GlobeRegular, LockClosedRegular, LocationRegular, VideoRegular, PeopleRegular,
   AddRegular, DeleteRegular, ArrowUpRegular, ArrowDownRegular, CheckmarkCircleFilled, ShareRegular, CopyRegular,
@@ -250,7 +251,7 @@ export default function CreateEvent() {
   if (done) return <Published event={done} onAnother={() => { setDone(null); setForm(BLANK); setImage(null); setLogo(null); setStep(0) }} />
 
   const next = () => { if (problem) { toast(problem); return } setStep((s) => s + 1); window.scrollTo(0, 0) }
-  const back = () => (step > 0 ? setStep((s) => s - 1) : navigate(-1))
+  const back = () => (step > 0 ? setStep((s) => s - 1) : goBack(navigate, '/pass'))
   const moveField = (i, dir) => { const f = [...fields]; const [x] = f.splice(i, 1); f.splice(i + dir, 0, x); setFields(f) }
   const startLabel = form.startDate ? new Date(`${form.startDate}T${form.startTime || '00:00'}`).toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : ''
 

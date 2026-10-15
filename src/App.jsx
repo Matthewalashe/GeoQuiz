@@ -58,6 +58,7 @@ const PostCards = lazy(() => import('./components/PostCards.jsx'))
 const WalletSheet = lazy(() => import('./components/WalletSheet.jsx'))
 const NotFound = lazy(() => import('./components/NotFound.jsx'))
 import { Toaster } from './components/ui/index.jsx'
+import CoinFx from './components/CoinFx.jsx'
 const TriviaGame = lazy(() => import('./components/TriviaGame.jsx'))
 const PinPointGame = lazy(() => import('./components/PinPointGame.jsx'))
 const Discovery = lazy(() => import('./components/Discovery.jsx'))
@@ -331,6 +332,7 @@ export default function App() {
         </nav>
       )}
       <Toaster />
+      <CoinFx />
       {walletTab && <Suspense fallback={null}><WalletSheet tab={walletTab} onClose={() => setWalletTab(null)} /></Suspense>}
       {session && profile && <ProfileCompletePrompt session={session} profile={profile} />}
       <main className={isGamePage ? 'app-main-full' : isStandalonePage ? '' : 'app-main'}>

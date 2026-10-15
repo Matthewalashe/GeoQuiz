@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import { supabase } from '../lib/supabase.js'
+import { eventStatus } from '../lib/events.js'
 import {
   FilterRegular, DismissRegular, StoreMicrosoftRegular,
   VehicleBusRegular, VehicleSubwayRegular, BoardRegular
@@ -166,12 +167,12 @@ export default function WandaMap() {
         // Fetch events with coordinates
         const { data: evData } = await supabase
           .from('events')
-          .select('id,title,slug,venue_name,start_date,lat,lng,is_free,price,category')
+          .select('id,title,slug,venue_name,start_date,end_date,start_time,end_time,lat,lng,is_free,price,category')
           .eq('visibility', 'public')
           .eq('status', 'published')
           .order('start_date')
           .limit(50)
-        const geoEvents = (evData || []).filter(e => e.lat && e.lng)
+        const geoEvents = (evData || []).filter(e => e.lat && e.lng && !eventStatus(e, Date.now()).ended)
         setEvents(geoEvents)
       } catch (err) { console.error('Map load error:', err) }
       setLoading(false)
