@@ -79,6 +79,14 @@ const EventPass = lazy(() => import('./components/EventPass.jsx'))
 const EventCalendar = lazy(() => import('./components/EventCalendar.jsx'))
 const Messages = lazy(() => import('./components/Messages.jsx'))
 const Profile = lazy(() => import('./components/Profile.jsx'))
+const ProfileEdit = lazy(() => import('./components/ProfileEdit.jsx'))
+const GameJourney = lazy(() => import('./components/GameJourney.jsx'))
+
+/** /me: your own profile (or sign in first). */
+function MeRedirect({ session, ready }) {
+  if (!ready) return null
+  return <Navigate to={session?.user?.id ? `/profile/${session.user.id}` : '/auth?redirect=%2Fme'} replace />
+}
 const Updates = lazy(() => import('./components/Updates.jsx'))
 const Search = lazy(() => import('./components/Search.jsx'))
 const WandaMap = lazy(() => import('./components/WandaMap.jsx'))
@@ -119,6 +127,7 @@ export default function App() {
 
   const [dailyToast, setDailyToast] = useState(null)
   const [session, setSession] = useState(null)
+  const [authReady, setAuthReady] = useState(false)
   const [walletTab, setWalletTab] = useState(null) // null = closed, 'coins' | 'naira'
 
   // the wallet can be opened from anywhere via openTopUp(tab) (src/lib/topup.js)
@@ -212,6 +221,7 @@ export default function App() {
     const markReady = () => {
       if (!authDone) {
         authDone = true
+        setAuthReady(true)
         // Dismiss splash screen once auth check is done
         requestAnimationFrame(() => {
           if (window.__dismissSplash) window.__dismissSplash()
@@ -324,7 +334,7 @@ export default function App() {
             <span className="tab-icon"><WrenchRegular fontSize={24} /></span>
             <span className="tab-label">Artisans</span>
           </Link>
-          <Link to="/dashboard" className={`tab-item ${location.pathname === '/dashboard' ? 'active' : ''}`}>
+          <Link to="/me" className={`tab-item ${location.pathname === '/dashboard' || location.pathname === '/me' || (session?.user?.id && location.pathname.startsWith(`/profile/${session.user.id}`)) || location.pathname === '/profile/edit' ? 'active' : ''}`}>
             <span className="tab-icon"><PersonRegular fontSize={24} /></span>
             <span className="tab-label">Me</span>
           </Link>
@@ -369,6 +379,9 @@ export default function App() {
             <Route path="/brand/:slug" element={<><SEO title="Brand" description="An official, verified brand on Wanda." /><BusinessDetail /></>} />
             <Route path="/messages" element={<><SEO title="Messages" description="Your direct messages on Wanda." noIndex /><Messages session={session} /></>} />
             <Route path="/messages/:conversationId" element={<><SEO title="Chat" description="Direct message conversation on Wanda." noIndex /><Messages session={session} /></>} />
+            <Route path="/me" element={<MeRedirect session={session} ready={authReady} />} />
+            <Route path="/profile/edit" element={<><SEO title="Edit profile" description="Edit your Wanda profile." /><ProfileEdit /></>} />
+            <Route path="/journey" element={<><SEO title="Game journey" description="Your streak, daily rewards, levels and postcards on Wanda." /><GameJourney profile={profile} /></>} />
             <Route path="/profile/:userId" element={<><SEO title="Profile" description="User profile on Wanda." /><Profile session={session} /></>} />
             <Route path="/updates" element={<><SEO title="Updates" description="New stock, promos and news from shops and people around Lagos." /><Updates session={session} profile={profile} /></>} />
             <Route path="/updates/:id" element={<><SEO title="Update" description="An update on Wanda." /><Updates session={session} profile={profile} /></>} />

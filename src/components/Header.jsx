@@ -6,9 +6,7 @@ import { getUnreadCount, subscribeToNotifications } from '../lib/push.js'
 import { getUnreadCount as getUnreadMsgCount } from '../lib/messaging.js'
 
 import {
-  CompassNorthwestRegular, AlertRegular, WeatherSunnyRegular, WeatherMoonRegular, SettingsRegular,
-  HeartRegular, StoreMicrosoftRegular, PersonRegular, SignOutRegular, DismissRegular,
-  WrenchRegular, DataBarVerticalRegular, ShareRegular, ChatRegular, MegaphoneRegular,
+  CompassNorthwestRegular, AlertRegular, WeatherSunnyRegular, WeatherMoonRegular, SettingsRegular, StoreMicrosoftRegular, PersonRegular, SignOutRegular, DismissRegular, DataBarVerticalRegular, ShareRegular, ChatRegular, MegaphoneRegular, TrophyRegular, CalendarLtrRegular,
 } from '@fluentui/react-icons'
 
 // Initial avatars are monochrome (brand): black on light, white on dark. Kept as a function for callers.
@@ -37,16 +35,16 @@ function ProfileImg({ profile, size = 36, className = '' }) {
   )
 }
 
+// One entry per place: messages and alerts are header icons, artisans has a tab, and wallet,
+// orders, saved places and settings live in Your space.
 const MENU_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', icon: <DataBarVerticalRegular />, section: 'main' },
-  { to: '/dashboard', label: 'Profile & Settings', icon: <PersonRegular />, hash: 'account', section: 'main' },
-  { to: '/dashboard', label: 'Saved Places', icon: <HeartRegular />, hash: 'saved', section: 'main' },
-  { to: '/notifications', label: 'Alerts', icon: <AlertRegular />, section: 'main' },
+  { to: '/me', label: 'Your profile', icon: <PersonRegular />, section: 'main' },
+  { to: '/dashboard', label: 'Your space', icon: <DataBarVerticalRegular />, section: 'main' },
+  { to: '/journey', label: 'Game journey', icon: <TrophyRegular />, section: 'main' },
   { to: '/updates', label: 'Updates', icon: <MegaphoneRegular />, section: 'discover' },
-  { to: '/list-your-business', label: 'Open a Shop', icon: <StoreMicrosoftRegular />, section: 'discover' },
+  { to: '/pass/calendar', label: 'Calendar', icon: <CalendarLtrRegular />, section: 'discover' },
   { to: '/discovery', label: 'Discovery', icon: <CompassNorthwestRegular />, section: 'discover' },
-  { to: '/handymen', label: 'Handymen & Artisans', icon: <WrenchRegular />, section: 'discover' },
-  { to: '/messages', label: 'Messages', icon: <ChatRegular />, section: 'discover' },
+  { to: '/list-your-business', label: 'Open a shop', icon: <StoreMicrosoftRegular />, section: 'discover' },
   { to: '/flyer', label: 'Share Wanda', icon: <ShareRegular />, section: 'discover' },
 ]
 
@@ -96,16 +94,7 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
   function handleMenuNav(item) {
     setMenuOpen(false)
     // already there: switch in place instead of stacking another history entry
-    const same = pathname === item.to
-    if (item.hash) {
-      navigate(item.to, { replace: same })
-      // Set active tab after navigation via custom event
-      setTimeout(() => {
-        window.dispatchEvent(new CustomEvent('dashboard-tab', { detail: item.hash }))
-      }, 100)
-    } else {
-      navigate(item.to, { replace: same })
-    }
+    navigate(item.to, { replace: pathname === item.to })
   }
 
   async function handleSignOut() {

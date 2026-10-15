@@ -57,3 +57,4 @@
 .mev-edit input, .mev-edit textarea, .mev-edit select { width: 100%; box-sizing: border-box; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 0.98rem; }
 .mev-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .mev-edit .mev-row { justify-content: flex-end; }
+a.user-nav-item, a.user-sidebar-profile { text-decoration: none; color: var(--text); }

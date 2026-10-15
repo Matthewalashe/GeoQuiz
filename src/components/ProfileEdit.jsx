@@ -1,0 +1,110 @@
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { CameraRegular, DismissRegular } from '@fluentui/react-icons'
+import { supabase, getProfile, updateProfile, uploadProfileImage, uploadCoverImage } from '../lib/supabase.js'
+import { img, isImageUrl } from '../lib/imageOptimizer.js'
+import { goBack } from '../lib/nav.js'
+import { toast } from '../lib/share.js'
+import './profile.css'
+
+const LIMITS = { full_name: 50, username: 20, bio: 160, location: 30, website: 100, phone: 20 }
+
+/** Edit profile, like X: cover and photo at the top, then name, bio, location and website. */
+export default function ProfileEdit() {
+  const navigate = useNavigate()
+  const [uid, setUid] = useState(null)
+  const [form, setForm] = useState(null)
+  const [avatar, setAvatar] = useState(null) // { file, url } picked but not saved yet
+  const [cover, setCover] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(null)
+  const avatarInput = useRef(null)
+  const coverInput = useRef(null)
+
+  useEffect(() => {
+    supabase?.auth.getSession().then(async ({ data }) => {
+      const id = data?.session?.user?.id
+      if (!id) { navigate('/auth?redirect=%2Fprofile%2Fedit', { replace: true }); return }
+      const p = await getProfile(id).catch(() => null)
+      setUid(id)
+      setForm({
+        full_name: p?.full_name || '', username: p?.username || '', bio: p?.bio || '', location: p?.location || '',
+        website: p?.website || '', phone: p?.phone || '', avatar_url: p?.avatar_url || '', cover_image: p?.cover_image || '',
+      })
+    })
+  }, [navigate])
+
+  useEffect(() => () => { if (avatar) URL.revokeObjectURL(avatar.url) }, [avatar])
+  useEffect(() => () => { if (cover) URL.revokeObjectURL(cover.url) }, [cover])
+
+  if (!form) return <div className="pe"><div className="pe-head"><span /></div><div className="pf-cover bz-skel" /></div>
+
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value.slice(0, LIMITS[k]) }))
+  const pick = (setter) => (e) => { const f = e.target.files?.[0]; if (f) setter({ file: f, url: URL.createObjectURL(f) }); e.target.value = '' }
+
+  async function save() {
+    const name = form.full_name.trim().replace(/\s+/g, ' ')
+    const username = form.username.trim().replace(/^@/, '')
+    if (name.length < 2) { setError('Enter your name.'); return }
+    if (!/^[A-Za-z0-9_.]{3,20}$/.test(username)) { setError('Usernames are 3 to 20 letters, numbers, dots or underscores.'); return }
+    let website = form.website.trim()
+    if (website && !/^https?:\/\//i.test(website)) website = `https://${website}`
+    setSaving(true); setError(null)
+    try {
+      if (avatar) await uploadProfileImage(uid, avatar.file)
+      if (cover) await uploadCoverImage(uid, cover.file)
+      const [first, ...rest] = name.split(' ')
+      await updateProfile(uid, {
+        full_name: name, first_name: first, last_name: rest.join(' '), username,
+        bio: form.bio.trim(), location: form.location.trim(), website, phone: form.phone.trim(),
+      })
+      toast('Profile saved')
+      navigate(`/profile/${uid}`, { replace: true })
+    } catch (e) {
+      setError(e.message || 'Your profile didn’t save. Try again.')
+      setSaving(false)
+    }
+  }
+
+  const avatarSrc = avatar?.url || (isImageUrl(form.avatar_url) ? img(form.avatar_url, 200) : null)
+  const coverSrc = cover?.url || (form.cover_image ? img(form.cover_image, 960) : null)
+  const Field = ({ k, label, multiline, type = 'text', hint }) => (
+    <label className="pe-field">
+      <span><b>{label}</b><small>{form[k].length}/{LIMITS[k]}</small></span>
+      {multiline
+        ? <textarea rows={3} value={form[k]} onChange={set(k)} />
+        : <input type={type} value={form[k]} onChange={set(k)} autoComplete={k === 'full_name' ? 'name' : k === 'phone' ? 'tel' : 'off'} />}
+      {hint && <em>{hint}</em>}
+    </label>
+  )
+
+  return (
+    <div className="pe">
+      <header className="pe-head">
+        <button type="button" className="cv-icon" aria-label="Cancel" onClick={() => goBack(navigate, uid ? `/profile/${uid}` : '/')}><DismissRegular /></button>
+        <b>Edit profile</b>
+        <button type="button" className="ui-btn ui-btn--primary" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save'}</button>
+      </header>
+
+      <button type="button" className="pe-cover" style={coverSrc ? { backgroundImage: `url(${coverSrc})` } : undefined} onClick={() => coverInput.current?.click()} aria-label="Change cover photo">
+        <span className="pe-cam"><CameraRegular /></span>
+      </button>
+      <input ref={coverInput} type="file" accept="image/*" hidden onChange={pick(setCover)} />
+      <button type="button" className="pe-avatar" onClick={() => avatarInput.current?.click()} aria-label="Change profile photo">
+        {avatarSrc ? <img src={avatarSrc} alt="" /> : <span>{(form.full_name || '?').charAt(0).toUpperCase()}</span>}
+        <span className="pe-cam"><CameraRegular /></span>
+      </button>
+      <input ref={avatarInput} type="file" accept="image/*" hidden onChange={pick(setAvatar)} />
+
+      <div className="pe-form">
+        {error && <p className="pe-err" role="alert">{error}</p>}
+        {Field({ k: 'full_name', label: 'Name' })}
+        {Field({ k: 'username', label: 'Username', hint: 'Letters, numbers, dots and underscores. People find you as @username.' })}
+        {Field({ k: 'bio', label: 'Bio', multiline: true })}
+        {Field({ k: 'location', label: 'Location' })}
+        {Field({ k: 'website', label: 'Website', type: 'url' })}
+        {Field({ k: 'phone', label: 'Phone', type: 'tel', hint: 'Private. Only you can see it.' })}
+      </div>
+    </div>
+  )
+}

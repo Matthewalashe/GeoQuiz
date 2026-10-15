@@ -3661,25 +3661,12 @@ a.stats-bar-item {
 .user-section { display: flex; flex-direction: column; gap: 1.5rem; }
 
 /* ---- Mobile Drawer ---- */
-.user-drawer-overlay {
-  display: none;
-  position: fixed; inset: 0; z-index: 998;
-  background: rgba(0,0,0,0.6);
-  backdrop-filter: blur(4px);
-}
 
-@media (max-width: 768px) {
-  .user-sidebar {
-    position: fixed; left: -300px; top: 0; bottom: 0;
-    z-index: 999;
-    transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: none;
-  }
-  .user-sidebar.open {
-    left: 0;
-    box-shadow: 4px 0 24px rgba(0,0,0,0.3);
-  }
-  .user-drawer-overlay { display: block; }
+@media (max-width: 899px) {
+  /* phones: the section list is the start page; a section replaces it (Back returns to the list) */
+  .user-layout { display: block; }
+  .user-sidebar { display: none; }
+  .user-sidebar.user-sidebar--home { display: flex; width: auto; position: static; height: auto; border-right: 0; background: var(--bg); padding-bottom: 90px; }
 
   .user-mobile-header {
     display: flex; align-items: center; gap: 0.75rem;

@@ -3,11 +3,14 @@ import { useNavigate, useParams, Link } from 'react-router-dom'
 import { goBack } from '../lib/nav.js'
 import {
   LocationRegular, ShareRegular, ChatRegular, ArrowLeftRegular, CalendarRegular, EditRegular, StoreMicrosoftRegular,
-  ChevronRightRegular, PeopleRegular, TrophyRegular, FireRegular, CheckmarkStarburstFilled,
+  ChevronRightRegular, PeopleRegular, TrophyRegular, FireRegular, CheckmarkStarburstFilled, LinkRegular,
+  WalletRegular, ReceiptRegular, HeartRegular, SettingsRegular, ImageMultipleRegular, PlayRegular,
 } from '@fluentui/react-icons'
 import { supabase, PUBLIC_PROFILE } from '../lib/supabase.js'
 import { getOrCreateConversation } from '../lib/messaging.js'
-import { getLevel } from '../engine/xp.js'
+import { getLevel, getLevelProgress, getCurrentLeague } from '../engine/xp.js'
+import { cardCount, POSTCARDS } from '../world/game/album.js'
+import Mascot from './Mascot.jsx'
 import { parseStringArray } from '../lib/cms.js'
 import { getProfilePosts, getLikedIds } from '../lib/sellerPosts.js'
 import { PostCard } from './SellerPosts.jsx'
@@ -132,7 +135,7 @@ export default function Profile() {
           <div className="pf-actions">
             <button className="ui-btn" onClick={share} aria-label="Share profile"><ShareRegular /></button>
             {isMe ? (
-              <Link className="ui-btn" to="/dashboard?tab=account"><EditRegular /> Edit profile</Link>
+              <Link className="ui-btn" to="/profile/edit"><EditRegular /> Edit profile</Link>
             ) : (
               <>
                 <button className="ui-btn" onClick={challenge} aria-label="Challenge to a game"><TrophyRegular /></button>
@@ -147,6 +150,7 @@ export default function Profile() {
         {profile.bio && <p className="pf-bio">{profile.bio}</p>}
         <p className="pf-meta">
           {profile.location && <span><LocationRegular /> {profile.location}</span>}
+          {profile.website && <a href={profile.website} target="_blank" rel="noopener noreferrer nofollow"><LinkRegular /> {profile.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>}
           {profile.created_at && <span><CalendarRegular /> Joined {new Date(profile.created_at).toLocaleDateString('en-NG', { month: 'long', year: 'numeric' })}</span>}
         </p>
         <p className="pf-stats">
@@ -157,8 +161,16 @@ export default function Profile() {
         </p>
 
         {isMe && <WalletCard />}
+        {isMe && (
+          <nav className="pf-space" aria-label="Your space">
+            {[['orders', 'Orders', <ReceiptRegular key="o" />], ['listings', 'My shop', <StoreMicrosoftRegular key="s" />], ['events', 'Events', <CalendarRegular key="e" />],
+              ['saved', 'Saved', <HeartRegular key="h" />], ['wallet', 'Wallet', <WalletRegular key="w" />], ['account', 'Settings', <SettingsRegular key="a" />]].map(([id, label, icon]) => (
+              <Link key={id} to={`/dashboard?tab=${id}`}>{icon}<span>{label}</span></Link>
+            ))}
+          </nav>
+        )}
 
-        <Segmented value={tab} onChange={setTab} label="Profile sections" options={[['updates', `Updates${posts.length ? ` · ${posts.length}` : ''}`], ['shops', `Shops${shops.length ? ` · ${shops.length}` : ''}`]]} />
+        <Segmented value={tab} onChange={setTab} label="Profile sections" options={[['updates', `Updates${posts.length ? ` · ${posts.length}` : ''}`], ['shops', `Shops${shops.length ? ` · ${shops.length}` : ''}`], ['games', 'Games']]} />
 
         {tab === 'updates' && (
           posts.length === 0 ? (
@@ -203,6 +215,8 @@ export default function Profile() {
           )
         )}
 
+        {tab === 'games' && <GamesTab profile={profile} isMe={isMe} name={name} />}
+
         {isMe && (
           <button className="pf-invite" onClick={() => shareLink({ title: 'Join me on Wanda', text: 'Find local places, shops and events across Nigeria on Wanda.', url: `${window.location.origin}/auth?ref=${profile.referral_code || userId.slice(0, 8)}` })}>
             <PeopleRegular />
@@ -212,5 +226,36 @@ export default function Profile() {
         )}
       </div>
     </div>
+  )
+}
+
+/** Level, league and collection: the games side of a profile. */
+function GamesTab({ profile, isMe, name }) {
+  const xp = profile.total_xp || 0
+  const level = profile.level || getLevel(xp)
+  const league = getCurrentLeague(xp)
+  const pct = Math.round(getLevelProgress(xp) * 100)
+  return (
+    <section className="pf-games">
+      <div className="pf-games-hero">
+        <Mascot mood="happy" size={72} />
+        <span>
+          <small>{league?.name ? `${league.name} league` : 'Explorer'}</small>
+          <b>Level {level}</b>
+          <span className="pf-games-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pct}%` }} /></span>
+          <small>{xp.toLocaleString('en-NG')} XP · {pct}% to level {level + 1}</small>
+        </span>
+      </div>
+      <div className="pf-games-stats">
+        <span><FireRegular /><b>{profile.streak_days || 0}</b><small>day streak</small></span>
+        {isMe && <span><ImageMultipleRegular /><b>{cardCount()}/{POSTCARDS.length}</b><small>postcards</small></span>}
+        <span><TrophyRegular /><b>{level}</b><small>level</small></span>
+      </div>
+      <div className="pf-games-actions">
+        {isMe ? <Link className="ui-btn ui-btn--primary" to="/journey"><TrophyRegular /> Game journey</Link>
+          : <Link className="ui-btn ui-btn--primary" to="/play"><PlayRegular /> Play against {name.split(' ')[0]}</Link>}
+        <Link className="ui-btn" to="/leaderboard">Leaderboard</Link>
+      </div>
+    </section>
   )
 }

@@ -39,3 +39,50 @@
 .pf-invite > span { flex: 1; display: grid; }
 .pf-invite small { color: var(--text-secondary); }
 .pf-invite > svg:first-child { font-size: 22px; }
+.pf-meta a { display: inline-flex; align-items: center; gap: 4px; color: var(--text); font-weight: 600; text-decoration: none; }
+.pf-meta a:hover { text-decoration: underline; text-decoration-color: var(--wanda-gold); }
+
+/* your space: shortcuts on your own profile */
+.pf-space { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 4px 0 6px; }
+@media (max-width: 480px) { .pf-space { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pf-space a { display: grid; justify-items: center; gap: 4px; padding: 10px 4px; border-radius: 14px; background: var(--surface-container); color: var(--text) !important; text-decoration: none !important; font-size: 0.78rem; font-weight: 700; }
+.pf-space svg { font-size: 20px; }
+
+/* games tab */
+.pf-games { display: grid; gap: 12px; margin-top: 4px; }
+.pf-games-hero { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 20px; background: #0f1419; color: #fff; }
+.pf-games-hero > span { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.pf-games-hero small { color: rgba(255, 255, 255, 0.7); font-size: 0.8rem; }
+.pf-games-hero small:first-child { color: var(--wanda-gold); font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; }
+.pf-games-hero b { font-size: 1.5rem; font-weight: 900; }
+.pf-games-bar { height: 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
+.pf-games-bar i { display: block; height: 100%; background: var(--wanda-gold); border-radius: 8px; }
+.pf-games-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
+.pf-games-stats span { display: grid; justify-items: center; gap: 2px; padding: 12px 6px; border-radius: 16px; border: 1px solid var(--border); }
+.pf-games-stats svg { font-size: 18px; color: var(--text-secondary); }
+.pf-games-stats b { font-size: 1.15rem; font-weight: 900; }
+.pf-games-stats small { color: var(--text-secondary); font-size: 0.74rem; font-weight: 700; }
+.pf-games-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.pf-games-actions .ui-btn { min-height: 44px; }
+
+/* edit profile (ProfileEdit.jsx), like X */
+.pe { max-width: 640px; margin: 0 auto; padding-bottom: 40px; color: var(--text); }
+.pe-head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); }
+.pe-head b { flex: 1; font-size: 1.15rem; font-weight: 900; }
+.pe-head .ui-btn { min-height: 36px; padding: 0 18px; }
+.pe-cover { position: relative; display: grid; place-items: center; width: 100%; height: clamp(130px, 30vw, 200px); border: 0; padding: 0; background: #0f1419 center / cover no-repeat; cursor: pointer; }
+.pe-cam { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(15, 20, 25, 0.6); color: #fff; font-size: 22px; backdrop-filter: blur(4px); }
+.pe-avatar {
+  position: relative; display: grid; place-items: center; width: 104px; height: 104px; margin: -52px 0 0 16px; padding: 0;
+  border-radius: 50%; border: 4px solid var(--bg); overflow: hidden; background: #0f1419; color: #fff; font: inherit; font-size: 2.4rem; font-weight: 900; cursor: pointer;
+}
+.pe-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pe-avatar .pe-cam { position: absolute; }
+.pe-form { display: grid; gap: 14px; padding: 18px 16px 0; }
+.pe-field { display: grid; gap: 2px; padding: 8px 12px 10px; border: 1px solid var(--border-strong); border-radius: 12px; }
+.pe-field:focus-within { border-color: var(--text); box-shadow: 0 0 0 3px var(--wanda-gold-soft); }
+.pe-field > span { display: flex; justify-content: space-between; color: var(--text-secondary); font-size: 0.8rem; }
+.pe-field input, .pe-field textarea { border: 0; padding: 2px 0; background: transparent; color: var(--text); font: inherit; font-size: 1.02rem; resize: vertical; }
+.pe-field input:focus, .pe-field textarea:focus { outline: none; }
+.pe-field em { color: var(--text-secondary); font-style: normal; font-size: 0.78rem; }
+.pe-err { margin: 0; padding: 10px 14px; border-radius: 12px; background: rgba(185, 28, 28, 0.1); color: #b91c1c; font-weight: 700; }

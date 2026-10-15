@@ -1,75 +1,39 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { img } from '../lib/imageOptimizer.js'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { goBack } from '../lib/nav.js'
 import { WalletSection, OrdersSection } from './dashboard/MoneySections.jsx'
 import MyEvents from './dashboard/MyEvents.jsx'
-import { shareLink } from '../lib/share.js'
-import {
-  getXPData, getLevel, getLevelProgress, getCurrentLeague, DAILY_REWARDS, getRewardsData, claimDailyReward, canClaimToday,
-} from '../engine/xp.js'
-import {
-  signOut, updateProfile, getProfile, uploadProfileImage, uploadCoverImage, getFavorites,
-  toggleFavorite, supabase
-} from '../lib/supabase.js'
-import { getExplorationPercent, getCheckIns } from '../engine/exploration.js'
+import { signOut, getProfile, getFavorites, toggleFavorite, supabase } from '../lib/supabase.js'
 import ListBusiness from './ListBusiness.jsx'
 import { ProfileImg } from './Header.jsx'
-import {
-  EditRegular, FireRegular, LocationRegular, GiftRegular, CheckmarkCircleRegular, WeatherSnowflakeRegular, CompassNorthwestRegular, EarthRegular, SettingsRegular, HeartRegular, StoreMicrosoftRegular, SignOutRegular, ChevronRightRegular, CameraRegular, DismissRegular, NavigationRegular, ImageRegular, ArrowLeftRegular, ShieldCheckmarkRegular, DeleteRegular, CalendarRegular, ShareRegular, PeopleRegular, GlobeRegular, WalletRegular, ReceiptRegular, FlashRegular, PaintBrushRegular, RibbonRegular,
-} from '@fluentui/react-icons'
+import { PersonRegular, EditRegular, CheckmarkCircleRegular, CompassNorthwestRegular, SettingsRegular, HeartRegular, StoreMicrosoftRegular, SignOutRegular, ChevronRightRegular, ArrowLeftRegular, ShieldCheckmarkRegular, DeleteRegular, CalendarRegular, ShareRegular, WalletRegular, ReceiptRegular } from '@fluentui/react-icons'
 
 import { UpdatesFeed } from './SellerPosts.jsx'
 import './dashboard.css'
 
 
 
-const JOURNEY_STOPS = [
-  { level: 1,  name: 'Tafawa Balewa Sq.', color: '#00ff88' },
-  { level: 2,  name: 'Third Mainland',    color: '#00d4ff' },
-  { level: 3,  name: 'Lekki Toll Gate',   color: '#ff6b35' },
-  { level: 4,  name: 'National Theatre',  color: '#a855f7' },
-  { level: 5,  name: 'Eko Atlantic',      color: '#00ffd5' },
-  { level: 6,  name: 'Badagry Heritage',  color: '#ff3366' },
-  { level: 7,  name: 'Ikoyi Club',        color: '#fbbf24' },
-  { level: 8,  name: 'Computer Village',  color: '#34d399' },
-  { level: 9,  name: 'Makoko',            color: '#60a5fa' },
-  { level: 10, name: 'Victoria Island',   color: '#f472b6' },
-  { level: 12, name: 'Apapa Wharf',       color: '#a78bfa' },
-  { level: 14, name: 'Obalende',          color: '#fb923c' },
-  { level: 16, name: 'Ikeja Mall',        color: '#818cf8' },
-  { level: 18, name: 'Ajah',              color: '#22d3ee' },
-  { level: 20, name: 'Lagos Island',      color: '#facc15' },
-  { level: 23, name: 'Banana Island',     color: '#4ade80' },
-  { level: 26, name: 'Elegushi Beach',    color: '#38bdf8' },
-  { level: 30, name: 'Aso Rock',          color: '#f97316' },
-  { level: 35, name: 'Zuma Rock',         color: '#a3e635' },
-  { level: 40, name: 'Cross River NP',    color: '#2dd4bf' },
-  { level: 45, name: 'Yankari Reserve',   color: '#e879f9' },
-  { level: 50, name: 'Grandmaster',       color: '#fbbf24' },
-]
-
 const SIDEBAR_SECTIONS = [
-  { id: 'overview', label: 'Overview', icon: <EarthRegular /> },
   { id: 'wallet', label: 'Wallet', icon: <WalletRegular /> },
   { id: 'orders', label: 'Orders', icon: <ReceiptRegular /> },
   { id: 'posts', label: 'Updates', icon: <ShareRegular /> },
   { id: 'events', label: 'My Events', icon: <CalendarRegular /> },
   { id: 'listings', label: 'My Shop', icon: <StoreMicrosoftRegular /> },
   { id: 'saved', label: 'Saved Places', icon: <HeartRegular /> },
-  { id: 'journey', label: 'Game journey', icon: <CompassNorthwestRegular /> },
   { id: 'account', label: 'Account', icon: <SettingsRegular /> },
 ]
 
 
-// daily reward icons by kind
-const REWARD_ICONS = { xp: <FlashRegular />, freeze: <WeatherSnowflakeRegular />, skin: <PaintBrushRegular />, badge: <RibbonRegular /> }
 
 // ─── MAIN DASHBOARD ───────────────────────────────────────
 export default function Dashboard({ session: sessionProp, profile: profileProp }) {
   const navigate = useNavigate()
-  const [params] = useSearchParams()
-  const [active, setActive] = useState(() => ([...SIDEBAR_SECTIONS.map((s) => s.id), 'seller', 'journey'].includes(params.get('tab')) ? params.get('tab') : 'overview'))
-  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab')
+  const wide = typeof window !== 'undefined' && window.matchMedia?.('(min-width: 900px)').matches
+  // phones open on the list of sections (like X's settings); wide screens show the wallet beside it
+  const active = [...SIDEBAR_SECTIONS.map((s) => s.id), 'seller'].includes(tab) ? tab : (wide ? 'wallet' : null)
   // The app passes session and profile; if it hasn't yet (straight after OAuth), look them up here.
   const [ownSession, setSession] = useState(null)
   const [ownProfile, setProfile] = useState(null)
@@ -101,13 +65,6 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
     })
     return () => subscription.unsubscribe()
   }, [sessionProp])
-
-  // Listen for external tab navigation (from menu drawer)
-  useEffect(() => {
-    function handleTabSwitch(e) { if (e.detail) setActive(e.detail) }
-    window.addEventListener('dashboard-tab', handleTabSwitch)
-    return () => window.removeEventListener('dashboard-tab', handleTabSwitch)
-  }, [])
 
   // PWA: When user returns from browser (after OAuth), re-check session
   useEffect(() => {
@@ -157,407 +114,62 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
     )
   }
 
-  const xp = getXPData()
   const displayPlayerName = profile ? (profile.username || profile.full_name || session.user?.email?.split('@')[0] || 'Explorer') : 'Explorer'
 
   function handleNav(id) {
-    setActive(id)
-    setDrawerOpen(false)
+    setParams({ tab: id })
   }
 
-  function refreshProfile() {
-    if (supabase && session?.user?.id) {
-      getProfile(session.user.id).then((data) => { if (data) setProfile(data) }).catch(() => {})
-    }
-  }
 
   return (
     <div className="user-layout">
-      {/* Mobile drawer overlay */}
-      {drawerOpen && <div className="user-drawer-overlay" onClick={() => setDrawerOpen(false)} />}
-
-      {/* Sidebar */}
-      <aside className={`user-sidebar ${drawerOpen ? 'open' : ''}`}>
-        {/* Profile mini card */}
-        <div className="user-sidebar-profile" onClick={() => handleNav('account')}>
-          <div className="user-sidebar-avatar">
-            <ProfileImg profile={profile} size={40} />
-          </div>
+      {/* sections: a sidebar on wide screens, the start page on phones */}
+      <aside className={`user-sidebar ${active ? '' : 'user-sidebar--home'}`}>
+        <Link to={`/profile/${session.user.id}`} className="user-sidebar-profile">
+          <div className="user-sidebar-avatar"><ProfileImg profile={profile} size={40} /></div>
           <div className="user-sidebar-info">
             <div className="user-sidebar-name">{displayPlayerName}</div>
-            <div className="user-sidebar-level" style={{ color: 'var(--text-secondary)' }}>
-              Your dashboard
-            </div>
+            <div className="user-sidebar-level" style={{ color: 'var(--text-secondary)' }}>View your profile</div>
           </div>
-        </div>
-
-        {/* Nav items */}
+        </Link>
         <nav className="user-nav">
-          {SIDEBAR_SECTIONS.map(s => (
-            <button
-              key={s.id}
-              className={`user-nav-item ${active === s.id ? 'active' : ''}`}
-              onClick={() => handleNav(s.id)}
-            >
+          <Link to={`/profile/${session.user.id}`} className="user-nav-item"><span className="user-nav-icon"><PersonRegular /></span><span className="user-nav-label">Your profile</span><ChevronRightRegular className="user-nav-arrow" fontSize={14} /></Link>
+          <Link to="/journey" className="user-nav-item"><span className="user-nav-icon"><CompassNorthwestRegular /></span><span className="user-nav-label">Game journey</span><ChevronRightRegular className="user-nav-arrow" fontSize={14} /></Link>
+          {SIDEBAR_SECTIONS.map((s) => (
+            <button key={s.id} className={`user-nav-item ${active === s.id ? 'active' : ''}`} onClick={() => handleNav(s.id)}>
               <span className="user-nav-icon">{s.icon}</span>
               <span className="user-nav-label">{s.label}</span>
               <ChevronRightRegular className="user-nav-arrow" fontSize={14} />
             </button>
           ))}
-        </nav>
-
-        {/* Sign out at bottom */}
-        <div className="user-sidebar-footer">
           <button className="user-nav-item user-signout-btn" onClick={() => { signOut(); navigate('/') }}>
             <span className="user-nav-icon"><SignOutRegular /></span>
-            <span className="user-nav-label">Sign Out</span>
+            <span className="user-nav-label">Sign out</span>
           </button>
-        </div>
+        </nav>
       </aside>
 
-      {/* Main content */}
+      {active && (
       <main className="user-main">
-        {/* Mobile header */}
         <div className="user-mobile-header">
-          <button className="user-menu-btn" onClick={() => setDrawerOpen(true)}>
-            <NavigationRegular fontSize={24} />
-          </button>
-          <h2>{SIDEBAR_SECTIONS.find(s => s.id === active)?.label || 'Dashboard'}</h2>
-          <Link to="/" className="user-home-btn">
-            <ArrowLeftRegular fontSize={20} />
-          </Link>
+          <button className="user-menu-btn" aria-label="Back" onClick={() => goBack(navigate, '/dashboard')}><ArrowLeftRegular fontSize={22} /></button>
+          <h2>{SIDEBAR_SECTIONS.find((s) => s.id === active)?.label || 'Your space'}</h2>
         </div>
 
         <div className="user-content">
           {active === 'wallet' && <WalletSection session={session} />}
           {active === 'orders' && <OrdersSection session={session} />}
-          {active === 'overview' && <OverviewSection profile={profile} session={session} xp={xp} onNav={handleNav} onRefresh={refreshProfile} />}
           {active === 'posts' && (
             <PostsTab session={session} profile={profile} />
           )}
           {active === 'listings' && <MyListingsSection session={session} />}
           {active === 'events' && <MyEvents session={session} />}
-          {active === 'journey' && <JourneySection profile={profile} xp={xp} />}
           {active === 'saved' && <SavedSection session={session} />}
           {active === 'seller' && <SellerSection session={session} />}
           {active === 'account' && <AccountSection session={session} profile={profile} />}
         </div>
       </main>
-    </div>
-  )
-}
-
-// ─── OVERVIEW (merged with Profile) ──────────────────────
-function OverviewSection({ profile, session, xp, onNav, onRefresh }) {
-  const displayXP = profile ? (profile.total_xp || 0) : xp.totalXP
-  const displayLevel = getLevel(displayXP)
-  const displayStreak = profile ? (profile.streak_days || 0) : (xp.streakDays || 0)
-  const progress = getLevelProgress(displayXP)
-  const league = getCurrentLeague(displayXP)
-  const displayName = profile?.username || profile?.full_name || session?.user?.email?.split('@')[0] || 'Explorer'
-  const referralLink = `${window.location.origin}/auth?ref=${profile?.referral_code || session?.user?.id?.slice(0, 8) || ''}`
-  const [copied, setCopied] = useState(false)
-
-  // ── Profile edit state ──
-  const [editing, setEditing] = useState(false)
-  const [formData, setFormData] = useState({
-    username: '', full_name: '', first_name: '', last_name: '',
-    phone: '', bio: '', location: '', website: '',
-  })
-  const [socialLinks, setSocialLinks] = useState({})
-  const [saving, setSaving] = useState(false)
-  const [toast, setToast] = useState(null)
-  const [showAvatarPicker, setShowAvatarPicker] = useState(false)
-  const [uploading, setUploading] = useState(false)
-  const [uploadingCover, setUploadingCover] = useState(false)
-  const fileInputRef = useRef(null)
-  const coverInputRef = useRef(null)
-
-  const set = (key) => (e) => setFormData(p => ({ ...p, [key]: e.target.value }))
-  const setSoc = (key) => (e) => setSocialLinks(p => ({ ...p, [key]: e.target.value }))
-
-  function startEdit() {
-    setFormData({
-      username: profile?.username || '', full_name: profile?.full_name || '',
-      first_name: profile?.first_name || '', last_name: profile?.last_name || '',
-      phone: profile?.phone || '', bio: profile?.bio || '',
-      location: profile?.location || '', website: profile?.website || '',
-    })
-    try { setSocialLinks(typeof profile?.social_links === 'string' ? JSON.parse(profile.social_links) : (profile?.social_links || {})) } catch { setSocialLinks({}) }
-    setEditing(true)
-  }
-
-  async function handleSaveProfile() {
-    const fullName = formData.full_name.trim().replace(/\s+/g, ' ')
-    const username = formData.username.trim().replace(/^@/, '')
-    if (fullName.length < 2) { setToast({ msg: 'Enter your name.', type: 'error' }); return }
-    if (!/^[A-Za-z0-9_.]{3,20}$/.test(username)) { setToast({ msg: 'Usernames are 3 to 20 letters, numbers, dots or underscores.', type: 'error' }); return }
-    const [first, ...rest] = fullName.split(' ')
-    setSaving(true)
-    try {
-      await updateProfile(session.user.id, {
-        username,
-        full_name: fullName,
-        first_name: first, last_name: rest.join(' '),
-        phone: formData.phone, bio: formData.bio,
-        location: formData.location, website: formData.website,
-        social_links: JSON.stringify(socialLinks),
-      })
-      setToast({ msg: 'Profile updated!', type: 'success' })
-      setEditing(false)
-      onRefresh()
-    } catch (e) { setToast({ msg: e.message, type: 'error' }) }
-    setSaving(false)
-  }
-
-  async function handleImageUpload(e) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    if (file.size > 25 * 1024 * 1024) { setToast({ msg: 'Image must be under 25MB', type: 'error' }); return }
-    setUploading(true)
-    try { await uploadProfileImage(session.user.id, file); setToast({ msg: 'Photo updated!', type: 'success' }); setShowAvatarPicker(false); onRefresh() }
-    catch (e) { setToast({ msg: 'Upload failed: ' + e.message, type: 'error' }) }
-    setUploading(false)
-  }
-
-  async function handleCoverUpload(e) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    if (file.size > 25 * 1024 * 1024) { setToast({ msg: 'Banner must be under 25MB', type: 'error' }); return }
-    setUploadingCover(true)
-    try { await uploadCoverImage(session.user.id, file); setToast({ msg: 'Banner updated!', type: 'success' }); onRefresh() }
-    catch (e) { setToast({ msg: 'Banner upload failed: ' + e.message, type: 'error' }) }
-    setUploadingCover(false)
-  }
-
-  async function copyReferral() {
-    if (await shareLink({ title: 'Join me on Wanda', text: 'Explore Nigeria, play games and earn rewards.', url: referralLink })) {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    }
-  }
-
-  const fGap = { marginBottom: '0.75rem' }
-
-  return (
-    <div className="user-section">
-
-      <div className="dbo-head">
-        <button type="button" className="dbo-avatar" aria-label="Change your photo" onClick={() => setShowAvatarPicker(!showAvatarPicker)}>
-          <ProfileImg profile={profile} size={64} />
-          <span><CameraRegular /></span>
-        </button>
-        <div className="dbo-who">
-          <h2>{profile?.full_name || displayName}</h2>
-          <small>{profile?.username ? `@${profile.username}` : session.user.email}</small>
-          <div className="dbo-level">
-            <span>Level {displayLevel} · {league.name} league · {displayXP.toLocaleString()} XP{displayStreak > 0 ? ` · ${displayStreak}-day streak` : ''}</span>
-            <i><b style={{ width: `${Math.round(progress * 100)}%` }} /></i>
-          </div>
-        </div>
-        <div className="dbo-actions">
-          <button type="button" className="ui-btn ui-btn--primary" onClick={startEdit}><EditRegular /> Edit profile</button>
-          <Link className="ui-btn" to={`/profile/${session?.user?.id}`}>View profile</Link>
-        </div>
-      </div>
-
-      {/* ══ Avatar Upload ══ */}
-      {showAvatarPicker && (
-        <div className="db-overview-card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-            <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 5 }}><CameraRegular fontSize={15} style={{ color: '#0F1419' }} /> Update Photo</h3>
-            <button onClick={() => setShowAvatarPicker(false)} style={{ background: 'none', border: 'none', color: 'var(--text-sub)', cursor: 'pointer' }}><DismissRegular /></button>
-          </div>
-          <div style={{ textAlign: 'center', marginBottom: 12 }}><ProfileImg profile={profile} size={72} /></div>
-          <button onClick={() => fileInputRef.current?.click()} disabled={uploading}
-            style={{ width: '100%', background: '#0F1419', color: '#fff', border: 'none', padding: '10px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-            <ImageRegular fontSize={16} /> {uploading ? 'Uploading...' : 'Upload New Photo'}
-          </button>
-          <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} style={{ display: 'none' }} />
-          <p style={{ fontSize: '0.7rem', color: 'var(--text-sub)', textAlign: 'center', marginTop: 6, marginBottom: 0 }}>JPG, PNG or WebP, max 5MB</p>
-        </div>
       )}
-
-      {/* ══ Edit Profile Form ══ */}
-      {editing && (
-        <div className="db-overview-card">
-          <h3 style={{ fontSize: '0.95rem', fontWeight: 700, margin: '0 0 14px', display: 'flex', alignItems: 'center', gap: 5 }}><EditRegular fontSize={15} style={{ color: '#0F1419' }} /> Edit Profile</h3>
-          <div style={fGap}><label className="db-overview-label">Username</label><input className="db-overview-input" value={formData.username} onChange={set('username')} maxLength={20} placeholder="@yourname" /></div>
-          <div style={fGap}><label className="db-overview-label">Name</label><input className="db-overview-input" value={formData.full_name} onChange={set('full_name')} maxLength={60} placeholder="Your name" autoComplete="name" /></div>
-          <div style={fGap}><label className="db-overview-label">Phone</label><input className="db-overview-input" type="tel" value={formData.phone} onChange={set('phone')} placeholder="+234..." /></div>
-          <div style={fGap}><label className="db-overview-label">Address / Location</label><input className="db-overview-input" value={formData.location} onChange={set('location')} placeholder="Lagos, Nigeria" /></div>
-          <div style={fGap}><label className="db-overview-label">Bio</label><textarea className="db-overview-input" style={{ resize: 'vertical', minHeight: '60px' }} value={formData.bio} onChange={set('bio')} placeholder="Tell us about yourself..." maxLength={200} /></div>
-          <div style={fGap}><label className="db-overview-label">Website</label><input className="db-overview-input" value={formData.website} onChange={set('website')} placeholder="https://yoursite.com" /></div>
-          <div style={{ borderTop: '1px solid rgba(0,0,0,0.06)', paddingTop: '10px', marginTop: '4px' }}>
-            <h4 style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0F1419', margin: '0 0 8px', display: 'flex', alignItems: 'center', gap: 5 }}><GlobeRegular fontSize={13} /> Social Links</h4>
-            <div style={fGap}><label className="db-overview-label">Instagram</label><input className="db-overview-input" value={socialLinks.instagram || ''} onChange={setSoc('instagram')} placeholder="@username" /></div>
-            <div style={fGap}><label className="db-overview-label">Twitter / X</label><input className="db-overview-input" value={socialLinks.twitter || ''} onChange={setSoc('twitter')} placeholder="@handle" /></div>
-            <div style={fGap}><label className="db-overview-label">TikTok</label><input className="db-overview-input" value={socialLinks.tiktok || ''} onChange={setSoc('tiktok')} placeholder="@username" /></div>
-          </div>
-          <div style={fGap}>
-            <label className="db-overview-label">Profile banner</label>
-            <button type="button" className="ui-btn" onClick={() => coverInputRef.current?.click()} disabled={uploadingCover}><ImageRegular /> {uploadingCover ? 'Uploading…' : 'Change banner'}</button>
-            <input ref={coverInputRef} type="file" accept="image/*" onChange={handleCoverUpload} style={{ display: 'none' }} />
-          </div>
-          <div style={{ display: 'flex', gap: '8px', marginTop: '14px' }}>
-            <button onClick={handleSaveProfile} disabled={saving}
-              style={{ flex: 1, background: '#0F1419', color: '#fff', border: 'none', padding: '10px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 700 }}>
-              {saving ? 'Saving...' : 'Save Changes'}
-            </button>
-            <button onClick={() => setEditing(false)}
-              style={{ background: 'rgba(255,255,255,0.06)', color: 'var(--text)', border: '1px solid rgba(0,0,0,0.10)', padding: '10px 18px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}>
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
-
-      <nav className="dbo-list" aria-label="Your dashboard">
-        {SIDEBAR_SECTIONS.filter((x) => x.id !== 'overview').map((x) => (
-          <button key={x.id} type="button" onClick={() => onNav(x.id)}>
-            <span className="dbo-list-icon">{x.icon}</span>{x.label}<ChevronRightRegular />
-          </button>
-        ))}
-      </nav>
-
-      <div className="dbo-invite">
-        <PeopleRegular />
-        <span><b>Invite friends</b><small>{profile?.referral_count > 0 ? `${profile.referral_count} joined with your link. ` : ''}You both earn rewards when they join.</small></span>
-        <button type="button" className="ui-btn ui-btn--gold" onClick={copyReferral}>{copied ? 'Copied' : 'Share link'}</button>
-      </div>
-
-      {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
-    </div>
-  )
-}
-
-
-// ─── GAME JOURNEY ─────────────────────────────────────────
-function JourneySection({ profile, xp }) {
-  const displayXP = profile ? (profile.total_xp || 0) : xp.totalXP
-  const displayLevel = getLevel(displayXP)
-  const exploredPct = getExplorationPercent()
-  const checkIns = getCheckIns()
-
-  const [rewards, setRewards] = useState(getRewardsData)
-  const [canClaim, setCanClaim] = useState(canClaimToday)
-  const [claimResult, setClaimResult] = useState(null)
-
-  function handleClaim() {
-    const result = claimDailyReward()
-    if (!result.alreadyClaimed) {
-      setClaimResult(result)
-      setCanClaim(false)
-      setRewards(getRewardsData())
-    }
-  }
-
-  const currentStopIdx = JOURNEY_STOPS.reduce((acc, stop, i) => (displayLevel >= stop.level ? i : acc), 0)
-  const nextStop = JOURNEY_STOPS[currentStopIdx + 1] || null
-
-  return (
-    <div className="user-section">
-      <div className="user-journey-card">
-        <h3><FireRegular fontSize={18} style={{ color: '#f97316' }} /> Streak & Daily Rewards</h3>
-        <div className="db-streak-banner">
-          <div className="db-streak-fire">
-            <span style={{ color: '#f97316' }}><FireRegular fontSize={40} /></span>
-            <div>
-              <div className="db-streak-count">{xp.streakDays || 0}</div>
-              <div className="db-streak-label">Day Streak</div>
-            </div>
-          </div>
-          {xp.streakFreezes > 0 && (
-            <div className="db-streak-freeze"><WeatherSnowflakeRegular /> {xp.streakFreezes} freeze{xp.streakFreezes > 1 ? 's' : ''} left</div>
-          )}
-        </div>
-        <div className="rw-calendar db-cal">
-          {DAILY_REWARDS.map((r, i) => {
-            const dayNum = i + 1
-            const claimed = rewards.claimedDays?.includes(dayNum)
-            const isNext = !claimed && dayNum === (rewards.currentDay || 0) + 1
-            return (
-              <div key={i} className={`rw-day ${claimed ? 'claimed' : ''} ${isNext && canClaim ? 'today' : ''} ${isNext ? 'next' : ''}`}>
-                <div className="rw-day-num">Day {dayNum}</div>
-                <div className="rw-day-emoji">{REWARD_ICONS[r.type] || <GiftRegular />}</div>
-                <div className="rw-day-label">{r.label}</div>
-                {claimed && <div className="rw-day-check"><CheckmarkCircleRegular /></div>}
-              </div>
-            )
-          })}
-        </div>
-        {canClaim ? (
-          <button className="rw-claim-btn db-claim-btn" onClick={handleClaim}>Claim Today's Reward <GiftRegular fontSize={18} /></button>
-        ) : (
-          <div className="rw-claimed-msg">
-            {claimResult ? (
-              <div className="rw-claim-result">
-                <span className="rw-claim-emoji">{REWARD_ICONS[claimResult.reward.type] || <GiftRegular />}</span>
-                <span>{claimResult.reward.label} claimed!</span>
-                {claimResult.xpAwarded > 0 && <span className="rw-claim-xp">+{claimResult.xpAwarded} XP</span>}
-              </div>
-            ) : (
-              <p><CheckmarkCircleRegular style={{ color: 'var(--green)', verticalAlign: 'middle' }} /> Today's reward claimed!</p>
-            )}
-          </div>
-        )}
-      </div>
-
-      {exploredPct > 0 && (
-        <div className="db-explore-bar-wrap">
-          <div className="db-explore-label">
-            <span><EarthRegular style={{ verticalAlign: 'middle', marginRight: '0.3rem' }} /> Lagos Exploration</span>
-            <span className="db-explore-pct">{exploredPct}%</span>
-          </div>
-          <div className="db-explore-track">
-            <div className="db-explore-fill" style={{ width: `${exploredPct}%` }} />
-          </div>
-        </div>
-      )}
-
-      <div className="user-journey-card">
-        <div className="db-path-header">
-          <div><h3 className="db-path-title">Exploration Path</h3><p className="db-path-subtitle">Your journey across Lagos</p></div>
-          <div className="db-path-count">{currentStopIdx + 1} / {JOURNEY_STOPS.length}</div>
-        </div>
-        <div className="db-path-stepper">
-          {JOURNEY_STOPS.map((stop, idx) => {
-            const reached = displayLevel >= stop.level
-            const isCurrent = idx === currentStopIdx
-            return (
-              <div key={idx} className={`db-path-step ${reached ? 'reached' : ''} ${isCurrent ? 'current' : ''}`}>
-                <div className="db-path-marker">{stop.level}</div>
-                <div className="db-path-content">
-                  <div className="db-path-name">{stop.name}</div>
-                  <div className="db-path-meta">
- {reached ? <span style={{ color: 'var(--green)' }}> Explored</span> : <span>Locked</span>}
-                    {isCurrent && <span className="db-path-xp-tag">Next: {nextStop ? nextStop.name : 'Max!'}</span>}
-                  </div>
-                </div>
-                {isCurrent && <div className="db-path-avatar"><ProfileImg profile={profile} size={24} /></div>}
-              </div>
-            )
-          })}
-        </div>
-      </div>
-
-      {checkIns.length > 0 && (
-        <div className="user-journey-card">
-          <h3><LocationRegular style={{ color: 'var(--primary)' }} /> Recent Check-ins</h3>
-          <div className="db-checkin-list">
-            {checkIns.slice(-8).reverse().map((c, i) => (
-              <div key={i} className="db-checkin-row">
-                <span className="db-checkin-name">{c.name}</span>
-                <span className="db-checkin-area">{c.area}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="user-journey-actions">
-        <Link to="/leaderboard" className="btn btn-outline">Leaderboard</Link>
-      </div>
     </div>
   )
 }

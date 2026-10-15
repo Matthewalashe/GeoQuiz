@@ -1,247 +1,87 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
-  CopyRegular, ArrowDownloadRegular, ShareRegular, CheckmarkCircleRegular, CompassNorthwestRegular, GlobeRegular, GamesRegular,
-  CalendarRegular, StoreMicrosoftRegular, WrenchRegular, ChatRegular, ImageRegular, HomeRegular, TrophyRegular, MapRegular,
+  CopyRegular, ArrowDownloadRegular, ShareRegular, ChatRegular, CompassNorthwestRegular, GlobeRegular, GamesRegular,
+  CalendarRegular, StoreMicrosoftRegular, WrenchRegular, ImageMultipleRegular, MegaphoneRegular, GiftRegular,
 } from '@fluentui/react-icons'
+import { supabase } from '../lib/supabase.js'
+import { shareLink, copyText } from '../lib/share.js'
+import { qrPng } from '../lib/qr.js'
+import QRCode from './ui/QRCode.jsx'
+import Mascot from './Mascot.jsx'
+import './flyer.css'
 
+const SITE = 'https://visitnaija.online'
+const FEATURES = [
+  [<CompassNorthwestRegular key="1" />, 'Explore Lagos', 'Restaurants, hotels, beaches and hidden gems, on a map and in lists.'],
+  [<GamesRegular key="2" />, 'Games that teach', 'GeoQuiz, PostCards, Pin Drop and Trivia about Nigeria and Africa. Earn Wanda Coins.'],
+  [<GlobeRegular key="3" />, 'Wanda World', 'Real Lagos in 3D: drive a danfo, hunt landmarks, collect postcards.'],
+  [<CalendarRegular key="4" />, 'Events', 'RSVP, buy tickets and keep a calendar of what’s on.'],
+  [<StoreMicrosoftRegular key="5" />, 'Shops', 'Find local businesses, chat with them and pay on Wanda.'],
+  [<WrenchRegular key="6" />, 'Artisans', 'Plumbers, electricians, tailors and more near you.'],
+  [<MegaphoneRegular key="7" />, 'Updates', 'New stock, promos and news from people and shops around you.'],
+  [<ImageMultipleRegular key="8" />, 'Postcard album', 'Collect Nigeria’s landmarks as you play.'],
+]
+
+/** Share Wanda: your invite link, a QR code to print, and what the app does. */
 export default function Flyer() {
-  const [copied, setCopied] = useState(false)
- const shareText = "Experience Nigeria like never before! 🇳🇬 Pin locations on interactive maps, discover beautiful landmarks, unlock achievements, and climb the global rankings. Download the app at visitnaija.online!"
+  const [link, setLink] = useState(SITE)
+  const [invite, setInvite] = useState(false)
 
-  function handleCopy() {
-    navigator.clipboard.writeText(shareText)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+  // signed in: share your own invite link, so you both earn rewards
+  useEffect(() => {
+    supabase?.auth.getSession().then(async ({ data }) => {
+      const uid = data?.session?.user?.id
+      if (!uid) return
+      const { data: p } = await supabase.from('profiles').select('referral_code').eq('id', uid).maybeSingle()
+      setLink(`${SITE}/auth?ref=${p?.referral_code || uid.slice(0, 8)}`)
+      setInvite(true)
+    })
+  }, [])
+
+  const text = 'Wanda is a free app for Lagos: places, shops, events and games about real Nigeria. Join me:'
+  const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${text} ${link}`)}`
+  const saveQr = () => {
+    const a = Object.assign(document.createElement('a'), { href: qrPng(link), download: 'wanda-qr.png' })
+    document.body.appendChild(a); a.click(); a.remove()
   }
-
-  function handleShare() {
-    if (navigator.share) {
-      navigator.share({
-        title: 'Wanda: Experience Nigeria',
-        text: shareText,
-        url: 'https://visitnaija.online'
-      }).catch(() => {})
-    } else {
-      handleCopy()
-    }
-  }
-
-  const features = [
-    { icon: <CompassNorthwestRegular />, title: 'Explore Lagos', desc: 'Restaurants, hotels, beaches, nightlife and hidden gems, on a map and in lists.' },
-    { icon: <GlobeRegular />, title: 'Wanda World', desc: 'Real Lagos in 3D: drive a danfo, collect postcards and find shops on every street.' },
-    { icon: <GamesRegular />, title: 'Games', desc: 'GeoQuiz, PostCards, Pin Drop and Trivia. Earn XP and Wanda Coins and climb one leaderboard.' },
-    { icon: <CalendarRegular />, title: 'Events', desc: 'See what is on in Lagos, RSVP, get your pass and create your own events.' },
-    { icon: <StoreMicrosoftRegular />, title: 'Shops', desc: 'Open a shop on Wanda: get found, chat with customers and get paid.' },
-    { icon: <WrenchRegular />, title: 'Artisans', desc: 'Electricians, plumbers, tailors and more near you. Message them on Wanda.' },
-    { icon: <ChatRegular />, title: 'Updates', desc: 'New stock, promos and news from shops and people around Lagos.' },
-    { icon: <ImageRegular />, title: 'Postcards', desc: 'Collect postcards of Nigerian landmarks as you explore and play.' },
-  ]
-
-  const sitemap = [
-    { label: 'Home', path: '/', icon: <HomeRegular /> },
-    { label: 'Explore', path: '/explore', icon: <CompassNorthwestRegular /> },
-    { label: 'Play', path: '/play', icon: <GamesRegular /> },
-    { label: 'Events', path: '/pass', icon: <CalendarRegular /> },
-    { label: 'Updates', path: '/updates', icon: <ChatRegular /> },
-    { label: 'Leaderboard', path: '/leaderboard', icon: <TrophyRegular /> },
-    { label: 'Open a shop', path: '/list-your-business', icon: <StoreMicrosoftRegular /> },
-    { label: 'Artisans', path: '/handymen', icon: <WrenchRegular /> },
-    { label: 'Discovery', path: '/discovery', icon: <MapRegular /> },
-  ]
 
   return (
-    <div className="flyer-page">
-      {/* Hero Section */}
-      <div className="flyer-hero">
-        <img src="/wanda-logo.png" alt="Wanda" className="flyer-hero-logo" />
-        <h1 className="flyer-hero-title">WANDA</h1>
-        <p className="flyer-hero-tagline">Experience Nigeria Like Never Before</p>
-        <div className="flyer-hero-badges">
-          <span className="flyer-badge">🇳🇬 Made in Nigeria</span>
- <span className="flyer-badge"> PWA: Works Offline</span>
-          <span className="flyer-badge">Free to use</span>
+    <div className="fl">
+      <section className="fl-hero">
+        <Mascot mood="cheer" size={120} className="fl-dafe" />
+        <img src="/wanda-logo.png" alt="Wanda" className="fl-logo" />
+        <h1>Bring your people to Wanda</h1>
+        <p>{invite ? 'Share your invite link. When friends join, you both earn rewards.' : 'Places, shops, events and games about real Lagos, in one free app.'}</p>
+        <div className="fl-actions">
+          <button type="button" className="ui-btn ui-btn--gold" onClick={() => shareLink({ title: 'Wanda', text, url: link })}><ShareRegular /> Share</button>
+          <a className="ui-btn fl-wa" href={whatsapp} target="_blank" rel="noopener noreferrer"><ChatRegular /> WhatsApp</a>
+          <button type="button" className="ui-btn fl-ghost" onClick={() => copyText(link, 'Link copied')}><CopyRegular /> Copy link</button>
         </div>
-      </div>
+        <span className="fl-link">{link.replace('https://', '')}</span>
+        {invite && <span className="fl-chip"><GiftRegular /> Your invite link</span>}
+      </section>
 
-      {/* Feature Grid */}
-      <div className="flyer-section">
-        <h2 className="flyer-section-title">Everything in One App</h2>
-        <div className="flyer-feature-grid">
-          {features.map((f, i) => (
-            <div key={i} className="flyer-feature-card">
-              <span className="flyer-feature-icon">{f.icon}</span>
-              <h3>{f.title}</h3>
-              <p>{f.desc}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* QR + Share Section */}
-      <div className="flyer-cta-section">
-        <div className="flyer-qr-block">
-          <img 
-            src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&format=png&data=https%3A%2F%2Fvisitnaija.online" 
-            alt="QR Code" className="flyer-qr-img" 
-          />
-          <div className="flyer-qr-label">
-            <strong>Scan to Visit</strong>
-            <span>visitnaija.online</span>
+      <section className="fl-print">
+        <QRCode value={link} size={168} label="QR code for Wanda" />
+        <div>
+          <h2>Print it, post it</h2>
+          <p>Put the QR code on your shop counter, flyer or event poster. Anyone who scans it lands on Wanda{invite ? ' with your invite' : ''}.</p>
+          <div className="fl-row">
+            <button type="button" className="ui-btn" onClick={saveQr}><ArrowDownloadRegular /> Save QR code</button>
+            <a className="ui-btn" href="/og/wanda-preview.jpg" download="wanda.jpg"><ArrowDownloadRegular /> Save flyer image</a>
           </div>
         </div>
-        <div className="flyer-share-actions">
-          <h2>Share Wanda</h2>
-          <p className="flyer-share-caption">{shareText}</p>
-          <button className="btn btn-primary flyer-action-btn" onClick={handleCopy}>
-            {copied ? <CheckmarkCircleRegular fontSize={20} /> : <CopyRegular fontSize={20} />}
-            {copied ? "Copied!" : "Copy Share Caption"}
-          </button>
-          <button className="btn btn-outline flyer-action-btn" onClick={handleShare}>
-            <ShareRegular fontSize={20} />
-            Share App Link
-          </button>
-          <a href="/wanda-logo.png" download="wanda-logo.png" className="btn btn-outline flyer-action-btn download-btn">
-            <ArrowDownloadRegular fontSize={20} />
-            Download Flyer Image
-          </a>
-        </div>
+      </section>
+
+      <h2 className="fl-h">Everything in one app</h2>
+      <div className="fl-grid">
+        {FEATURES.map(([icon, title, desc]) => (
+          <div key={title} className="fl-feature"><span>{icon}</span><b>{title}</b><small>{desc}</small></div>
+        ))}
       </div>
 
-      {/* Sitemap */}
-      <div className="flyer-section">
-        <h2 className="flyer-section-title">App Sitemap: Where to Find Everything</h2>
-        <div className="flyer-sitemap-grid">
-          {sitemap.map((s, i) => (
-            <a key={i} href={s.path} className="flyer-sitemap-item">
-              <span>{s.icon}</span>
-              <span>{s.label}</span>
-            </a>
-          ))}
-        </div>
-      </div>
-
-      {/* Creator */}
-      <div className="flyer-creator">
- <span>Built with by</span>
-        <strong>WhiteArts Technologies</strong>
-      </div>
-      <style>{`
-        .flyer-page {
-          max-width: 800px; margin: 0 auto; padding: 1.5rem 1.25rem 5rem;
-          font-family: var(--font-body); color: var(--text);
-        }
-
-        /* Hero */
-        .flyer-hero {
-          text-align: center; padding: 3rem 1.5rem;
-          background: #0F1419;
-          border-radius: 24px; margin-bottom: 2rem;
-          border: 1px solid rgba(0,0,0,0.06);
-        }
-        .flyer-hero-logo { height: 64px; margin-bottom: 1rem; }
-        .flyer-hero-title {
-          font-family: var(--font-head); font-size: 2.5rem; font-weight: 800;
-          letter-spacing: 0.1em; color: var(--primary); margin: 0 0 0.5rem;
-        }
-        .flyer-hero-tagline {
-          font-size: 1.1rem; color: var(--text-secondary); margin: 0 0 1.25rem;
-        }
-        .flyer-hero-badges { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
-        .flyer-badge {
-          padding: 0.35rem 0.85rem; border-radius: 100px; font-size: 0.75rem;
-          font-weight: 600; background: rgba(0,0,0,0.06); color: var(--primary);
-          border: 1px solid rgba(0,0,0,0.10);
-        }
-
-        /* Sections */
-        .flyer-section { margin-bottom: 2rem; }
-        .flyer-section-title {
-          font-family: var(--font-head); font-size: 1.3rem; font-weight: 700;
-          text-align: center; margin-bottom: 1.25rem; color: var(--text);
-        }
-
-        /* Feature Grid */
-        .flyer-feature-grid {
-          display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-          gap: 1rem;
-        }
-        .flyer-feature-card {
-          background: var(--surface); border: 1px solid var(--border);
-          border-radius: 16px; padding: 1.25rem; transition: transform 0.2s, box-shadow 0.2s;
-        }
-        .flyer-feature-card:hover {
-          transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.15);
-        }
-        .flyer-feature-icon { font-size: 1.8rem; display: block; margin-bottom: 0.5rem; }
-        .flyer-feature-card h3 {
-          font-family: var(--font-head); font-size: 0.95rem; font-weight: 700;
-          margin: 0 0 0.35rem; color: var(--text);
-        }
-        .flyer-feature-card p {
-          font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5; margin: 0;
-        }
-
-        /* CTA Section */
-        .flyer-cta-section {
-          display: grid; grid-template-columns: auto 1fr; gap: 2rem;
-          background: var(--surface); border: 1px solid var(--border);
-          border-radius: 20px; padding: 2rem; margin-bottom: 2rem;
-          align-items: center;
-        }
-        @media (max-width: 600px) {
-          .flyer-cta-section { grid-template-columns: 1fr; text-align: center; }
-        }
-        .flyer-qr-block { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; }
-        .flyer-qr-img {
-          width: 140px; height: 140px; border-radius: 12px;
-          border: 3px solid var(--primary); padding: 6px; background: #fff;
-        }
-        .flyer-qr-label { text-align: center; }
-        .flyer-qr-label strong {
-          display: block; font-family: var(--font-head); font-size: 0.8rem;
-          letter-spacing: 0.05em; color: var(--text);
-        }
-        .flyer-qr-label span { font-size: 0.8rem; color: var(--primary); font-weight: 600; }
-
-        .flyer-share-actions h2 {
-          font-family: var(--font-head); font-size: 1.2rem; margin: 0 0 0.5rem;
-        }
-        .flyer-share-caption {
-          font-size: 0.82rem; color: var(--text-secondary); line-height: 1.55;
-          background: var(--bg-alt); padding: 0.85rem; border-radius: 10px;
-          border: 1px solid var(--border); margin-bottom: 1rem;
-        }
-        .flyer-action-btn {
-          width: 100%; margin-bottom: 0.6rem; text-transform: none;
-          display: flex; align-items: center; justify-content: center; gap: 0.5rem;
-        }
-        .download-btn { margin-bottom: 0; }
-
-        /* Sitemap */
-        .flyer-sitemap-grid {
-          display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-          gap: 0.6rem;
-        }
-        .flyer-sitemap-item {
-          display: flex; align-items: center; gap: 0.5rem; padding: 0.7rem 1rem;
-          background: var(--surface); border: 1px solid var(--border);
-          border-radius: 12px; text-decoration: none; color: var(--text);
-          font-size: 0.85rem; font-weight: 500; transition: all 0.2s;
-        }
-        .flyer-sitemap-item:hover {
-          border-color: var(--primary); color: var(--primary);
-          background: rgba(0,0,0,0.06);
-        }
-
-        /* Creator */
-        .flyer-creator {
-          text-align: center; padding: 2rem 0 1rem; font-size: 0.8rem;
-          color: var(--text-secondary);
-        }
-        .flyer-creator strong {
-          display: block; color: var(--primary); font-size: 0.85rem; margin-top: 0.2rem;
-        }
-      `}</style>
+      <p className="fl-foot">Made in Lagos by WhiteArts Technologies · <Link to="/about">About Wanda</Link></p>
     </div>
   )
 }
