@@ -2,8 +2,7 @@ import * as THREE from 'three'
 import { toWorld } from './geo.js'
 
 /**
- * Neighbourhood / district names for map views (Pin Drop, Street Detective's map,
- * the aerial menu). They only appear from high up, so they never clutter street level.
+ * Neighbourhood / district names for map views and the aerial menu. They only appear from high up, so they never clutter street level.
  */
 const MAJOR = new Set(['city', 'town', 'island'])
 

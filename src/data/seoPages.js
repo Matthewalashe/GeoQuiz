@@ -11,7 +11,7 @@ export const SEO_PAGES = {
   home: {
     fullTitle: "Wanda: Nigeria's #1 City Experience App | Explore Lagos, Play Games, Find Services",
     description: "Wanda is Nigeria's all-in-one city experience app. Explore Lagos attractions, restaurants, hotels and nightlife. Find trusted artisans, sabilists, and helpmeet services. Play Wanda games, earn coins, discover events. Wanda Nigeria: your sabi guide to everything Lagos.",
-    image: `${BASE_URL}/og/og-home.png`,
+    image: `${BASE_URL}/og/wanda-preview.jpg`,
     jsonLd: [
       {
         '@context': 'https://schema.org',
@@ -43,7 +43,7 @@ export const SEO_PAGES = {
   explore: {
     fullTitle: 'Explore Lagos: Attractions, Restaurants, Hotels | Wanda',
     description: "Browse restaurants, hotels, nightlife, parks, beaches, and attractions across Lagos. Find the best spots with ratings, reviews, and directions.",
-    image: `${BASE_URL}/og/og-explore.png`,
+    image: `${BASE_URL}/og/wanda-preview.jpg`,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
@@ -56,7 +56,7 @@ export const SEO_PAGES = {
   play: {
     fullTitle: 'Play Nigerian Geography Games, 8 Modes, 260+ Questions | Wanda',
     description: "Play fun geography quiz games about Nigeria. Guess locations on the map, unscramble words, solve trivia, earn XP and coins. Test your knowledge of Lagos and Nigeria!",
-    image: `${BASE_URL}/og/og-play.png`,
+    image: `${BASE_URL}/og/wanda-preview.jpg`,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
@@ -69,7 +69,7 @@ export const SEO_PAGES = {
   pass: {
     fullTitle: 'Wanda Pass: One Pass, All of Lagos | Wanda',
     description: "Discover events in Lagos and Nigeria. Create events, sell tickets, and manage your Wanda Pass for exclusive access to experiences.",
-    image: `${BASE_URL}/og/og-pass.png`,
+    image: `${BASE_URL}/og/wanda-preview.jpg`,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
@@ -82,7 +82,7 @@ export const SEO_PAGES = {
   listBusiness: {
     fullTitle: "List Your Business Free on Wanda | Nigeria's Discovery App",
     description: "Get your Nigerian business discovered by thousands. List your restaurant, hotel, service, or experience on Wanda. Reach new customers today.",
-    image: `${BASE_URL}/og/og-list-business.png`,
+    image: `${BASE_URL}/og/wanda-preview.jpg`,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
@@ -95,17 +95,17 @@ export const SEO_PAGES = {
   deals: {
     title: 'Deals & Offers',
     description: "Find the best deals and exclusive offers from restaurants, hotels, beaches, and entertainment venues across Lagos.",
-    image: `${BASE_URL}/og/og-explore.png`,
+    image: `${BASE_URL}/og/wanda-preview.jpg`,
   },
   discovery: {
     title: 'Discovery',
     description: "Discover curated places, hidden gems, and sponsored experiences across Lagos. Handpicked recommendations from local experts.",
-    image: `${BASE_URL}/og/og-explore.png`,
+    image: `${BASE_URL}/og/wanda-preview.jpg`,
   },
   handymen: {
     fullTitle: 'Find Trusted Handymen in Lagos | Wanda',
     description: "Find trusted handymen, electricians, plumbers, painters, and service professionals in Lagos. Verified reviews and instant contact.",
-    image: `${BASE_URL}/og/og-handymen.png`,
+    image: `${BASE_URL}/og/wanda-preview.jpg`,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
@@ -118,7 +118,7 @@ export const SEO_PAGES = {
   about: {
     title: 'About Wanda',
     description: "Learn about Wanda: Nigeria's all-in-one city experience platform built by WhiteArts Technologies. Our mission, team, and vision for Nigerian tourism.",
-    image: `${BASE_URL}/og/og-home.png`,
+    image: `${BASE_URL}/og/wanda-preview.jpg`,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'AboutPage',
@@ -131,37 +131,37 @@ export const SEO_PAGES = {
   leaderboard: {
     title: 'Leaderboard',
     description: "See who's the top geography champion! View global and weekly leaderboards for Wanda's Nigerian geography games.",
-    image: `${BASE_URL}/og/og-play.png`,
+    image: `${BASE_URL}/og/wanda-preview.jpg`,
   },
   dashboard: {
     title: 'My Dashboard',
     description: "View your Wanda profile, game stats, XP progress, achievements, and rewards. Track your journey through Nigeria.",
-    image: `${BASE_URL}/og/og-home.png`,
+    image: `${BASE_URL}/og/wanda-preview.jpg`,
   },
   rewards: {
     title: 'Rewards & Store',
     description: "Spend your earned coins on exclusive themes, map skins, and power-ups. Unlock rewards as you play and explore Nigeria.",
-    image: `${BASE_URL}/og/og-play.png`,
+    image: `${BASE_URL}/og/wanda-preview.jpg`,
   },
   achievements: {
     title: 'Achievements',
     description: "Earn badges and trophies as you explore Nigeria. Track your progress across geography games, exploration, and community goals.",
-    image: `${BASE_URL}/og/og-play.png`,
+    image: `${BASE_URL}/og/wanda-preview.jpg`,
   },
   community: {
     title: 'Community',
     description: "Join the Wanda community. Share discoveries, post reviews, connect with fellow Nigeria explorers, and earn social XP.",
-    image: `${BASE_URL}/og/og-home.png`,
+    image: `${BASE_URL}/og/wanda-preview.jpg`,
   },
   wordGame: {
     title: 'Guess the Word',
     description: "Unscramble letters to guess Nigerian places, people, and cultural terms. Learn history and earn XP with every correct answer!",
-    image: `${BASE_URL}/og/og-play.png`,
+    image: `${BASE_URL}/og/wanda-preview.jpg`,
   },
   trivia: {
     title: 'Trivia Challenge',
     description: "Test your knowledge of Nigerian history, geography, culture, and more. Answer trivia questions and climb the leaderboard!",
-    image: `${BASE_URL}/og/og-play.png`,
+    image: `${BASE_URL}/og/wanda-preview.jpg`,
   },
   auth: {
     title: 'Sign In',

@@ -41,7 +41,7 @@ export default function GameSettings({ open, onClose }) {
     try { localStorage.setItem('wanda_world_quality', q) } catch { /* storage blocked */ }
   }
   const resetLevels = () => {
-    if (!window.confirm('Start Trivia, PostCards, PinPoint and Map Quiz from level 1? Your XP and coins stay.')) return
+    if (!window.confirm('Start GeoQuiz, PostCards, Pin Drop and Trivia from level 1? Your XP and coins stay.')) return
     try { [...LEVEL_KEYS, ...USED_KEYS].forEach((k) => localStorage.removeItem(k)) } catch { /* storage blocked */ }
     toast('Levels reset. Your XP and coins are unchanged.')
   }

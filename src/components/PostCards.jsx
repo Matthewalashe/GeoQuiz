@@ -10,6 +10,9 @@ import { supabase } from '../lib/supabase.js'
 import { img } from '../lib/imageOptimizer.js'
 import { useGameMusic } from '../engine/useGameMusic.js'
 import { GameHud, QuitDialog, AnswerOptions, NextBar, GameLobby, ChoiceCard, GameLoading, GameError, RoundEnd } from './games/kit.jsx'
+import { LAGOS_PLACES } from '../lib/lagosPlaces.js'
+import { unlockCards } from '../world/game/album.js'
+import { toast } from '../lib/share.js'
 
 function shuffle(arr) {
   const a = [...arr]
@@ -47,7 +50,18 @@ const FALLBACK = [
   { id: 'fb-9', image: '/images/postcards/zuma-rock.png', question: 'Which rock is this?', options: ['Zuma Rock', 'Olumo Rock', 'Aso Rock', 'Kufena Hills'], correct: 0, category: 'nature', fact: 'Zuma Rock rises about 725 m and is printed on the ₦100 note.' },
 ]
 
+// Wanda World's landmark photos: name the place, collect its postcard for the album
+const LAGOS_CARDS = LAGOS_PLACES.filter((p) => p.postcard).map((p, i, all) => {
+  const others = shuffle(all.filter((o) => o.id !== p.id)).slice(0, 3).map((o) => o.name)
+  const options = shuffle([p.name, ...others])
+  return {
+    id: `wl-${p.id}`, image: p.postcard.src, credit: p.postcard.credit, question: 'Which Lagos landmark is this?',
+    options, correct: options.indexOf(p.name), category: 'lagos', fact: p.didYouKnow || p.blurb, card: p.card,
+  }
+})
+
 const PACKS = {
+  lagos: { label: 'Lagos landmarks', icon: <CityRegular /> },
   visual: { label: 'Visual guess', icon: <EyeRegular /> },
   cultural: { label: 'Culture', icon: <PeopleRegular /> },
   hyperlocal: { label: 'Hyperlocal', icon: <LocationRegular /> },
@@ -57,6 +71,7 @@ const PACKS = {
   food: { label: 'Food', icon: <FoodRegular /> },
   festivals: { label: 'Festivals', icon: <SparkleRegular /> },
 }
+const opts0 = (q) => optionsOf(q)[Number(q.correct)]
 const optionsOf = (q) => (Array.isArray(q.options) ? q.options : (() => { try { return JSON.parse(q.options) } catch { return [] } })())
 
 export default function PostCards() {
@@ -68,9 +83,8 @@ export default function PostCards() {
 
   function fetchData() {
     getPostcards().then(({ data, error: e }) => {
-      const valid = (data || []).filter((q) => optionsOf(q).length >= 2 && Number.isInteger(Number(q.correct)))
-      if (e && !valid.length) { setError('Postcards didn’t load.'); setLoading(false); return }
-      setAll(valid.length ? valid : FALLBACK)
+      const valid = (data || []).filter((q) => q.image && optionsOf(q).length >= 2 && Number.isInteger(Number(q.correct)))
+      setAll([...LAGOS_CARDS, ...(valid.length ? valid : e ? [] : FALLBACK)])
       setLoading(false)
     })
   }
@@ -122,6 +136,11 @@ export default function PostCards() {
       setScore((s) => s + POINTS)
       setStreak((s) => s + 1)
       setEarnedXP((x) => x + (addXP('CORRECT_ANSWER')?.xpAdded || 0))
+      // naming a Wanda World landmark collects its postcard
+      if (q.card) {
+        const fresh = unlockCards([q.card])
+        if (fresh.length) toast(`Postcard collected: ${opts0(q)}${fresh.milestone ? ` · +${fresh.milestone} coins album bonus` : ''}`)
+      }
     } else {
       playWrong(); vibrate([30, 50, 30])
       setStreak(0)
@@ -157,12 +176,12 @@ export default function PostCards() {
 
   if (!started) {
     return (
-      <GameLobby title="PostCards" subtitle="Name the place in the photo. Learn something new every card." accent="#8b5cf6" level={level}
+      <GameLobby title="PostCards" subtitle="Name the place in the photo. Learn something new every card." accent="#F5C518" level={level}
         cover="/images/postcards/olumo-rock.png" onBack={() => navigate('/play')}
         footer={<button type="button" className="ui-btn ui-btn--gold" onClick={() => begin()}>Play level {level}</button>}>
         <h3>Choose a pack</h3>
         <div className="gk-choices">
-          <ChoiceCard icon={<ImageMultipleRegular />} label="All postcards" desc="A mix from every pack" meta={`${all.length} cards`} active={pack === 'all'} onClick={() => setPack('all')} />
+          <ChoiceCard icon={<ImageMultipleRegular />} label="All postcards" desc="A mix from every pack. Lagos landmarks you name go into your postcard album." meta={`${all.length} cards`} active={pack === 'all'} onClick={() => setPack('all')} />
           {Object.entries(PACKS).filter(([id]) => counts[id]).map(([id, p]) => (
             <ChoiceCard key={id} icon={p.icon} label={p.label} meta={`${counts[id]} cards`} active={pack === id} onClick={() => setPack(id)} />
           ))}
@@ -197,6 +216,7 @@ export default function PostCards() {
             : <img key={q.image} src={img(q.image, 960)} alt="A place in Nigeria" className={loaded ? 'ready' : ''} draggable={false}
                 onLoad={() => setLoaded(true)} onError={() => { setBroken(true); setLoaded(true) }} />}
           <span className="gk-photo-tag">{tag}</span>
+          {q.credit?.author && <small className="gk-photo-credit">Photo: {q.credit.author} · {q.credit.license}</small>}
         </div>
         <div className="gk-question"><h2>{q.question}</h2></div>
         <AnswerOptions options={opts} correct={right} picked={picked} revealed={phase === 'answered'} onPick={answer} />

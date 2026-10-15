@@ -16,10 +16,10 @@ function formatXP(n) {
 const GAME_FILTERS = [
   { id: 'all', label: 'Overall' },
   { id: 'world', label: 'Wanda World' },
-  { id: 'map_quiz', label: 'Map Quiz' },
+  { id: 'map_quiz', label: 'GeoQuiz' },
   { id: 'trivia', label: 'Trivia' },
   { id: 'postcards', label: 'PostCards' },
-  { id: 'pinpoint', label: 'PinPoint' },
+  { id: 'pinpoint', label: 'Pin Drop' },
 ]
 
 const TIME_FILTERS = [

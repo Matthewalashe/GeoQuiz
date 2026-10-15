@@ -342,53 +342,6 @@ export function droneGeometry() {
   return { body, rotor, rotors: arms.map(([sx, sz]) => [sx * 0.58, 0.22, sz * 0.58]) }
 }
 
-/**
- * Flying car: a rounded two-seater body with four ducted fans on outriggers.
- * Returns { body, fan, fans: [[x, y, z]] }: fans spin separately. Forward = +Z.
- */
-export function flyingCarGeometry() {
-  const W = 1.9, Y = 0xf5c518
-  const ducts = [[1.75, 1.6], [-1.75, 1.6], [1.75, -1.6], [-1.75, -1.6]]
-  const body = merge([
-    profile([[-2.1, 0.45], [2.0, 0.45], [2.3, 0.85], [1.4, 1.15], [-1.9, 1.2], [-2.2, 0.95]], W, [0x0f1419, 0x26313b], { radius: [0.25, 0.3, 0.35, 0.2, 0.2, 0.2] }),
-    profile([[-1.5, 1.12], [1.35, 1.12], [0.55, 1.75], [-1.05, 1.78]], W - 0.3, GLASS, { radius: 0.18, bevel: 0.05 }),
-    box(W + 0.04, 0.12, 4.0, Y, [0, 0.82, 0]),
-    ...ducts.map(([x, z]) => box(Math.abs(x) - 0.5, 0.14, 0.3, 0x2a2f36, [Math.sign(x) * (Math.abs(x) / 2 + 0.2), 0.95, z])),
-    ...ducts.map(([x, z]) => part(new THREE.TorusGeometry(0.62, 0.11, 6, 18), Y, { pos: [x, 1.0, z], rot: [Math.PI / 2, 0, 0] })),
-    ...ducts.map(([x, z]) => cyl(0.1, 0.12, 0.3, 8, 0x2a2f36, { pos: [x, 0.95, z] })),
-    ...[[0.7, 1.2], [-0.7, 1.2], [0.7, -1.2], [-0.7, -1.2]].map(([x, z]) => cyl(0.05, 0.05, 0.45, 5, 0x2a2f36, { pos: [x, 0.22, z] })), // landing struts
-    box(0.5, 0.06, 2.8, 0x2a2f36, [0.75, 0.02, 0]), box(0.5, 0.06, 2.8, 0x2a2f36, [-0.75, 0.02, 0]),
-    headlight(0.6, 0.75, 2.28, 0.1), headlight(-0.6, 0.75, 2.28, 0.1),
-    ball(0.06, 0x18e04a, { pos: [W / 2 + 0.05, 0.9, -1.9] }, 0), ball(0.06, 0xe0181a, { pos: [-W / 2 - 0.05, 0.9, -1.9] }, 0),
-    driver(0.38, 1.0, 0.1, 0x0e8c6c),
-  ])
-  const fan = merge([
-    box(1.1, 0.03, 0.12, 0x111418, [0, 0, 0]),
-    box(0.12, 0.03, 1.1, 0x111418, [0, 0, 0]),
-  ])
-  return { body, fan, fans: ducts.map(([x, z]) => [x, 1.02, z]) }
-}
-
-/** Telecom mast: a tapering lattice tower (unit height, scaled per instance) with dishes. */
-export function mastGeometry() {
-  const legs = [[1, 1], [-1, 1], [1, -1], [-1, -1]]
-  const parts = legs.map(([sx, sz]) => part(new THREE.CylinderGeometry(0.06, 0.1, 1, 4), 0xb8bec6, { pos: [sx * 0.7, 0.5, sz * 0.7], rot: [sz * 0.04, 0, -sx * 0.04] }))
-  for (let i = 1; i < 10; i++) {
-    const y = i / 10, w = 1.5 - y * 0.8
-    parts.push(box(w, 0.012, 0.04, i % 2 ? 0xc8312b : 0xf2f2f2, [0, y, 0.7 - y * 0.4]), box(0.04, 0.012, w, i % 2 ? 0xc8312b : 0xf2f2f2, [0.7 - y * 0.4, y, 0]))
-  }
-  parts.push(box(0.35, 0.03, 0.35, 0xdddddd, [0, 0.97, 0]))
-  return merge(parts)
-}
-
-/** A bird: two flapping-ready wings as one tiny mesh. */
-export function birdGeometry() {
-  return merge([
-    ball(0.12, 0x2a2f36, { pos: [0, 0, 0], scale: [1, 0.8, 1.6] }, 0),
-    box(0.9, 0.02, 0.22, 0x3a3f46, [0.45, 0.05, 0], [0, 0, 0.3]),
-    box(0.9, 0.02, 0.22, 0x3a3f46, [-0.45, 0.05, 0], [0, 0, -0.3]),
-  ])
-}
 
 /** Lagos water-bus ferry (white hull, blue band, open cabin). Forward = +Z. */
 export function ferryGeometry() {
@@ -622,5 +575,17 @@ export function pedestrianGeometry() {
     tag(part(new THREE.SphereGeometry(0.05, 6, 4), SKIN, { pos: [-0.29, 0.94, 0] }), 3, 0),
     tag(part(new THREE.SphereGeometry(0.05, 6, 4), SKIN, { pos: [0.29, 0.94, 0] }), 4, 0),
   ]
+  return merge(parts)
+}
+
+/** Telecom mast: a tapering lattice tower (unit height, scaled per instance) with dishes. */
+export function mastGeometry() {
+  const legs = [[1, 1], [-1, 1], [1, -1], [-1, -1]]
+  const parts = legs.map(([sx, sz]) => part(new THREE.CylinderGeometry(0.06, 0.1, 1, 4), 0xb8bec6, { pos: [sx * 0.7, 0.5, sz * 0.7], rot: [sz * 0.04, 0, -sx * 0.04] }))
+  for (let i = 1; i < 10; i++) {
+    const y = i / 10, w = 1.5 - y * 0.8
+    parts.push(box(w, 0.012, 0.04, i % 2 ? 0xc8312b : 0xf2f2f2, [0, y, 0.7 - y * 0.4]), box(0.04, 0.012, w, i % 2 ? 0xc8312b : 0xf2f2f2, [0.7 - y * 0.4, y, 0]))
+  }
+  parts.push(box(0.35, 0.03, 0.35, 0xdddddd, [0, 0.97, 0]))
   return merge(parts)
 }

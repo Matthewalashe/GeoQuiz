@@ -125,8 +125,6 @@ export class Engine {
     this.markers = new Markers(this.scene)
     this.minimap = new Minimap(city)
 
-    this.view = 'single' // single | split
-    this.mobileSplit = 'street'
     this.mode = null
     this.timer = new THREE.Timer()
     this.timer.connect(document)
@@ -168,19 +166,11 @@ export class Engine {
   /** Called with a listing (or Wanda house ad) when the player taps a billboard or business pin. */
   setBusinessHandler(fn) { this.onBusiness = fn }
 
-  /** 'single' or 'split' (street view + map side by side; one at a time on narrow screens). */
-  setView(view) {
-    this.view = view
-    // in split view the pins belong to the map only
-    if (view === 'split') this.camera.layers.disable(MARKER_LAYER)
-    else this.camera.layers.enable(MARKER_LAYER)
-    this.input.dragModeAt = view === 'split' ? (x, y, w) => (this._isNarrow() ? (this.mobileSplit === 'map' ? 'pan' : 'look') : (x > w / 2 ? 'pan' : 'look')) : null
+  /** One full-screen view (the split street + map view went with Street Detective). */
+  setView() {
+    this.camera.layers.enable(MARKER_LAYER)
     this.resize()
   }
-
-  setMobileSplit(which) { this.mobileSplit = which; this.resize() }
-
-  _isNarrow() { return this.size.w < 820 }
 
   setGameMode(mode) {
     this.mode?.stop?.()
@@ -197,30 +187,22 @@ export class Engine {
     this.renderer.setSize(this.size.w, this.size.h, false)
     this.renderer.domElement.style.width = '100%'
     this.renderer.domElement.style.height = '100%'
-    const rects = this.viewRects()
-    this.camera.aspect = rects.main.w / rects.main.h
+    this.camera.aspect = this.size.w / this.size.h
     this.camera.updateProjectionMatrix()
-    if (rects.map) { this.mapCamera.aspect = rects.map.w / rects.map.h; this.mapCamera.updateProjectionMatrix() }
+    this.mapCamera.aspect = this.camera.aspect
+    this.mapCamera.updateProjectionMatrix()
   }
 
-  /** CSS-pixel rectangles for the main and (in split view) map viewports. */
+  /** CSS-pixel rectangle of the view. */
   viewRects() {
-    const { w, h } = this.size
-    if (this.view !== 'split') return { main: { x: 0, y: 0, w, h } }
-    if (this._isNarrow()) {
-      const full = { x: 0, y: 0, w, h }
-      return this.mobileSplit === 'map' ? { main: { x: 0, y: 0, w: 1, h: 1, hidden: true }, map: full } : { main: full, map: { x: 0, y: 0, w: 1, h: 1, hidden: true } }
-    }
-    return { main: { x: 0, y: 0, w: w / 2, h }, map: { x: w / 2, y: 0, w: w / 2, h } }
+    return { main: { x: 0, y: 0, w: this.size.w, h: this.size.h } }
   }
 
   // ─── picking ───────────────────────────────────────────
   /** Ground point under a tap (x,y in CSS px within the canvas), using the view the tap landed in. */
   pickGround(x, y) {
-    const rects = this.viewRects()
-    let view = 'main', rect = rects.main
-    if (rects.map && !rects.map.hidden && x >= rects.map.x && x <= rects.map.x + rects.map.w) { view = 'map'; rect = rects.map }
-    const cam = view === 'map' ? this.mapCamera : this.camera
+    const view = 'main', rect = this.viewRects().main
+    const cam = this.camera
     const ndc = new THREE.Vector2(((x - rect.x) / rect.w) * 2 - 1, -((y - rect.y) / rect.h) * 2 + 1)
     const ray = new THREE.Raycaster()
     ray.setFromCamera(ndc, cam)
@@ -260,7 +242,7 @@ export class Engine {
 
     this.mode?.update?.(dt)
     this.landmarks.update(dt)
-    this.markers.update(dt, this.view === 'split' ? this.mapCamera : this.camera)
+    this.markers.update(dt, this.camera)
 
     // focus = what the player is looking at; drives traffic, shadows and LOD
     const alt = Math.max(1, this.camera.position.y)
@@ -304,42 +286,13 @@ export class Engine {
       this.labels.update({})
       return
     }
-    const rects = this.viewRects()
-    const H = this.size.h
-    if (this.view !== 'split') {
-      // the sun barely moves: re-render the shadow map every other frame (halves its cost)
-      r.shadowMap.autoUpdate = false
-      if (this.frame % 2 === 0 || this.rig.flying) r.shadowMap.needsUpdate = true
-      r.setScissorTest(false)
-      r.setViewport(0, 0, this.size.w, H)
-      r.render(this.scene, this.camera)
-      this.labels.update({ main: { camera: this.camera, rect: rects.main } })
-      return
-    }
-    r.setScissorTest(true)
-    const views = {}
+    // the sun barely moves: re-render the shadow map every other frame (halves its cost)
     r.shadowMap.autoUpdate = false
-    r.shadowMap.needsUpdate = true
-    if (!rects.main.hidden) {
-      const m = rects.main
-      r.setViewport(m.x, H - m.y - m.h, m.w, m.h); r.setScissor(m.x, H - m.y - m.h, m.w, m.h)
-      r.render(this.scene, this.camera)
-      views.main = { camera: this.camera, rect: m }
-    }
-    if (rects.map && !rects.map.hidden) {
-      const m = rects.map
-      const alt = Math.max(1, this.mapCamera.position.y)
-      const fog = this.scene.fog, n = fog.near, f = fog.far
-      fog.near = 250 + alt * 1.6; fog.far = 3000 + alt * 4.2
-      this.mapRig.updateClipping(fog.far * 1.05)
-      r.setViewport(m.x, H - m.y - m.h, m.w, m.h); r.setScissor(m.x, H - m.y - m.h, m.w, m.h)
-      r.render(this.scene, this.mapCamera)
-      fog.near = n; fog.far = f
-      views.map = { camera: this.mapCamera, rect: m }
-    }
-    r.shadowMap.autoUpdate = true
+    if (this.frame % 2 === 0 || this.rig.flying) r.shadowMap.needsUpdate = true
     r.setScissorTest(false)
-    this.labels.update(views)
+    r.setViewport(0, 0, this.size.w, this.size.h)
+    r.render(this.scene, this.camera)
+    this.labels.update({ main: { camera: this.camera, rect: this.viewRects().main } })
   }
 
   dispose() {

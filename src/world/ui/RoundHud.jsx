@@ -1,14 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
-import { HomeRegular, CheckmarkRegular, ArrowRightRegular, ArrowClockwiseRegular, EyeRegular, MapRegular, LockClosedRegular, DismissRegular, LocationRegular, BuildingShopRegular } from '@fluentui/react-icons'
+import { useState } from 'react'
+import { HomeRegular, ArrowRightRegular, ArrowClockwiseRegular, LockClosedRegular, DismissRegular, LocationRegular, BuildingShopRegular } from '@fluentui/react-icons'
 import { useWorld, worldStore } from '../store.js'
 import { useEngine } from './engineContext.js'
-import { Joystick } from './ExploreHud.jsx'
 import { Collapsible, HudToggle } from './Declutter.jsx'
 import { useWandaOverlay } from './overlay.js'
 import { creditLine } from './postcard.js'
 import { Coins } from '../../components/Coins.jsx'
 
-const isTouch = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
 const HINT_COINS = 50 // keep in step with roundModes.js
 
 function Timer({ deadline, duration }) {
@@ -87,105 +85,22 @@ function PlaceCard({ info, onView }) {
   )
 }
 
-function Gauge({ label, value, unit = '%', kind }) {
-  return (
-    <div className={`ww-gauge ww-gauge--${kind}`}>
-      <span>{label}</span><b>{value}{unit}</b>
-      {unit === '%' && <div className="ww-gauge-bar"><div style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></div>}
-    </div>
-  )
-}
-
-/** Heading-up minimap: the rim glows green on course, red when you drift off. */
-function FlightMap({ target, onCourse, angle, dist }) {
-  const engine = useEngine()
-  const ref = useRef(null)
-  useEffect(() => {
-    let raf
-    const draw = () => {
-      const c = ref.current, m = engine.mode
-      if (c && m?.pos) {
-        const dpr = Math.min(2, window.devicePixelRatio || 1)
-        const size = Math.round(c.clientWidth * dpr)
-        if (c.width !== size) { c.width = c.height = size }
-        engine.minimap.drawLocal(c.getContext('2d'), size, m.pos, engine.rig.yaw, target ? [target] : [], 2600)
-      }
-      raf = requestAnimationFrame(draw)
-    }
-    draw()
-    return () => cancelAnimationFrame(raf)
-  }, [engine, target])
-  return (
-    <div className={`ww-flightmap ${onCourse ? 'ww-flightmap--on' : 'ww-flightmap--off'}`}>
-      <canvas ref={ref} />
-      <div className="ww-flightmap-compass"><span style={{ transform: `rotate(${angle}deg)` }}>↑</span><b>{dist}</b></div>
-    </div>
-  )
-}
-
-/** Flying car HUD: map + gauges on one side, warnings on top, two sticks on touch screens. */
-function FlightHud({ r, onMenu }) {
-  const engine = useEngine()
-  const [open, setOpen] = useState(() => window.innerWidth >= 820) // gauges start folded on phones
-  const fl = r.flight || {}
-  const touch = isTouch()
-  const target = engine.mode?.target
-  return (
-    <div className="ww-hud ww-flight">
-      <div className="ww-panel ww-roundbar">
-        <span className="ww-head ww-roundbar-title" style={{ fontWeight: 700 }}>{r.prompt}</span>
-        <span>{r.index + 1}/{r.total}</span>
-        <span className="ww-score">{r.score.toLocaleString()} pts</span>
-        <button className="ww-btn ww-btn--icon" onClick={onMenu} aria-label="Quit to menu"><HomeRegular /></button>
-      </div>
-      {fl.warning && <div className="ww-flight-warn">⚠ {fl.warning}</div>}
-      <div className={`ww-panel ww-flightpanel ${open ? '' : 'ww-flightpanel--min'}`}>
-        <FlightMap target={target} onCourse={fl.onCourse} angle={fl.angle || 0} dist={fl.dist} />
-        {open && (
-          <div className="ww-gauges">
-            <Gauge label="Altitude" value={fl.alt ?? 0} unit=" m" kind={fl.alt > 250 ? 'bad' : fl.alt < 60 && !fl.grounded ? 'warn' : 'ok'} />
-            <Gauge label="Speed" value={fl.speed ?? 0} unit=" km/h" kind="ok" />
-            <Gauge label="Battery" value={fl.battery ?? 100} kind={fl.battery < 20 ? 'bad' : fl.battery < 45 ? 'warn' : 'ok'} />
-            <Gauge label="Fuel" value={fl.fuel ?? 100} kind={fl.fuel < 15 ? 'bad' : fl.fuel < 40 ? 'warn' : 'ok'} />
-            <Gauge label="Damage" value={fl.damage ?? 0} kind={fl.damage > 60 ? 'bad' : fl.damage > 25 ? 'warn' : 'ok'} />
-          </div>
-        )}
-        <button className="ww-flightpanel-toggle" onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Gauges'}</button>
-      </div>
-      <div className="ww-flight-action">
-        {r.landed
-          ? <button className="ww-btn ww-btn--gold ww-btn-big" onClick={() => engine.mode?.getOut?.()}>Get out at {target?.lm.name}</button>
-          : fl.grounded ? <span className="ww-panel ww-pill">{touch ? 'Left stick up to take off' : 'Hold Space to take off · WASD fly · ←/→ turn'}</span> : null}
-      </div>
-      {touch && <><Joystick stick="left" label="climb · turn" /><Joystick label="fly" /></>}
-    </div>
-  )
-}
-
 export function RoundHud({ onMenu }) {
   const engine = useEngine()
   const r = useWorld((s) => s.round)
-  const splitView = useWorld((s) => s.splitView)
   const promptMin = useWorld((s) => s.promptMin)
   const [photo, setPhoto] = useState(null)
   if (!r) return null
   const mode = engine.mode
   const reveal = r.phase === 'reveal'
   const last = r.index + 1 >= r.total
-  const narrow = window.innerWidth < 820
-  const touch = isTouch()
 
-  if (r.kind === 'flyover' && !reveal) return <FlightHud r={r} onMenu={onMenu} />
-  const setSplit = (v) => { worldStore.set({ splitView: v }); engine.setMobileSplit(v) }
   const toggle = () => worldStore.set({ promptMin: !promptMin })
 
   // what stays on screen when the panel is minimised: the question + its main action
   const bar = !reveal ? (
     <>
       <span className="ww-minibar-text">{r.prompt}</span>
-      {(r.kind === 'detective' || r.kind === 'pindrop') && (
-        <button className="ww-btn ww-chip ww-btn--primary" disabled={!r.canGuess} onClick={() => mode?.guess?.()}><CheckmarkRegular /> Lock in</button>
-      )}
     </>
   ) : (
     <>
@@ -204,20 +119,6 @@ export function RoundHud({ onMenu }) {
         <button className="ww-btn ww-btn--icon" onClick={onMenu} aria-label="Quit to menu"><HomeRegular /></button>
       </div>
 
-      {r.kind === 'detective' && !narrow && (
-        <>
-          <div className="ww-split-divider" />
-          <div className="ww-panel ww-split-tag" style={{ left: 14 }}><EyeRegular /> Street view: drag to look, WASD to walk</div>
-          <div className="ww-panel ww-split-tag" style={{ right: 14 }}><MapRegular /> Map: drag to pan, scroll to zoom, click to pin</div>
-        </>
-      )}
-      {r.kind === 'detective' && narrow && (
-        <div className="ww-panel ww-split-toggle">
-          <button className={`ww-btn ww-chip ${splitView === 'street' ? 'ww-btn--active' : ''}`} onClick={() => setSplit('street')}><EyeRegular /> Street</button>
-          <button className={`ww-btn ww-chip ${splitView === 'map' ? 'ww-btn--active' : ''}`} onClick={() => setSplit('map')}><MapRegular /> Map</button>
-        </div>
-      )}
-      {r.kind === 'detective' && touch && splitView === 'street' && !reveal && <Joystick high={!promptMin} />}
 
       <Collapsible min={promptMin} onToggle={toggle} bar={bar} className={`ww-roundprompt ${reveal ? 'ww-roundprompt--reveal' : ''}`}>
         {!reveal ? (
@@ -230,16 +131,6 @@ export function RoundHud({ onMenu }) {
               </div>
             )}
             <HintPhotos hints={r.hints} cost={r.hintCost} onOpen={(k, how) => mode?.revealHint?.(k, how)} onView={setPhoto} />
-            {(r.kind === 'detective' || r.kind === 'pindrop') && (
-              <div className="ww-roundactions">
-                {r.kind === 'detective' && narrow && splitView === 'street' && (
-                  <button className="ww-btn" onClick={() => setSplit('map')}><MapRegular /> Open map to pin</button>
-                )}
-                <button className="ww-btn ww-btn--primary" disabled={!r.canGuess} onClick={() => mode?.guess?.()}>
-                  <CheckmarkRegular /> {r.canGuess ? 'Lock in guess' : 'Tap the map to drop a pin'}
-                </button>
-              </div>
-            )}
             <Timer deadline={r.deadline} duration={r.duration} />
           </>
         ) : (
@@ -251,7 +142,7 @@ export function RoundHud({ onMenu }) {
                 ))}
               </div>
             )}
-            <div className="ww-eyebrow">{r.result?.timeout ? 'Time\'s up' : r.kind === 'detective' ? 'You were at' : 'Answer'}</div>
+            <div className="ww-eyebrow">{r.result?.timeout ? 'Time\'s up' : 'Answer'}</div>
             <div className="ww-reveal-head">
               <h2 className="ww-head">{r.result?.where}</h2>
               <span className="ww-points ww-head">+{r.result?.points.toLocaleString()}</span>

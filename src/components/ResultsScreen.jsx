@@ -171,7 +171,7 @@ export default function ResultsScreen() {
       // coins and the score on the shared leaderboard, like every other game
       const { coins } = finishGame({
         game: 'map_quiz', score: data.totalScore, maxScore: data.results.length * 100,
-        correct: data.results.filter((r) => r.score >= 60).length, total: data.results.length, label: 'Map Quiz',
+        correct: data.results.filter((r) => r.score >= 60).length, total: data.results.length, label: 'GeoQuiz',
       })
       setCoinsEarned(coins)
       // Sound effects

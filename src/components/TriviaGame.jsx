@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  SparkleRegular, FlagRegular, EarthRegular, GlobeRegular, LightbulbRegular, BeakerRegular, HistoryRegular, BookOpenRegular,
+  SparkleRegular, CityRegular, FlagRegular, EarthRegular, GlobeRegular, LightbulbRegular, BeakerRegular, HistoryRegular, BookOpenRegular,
 } from '@fluentui/react-icons'
+import { LANDMARK_TRIVIA, LAGOS_PLACES } from '../lib/lagosPlaces.js'
+import { unlockCards } from '../world/game/album.js'
 import { playCorrect, playWrong, playTick, vibrate } from '../engine/audio.js'
 import { addXP } from '../engine/xp.js'
 import { finishGame } from '../engine/gameRewards.js'
@@ -44,6 +46,7 @@ const POINTS_MAX = 150 // a fast right answer
 
 // Quick play pulls fresh questions from the question bank
 const QUICK = [
+  { id: 'lagos', label: 'Lagos landmarks', desc: 'Real photos. Win the postcard for your album', icon: <CityRegular /> },
   { id: 'mixed', label: 'Mixed', desc: 'A bit of everything', icon: <SparkleRegular /> },
   { id: 'nigeria', label: 'Nigeria', desc: 'Places, people and culture', icon: <FlagRegular /> },
   { id: 'africa', label: 'Africa', desc: 'Countries and capitals', icon: <EarthRegular /> },
@@ -92,6 +95,15 @@ export default function TriviaGame() {
 
   async function questionsFor(src, lvl) {
     const n = levelConfig(lvl).questionsPerRound
+    if (src.quick === 'lagos') {
+      const used = getUsedIds()
+      const fresh = LANDMARK_TRIVIA.filter((r) => !used.includes(r.id))
+      return shuffle(fresh.length >= n ? fresh : LANDMARK_TRIVIA).slice(0, n)
+        .map((r) => {
+          const options = shuffle(r.options) // the station questions list the answer first
+          return { q: r.question, options, ans: options.indexOf(r.correct), fact: r.funFact || '', image: r.image, _id: r.id, card: LAGOS_PLACES.find((p) => p.id === r.place)?.card }
+        })
+    }
     if (src.quick) {
       const raw = await getQuestions({ count: n, category: src.quick })
       return raw.filter((r) => r.options?.includes(r.correct)).map((r) => ({ q: r.question, options: r.options, ans: r.options.indexOf(r.correct), fact: r.funFact || '', image: r.image || null, _id: r.id || r.question }))
@@ -155,6 +167,7 @@ export default function TriviaGame() {
       setResults((r) => [...r, { correct: true, pts }])
       const gained = (addXP('CORRECT_ANSWER')?.xpAdded || 0) + (addXP('GAME_CORRECT', pts / 10)?.xpAdded || 0)
       setEarnedXP((x) => x + gained)
+      if (q.card) unlockCards([q.card]) // landmark questions collect the place's postcard
     } else {
       playWrong(); vibrate([30, 50, 30])
       setStreak(0)
@@ -196,7 +209,7 @@ export default function TriviaGame() {
 
   if (!started) {
     return (
-      <GameLobby title="Trivia" subtitle="Beat the clock. Faster answers score more." accent="#0ea5e9" level={level}
+      <GameLobby title="Trivia" subtitle="Beat the clock. Faster answers score more." accent="#F5C518" level={level}
         cover="/images/postcards/egungun-festival.png" onBack={() => navigate('/play')}
         footer={packList.length > 0 && (
           <button type="button" className="ui-btn ui-btn--gold" disabled={!source?.pack || fetching} onClick={() => begin(source)}>

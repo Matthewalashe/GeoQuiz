@@ -225,3 +225,15 @@
 .gs-reset:hover { background: var(--wanda-gold-soft); }
 .gk-icon--small { width: 34px; height: 34px; font-size: 17px; }
 .ph-head-actions { display: flex; align-items: center; gap: 10px; }
+.gk-photo-credit { position: absolute; right: 8px; bottom: 6px; max-width: 70%; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); color: rgba(255, 255, 255, 0.85); font-size: 0.66rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Pin Drop: blurb under the prompt, paid photo hint, the place after the reveal */
+.gk-prompt small { display: block; margin-top: 2px; color: var(--text-secondary); font-size: 0.82rem; font-weight: 500; }
+.gk-hint-btn { flex: none; display: inline-flex; align-items: center; gap: 5px; margin-left: auto; padding: 6px 10px; border: 0; border-radius: 999px; background: var(--wanda-gold); color: #0f1419; font: inherit; font-size: 0.8rem; font-weight: 800; cursor: pointer; }
+.gk-hint-photo { position: absolute; z-index: 500; top: 150px; right: 12px; width: min(46vw, 220px); aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; border: 3px solid #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+.gk-place { display: flex; gap: 10px; align-items: flex-start; }
+.gk-place img { flex: none; width: 76px; height: 76px; border-radius: 12px; object-fit: cover; }
+.gk-place > span { display: grid; gap: 2px; min-width: 0; }
+.gk-place b { font-size: 0.95rem; }
+.gk-place-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; color: inherit; font-weight: 800; text-decoration: underline; text-decoration-color: var(--wanda-gold); text-underline-offset: 3px; }
+.gk-end-extra { margin: 6px 0 0; padding: 8px 12px; border-radius: 12px; background: var(--wanda-gold-soft); font-weight: 700; }

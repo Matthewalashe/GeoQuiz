@@ -4,14 +4,14 @@
 
 const SITE_URL = 'https://visitnaija.online'
 const SITE_NAME = 'Wanda'
-const LOGO = `${SITE_URL}/wanda-logo.png`
+const PREVIEW = `${SITE_URL}/og/wanda-preview.jpg` // 1200×630 card showing the app (public/og)
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://xyfqpnveymkpizltwsdo.supabase.co'
 // the public anon key (safe to ship; row security protects data)
 const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_ZUVjfpO9kPvpzjng_XUwYw_Ov6lcoSA'
 
 // CMS keys (see AdminDashboard SEO section) for each static page
 const STATIC_ROUTES = {
-  '/': { key: 'home', title: 'Wanda: Discover Nigeria', description: 'Discover the best of Lagos: places, food, shops, artisans and events. Play games, explore Wanda World and support local businesses.' },
+  '/': { key: 'home', title: 'Wanda: Discover Lagos | visitnaija.online', description: 'Places, shops, events and games about real Lagos, in one free app. Explore the city, play GeoQuiz and Wanda World, and support local businesses.' },
   '/explore': { key: 'explore', title: 'Explore Lagos | Wanda', description: 'Restaurants, hotels, nightlife, parks, beaches and attractions across Lagos.' },
   '/play': { key: 'play', title: 'Play on Wanda | Games and Wanda World', description: 'Quizzes, word games, trivia and Wanda World: real Lagos in 3D. Earn Wanda Coins as you play.' },
   '/world': { key: 'play', title: 'Wanda World | Real Lagos in 3D', description: 'Walk, drive a danfo or fly over 170,000 real buildings. Quiz stations, postcards and real businesses on every street.' },
@@ -144,10 +144,11 @@ export default async function handler(req, res) {
   const url = `${SITE_URL}${path === '/' ? '' : path}${meta?.keepQuery ? `?${query}` : ''}`
   if (!meta) {
     const s = STATIC_ROUTES[path] || STATIC_ROUTES['/']
-    meta = { ...s, image: await cmsImage(s.key) }
+    // the home page always shows the app preview card; other pages may have their own CMS image
+    meta = { ...s, image: path === '/' ? null : await cmsImage(s.key) }
   }
-  const image = previewImage(meta.image) || LOGO
+  const image = previewImage(meta.image) || PREVIEW
   res.setHeader('Content-Type', 'text/html; charset=utf-8')
   res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=600, stale-while-revalidate=86400')
-  res.status(200).send(page({ ...meta, image, url, large: meta.large && image !== LOGO }))
+  res.status(200).send(page({ ...meta, image, url, large: image === PREVIEW || !!meta.large }))
 }

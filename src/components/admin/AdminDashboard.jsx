@@ -30,7 +30,7 @@ const SECTIONS = [
   { id: '_divider_content', label: '── Game Content ──', divider: true },
   { id: 'postcards', label: 'PostCards', icon: <ImageRegular />, table: 'cms_postcards' },
   { id: 'trivia_packs', label: 'Trivia Packs', icon: <BookQuestionMarkRegular />, table: 'cms_trivia_packs' },
-  { id: 'pinpoint', label: 'PinPoint Places', icon: <LocationRegular />, table: 'cms_pinpoint' },
+  { id: 'pinpoint', label: 'Pin Drop Places', icon: <LocationRegular />, table: 'cms_pinpoint' },
   { id: 'game_cards', label: 'Game Cards', icon: <DataBarVerticalRegular />, table: 'cms_game_cards' },
   // ─── Other ───
   { id: '_divider_other', label: '── Other ──', divider: true },
@@ -160,7 +160,7 @@ const FIELD_DEFS = {
   ],
   cms_game_cards: [
     { key: 'game_id', label: 'Game ID', type: 'text', required: true, placeholder: 'e.g. quiz, trivia, postcards' },
-    { key: 'name', label: 'Display Name', type: 'text', required: true, placeholder: 'e.g. Map Quiz' },
+    { key: 'name', label: 'Display Name', type: 'text', required: true, placeholder: 'e.g. GeoQuiz' },
     { key: 'tagline', label: 'Tagline', type: 'text', required: true, full: true, placeholder: 'Short description shown on card' },
     { key: 'image', label: 'Card Image', type: 'image', full: true, placeholder: 'Upload or paste card image URL' },
     { key: 'color', label: 'Theme Color', type: 'color' },
@@ -2031,7 +2031,7 @@ function SEOSection({ session }) {
                     type="text"
                     value={images[route.key] || ''}
                     onChange={e => setImages(prev => ({ ...prev, [route.key]: e.target.value }))}
-                    placeholder="/og/og-home.png or paste full URL"
+                    placeholder="/og/wanda-preview.jpg or paste full URL"
                     style={{ flex: 1, minWidth: 180, padding: '0.45rem 0.6rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '0.5rem', color: '#fff', fontSize: '0.8rem', boxSizing: 'border-box' }}
                   />
                   <label style={{ padding: '0.45rem 0.75rem', background: 'rgba(200,150,62,0.15)', border: '1px solid rgba(200,150,62,0.3)', borderRadius: '0.5rem', color: '#C8963E', cursor: 'pointer', fontSize: '0.8rem', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>

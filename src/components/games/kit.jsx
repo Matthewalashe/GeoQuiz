@@ -1,4 +1,4 @@
-// Shared pieces for the 2D games (Map Quiz, PostCards, Trivia, PinPoint): one look for the lobby,
+// Shared pieces for the 2D games (GeoQuiz, PostCards, Pin Drop, Trivia): one look for the lobby,
 // the HUD, answers, the quit dialog and the end of a round.
 import { useEffect, useState } from 'react'
 import {
@@ -151,7 +151,7 @@ export function GameError({ message, onRetry, onBack }) {
 }
 
 /** End of a round: result, rewards, and what to do next. */
-export function RoundEnd({ passed, level, score, maxScore, correct, total, passThreshold, xp = 0, coins = 0, title, onContinue, onReplay, onExit }) {
+export function RoundEnd({ passed, level, score, maxScore, correct, total, passThreshold, xp = 0, coins = 0, title, extra = null, onContinue, onReplay, onExit }) {
   const pct = maxScore > 0 ? Math.round((score / maxScore) * 100) : 0
   const stars = pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 40 ? 1 : 0
   return (
@@ -174,6 +174,7 @@ export function RoundEnd({ passed, level, score, maxScore, correct, total, passT
             {coins > 0 && <span className="gk-reward gk-reward--coin"><CoinIcon /> +{coins}</span>}
           </div>
         )}
+        {extra && <p className="gk-end-extra">{extra}</p>}
         {passThreshold ? (
           <p className="gk-end-note">
             {passed ? `You needed ${passThreshold} right. Level ${level + 1} is open.` : `You need ${passThreshold} right to pass. ${Math.max(0, passThreshold - correct)} more next time.`}

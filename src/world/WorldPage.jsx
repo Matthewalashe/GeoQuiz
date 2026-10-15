@@ -35,10 +35,8 @@ function defaultQuality() {
 }
 
 async function createMode(kind, engine) {
-  const [{ ExploreMode }, { StreetDetectiveMode, PinDropMode }, { BuildingHunterMode, FlyoverMode }] = await Promise.all([
-    import('./game/explore.js'), import('./game/roundModes.js'), import('./game/skillModes.js'),
-  ])
-  const M = { explore: ExploreMode, detective: StreetDetectiveMode, pindrop: PinDropMode, hunter: BuildingHunterMode, flyover: FlyoverMode }[kind]
+  const [{ ExploreMode }, { BuildingHunterMode }] = await Promise.all([import('./game/explore.js'), import('./game/skillModes.js')])
+  const M = { explore: ExploreMode, hunter: BuildingHunterMode }[kind]
   return new M(engine)
 }
 

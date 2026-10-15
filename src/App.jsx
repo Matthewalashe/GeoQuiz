@@ -1,5 +1,5 @@
 import './auth.css'
-import { Routes, Route, useLocation, Link } from 'react-router-dom'
+import { Routes, Route, useLocation, Link, Navigate } from 'react-router-dom'
 import { useState, useEffect, Component } from 'react'
 import {
   HomeRegular, CompassNorthwestRegular, PlayCircleRegular,
@@ -110,7 +110,7 @@ function useTheme() {
 export default function App() {
   const location = useLocation()
   useEffect(() => { trackPage(location.pathname) }, [location.pathname])
-  const GAME_ROUTES = ['/game', '/quiz', '/trivia', '/pinpoint', '/postcards', '/world']
+  const GAME_ROUTES = ['/game', '/quiz', '/trivia', '/pinpoint', '/pindrop', '/postcards', '/world']
   const isGamePage = GAME_ROUTES.includes(location.pathname)
   const isAdminPage = location.pathname === '/admin'
   const isStandalonePage = isAdminPage // only admin has its own layout
@@ -149,7 +149,7 @@ export default function App() {
         try {
           createNotification(user.id, { type: 'info', title: 'Welcome to Wanda!', body: 'You just joined Nigeria\'s most exciting exploration platform. Let\'s get started!', link: '/' }).catch(() => {})
           setTimeout(() => createNotification(user.id, { type: 'info', title: 'Explore Nigeria', body: 'Discover restaurants, hotels, attractions across Nigeria with interactive maps.', link: '/explore' }).catch(() => {}), 500)
-          setTimeout(() => createNotification(user.id, { type: 'info', title: 'Play and Win', body: 'Map Quiz, Trivia, PostCards, PinPoint and Wanda World. Earn XP and coins and climb the leaderboard.', link: '/play' }).catch(() => {}), 1000)
+          setTimeout(() => createNotification(user.id, { type: 'info', title: 'Play and Win', body: 'GeoQuiz, Trivia, PostCards, Pin Drop and Wanda World. Earn XP and coins and climb the leaderboard.', link: '/play' }).catch(() => {}), 1000)
           setTimeout(() => createNotification(user.id, { type: 'info', title: 'Events and Passes', body: 'RSVP to events, download your event pass, and connect with other attendees.', link: '/pass' }).catch(() => {}), 1500)
           setTimeout(() => createNotification(user.id, { type: 'info', title: 'Open a shop', body: 'Own a business? Open a shop on Wanda so people can find you, message you and pay you.', link: '/list-your-business' }).catch(() => {}), 2000)
         } catch { /* welcome notifications are never critical */ }
@@ -341,7 +341,7 @@ export default function App() {
             <Route path="/explore" element={<><SEO {...SEO_PAGES.explore} /><Explore /></>} />
             <Route path="/explore/:id" element={<><SEO title="Explore" description="Discover this listing on Wanda." /><ListingDetail /></>} />
             <Route path="/play" element={<><SEO {...SEO_PAGES.play} /><CategorySelector session={session} /></>} />
-            <Route path="/game" element={<><SEO title="Map Quiz" description="Pin the location on the map! Test your Nigerian geography knowledge." /><GameScreen /></>} />
+            <Route path="/game" element={<><SEO title="GeoQuiz" description="Read the clue and pin the place on the map. Test your Lagos and Nigeria geography and earn Wanda Coins." /><GameScreen /></>} />
             <Route path="/quiz" element={<><SEO title="Quiz" description="Answer geography questions about Nigeria." /><GameScreen /></>} />
             <Route path="/results" element={<><SEO title="Results" description="See how you scored on the quiz!" /><ResultsScreen /></>} />
             <Route path="/leaderboard" element={<><SEO {...SEO_PAGES.leaderboard} /><Leaderboard /></>} />
@@ -351,7 +351,8 @@ export default function App() {
             <Route path="/postcards" element={<><SEO title="Postcards" description="Collect beautiful digital postcards of Nigerian landmarks and places." /><PostCards /></>} />
             <Route path="/trivia" element={<><SEO {...SEO_PAGES.trivia} /><TriviaGame /></>} />
             <Route path="/world" element={<><SEO title="Wanda World" description="Explore real Lagos in 3D, walk, drive a danfo, fly a drone, and play quiz games across the city." /><WorldPage /></>} />
-            <Route path="/pinpoint" element={<><SEO title="PinPoint" description="How precisely can you locate places on the map? Test your accuracy!" /><PinPointGame /></>} />
+            <Route path="/pindrop" element={<><SEO title="Pin Drop" description="Drop a pin on Lagos landmarks and places across Nigeria. Find them, collect their postcards and earn Wanda Coins." /><PinPointGame /></>} />
+            <Route path="/pinpoint" element={<Navigate to="/pindrop" replace />} />
             <Route path="/discovery" element={<><SEO {...SEO_PAGES.discovery} /><Discovery /></>} />
             <Route path="/map" element={<><SEO title="Wanda Map" description="Explore businesses, ferries, BRT and rail on the map" /><WandaMap /></>} />
             <Route path="/pass/calendar" element={<><SEO title="Events calendar" description="What's on in Lagos and Nigeria: events, public holidays and festivals. Plan events and appointments." /><EventCalendar /></>} />

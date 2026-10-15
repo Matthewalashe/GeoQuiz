@@ -20,7 +20,7 @@ export default function SEO({
   title,           // Page-specific title (appended with site name)
   fullTitle,       // If provided, used as-is without appending site name
   description,     // Page-specific description
-  image,           // OG image URL (optional, defaults to og-home.png)
+  image,           // OG image URL (optional, defaults to the Wanda preview card)
   type = 'website', // OG type
   noIndex = false,  // Set true for auth/admin pages
   jsonLd,          // JSON-LD structured data object (optional)

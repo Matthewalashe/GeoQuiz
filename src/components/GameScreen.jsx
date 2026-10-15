@@ -10,6 +10,10 @@ import { SponsoredBanner } from './SponsoredBanner.jsx'
 import { trackAchievement } from './Achievements.jsx'
 import MapView from './MapView.jsx'
 import { markExplored, getExplored } from '../engine/exploration.js'
+import { placeByName } from '../lib/lagosPlaces.js'
+import { unlockCards } from '../world/game/album.js'
+import { img } from '../lib/imageOptimizer.js'
+import { toast } from '../lib/share.js'
 import { useGameMusic } from '../engine/useGameMusic.js'
 
 const LABELED_DOTS = [
@@ -137,40 +141,16 @@ export default function GameScreen() {
     progressDoneRef.current = false
     let active = true
 
-    function filterAndPick(allQuestions) {
-      let pool = config.region === 'all'
-        ? allQuestions
-        : allQuestions.filter(q => q.region === config.region)
-
-      if (config.categories && config.categories.length > 0) {
-        pool = pool.filter(q => config.categories.includes(q.category))
-      }
-      if (config.difficulty && config.difficulty !== 'all') {
-        pool = pool.filter(q => q.difficulty === config.difficulty)
-      }
-      return pickRandomQuestions(pool, config.count, config.seed)
-    }
+    // CMS questions and the built-in bank together, without repeats
+    const pick = (cms = []) => pickRandomQuestions(
+      getQuestionsByRegion(config.region || 'all', config.categories || [], config.difficulty || 'all', cms),
+      config.count || 10, config.seed)
 
     getQuestions()
-      .then(({ data: cmsQuestions, error }) => {
+      .then(({ data, error }) => (error ? [] : data || []), () => [])
+      .then((cms) => {
         if (!active) return
-
-        // Try CMS questions first
-        let picked = []
-        if (!error && cmsQuestions && cmsQuestions.length > 0) {
-          picked = filterAndPick(cmsQuestions)
-        }
-
-        // Fallback to local question bank if CMS is empty
-        if (picked.length === 0) {
-          const localPool = getQuestionsByRegion(
-            config.region || 'all',
-            config.categories || [],
-            config.difficulty || 'all'
-          )
-          picked = pickRandomQuestions(localPool, config.count || 10, config.seed)
-        }
-
+        const picked = pick(cms)
         if (picked.length === 0) {
           setFetchError('No questions available for your selected filters. Try different options.')
           return
@@ -178,23 +158,6 @@ export default function GameScreen() {
         setQuestions(picked)
         questionsReadyRef.current = true
         tryTransitionToPlacing()
-      })
-      .catch(err => {
-        if (!active) return
-        // On network error, fallback to local questions
-        const localPool = getQuestionsByRegion(
-          config.region || 'all',
-          config.categories || [],
-          config.difficulty || 'all'
-        )
-        const picked = pickRandomQuestions(localPool, config.count || 10, config.seed)
-        if (picked.length > 0) {
-          setQuestions(picked)
-          questionsReadyRef.current = true
-          tryTransitionToPlacing()
-        } else {
-          setFetchError(err.message || 'Failed to load questions.')
-        }
       })
 
     let progress = 0
@@ -288,6 +251,12 @@ export default function GameScreen() {
       playCorrect(); vibrateSuccess()
       markExplored(currentQ.answer.lat, currentQ.answer.lng, currentQ.answer.name)
       setExploredSpots(getExplored())
+      // a close pin on a landmark collects its postcard (the same album as Wanda World)
+      const place = placeByName(currentQ.answer.name)
+      if (place?.card) {
+        const fresh = unlockCards([place.card])
+        if (fresh.length) toast(`New postcard: ${place.name}${fresh.milestone ? ` · +${fresh.milestone} coins album bonus` : ''}`)
+      }
       newStreak = streak + 1
       setStreak(prev => { const n = prev + 1; if (n > bestStreak) setBestStreak(n); if (n >= 3) { playStreak(); vibrateStreak() } return n })
     } else {
@@ -417,7 +386,7 @@ export default function GameScreen() {
         />
       </div>
 
-      <GameHud floating title="Map Quiz" index={currentIdx + (phase === 'feedback' ? 1 : 0)} total={questions.length || config?.count || 10}
+      <GameHud floating title="GeoQuiz" index={currentIdx + (phase === 'feedback' ? 1 : 0)} total={questions.length || config?.count || 10}
         score={totalScore} streak={streak} timeLeft={timerEnabled && phase === 'placing' ? timeLeft : null} timeMax={config?.timer}
         onExit={() => handleQuit('/play')} />
 
@@ -462,6 +431,15 @@ export default function GameScreen() {
  : lastResult.score >= 20 ? `${formatDistance(lastResult.distance)} away: keep exploring!`
  : `${formatDistance(lastResult.distance)} away: try again next time!`}
             </div>
+            {(() => {
+              const place = placeByName(currentQ.answer.name)
+              return place?.postcard ? (
+                <figure className="gqf-fb-card">
+                  <img src={img(place.postcard.src, 640)} alt={place.name} loading="lazy" />
+                  <figcaption>Postcard · {place.postcard.credit?.author ? `Photo: ${place.postcard.credit.author}, ${place.postcard.credit.license}` : 'Wikimedia Commons'}</figcaption>
+                </figure>
+              ) : null
+            })()}
             <div className="gqf-fb-name">{currentQ.answer.name}</div>
             <div className="gqf-fb-desc">{currentQ.answer.description}</div>
             {currentQ.funFact && <div className="gqf-fb-fact">{currentQ.funFact}</div>}

@@ -1,4 +1,4 @@
-// One way to finish any game: Map Quiz, PostCards, Trivia, PinPoint and Wanda World rounds all
+// One way to finish any game: GeoQuiz, PostCards, Pin Drop, Trivia and Wanda World rounds all
 // pay coins and post scores the same way, so they share one wallet and one leaderboard.
 // (XP is added while playing with addXP; it syncs to the same account total.)
 import { addCoins, calculateGameReward } from './coinEconomy.js'

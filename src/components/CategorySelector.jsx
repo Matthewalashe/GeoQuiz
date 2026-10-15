@@ -1,284 +1,110 @@
 import { useState, useEffect, useCallback } from 'react'
 import { img } from '../lib/imageOptimizer.js'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
-import LevelSelect from './LevelSelect.jsx'
 import { Coins, CoinIcon } from './Coins.jsx'
-import { getGameCards } from '../lib/cms.js'
 import { CATEGORIES, REGIONS, getQuestionsByRegion } from '../data/questions.js'
 import { openTopUp } from '../lib/topup.js'
 import { trackFeature } from '../lib/analytics.js'
 import { getXPData } from '../engine/xp.js'
+import { cardCount, POSTCARDS } from '../world/game/album.js'
 import GameSettings from './games/GameSettings.jsx'
+import './play.css'
 import {
   getWallet, getStreak, getGameProgress, loadGameConfig, processDailyLogin, getUserRank,
 } from '../lib/gameService.js'
 import {
-  MapRegular, CameraRegular, TextFontRegular, BrainCircuitRegular, LocationRegular, TrophyRegular, ImageRegular, BookOpenRegular, TimerRegular, QuestionCircleRegular, CalendarLtrRegular, FlashRegular, TargetRegular, GlobeRegular, VehicleBusRegular, EyeRegular, PlayRegular, SettingsRegular,
+  MapRegular, CameraRegular, BrainCircuitRegular, TargetRegular, GlobeRegular, PlayRegular, SettingsRegular,
+  CalendarLtrRegular, FlashRegular, TrophyRegular, ArrowLeftRegular, ArrowRightRegular, ImageMultipleRegular, FireRegular, StarRegular,
 } from '@fluentui/react-icons'
 
 const QUESTION_COUNTS = [10, 15, 20, 25, 30]
 const DIFFICULTIES = [
-  { id: 'all', label: 'All Levels', color: '#888' },
-  { id: 'beginner', label: 'Beginner', color: '#22c55e' },
-  { id: 'intermediate', label: 'Medium', color: '#f59e0b' },
-  { id: 'expert', label: 'Expert', color: '#ef4444' },
+  { id: 'all', label: 'All levels' },
+  { id: 'beginner', label: 'Beginner' },
+  { id: 'intermediate', label: 'Medium' },
+  { id: 'expert', label: 'Expert' },
 ]
 const TIMER_OPTIONS = [
-  { id: 0, label: 'Off' },
-  { id: 30, label: '30s' },
-  { id: 45, label: '45s' },
-  { id: 60, label: '60s' },
-  { id: 90, label: '90s' },
+  { id: 0, label: 'Off' }, { id: 30, label: '30s' }, { id: 45, label: '45s' }, { id: 60, label: '60s' }, { id: 90, label: '90s' },
 ]
 
-// ── GAME DEFINITIONS ──
+// The four 2D games, with real Lagos photos.
 const GAMES = [
-  {
-    id: 'world',
-    name: 'Wanda World',
-    tagline: 'Explore real Lagos in 3D',
-    color: '#e0a526',
-    icon: <GlobeRegular />,
-    image: '/images/world-cover.jpg',
-    status: 'live',
-    difficulty: 'easy',
-    steps: [
-      { emoji: <VehicleBusRegular />, title: 'Roam the city', desc: 'Walk, drive a danfo or fly a drone through 3D Lagos.' },
-      { emoji: <EyeRegular />, title: 'Play city games', desc: 'Street Detective, Pin Drop 3D, Building Hunter and Flyover.' },
-      { emoji: <TrophyRegular />, title: 'Earn Wanda Coins', desc: 'Quiz stations, discoveries and street pickups pay out.' },
-    ],
-  },
-  {
-    id: 'quiz',
-    name: 'Map Quiz',
-    tagline: 'Pin the location on the map',
-    color: '#00c853',
-    icon: <MapRegular />,
-    image: '/images/postcards/third-mainland-bridge.png',
-    status: 'live',
-    difficulty: 'medium',
-    engineSlug: 'map_quiz',
-    steps: [
-      { emoji: <LocationRegular />, title: 'Read the clue', desc: 'Each question describes a real Nigerian location.' },
-      { emoji: <MapRegular />, title: 'Drop your pin', desc: 'Tap the map where you think it is.' },
-      { emoji: <TrophyRegular />, title: 'Score points', desc: 'Closer pin = higher score. 100 pts max!' },
-    ],
-    modes: ['daily', 'blitz', 'custom'],
-  },
-  {
-    id: 'postcards',
-    name: 'PostCards',
-    tagline: 'Guess landmarks from photos',
-    color: '#8b5cf6',
-    icon: <CameraRegular />,
-    image: '',
-    status: 'live',
-    difficulty: 'easy',
-    engineSlug: 'postcards',
-    steps: [
-      { emoji: <ImageRegular />, title: 'See the postcard', desc: 'A photo of a Nigerian landmark appears.' },
-      { emoji: <TextFontRegular />, title: 'Pick your answer', desc: 'Choose from 4 options, A, B, C or D.' },
-      { emoji: <BookOpenRegular />, title: 'Learn a fact', desc: 'Get a fun fact after every answer!' },
-    ],
-  },
-  {
-    id: 'trivia',
-    name: 'Trivia',
-    tagline: 'Test your Nigerian knowledge',
-    color: '#0ea5e9',
-    icon: <BrainCircuitRegular />,
-    image: '/images/postcards/egungun-festival.png',
-    status: 'live',
-    difficulty: 'medium',
-    engineSlug: 'trivia',
-    steps: [
-      { emoji: <TimerRegular />, title: 'Beat the clock', desc: 'Answer questions before the timer runs out.' },
-      { emoji: <QuestionCircleRegular />, title: 'Multiple choice', desc: 'Select the correct answer from 4 options.' },
-      { emoji: <TrophyRegular />, title: 'Score high', desc: 'Earn points and climb the leaderboard!' },
-    ],
-  },
-  {
-    id: 'pinpoint',
-    name: 'PinPoint',
-    tagline: 'Drop a pin, score by distance',
-    color: '#ef4444',
-    icon: <TargetRegular />,
-    image: '/images/postcards/zuma-rock.png',
-    status: 'live',
-    difficulty: 'hard',
-    engineSlug: 'pinpoint',
-    steps: [
-      { emoji: <TargetRegular />, title: 'See the target', desc: 'A place name appears, no clues, just instinct.' },
-      { emoji: <MapRegular />, title: 'Drop your pin', desc: 'Tap anywhere on the map. Closer = more points.' },
-      { emoji: <TrophyRegular />, title: 'Share your card', desc: 'Get a shareable score card after each round.' },
-    ],
-  },
+  { id: 'quiz', name: 'GeoQuiz', tagline: 'Read the clue, pin the place on the map', icon: <MapRegular />, image: '/images/world/postcards/tbs.jpg', engineSlug: 'map_quiz', route: null },
+  { id: 'postcards', name: 'PostCards', tagline: 'Name the place in the photo', icon: <CameraRegular />, image: '/images/world/postcards/national-theatre.jpg', engineSlug: 'postcards', route: '/postcards' },
+  { id: 'pinpoint', name: 'Pin Drop', tagline: 'Drop a pin on Lagos landmarks', icon: <TargetRegular />, image: '/images/world/postcards/link-bridge.jpg', engineSlug: 'pinpoint', route: '/pindrop' },
+  { id: 'trivia', name: 'Trivia', tagline: 'Beat the clock on Naija knowledge', icon: <BrainCircuitRegular />, image: '/images/world/postcards/eyo.jpg', engineSlug: 'trivia', route: '/trivia' },
 ]
 
-
-
-
-// ═══════════════════════════════════════════
-// MAIN COMPONENT
-// ═══════════════════════════════════════════
 export default function CategorySelector({ session }) {
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const [xpNow, setXpNow] = useState(() => getXPData())
-  useEffect(() => {
-    const onXp = () => setXpNow(getXPData())
-    window.addEventListener('wanda:xp-changed', onXp)
-    return () => window.removeEventListener('wanda:xp-changed', onXp)
-  }, [])
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const preselected = searchParams.get('cat')
+  const [view, setView] = useState(preselected ? 'quiz-setup' : 'hub')
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [xpNow, setXpNow] = useState(() => getXPData())
 
-  // View state: 'hub' | 'quiz-setup' | 'postcards-info' | etc.
-  const [view, setView] = useState('hub')
-
-  // Quiz config
+  // GeoQuiz setup
   const [selectedCats, setSelectedCats] = useState(preselected ? [preselected] : [])
   const [difficulty, setDifficulty] = useState('all')
   const [questionCount, setQuestionCount] = useState(10)
   const [timer, setTimer] = useState(0)
   const [region, setRegion] = useState('lagos')
 
-  // Game engine state
   const [wallet, setWallet] = useState(null)
   const [streak, setStreak] = useState(null)
   const [progress, setProgress] = useState([])
   const [dailyResult, setDailyResult] = useState(null)
   const [userRank, setUserRank] = useState(null)
-  const [cmsCards, setCmsCards] = useState([])
-
   const userId = session?.user?.id
   const available = getQuestionsByRegion(region, selectedCats, difficulty)
+  const album = { have: cardCount(), all: POSTCARDS.length }
 
-  // Load game data on mount
-  const loadGameData = useCallback(async () => {
-    try {
-      // Always load CMS cards (even for unauthenticated users)
-      const gc = await getGameCards()
-      if (gc?.data) setCmsCards(gc.data)
-
-      // User-specific data requires auth
-      if (!userId) return
-      await loadGameConfig()
-      const [w, s, p, dr] = await Promise.all([
-        getWallet(userId),
-        getStreak(userId),
-        getGameProgress(userId),
-        processDailyLogin(userId),
-      ])
-      setWallet(w)
-      setStreak(s)
-      setProgress(p)
-      setDailyResult(dr)
-      // If daily login awarded coins, refresh wallet
-      if (dr?.daily_coins?.awarded) {
-        const refreshed = await getWallet(userId)
-        setWallet(refreshed)
-      }
-      // Fetch leaderboard rank
-      try {
-        const rank = await getUserRank(userId)
-        setUserRank(rank)
-      } catch {}
-    } catch (e) {
-      console.error('loadGameData:', e)
-    }
-  }, [userId])
-
-  useEffect(() => { loadGameData() }, [loadGameData]) // eslint-disable-line react-hooks/set-state-in-effect -- state is set only after the request resolves
-
-  // Refresh ALL stats when returning from a game (tab/page regains focus)
   useEffect(() => {
-    const handleFocus = async () => {
-      if (!userId) return
-      try {
-        const [w, p, s] = await Promise.all([
-          getWallet(userId),
-          getGameProgress(userId),
-          getStreak(userId),
-        ])
-        if (w) setWallet(w)
-        if (p) setProgress(p)
-        if (s) setStreak(s)
-        try {
-          const rank = await getUserRank(userId)
-          setUserRank(rank)
-        } catch {}
-      } catch {}
-    }
-    const onVisChange = () => { if (!document.hidden) handleFocus() }
-    window.addEventListener('focus', handleFocus)
-    document.addEventListener('visibilitychange', onVisChange)
-    return () => {
-      window.removeEventListener('focus', handleFocus)
-      document.removeEventListener('visibilitychange', onVisChange)
-    }
+    const onXp = () => setXpNow(getXPData())
+    window.addEventListener('wanda:xp-changed', onXp)
+    return () => window.removeEventListener('wanda:xp-changed', onXp)
+  }, [])
+
+  const refresh = useCallback(async () => {
+    if (!userId) return
+    try {
+      const [w, p, s, rank] = await Promise.all([getWallet(userId), getGameProgress(userId), getStreak(userId), getUserRank(userId).catch(() => null)])
+      if (w) setWallet(w)
+      if (p) setProgress(p)
+      if (s) setStreak(s)
+      setUserRank(rank)
+    } catch { /* keep what we have */ }
   }, [userId])
 
-  // ── Live wallet/XP updates (no reload needed) ──
+  useEffect(() => {
+    let live = true
+    if (userId) {
+      loadGameConfig().then(() => processDailyLogin(userId)).then((dr) => { if (live) setDailyResult(dr) }).catch(() => {}).then(refresh)
+    }
+    return () => { live = false }
+  }, [userId, refresh])
+
+  // stats follow the wallet and XP as games pay out, and when the page comes back into view
   useEffect(() => {
     if (!userId) return
-    const onWalletChange = async () => {
-      try {
-        const w = await getWallet(userId)
-        if (w) setWallet(w)
-        // Trigger coin-pop animation on the coins value
-        const el = document.querySelector('.stats-bar-coins')?.closest('.stats-bar-item')?.querySelector('.stats-bar-value')
-        if (el) { el.classList.add('coin-pop'); setTimeout(() => el.classList.remove('coin-pop'), 500) }
-      } catch {}
-    }
-    const onXPChange = async () => {
-      try {
-        const [w, p] = await Promise.all([getWallet(userId), getGameProgress(userId)])
-        if (w) setWallet(w)
-        if (p) setProgress(p)
-      } catch {}
-    }
-    window.addEventListener('wanda:wallet-changed', onWalletChange)
-    window.addEventListener('wanda:xp-changed', onXPChange)
+    const onVis = () => { if (!document.hidden) refresh() }
+    window.addEventListener('wanda:wallet-changed', refresh)
+    window.addEventListener('wanda:xp-changed', refresh)
+    document.addEventListener('visibilitychange', onVis)
     return () => {
-      window.removeEventListener('wanda:wallet-changed', onWalletChange)
-      window.removeEventListener('wanda:xp-changed', onXPChange)
+      window.removeEventListener('wanda:wallet-changed', refresh)
+      window.removeEventListener('wanda:xp-changed', refresh)
+      document.removeEventListener('visibilitychange', onVis)
     }
-  }, [userId])
+  }, [userId, refresh])
 
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
-    if (preselected && !selectedCats.includes(preselected)) setSelectedCats([preselected])
-  }, [preselected, selectedCats])
-  /* eslint-enable react-hooks/set-state-in-effect */
+  function toggleCat(id) { setSelectedCats((p) => (p.includes(id) ? p.filter((c) => c !== id) : [...p, id])) }
 
-  // Merge CMS card overrides into hardcoded GAMES
-  const mergedGames = GAMES.map(g => {
-    const cms = cmsCards.find(c => c.game_id === g.id)
-    if (!cms) return g
-    return {
-      ...g,
-      name: cms.name || g.name,
-      tagline: cms.tagline || g.tagline,
-      image: cms.image || g.image,
-      color: cms.color || g.color,
-      difficulty: cms.difficulty || g.difficulty,
-      status: cms.status || g.status,
-    }
-  }).filter(g => g.status !== 'hidden')
-
-  function toggleCat(id) { setSelectedCats(p => p.includes(id) ? p.filter(c => c !== id) : [...p, id]) }
-
-  function handlePlayClick(gameId) {
-    const game = GAMES.find(g => g.id === gameId)
-    // Engine-enabled games go to level select
-    if (game?.engineSlug && userId) {
-      setView(`levels-${gameId}`)
-    } else if (gameId === 'quiz') {
-      setView('quiz-setup')
-    } else {
-      setView(`${gameId}-info`)
-    }
+  function open(game) {
+    trackFeature(`games.open_${game.id}`)
+    if (game.route) navigate(game.route)
+    else setView('quiz-setup')
   }
 
   function startGame() {
@@ -288,6 +114,7 @@ export default function CategorySelector({ session }) {
   }
 
   function startDaily() {
+    trackFeature('games.daily')
     const today = new Date().toISOString().slice(0, 10)
     const seed = today.split('-').reduce((a, b) => a * 31 + parseInt(b), 0)
     navigate('/game', { state: { categories: [], difficulty: 'all', count: 10, timer: 45, daily: true, seed } })
@@ -298,81 +125,15 @@ export default function CategorySelector({ session }) {
     navigate('/game', { state: { categories: [], difficulty: 'all', count: Math.min(30, pool.length), timer: 10, region, mode: 'blitz', totalTimer: 300 } })
   }
 
-  function navigateToGame(gameId) {
-    // Map Quiz needs the setup flow (pick categories, difficulty, etc.)
-    if (gameId === 'quiz') { setView('quiz-setup'); return }
-    navigate(`/${gameId}`)
-  }
-
-  // ══════════════════════════════════════════
-  // LEVEL SELECT (engine-enabled games)
-  // ══════════════════════════════════════════
-  if (view.startsWith('levels-')) {
-    const gameId = view.replace('levels-', '')
-    const game = GAMES.find(g => g.id === gameId)
-    if (!game) { setView('hub'); return null }
-    return (
-      <LevelSelect
-        session={session}
-        gameSlug={game.engineSlug}
-        gameName={game.name}
-        gameColor={game.color}
-        gameIcon={game.icon}
-        onStartLevel={(config) => {
-          // Navigate to the game with level config
-          navigate(`/${gameId}`, { state: { levelConfig: config } })
-        }}
-      />
-    )
-  }
-
-  // ══════════════════════════════════════════
-  // INFO / INSTRUCTION SCREENS
-  // ══════════════════════════════════════════
-  if (view.endsWith('-info')) {
-    const gameId = view.replace('-info', '')
-    const game = GAMES.find(g => g.id === gameId)
-    return (
-      <section className="play-page">
-        <button className="gh-back" onClick={() => setView('hub')}>← All Games</button>
-        <div className="gi-hero" style={{ borderColor: game.color }}>
-          <img src={img(game.image, 960)} alt={game.name} className="gi-hero-img" />
-          <div className="gi-hero-overlay">
-            <span className="gi-hero-icon">{game.icon}</span>
-            <h2 className="gi-hero-title">{game.name}</h2>
-            <p className="gi-hero-tag">{game.tagline}</p>
-          </div>
-        </div>
-
-        <h3 className="gi-section-title">How to Play</h3>
-        <div className="gi-steps">
-          {game.steps.map((s, i) => (
-            <div key={i} className="gi-step">
-              <div className="gi-step-num" style={{ background: game.color }}>{i + 1}</div>
-              <div className="gi-step-body">
-                <div className="gi-step-title">{s.emoji} {s.title}</div>
-                <p className="gi-step-desc">{s.desc}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <button className="gi-play-btn" style={{ background: game.color }} onClick={() => navigateToGame(gameId)}>
-          Play {game.name} →
-        </button>
-      </section>
-    )
-  }
-
   // ══════════════════════════════════════════
   // QUIZ SETUP (with Daily/Blitz/Custom)
   // ══════════════════════════════════════════
   if (view === 'quiz-setup') {
-    const game = GAMES[0]
+    const game = GAMES.find((g) => g.id === 'quiz')
     const todayStr = new Date().toLocaleDateString('en-NG', { weekday: 'short', month: 'short', day: 'numeric' })
     return (
       <section className="play-page">
-        <button className="gh-back" onClick={() => setView('hub')}>← All Games</button>
+        <button className="gh-back" onClick={() => setView('hub')}><ArrowLeftRegular /> All games</button>
         <div className="gi-hero" style={{ borderColor: game.color }}>
           <img src={img(game.image, 960)} alt={game.name} className="gi-hero-img" />
           <div className="gi-hero-overlay">
@@ -423,8 +184,7 @@ export default function CategorySelector({ session }) {
             <span className="play-row-label">Difficulty</span>
             <div className="play-chips">
               {DIFFICULTIES.map(d => (
-                <button key={d.id} className={`play-chip ${difficulty === d.id ? 'active' : ''}`} onClick={() => setDifficulty(d.id)}
-                  style={difficulty === d.id ? { borderColor: d.color, background: d.color, color: '#fff' } : {}}>
+                <button key={d.id} className={`play-chip ${difficulty === d.id ? 'active' : ''}`} onClick={() => setDifficulty(d.id)}>
                   {d.label}
                 </button>
               ))}
@@ -457,86 +217,78 @@ export default function CategorySelector({ session }) {
   }
 
   // ══════════════════════════════════════════
-  // GAME HUB (default)
+  // GAME HUB
   // ══════════════════════════════════════════
-  const world = mergedGames.find((g) => g.id === 'world')
-  const others = mergedGames.filter((g) => g.id !== 'world')
+  const today = new Date().toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' })
   return (
-    <section className="play-page ph">
-      {/* ── Wanda World: the flagship ── */}
-      {world && (
-        <Link to="/world" className="ph-world">
-          <img className="ph-world-img" src={world.image || '/images/world-cover.jpg'} alt="" />
-          <div className="ph-world-body">
-            <span className="ph-badge"><GlobeRegular /> New · 3D Lagos</span>
-            <h1>Wanda World</h1>
-            <p>Walk, drive a danfo or fly a drone through real Lagos. Learn the stories behind its landmarks, collect postcards, and find Wanda businesses on every street.</p>
-            <div className="ph-world-feats">
-              <span>170,000 real buildings</span><span>Story trails</span><span>Postcard album</span><span>Earn coins</span>
-            </div>
-            <span className="btn-gold">Enter Wanda World <PlayRegular /></span>
-          </div>
-        </Link>
-      )}
-
-      {/* ── Your numbers ── */}
-      {userId && (
-        <div className="ph-stats">
-          <button type="button" className="ph-stat ph-stat--gold ph-stat--btn" onClick={() => openTopUp('coins')} title="Get coins"><small>Wanda Coins · get more</small><b><CoinIcon /> {(wallet?.coins ?? 0).toLocaleString('en-NG')}</b></button>
-          <Link to="/dashboard" onClick={() => setTimeout(() => window.dispatchEvent(new CustomEvent('dashboard-tab', { detail: 'journey' })), 100)} className="ph-stat"><small>Day streak</small><b>{streak?.current_streak ?? xpNow.streakDays ?? 0}</b></Link>
-          <div className="ph-stat"><small>All-time XP</small><b>{(xpNow.totalXP || 0).toLocaleString('en-NG')}</b></div>
-          <Link to="/leaderboard" className="ph-stat"><small>Rank</small><b>{userRank?.rank ? `#${userRank.rank}` : '-'}</b></Link>
+    <section className="play-page pz">
+      <header className="pz-top">
+        <div>
+          <h1>Play</h1>
+          <p>Games about real Lagos and Nigeria. Earn XP and Wanda Coins as you learn.</p>
         </div>
+        <div className="pz-top-actions">
+          <Link to="/leaderboard" className="gk-icon" aria-label="Leaderboard" title="Leaderboard"><TrophyRegular /></Link>
+          <button type="button" className="gk-icon" aria-label="Game settings" title="Sound, music and vibration" onClick={() => setSettingsOpen(true)}><SettingsRegular /></button>
+        </div>
+      </header>
+      <GameSettings open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+
+      {userId ? (
+        <div className="pz-stats">
+          <button type="button" className="pz-stat pz-stat--coins" onClick={() => openTopUp('coins')} title="Get coins"><CoinIcon /><b>{(wallet?.coins ?? 0).toLocaleString('en-NG')}</b><small>coins</small></button>
+          <span className="pz-stat"><FireRegular /><b>{streak?.current_streak ?? xpNow.streakDays ?? 0}</b><small>day streak</small></span>
+          <span className="pz-stat"><StarRegular /><b>{(xpNow.totalXP || 0).toLocaleString('en-NG')}</b><small>XP</small></span>
+          <Link to="/leaderboard" className="pz-stat"><TrophyRegular /><b>{userRank?.rank ? `#${userRank.rank}` : '-'}</b><small>rank</small></Link>
+        </div>
+      ) : (
+        <Link to="/auth?redirect=%2Fplay" className="pz-join"><span><b>Sign in to keep your coins</b><small>Your XP, levels and postcards follow you to every device.</small></span><ArrowRightRegular /></Link>
       )}
       {dailyResult && !dailyResult.already_logged_in && dailyResult.daily_coins?.awarded && (
-        <div className="gj-daily-toast">
-          <span>Daily login! <Coins n={dailyResult.daily_coins.amount} sign="+" /></span>
-          {dailyResult.milestone && <span className="gj-daily-streak"> · {dailyResult.milestone === '7_day' ? '7-day' : dailyResult.milestone === '30_day' ? '30-day' : '100-day'} streak bonus!</span>}
-        </div>
+        <p className="pz-bonus">Daily login bonus: <Coins n={dailyResult.daily_coins.amount} sign="+" /></p>
       )}
 
-      {/* ── More games ── */}
-      <div className="ph-head">
-        <div>
-          <h2>More ways to play</h2>
-          <p>Quick games about Nigerian places, culture and history</p>
-        </div>
-        <div className="ph-head-actions">
-          <button type="button" className="gk-icon" aria-label="Game settings" title="Settings: sound, music, vibration" onClick={() => setSettingsOpen(true)}><SettingsRegular /></button>
-          <Link to="/leaderboard" className="lp-see-all">Leaderboard</Link>
-        </div>
-      </div>
-      <GameSettings open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      <div className="ph-grid">
-        {others.map((game) => {
-          const isComingSoon = game.status === 'coming_soon'
-          const prog = progress.find((p) => p.game_type === game.engineSlug)
+      <button type="button" className="pz-daily" onClick={startDaily}>
+        <span className="pz-daily-icon"><CalendarLtrRegular /></span>
+        <span className="pz-daily-text"><small>Daily challenge · {today}</small><b>10 places. Same for everyone.</b><span>GeoQuiz with a 45-second clock</span></span>
+        <span className="pz-daily-go">Play <ArrowRightRegular /></span>
+      </button>
+
+      <h2 className="pz-h">Games</h2>
+      <div className="pz-grid">
+        {GAMES.map((g) => {
+          const prog = progress.find((p) => p.game_type === g.engineSlug)
           return (
-            <button key={game.id} className="ph-card" disabled={isComingSoon} onClick={() => !isComingSoon && handlePlayClick(game.id)}>
-              <div className="ph-card-img">
-                {game.image ? <img src={img(game.image, 640)} alt="" loading="lazy" /> : null}
-                <span className="ph-card-icon">{game.icon}</span>
-                {game.difficulty && <span className="ph-card-level">{game.difficulty === 'easy' ? 'Beginner' : game.difficulty === 'medium' ? 'Intermediate' : 'Expert'}</span>}
-              </div>
-              <div className="ph-card-body">
-                <h3>{game.name}</h3>
-                <p>{game.tagline}</p>
-                {prog && <div className="ph-prog"><div style={{ width: `${Math.min(100, (prog.highest_level_reached / 50) * 100)}%` }} /></div>}
-                <div className="ph-card-foot">
-                  <span>{prog ? <>Level <b>{prog.highest_level_reached}</b> · <Coins n={prog.total_coins_earned_here} /></> : isComingSoon ? 'Coming soon' : 'New'}</span>
-                  {!isComingSoon && <span className="ph-card-play">Play →</span>}
-                </div>
-              </div>
+            <button key={g.id} type="button" className="pz-game" onClick={() => open(g)}>
+              <img src={img(g.image, 480)} alt="" loading="lazy" />
+              <span className="pz-game-icon">{g.icon}</span>
+              {prog && <span className="pz-game-level">Level {prog.highest_level_reached}</span>}
+              <span className="pz-game-text"><b>{g.name}</b><small>{g.tagline}</small></span>
             </button>
           )
         })}
       </div>
 
-      {/* ── How the rewards work ── */}
-      <div className="ph-earn">
-        <div><i><CoinIcon /></i><b>Earn Wanda Coins</b><p>Every correct answer, discovery and finished trail pays coins.</p></div>
-        <div><i>🛵</i><b>Spend them in play</b><p>Photo hints, rides, outfits and repairs in Wanda World. Short? Buy coins with Naira.</p></div>
-        <div><i>🗺️</i><b>Go for real</b><p>Every game place is a real place. Visit, check in and tell your friends.</p></div>
+      <Link to="/world" className="pz-world">
+        <img src="/images/world-cover.jpg" alt="" />
+        <span className="pz-world-text">
+          <small><GlobeRegular /> Wanda World · 3D Lagos</small>
+          <b>Explore Lagos, hunt its landmarks</b>
+          <span>Walk or drive real streets, play Building Hunter and fill your album.</span>
+        </span>
+        <span className="pz-world-go"><PlayRegular /></span>
+      </Link>
+
+      <Link to="/world" className="pz-album">
+        <ImageMultipleRegular />
+        <span><b>Postcard album · {album.have} of {album.all}</b><small>Name or find a Lagos landmark in any game to collect its postcard. Every 8 pay a coin bonus.</small></span>
+        <span className="pz-album-bar"><i style={{ width: `${Math.round((album.have / Math.max(1, album.all)) * 100)}%` }} /></span>
+      </Link>
+
+      <div className="pz-how">
+        <div><CoinIcon /><b>Earn</b><span>Right answers, finished rounds and album milestones pay Wanda Coins.</span></div>
+        <div><FlashRegular /><b>Spend</b><span>Photo hints in Pin Drop, rides and repairs in Wanda World.</span></div>
+        <div><MapRegular /><b>Go for real</b><span>Every place is real. Find it on Explore and visit.</span></div>
       </div>
     </section>
   )

@@ -29,7 +29,7 @@ export default function Flyer() {
   const features = [
     { icon: <CompassNorthwestRegular />, title: 'Explore Lagos', desc: 'Restaurants, hotels, beaches, nightlife and hidden gems, on a map and in lists.' },
     { icon: <GlobeRegular />, title: 'Wanda World', desc: 'Real Lagos in 3D: drive a danfo, collect postcards and find shops on every street.' },
-    { icon: <GamesRegular />, title: 'Games', desc: 'Map Quiz, Trivia, PostCards and PinPoint. Earn XP and Wanda Coins and climb one leaderboard.' },
+    { icon: <GamesRegular />, title: 'Games', desc: 'GeoQuiz, PostCards, Pin Drop and Trivia. Earn XP and Wanda Coins and climb one leaderboard.' },
     { icon: <CalendarRegular />, title: 'Events', desc: 'See what is on in Lagos, RSVP, get your pass and create your own events.' },
     { icon: <StoreMicrosoftRegular />, title: 'Shops', desc: 'Open a shop on Wanda: get found, chat with customers and get paid.' },
     { icon: <WrenchRegular />, title: 'Artisans', desc: 'Electricians, plumbers, tailors and more near you. Message them on Wanda.' },

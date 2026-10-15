@@ -4,8 +4,7 @@ import { EXPANSION_Q } from './questions-expansion.js'
 import { EXPANSION_Q2 } from './questions-expansion2.js'
 import { LAGOS_STREETS_Q } from './questions-lagos-streets.js'
 import { LAGOS_LANDMARKS_Q } from './questions-lagos-landmarks.js'
-import { LAGOS_CULTURE_Q } from './questions-lagos-culture.js'
-import { NIGERIA_Q } from './questions-nigeria.js'
+import { LANDMARK_MAP_QUESTIONS } from '../lib/lagosPlaces.js'
 
 export const CATEGORIES = [
   { id: 'lgas', label: 'LGAs', icon: '🏛️', color: 'var(--primary)', description: 'Locate all 20 Local Government Areas', accent: 'card-accent-top' },
@@ -387,13 +386,32 @@ Q.push(...LAGOS_LANDMARKS_Q)
 // Tag all pin-drop questions as Lagos
 Q.forEach(q => { q.region = 'lagos' })
 
-// Trivia questions (no lat/lng: multiple choice)
-const TRIVIA_Q = [...LAGOS_CULTURE_Q, ...NIGERIA_Q].map(q => ({ ...q, region: q.region || 'lagos' }))
 
-const ALL_Q = [...Q, ...TRIVIA_Q, ...ABUJA_Q.map(q => ({ ...q, region: 'abuja' }))]
+const hasPin = (q) => Number.isFinite(Number(q?.answer?.lat)) && Number.isFinite(Number(q?.answer?.lng))
+const keyOf = (q) => String(q.question || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
-export function getQuestionsByRegion(region, categoryIds, difficulty) {
-  let pool = region === 'all' ? ALL_Q : ALL_Q.filter(q => q.region === region)
+/**
+ * Map questions with no repeats: the bank files repeat many questions word for word, and the
+ * CMS has its own. Later lists only add questions whose wording is new.
+ */
+export function mergeMapQuestions(...lists) {
+  const seen = new Set()
+  const out = []
+  for (const list of lists) for (const q of list || []) {
+    if (!hasPin(q)) continue
+    const k = keyOf(q)
+    if (!k || seen.has(k)) continue
+    seen.add(k)
+    out.push(q)
+  }
+  return out
+}
+
+const MAP_Q = mergeMapQuestions(LANDMARK_MAP_QUESTIONS, Q, ABUJA_Q.map(q => ({ ...q, region: 'abuja' })))
+
+export function getQuestionsByRegion(region, categoryIds, difficulty, extra = []) {
+  const all = extra.length ? mergeMapQuestions(extra, MAP_Q) : MAP_Q
+  let pool = region === 'all' ? all : all.filter(q => q.region === region)
   if (categoryIds && categoryIds.length > 0) {
     pool = pool.filter(q => categoryIds.includes(q.category))
   }
@@ -403,4 +421,4 @@ export function getQuestionsByRegion(region, categoryIds, difficulty) {
   return pool
 }
 
-export default Q;
+export default MAP_Q;

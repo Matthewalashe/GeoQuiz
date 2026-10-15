@@ -1,8 +1,7 @@
 import { STORIES } from './stories.js'
 import { LANDMARKS } from './landmarks.js'
 import { landmarkWorld } from './common.js'
-import POSTCARD_CREDITS from './postcardCredits.json'
-import HINT_CREDITS from './hintCredits.json'
+import { landmarkPhotos } from '../../lib/lagosPlaces.js'
 
 /**
  * Everything the round games show about a landmark: real photos (used as hints, cheapest
@@ -10,14 +9,8 @@ import HINT_CREDITS from './hintCredits.json'
  */
 const BY_ID = Object.fromEntries(LANDMARKS.map((l) => [l.id, l]))
 
-export function placePhotos(id) {
-  const hints = Object.keys(HINT_CREDITS).filter((k) => k.startsWith(`${id}-`) && /-\d+$/.test(k) && k.slice(0, k.lastIndexOf('-')) === id)
-    .sort().map((k) => ({ src: `/images/world/hints/${k}.jpg`, credit: HINT_CREDITS[k] }))
-  const cards = (STORIES[id]?.cards || []).filter((c) => POSTCARD_CREDITS[c] && !c.startsWith('f-'))
-    .map((c) => ({ src: `/images/world/postcards/${c}.jpg`, credit: POSTCARD_CREDITS[c] }))
-  // postcard photos are the clearest shots, so they come last
-  return [...hints, ...cards].slice(0, 4)
-}
+/** Real photos of a landmark (shared with the 2D games). */
+export const placePhotos = landmarkPhotos
 
 /** Wanda businesses (and CMS ads with a location) within `radius` metres of a world point. */
 export function businessesNear(engine, x, z, radius = 2500) {

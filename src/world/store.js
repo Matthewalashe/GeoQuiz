@@ -15,7 +15,7 @@ let state = {
   loadLabel: 'Preparing Lagos…',
   error: null,
 
-  mode: null,             // explore | detective | pindrop | hunter | flyover
+  mode: null,             // explore | hunter
   quality: 'high',
   timeOfDay: 16.5,
 
@@ -45,11 +45,10 @@ let state = {
 
   // shared overlays
   quiz: null,             // active station quiz definition
-  round: null,            // active round-based mode state (detective/pindrop/hunter/flyover)
+  round: null,            // active round-based mode state (Building Hunter)
   results: null,          // final results of a round-based mode
   toast: null,            // { id, text, tone }
   balance: 0,
-  splitView: 'street',    // mobile toggle for Street Detective: street | map
 }
 
 const listeners = new Set()
