@@ -62,21 +62,28 @@ export async function getLikedIds(postIds, userId) {
 export const getRecentPosts = (limit = 12) => getFeed({ limit }).catch(() => [])
 export const getProfilePosts = (userId) => getFeed({ userId, limit: 50 }).catch(() => [])
 /** Post an update. Throws an Error with a message people can act on. */
-export async function createPost({ listingId = null, userId, body, imageUrl = null }) {
+export async function createPost({ listingId = null, userId, body, imageUrl = null, images = null }) {
   if (!supabase) throw new Error('Wanda is offline right now. Try again in a moment.')
   if (!userId) throw new Error('Sign in to post an update.')
   const text = (body || '').trim().slice(0, 500)
-  if (!text && !imageUrl) throw new Error('Write something or add a photo.')
+  const photos = (images || (imageUrl ? [imageUrl] : [])).filter(Boolean).slice(0, MAX_PHOTOS)
+  if (!text && !photos.length) throw new Error('Write something or add a photo.')
   const row = {
     user_id: userId,
     type: 'update',
     body: text,
-    image_url: imageUrl,
+    image_url: photos[0] || null, // the first photo, for older app versions
+    ...(photos.length > 1 ? { images: photos } : {}),
     // the table expects an expiry; updates stay up
     expires_at: new Date(Date.now() + 100 * 365 * 864e5).toISOString(),
   }
   if (listingId) row.listing_id = listingId
-  const { data, error } = await supabase.from('seller_posts').insert(row).select().single()
+  let { data, error } = await supabase.from('seller_posts').insert(row).select().single()
+  // before the 16 October update there is no images column: keep the first photo
+  if (error && row.images && /images|column/i.test(error.message)) {
+    delete row.images
+    ;({ data, error } = await supabase.from('seller_posts').insert(row).select().single())
+  }
   if (error) {
     if (/row-level security|permission/i.test(error.message)) throw new Error('Your session has ended. Sign in again to post.')
     throw new Error('Your update didn’t post. Check your connection and try again.')
@@ -91,9 +98,35 @@ export async function deletePost(postId) {
   return !error
 }
 
-/** Check a photo before posting. Returns an error message, or null when it's fine. */
-export function checkPostImage(file) {
-  const type = mimeOf(file)
+export const MAX_PHOTOS = 4
+
+/** The real format of a picture from its first bytes (some phones send no type or name). */
+async function sniffImage(file) {
+  try {
+    const b = new Uint8Array(await file.slice(0, 16).arrayBuffer())
+    const s = (i, str) => [...str].every((ch, k) => b[i + k] === ch.charCodeAt(0))
+    if (b[0] === 0xff && b[1] === 0xd8) return 'image/jpeg'
+    if (b[0] === 0x89 && s(1, 'PNG')) return 'image/png'
+    if (s(0, 'GIF8')) return 'image/gif'
+    if (s(0, 'RIFF') && s(8, 'WEBP')) return 'image/webp'
+    if (s(4, 'ftyp') && (s(8, 'heic') || s(8, 'heix') || s(8, 'mif1') || s(8, 'msf1') || s(8, 'hevc'))) return 'image/heic'
+    if (s(4, 'ftyp') && s(8, 'avif')) return 'image/avif'
+  } catch { /* unreadable */ }
+  return ''
+}
+
+/** A file with its real picture type, so compression and the upload know what it is. */
+export async function normalizePhoto(file) {
+  const type = mimeOf(file).startsWith('image/') ? mimeOf(file) : await sniffImage(file)
+  if (!type || type === file.type) return { file, type: type || file.type }
+  const ext = type.split('/')[1].replace('jpeg', 'jpg')
+  const name = /\.[a-z0-9]+$/i.test(file.name || '') ? file.name : `${file.name || 'photo'}.${ext}`
+  return { file: new File([file], name, { type }), type }
+}
+
+/** Check a photo before posting. Resolves an error message, or null when it's fine. */
+export async function checkPostImage(file) {
+  const { type } = await normalizePhoto(file)
   if (/heic|heif/i.test(type) || /\.(heic|heif)$/i.test(file?.name || '')) {
     return 'iPhone HEIC photos are not supported yet. Share the photo as JPG, or set Camera > Formats > Most Compatible.'
   }
@@ -105,11 +138,12 @@ export function checkPostImage(file) {
 /** Shrink and upload a photo for an update; resolves its public URL. */
 export async function uploadPostImage(userId, file) {
   if (!supabase || !userId || !file) throw new Error('Sign in to add a photo.')
-  const small = await compressImage(file)
+  const { file: photo } = await normalizePhoto(file)
+  const small = await compressImage(photo)
   const ext = (small.name.split('.').pop() || 'jpg').toLowerCase()
   const path = `posts/${userId}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`
   const { error } = await supabase.storage.from('media').upload(path, small, { cacheControl: '31536000', upsert: false, contentType: mimeOf(small) || 'image/jpeg' })
-  if (error) throw new Error('The photo didn’t upload. Check your connection and try again.')
+  if (error) throw new Error(/row-level|permission|jwt/i.test(error.message) ? 'Your session has ended. Sign in again to post a photo.' : 'The photo didn’t upload. Check your connection and try again.')
   return supabase.storage.from('media').getPublicUrl(path).data?.publicUrl
 }
 
@@ -129,3 +163,6 @@ export function timeAgo(dateStr) {
 
 /** The public link for an update (it has its own preview when shared). */
 export const postUrl = (id) => `${window.location.origin}/updates/${id}`
+
+/** All photos of an update, in order. */
+export const postPhotos = (p) => (Array.isArray(p?.images) && p.images.length ? p.images : p?.image_url ? [p.image_url] : [])

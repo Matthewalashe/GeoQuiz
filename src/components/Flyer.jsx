@@ -81,6 +81,18 @@ export default function Flyer() {
         ))}
       </div>
 
+      <h2 className="fl-h">Brand kit</h2>
+      <p className="fl-sub">Dafe, the Wanda danfo, and the Wanda logo. Free to use when you talk about Wanda.</p>
+      <div className="fl-kit">
+        {[['dafe-happy', 'Dafe · happy'], ['dafe-cheer', 'Dafe · cheering'], ['dafe-wave', 'Dafe · waving'], ['dafe-think', 'Dafe · thinking'], ['dafe-sad', 'Dafe · sad'],
+          ['dafe-icon-512', 'App icon 512'], ['dafe-favicon-256', 'Favicon 256']].map(([f, label]) => (
+          <a key={f} className="fl-asset" href={`/brand/${f}.png`} download={`${f}.png`}>
+            <img src={`/brand/${f}.png`} alt="" loading="lazy" /><small>{label}</small>
+          </a>
+        ))}
+        <a className="fl-asset" href="/wanda-logo.png" download="wanda-logo.png"><img src="/wanda-logo.png" alt="" loading="lazy" /><small>Wanda logo</small></a>
+      </div>
+
       <p className="fl-foot">Made in Lagos by WhiteArts Technologies · <Link to="/about">About Wanda</Link></p>
     </div>
   )

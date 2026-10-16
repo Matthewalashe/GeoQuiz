@@ -4,7 +4,7 @@ import { pickRandomQuestions, REGIONS, getQuestionsByRegion } from '../data/ques
 import { getQuestions } from '../lib/cms.js'
 import { haversineDistance, calculateScore, getScoreClass, formatDistance } from '../engine/scoring.js'
 import { playCorrect, playWrong, playPinDrop, playTick, playTimeUp, playStreak, playComboBreaker, vibrate, vibrateSuccess, vibrateError, vibrateStreak } from '../engine/audio.js'
-import { MapRegular, TrophyRegular, LayerRegular } from '@fluentui/react-icons'
+import { LayerRegular } from '@fluentui/react-icons'
 import { GameHud, QuitDialog, GameError } from './games/kit.jsx'
 import { SponsoredBanner } from './SponsoredBanner.jsx'
 import { trackAchievement } from './Achievements.jsx'
@@ -12,6 +12,7 @@ import MapView from './MapView.jsx'
 import { markExplored, getExplored } from '../engine/exploration.js'
 import { placeByName } from '../lib/lagosPlaces.js'
 import Mascot from './Mascot.jsx'
+import MascotLoader from './MascotLoader.jsx'
 import { unlockCards } from '../world/game/album.js'
 import { img } from '../lib/imageOptimizer.js'
 import { toast } from '../lib/share.js'
@@ -341,19 +342,12 @@ export default function GameScreen() {
     <div className="game-screen">
       {/* Loading overlay */}
       {(phase === 'loading' || phase === 'finishing') && (
-        <div className="game-loading-overlay">
-          <div className="game-loading-content">
-            <div className="loading-icon">{phase === 'loading' ? <MapRegular fontSize={48} /> : <TrophyRegular fontSize={48} />}</div>
-            <h2 className="loading-title">{phase === 'loading' ? 'Preparing Your Quiz' : 'Calculating Results'}</h2>
-            <p className="loading-subtitle">
-              {phase === 'finishing' ? `${results.length} questions · Score: ${totalScore}`
-                : config?.mode === 'blitz' ? 'Blitz Mode: Race!'
-                : config?.daily ? 'Daily Challenge'
-                : `${config?.count || 10}Q · ${REGIONS.find((r) => r.id === config?.region)?.label || 'Lagos'}`}
-            </p>
-            <div className="neon-bar-wrap"><div className="neon-bar" style={{ width: `${loadProgress}%` }} /></div>
-          </div>
-        </div>
+        <MascotLoader overlay dark progress={loadProgress} mood={phase === 'finishing' ? 'cheer' : 'wave'}
+          title={phase === 'loading' ? 'Off we go' : 'Counting your points'}
+          subtitle={phase === 'finishing' ? `${results.length} questions · ${totalScore} points`
+            : config?.mode === 'blitz' ? 'Blitz: as many as you can in 5 minutes'
+            : config?.daily ? 'Daily challenge'
+            : `${config?.count || 10} questions · ${REGIONS.find((r) => r.id === config?.region)?.label || 'Lagos'}`} />
       )}
 
       <QuitDialog open={showQuitModal} summary={`${results.length} of ${questions.length} answered, ${totalScore} points. This round won’t count.`}
@@ -363,7 +357,7 @@ export default function GameScreen() {
       <button type="button" className="gk-icon gk-layers" aria-label="Map style" aria-expanded={legendOpen} onClick={() => setLegendOpen((o) => !o)}><LayerRegular /></button>
       {legendOpen && (
         <div className="gk-layers-menu" role="menu">
-          {[['topo', 'Topographic'], ['light', 'Light'], ['terrain', 'Terrain'], ['satellite', 'Satellite']].map(([id, label]) => (
+          {[['topo', 'Street map'], ['satellite', 'Satellite'], ['terrain', 'Terrain']].map(([id, label]) => (
             <button key={id} type="button" role="menuitemradio" aria-checked={activeLayers.includes(id)} className={activeLayers.includes(id) ? 'on' : ''}
               onClick={() => { setActiveLayers([id]); setLegendOpen(false) }}>{label}</button>
           ))}
@@ -379,6 +373,7 @@ export default function GameScreen() {
           onMapClick={handleMapClick} userPin={userPin}
           correctPin={phase === 'feedback' ? { lat: currentQ.answer.lat, lng: currentQ.answer.lng } : null}
           activeLayers={activeLayers}
+          region={config?.region || 'lagos'}
           referenceDots={(config?.region || 'lagos') === 'lagos' ? LABELED_DOTS : []}
           unlabeledDots={(config?.region || 'lagos') === 'lagos' ? UNLABELED_DOTS : []}
           distanceKm={lastResult?.distance}

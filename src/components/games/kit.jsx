@@ -10,6 +10,7 @@ import { CoinIcon } from '../Coins.jsx'
 import { img } from '../../lib/imageOptimizer.js'
 import GameSettings from './GameSettings.jsx'
 import Mascot from '../Mascot.jsx'
+import MascotLoader from '../MascotLoader.jsx'
 import './games.css'
 
 /** Top bar while playing: exit, level, progress, timer, streak and score. */
@@ -150,7 +151,7 @@ export function ChoiceCard({ icon, label, desc, meta, active, onClick, disabled 
 }
 
 export function GameLoading({ text = 'Loading…' }) {
-  return <div className="gk-center"><span className="gk-spinner" aria-hidden="true" /><p>{text}</p></div>
+  return <MascotLoader title={text} />
 }
 
 export function GameError({ message, onRetry, onBack }) {

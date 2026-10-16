@@ -62,3 +62,11 @@ export async function serviceRpc(name, args) {
   if (!r.ok) throw new Error(j?.message || `${name} failed (${r.status})`)
   return j
 }
+
+/** A sign-in account's email (service role, server only). */
+export async function serviceUserEmail(id) {
+  const r = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${id}`, { headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}` } })
+  if (!r.ok) return null
+  const u = await r.json().catch(() => null)
+  return u?.email || null
+}

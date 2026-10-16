@@ -22,6 +22,7 @@ import {
 import {
   eventWindow, eventStatus, money, naira, paysInApp, downloadIcs, eventLink, passPath, answerText,
   rsvpEvent, eventStats, getTicket, checkInGuest, savedPass, ticketSales, myEventPayout,
+  reviewRsvp,
 } from '../lib/events.js'
 import './event.css'
 
@@ -175,7 +176,9 @@ export default function EventDetail() {
   const orgName = event.organizer_name || organizer?.full_name || organizer?.username || 'The organiser'
   const about = [event.description, event.about].filter(Boolean).join('\n\n')
   const longText = about.length > 420
-  const isGoing = mine?.status === 'interested'
+  const waiting = mine?.status === 'interested' && mine?.approval_status === 'pending'
+  const turnedDown = mine?.status === 'interested' && mine?.approval_status === 'declined'
+  const isGoing = mine?.status === 'interested' && !waiting && !turnedDown
   const pendingPay = mine?.status === 'pending'
   const inApp = paysInApp(event)
   const canBuy = inApp && sales.enabled
@@ -259,6 +262,14 @@ export default function EventDetail() {
     } catch (e) { toast(e.message) }
   }
 
+  async function review(r, decision) {
+    try {
+      await reviewRsvp(r.id, decision)
+      setRsvps((list) => list.map((x) => (x.id === r.id ? { ...x, approval_status: decision } : x)))
+      toast(decision === 'approved' ? 'Approved. We’ve emailed their pass.' : decision === 'declined' ? 'Request declined' : 'Moved back to requests')
+    } catch (e) { toast(e.message) }
+  }
+
   async function confirmPayment(r) {
     const { error } = await supabase.from('event_rsvps').update({ organizer_confirmed: true }).eq('id', r.id)
     if (error) { toast('That didn’t save. Try again.'); return }
@@ -270,6 +281,8 @@ export default function EventDetail() {
   if (status.ended) cta = <button className="ui-btn ed-cta" disabled>This event has ended</button>
   else if (isOrganizer) cta = <button className="ui-btn ui-btn--primary ed-cta" onClick={() => { setTools(true); setTimeout(() => document.getElementById('ed-tools')?.scrollIntoView({ behavior: 'smooth' }), 50) }}><PeopleRegular /> Manage</button>
   else if (isGoing) cta = <Link className="ui-btn ui-btn--gold ed-cta" to={myPass}><TicketDiagonalRegular /> My pass</Link>
+  else if (waiting) cta = <button className="ui-btn ed-cta" onClick={() => setChanging(true)}>Request sent</button>
+  else if (turnedDown) cta = <button className="ui-btn ed-cta" disabled>Not accepted</button>
   else if (full) cta = <button className="ui-btn ed-cta" disabled>Sold out</button>
   else if (pendingPay) cta = <button className="ui-btn ui-btn--gold ed-cta" onClick={() => setRegister(true)}>Finish payment</button>
   else if (inApp && !sales.enabled) cta = <button className="ui-btn ed-cta" disabled>Tickets open soon</button>
@@ -463,13 +476,14 @@ export default function EventDetail() {
                   : list.map((r) => {
                     const name = guestName(r)
                     const open = openGuest === r.id
-                    const hasDetail = fields.length > 0 || r.guest_email || r.guest_phone
+                    const asks = r.status === 'interested' && r.approval_status === 'pending'
+                    const hasDetail = fields.length > 0 || r.guest_email || r.guest_phone || asks || r.approval_status === 'declined'
                     return (
                       <div key={r.id} className={`ed-guest ${open ? 'open' : ''}`}>
                         <button type="button" className="ed-guest-row" onClick={() => setOpenGuest(open ? null : r.id)} aria-expanded={open} disabled={!hasDetail}>
                           <Avatar src={r.profiles?.avatar_url} name={name} size={34} />
                           <span><b>{name}{r.qty > 1 ? ` +${r.qty - 1}` : ''}</b><small>{new Date(r.created_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}{r.checked_in_at ? ' · checked in' : ''}</small></span>
-                          <em className={r.status}>{r.status === 'interested' ? 'Going' : r.status === 'pending' ? 'Paying' : 'Maybe'}</em>
+                          <em className={asks ? 'pending' : r.approval_status === 'declined' ? 'off' : r.status}>{asks ? 'Request' : r.approval_status === 'declined' ? 'Declined' : r.status === 'interested' ? 'Going' : r.status === 'pending' ? 'Paying' : 'Maybe'}</em>
                           {!event.is_free && (
                             <em className={r.payment_status === 'paid' || r.organizer_confirmed ? 'paid' : ''}>
                               {r.payment_status === 'paid' ? naira(r.amount) : r.has_paid ? (r.organizer_confirmed ? 'Paid' : 'Says paid') : 'Unpaid'}
@@ -482,7 +496,9 @@ export default function EventDetail() {
                             {r.guest_phone && <small><b>Phone</b> <a href={`tel:${r.guest_phone}`}>{r.guest_phone}</a></small>}
                             {fields.map((f) => <small key={f.id}><b>{f.label}</b> {answerText(r.answers?.[f.id]) || 'No answer'}</small>)}
                             <div className="ed-row">
-                              {r.status === 'interested' && (r.checked_in_at
+                              {asks && <><button className="ui-btn ui-btn--primary" onClick={() => review(r, 'approved')}>Approve</button><button className="ui-btn" onClick={() => review(r, 'declined')}>Decline</button></>}
+                              {r.approval_status === 'declined' && <button className="ui-btn" onClick={() => review(r, 'approved')}>Approve after all</button>}
+                              {r.status === 'interested' && r.approval_status !== 'pending' && r.approval_status !== 'declined' && (r.checked_in_at
                                 ? <button className="ui-btn" onClick={() => checkIn(r.id, true)}>Undo check-in</button>
                                 : <button className="ui-btn ui-btn--gold" onClick={() => checkIn(r.id)}><PersonAvailableRegular /> Check in</button>)}
                               {!event.is_free && !inApp && r.has_paid && !r.organizer_confirmed && <button className="ui-btn" onClick={() => confirmPayment(r)}>Confirm payment</button>}
@@ -504,6 +520,8 @@ export default function EventDetail() {
             {isGoing ? <CheckmarkCircleFilled /> : <span className="ed-maybe" aria-hidden="true">?</span>}
             <span>{isGoing ? 'You’re going' : 'You said maybe'}<small>Change</small></span>
           </button>
+        ) : waiting && !status.ended ? (
+          <span className="ed-bar-state"><span className="ed-maybe" aria-hidden="true">…</span><span>Waiting for the host<small>You’ll get your pass by email</small></span></span>
         ) : isGoing && !status.ended ? (
           <span className="ed-bar-state"><CheckmarkCircleFilled /><span>You’re going</span></span>
         ) : (

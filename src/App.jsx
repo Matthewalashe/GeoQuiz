@@ -59,6 +59,7 @@ const WalletSheet = lazy(() => import('./components/WalletSheet.jsx'))
 const NotFound = lazy(() => import('./components/NotFound.jsx'))
 import { Toaster } from './components/ui/index.jsx'
 import CoinFx from './components/CoinFx.jsx'
+import MascotLoader from './components/MascotLoader.jsx'
 const TriviaGame = lazy(() => import('./components/TriviaGame.jsx'))
 const PinPointGame = lazy(() => import('./components/PinPointGame.jsx'))
 const Discovery = lazy(() => import('./components/Discovery.jsx'))
@@ -347,7 +348,7 @@ export default function App() {
       {session && profile && <ProfileCompletePrompt session={session} profile={profile} />}
       <main className={isGamePage ? 'app-main-full' : isStandalonePage ? '' : 'app-main'}>
         <PageTransition>
-          <Suspense fallback={<div style={{ display:'flex',alignItems:'center',justifyContent:'center',minHeight:'60vh',flexDirection:'column',gap:'0.75rem' }}><div style={{ width:36,height:36,border:'3px solid var(--border)',borderTopColor:'var(--primary)',borderRadius:'50%',animation:'spin .6s linear infinite' }} /><span style={{ color:'var(--text-secondary)',fontSize:'0.85rem' }}>Loading...</span></div>}>
+          <Suspense fallback={<MascotLoader title="On the way…" />}>
           <Routes>
             <Route path="/" element={<><SEO {...SEO_PAGES.home} /><Landing session={session} profile={profile} /></>} />
             <Route path="/explore" element={<><SEO {...SEO_PAGES.explore} /><Explore /></>} />

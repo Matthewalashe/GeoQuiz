@@ -1,6 +1,6 @@
 /* Dafe the danfo (Mascot.jsx) and the moments it appears in (game transitions, coin effects) */
 .mascot { display: block; overflow: visible; }
-.mascot-body { transform-origin: 100px 200px; }
+.mascot-body { transform-origin: 110px 236px; }
 .mascot--anim.mascot--happy .mascot-body, .mascot--anim.mascot--wave .mascot-body { animation: mascot-bob 1.6s ease-in-out infinite; }
 .mascot--anim.mascot--cheer .mascot-body { animation: mascot-jump 0.9s cubic-bezier(0.3, 1.6, 0.5, 1) infinite; }
 .mascot--anim.mascot--sad .mascot-body { animation: mascot-droop 2.4s ease-in-out infinite; }
@@ -64,3 +64,20 @@
   .mm-intro { animation: mm-intro-out 0.2s ease 0.8s forwards; }
   .mm-confetti { display: none; }
 }
+
+/* loading and transition screen (MascotLoader.jsx) */
+.ml { min-height: 60vh; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 24px; text-align: center; color: var(--text); }
+.ml--overlay { position: fixed; inset: 0; z-index: 11000; min-height: 0; background: var(--bg); }
+.ml--dark { background: #0f1419; color: #fff; }
+.ml-stage { position: relative; display: grid; justify-items: center; }
+.ml-dafe .mascot-body { animation: ml-drive 0.5s ease-in-out infinite alternate !important; }
+@keyframes ml-drive { from { transform: translateY(0) rotate(-1.5deg); } to { transform: translateY(-5px) rotate(1.5deg); } }
+.ml-road { width: 170px; height: 6px; margin-top: -6px; border-radius: 6px; overflow: hidden; background: color-mix(in srgb, currentColor 14%, transparent); }
+.ml-road i { display: block; height: 100%; width: 300%; background: repeating-linear-gradient(90deg, #F5C518 0 22px, transparent 22px 40px); animation: ml-road 0.6s linear infinite; }
+@keyframes ml-road { to { transform: translateX(-40px); } }
+.ml-title { margin-top: 6px; font-size: 1.15rem; font-weight: 900; }
+.ml-sub { color: var(--text-secondary); font-size: 0.9rem; }
+.ml--dark .ml-sub { color: rgba(255, 255, 255, 0.7); }
+.ml-bar { width: 200px; height: 8px; border-radius: 8px; overflow: hidden; background: color-mix(in srgb, currentColor 14%, transparent); }
+.ml-bar i { display: block; height: 100%; border-radius: 8px; background: #F5C518; transition: width 0.3s ease; }
+@media (prefers-reduced-motion: reduce) { .ml-dafe .mascot-body, .ml-road i { animation: none !important; } }

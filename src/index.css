@@ -395,45 +395,6 @@ a:hover { text-decoration: underline; }
   position: relative;
 }
 
-.play-builder {
-  border: 1px solid var(--border); background: var(--surface); padding: 1.25rem;
-  border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
-}
-
-.play-row { margin-bottom: 1rem; }
-.play-row-label {
-  display: block; font-family: var(--font-head); font-weight: 700;
-  font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em;
-  color: var(--text-secondary); margin-bottom: 0.4rem;
-}
-.play-row-hint { font-size: 0.7rem; color: var(--primary); font-weight: 600; margin-top: 0.3rem; display: block; }
-.play-row-warn { font-size: 0.7rem; color: var(--red); font-weight: 600; margin-top: 0.3rem; display: block; }
-
-.play-chips { display: flex; gap: 0.35rem; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.play-chips-wrap { flex-wrap: wrap; }
-.play-chip {
-  padding: 0.4rem 0.75rem; border: 1px solid var(--border);
-  font-family: var(--font-head); font-weight: 600; font-size: 0.75rem;
-  cursor: pointer; background: var(--surface-container); white-space: nowrap;
-  transition: all var(--transition); touch-action: manipulation; flex-shrink: 0;
-  border-radius: var(--radius-full); color: var(--text);
-}
-.play-chip:hover { border-color: var(--primary); color: var(--primary); }
-.play-chip.active { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
-.play-chip-cat { font-size: 0.7rem; padding: 0.3rem 0.6rem; }
-
-.play-start-btn {
-  width: 100%; padding: 0.9rem;
-  background: var(--primary); color: var(--on-primary); border: none;
-  font-family: var(--font-head); font-weight: 700; font-size: 1rem;
-  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem;
-  transition: all var(--transition); touch-action: manipulation;
-  border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
-  position: sticky; bottom: 1rem; z-index: 10;
-  margin-top: auto;
-}
-.play-start-btn:hover { background: var(--primary-hover); box-shadow: var(--shadow); }
-
 /* ---- GAME SCREEN ---- */
 .app-main-full { padding: 0; }
 .fullscreen-game .game-screen { height: 100vh; height: 100dvh; }
@@ -819,46 +780,11 @@ a:hover { text-decoration: underline; }
 
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
-/* ---- GAME LOADING SCREEN ---- */
-.game-loading-overlay {
-  position: absolute; inset: 0; z-index: 100;
-  background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #0a0a0a 100%);
-  display: flex; align-items: center; justify-content: center;
-  animation: fadeIn 0.3s ease;
-}
-.game-loading-content {
-  text-align: center; padding: 2rem; max-width: 400px; width: 90%;
-}
-.loading-icon {
-  font-size: 4rem; margin-bottom: 1rem;
-  animation: float 2s ease-in-out infinite;
-}
 @keyframes float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-12px); }
 }
-.loading-title {
-  font-family: var(--font-head); color: #fff; font-size: 1.6rem;
-  margin-bottom: 0.4rem;
-}
-.loading-subtitle {
-  color: rgba(255,255,255,0.6); font-size: 0.9rem; margin-bottom: 1.5rem;
-}
-/* Neon rainbow glow bar */
-.neon-bar-wrap {
-  height: 6px; border-radius: 3px; overflow: hidden;
-  background: rgba(255,255,255,0.1); position: relative;
-}
-.neon-bar {
-  height: 100%; border-radius: 3px; transition: width 0.3s ease;
-  background: linear-gradient(90deg, #ff0080, #ff8c00, #40e0d0, #7b68ee, #ff0080);
-  background-size: 300% 100%;
-  animation: neonShift 1.5s linear infinite;
-  box-shadow:
-    0 0 8px rgba(255,0,128,0.6),
-    0 0 20px rgba(255,140,0,0.4),
-    0 0 40px rgba(64,224,208,0.3);
-}
+
 @keyframes neonShift {
   0% { background-position: 0% 50%; }
   100% { background-position: 300% 50%; }
@@ -1230,13 +1156,6 @@ a:hover { text-decoration: underline; }
   50% { background-position: 100% 50%; }
   100% { background-position: 0% 50%; }
 }
-/* Dark mode neon glow is brighter */
-
-/* Also style the loading bar with kampala neon */
-.neon-bar {
-  background: linear-gradient(90deg, #F5C518, #D9A900) !important;
-  box-shadow: 0 0 8px rgba(0,163,108,0.5), 0 0 16px rgba(0,229,255,0.3);
-}
 
 /* Mode card accents */
 
@@ -1267,16 +1186,6 @@ a:hover { text-decoration: underline; }
 /* â”€â”€ Difficulty Badges â”€â”€ */
 
 @keyframes spin { to { transform: rotate(360deg); } }
-
-/* Results */
-
-/* Puzzle instruction */
-
-/* Round corners for modern feel */
-
-.play-builder { border-radius: 14px; }
-.play-chip { border-radius: 8px; }
-.play-start-btn { border-radius: 10px; }
 
 /* Mode card accent */
 
@@ -1389,72 +1298,6 @@ a.stats-bar-item {
   0%,100% { transform: scale(1); }
   50% { transform: scale(1.2); }
 }
-
-/* Header */
-
-/* 2Ã: 2 Card Grid */
-
-/* Card image */
-
-/* Card body */
-
-/* Accent bar at bottom */
-
-/* Back button */
-.gh-back {
-  background: none; border: none; cursor: pointer;
-  font-family: var(--font-head); font-weight: 600; font-size: 0.85rem;
-  color: var(--text-secondary); padding: 0.75rem 1rem; display: block;
-}
-.gh-back:hover { color: var(--text); }
-
-/* â”€â”€ Game Info / Instruction Page â”€â”€ */
-.gi-hero {
-  position: relative; overflow: hidden; border-radius: 16px;
-  margin: 0 1rem; border: 3px solid;
-}
-.gi-hero-img {
-  width: 100%; height: 200px; object-fit: cover; display: block;
-}
-.gi-hero-overlay {
-  position: absolute; inset: 0; display: flex; flex-direction: column;
-  align-items: center; justify-content: center;
-  background: var(--surface);
-}
-.gi-hero-icon { font-size: 2.5rem; margin-bottom: 0.25rem; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.5)); }
-.gi-hero-title {
-  font-family: var(--font-head); font-weight: 800; font-size: 1.5rem;
-  color: #fff; margin: 0; text-shadow: 0 2px 8px rgba(0,0,0,0.5);
-}
-.gi-hero-tag {
-  font-size: 0.85rem; color: rgba(255,255,255,0.85); margin: 0.15rem 0 0;
-}
-
-/* Section title */
-.gi-section-title {
-  font-family: var(--font-head); font-size: 0.75rem; font-weight: 700;
-  text-transform: uppercase; letter-spacing: 0.12em;
-  color: var(--text-secondary); padding: 1rem 1rem 0.5rem;
-}
-
-/* Quick Modes (Quiz) */
-.gi-quick-modes { display: flex; gap: 0.5rem; padding: 0 1rem; margin-bottom: 0.5rem; }
-.gi-qm {
-  flex: 1; display: flex; align-items: center; gap: 0.6rem;
-  padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px;
-  background: var(--surface); cursor: pointer; text-align: left;
-  font-size: 0.75rem; color: var(--text); transition: all 0.15s;
-  font-family: inherit;
-}
-.gi-qm:hover { border-color: var(--primary); }
-.gi-qm-icon { font-size: 1.5rem; flex-shrink: 0; }
-.gi-qm strong { font-family: var(--font-head); font-size: 0.8rem; display: block; margin-bottom: 0.1rem; }
-.gi-qm span { color: var(--text-secondary); font-size: 0.65rem; }
-.gi-qm-blitz { border-color: rgba(245,158,11,0.3); }
-.gi-qm-blitz:hover { border-color: #f59e0b; }
-
-/* Play builder inside quiz-setup â€” keep existing styles, override spacing */
-.play-page .play-builder { margin: 0 1rem 1.5rem; }
 
 /* â”€â”€ PostCards Pack Selector â”€â”€ */
 
@@ -1935,27 +1778,6 @@ a.stats-bar-item {
   50% { transform: translateY(-6px); }
 }
 
-/* â”€â”€ Swipe Cards Section â”€â”€ */
-
-/* â”€â”€ Floating Push Notification on Hero â”€â”€ */
-
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-   GAME LOBBY (Shared across all mini-games)
-   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
-.gh-back {
-  align-self: flex-start;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  color: var(--text);
-  padding: 0.5rem 1rem;
-  border-radius: var(--radius-md);
-  font-family: var(--font-body);
-  font-size: 0.9rem;
-  cursor: pointer;
-  margin-bottom: 1.5rem;
-  transition: background 0.2s;
-}
-.gh-back:hover { background: var(--surface-dim); }
 .lobby-title {
   font-family: var(--font-head);
   font-size: 2rem;

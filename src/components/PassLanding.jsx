@@ -4,7 +4,7 @@ import { submitWaitlist, supabase } from '../lib/supabase.js'
 import { img } from '../lib/imageOptimizer.js'
 import {
   AddRegular, ChevronLeftRegular, ChevronRightRegular, LocationRegular, TicketDiagonalRegular, QrCodeRegular,
-  CheckmarkCircleFilled, CalendarLtrRegular, ClockRegular, ArrowRightRegular, VideoRegular,
+  CheckmarkCircleFilled, CalendarLtrRegular, ClockRegular, ArrowRightRegular, VideoRegular, DataBarVerticalRegular,
 } from '@fluentui/react-icons'
 import { PageHeader, EmptyState, Segmented } from './ui/index.jsx'
 import { eventWindow, eventStatus, paysInApp } from '../lib/events.js'
@@ -160,7 +160,7 @@ export default function PassLanding() {
       free: (x) => x.ev.is_free,
     }[quick]
     return {
-      upcoming: all.filter((x) => !x.status.ended).filter(keep),
+      upcoming: all.filter((x) => !x.status.ended).filter(keep).sort((x, y) => Number(x.status.ongoing) - Number(y.status.ongoing)),
       recent: all.filter((x) => x.status.ended).reverse().slice(0, 6),
     }
   }, [events, quick])
@@ -178,6 +178,7 @@ export default function PassLanding() {
       <PageHeader title="Events" subtitle="Concerts, festivals, food fairs and meetups across Lagos."
         actions={<>
           <Link to="/pass/calendar" className="ui-btn ev-cal-btn" aria-label="Calendar"><CalendarLtrRegular /><span>Calendar</span></Link>
+          <Link to="/dashboard?tab=events" className="ui-btn ev-cal-btn" aria-label="My events dashboard"><DataBarVerticalRegular /><span>My events</span></Link>
           <Link to="/pass/create" className="ui-btn ui-btn--primary"><AddRegular /> Create event</Link>
         </>} />
       <Segmented value={tab} onChange={setTab} label="Events or Wanda Pass" options={[['events', 'Events'], ['pass', 'Wanda Pass']]} />

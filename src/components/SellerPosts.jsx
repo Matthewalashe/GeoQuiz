@@ -5,8 +5,8 @@ import {
   HeartRegular, HeartFilled, ChatRegular, MoreHorizontalRegular, LinkRegular, CheckmarkStarburstFilled, ArrowClockwiseRegular, ComposeRegular,
 } from '@fluentui/react-icons'
 import { shareLink, copyText, toast } from '../lib/share.js'
-import { getFeed, getLikedIds, createPost, deletePost, uploadPostImage, checkPostImage, timeAgo, postUrl } from '../lib/sellerPosts.js'
-import { toggleLike, getComments, addComment, deleteComment } from '../lib/reactions.js'
+import { getFeed, getLikedIds, createPost, deletePost, uploadPostImage, checkPostImage, timeAgo, postUrl, postPhotos, MAX_PHOTOS } from '../lib/sellerPosts.js'
+import { toggleLike, getComments, addComment, deleteComment, getLikedCommentIds, toggleCommentLike } from '../lib/reactions.js'
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { supabase } from '../lib/supabase.js'
 import { isVerified } from '../lib/plans.js'
@@ -103,8 +103,7 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
   const open = sheet || openState
   const close = () => (sheet ? onClose?.() : setOpen(false))
   const [body, setBody] = useState(readDraft)
-  const [file, setFile] = useState(null)
-  const [preview, setPreview] = useState(null)
+  const [photos, setPhotos] = useState([]) // [{ file, url }]
   const [shops, setShops] = useState([])
   const [shopId, setShopId] = useState('')
   const [posting, setPosting] = useState(false)
@@ -120,7 +119,9 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
     return () => { live = false }
   }, [open, me])
 
-  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
+  const photosRef = useRef(photos)
+  useEffect(() => { photosRef.current = photos }, [photos])
+  useEffect(() => () => photosRef.current.forEach((p) => URL.revokeObjectURL(p.url)), [])
 
   useEffect(() => {
     if (!sheet) return
@@ -129,13 +130,24 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
     return () => window.removeEventListener('keydown', onKey)
   }, [sheet, onClose])
 
-  function pick(f) {
-    if (!f) return
-    const problem = checkPostImage(f)
-    if (problem) { setError(problem); return }
-    setError(null)
-    setFile(f)
-    setPreview(URL.createObjectURL(f))
+  async function pick(list) {
+    const files = [...(list || [])]
+    if (!files.length) return
+    const room = MAX_PHOTOS - photosRef.current.length
+    if (room <= 0) { setError(`Up to ${MAX_PHOTOS} photos per update.`); return }
+    const ok = []
+    let problem = files.length > room ? `Up to ${MAX_PHOTOS} photos per update. The first ${room} were added.` : null
+    for (const f of files.slice(0, room)) {
+      const p = await checkPostImage(f)
+      if (p) problem = p
+      else ok.push({ file: f, url: URL.createObjectURL(f) })
+    }
+    setError(problem)
+    if (ok.length) setPhotos((ps) => [...ps, ...ok].slice(0, MAX_PHOTOS))
+  }
+
+  function unpick(i) {
+    setPhotos((ps) => { URL.revokeObjectURL(ps[i].url); return ps.filter((_, k) => k !== i) })
   }
 
   function edit(v) {
@@ -146,16 +158,17 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
 
   async function submit(e) {
     e.preventDefault()
-    if (posting || (!body.trim() && !file)) return
+    if (posting || (!body.trim() && !photos.length)) return
     setPosting(true); setError(null)
     try {
-      const imageUrl = file ? await uploadPostImage(me, file) : null
-      const row = await createPost({ listingId: shopId || null, userId: me, body, imageUrl })
+      const images = await Promise.all(photos.map((p) => uploadPostImage(me, p.file)))
+      const row = await createPost({ listingId: shopId || null, userId: me, body, images })
       const shop = shops.find((s) => s.id === shopId)
       onPosted?.({ ...row, profiles: profile ? { id: me, ...profile } : null, business_listings: shop || null })
-      trackFeature('updates.post', { photo: !!file, shop: !!shopId })
+      trackFeature('updates.post', { photo: photos.length, shop: !!shopId })
       edit('')
-      setFile(null); setPreview(null); close()
+      photos.forEach((p) => URL.revokeObjectURL(p.url))
+      setPhotos([]); close()
       toast('Update posted')
     } catch (err) {
       setError(err.message)
@@ -183,15 +196,19 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
           ref={textRef} value={body} rows={3} maxLength={500}
           placeholder={shops.length ? 'New stock, a promo, an event? Tell people.' : 'What’s happening? Share it with Lagos.'}
           onChange={(e) => edit(e.target.value)}
-          onPaste={(e) => { const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith('image/')); if (f) { e.preventDefault(); pick(f) } }}
+          onPaste={(e) => { const fs = [...(e.clipboardData?.files || [])].filter((x) => x.type.startsWith('image/')); if (fs.length) { e.preventDefault(); pick(fs) } }}
         />
         <button type="button" className="cv-icon" aria-label="Close" onClick={close}><DismissRegular /></button>
       </div>
 
-      {preview && (
-        <div className="up-compose-photo">
-          <img src={preview} alt="Your photo" />
-          <button type="button" aria-label="Remove photo" onClick={() => { setFile(null); setPreview(null) }}><DismissRegular /></button>
+      {photos.length > 0 && (
+        <div className={`up-compose-photos n${photos.length}`}>
+          {photos.map((p, i) => (
+            <div key={p.url} className="up-compose-photo">
+              <img src={p.url} alt={`Photo ${i + 1}`} />
+              <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => unpick(i)}><DismissRegular /></button>
+            </div>
+          ))}
         </div>
       )}
 
@@ -208,13 +225,15 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
       {error && <p className="up-error" role="alert">{error}</p>}
 
       <div className="up-compose-bar">
-        <label className="up-tool" aria-label="Add a photo">
-          <ImageRegular /> <span>Photo</span>
-          <input type="file" accept="image/*" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} />
+        <label className={`up-tool ${photos.length >= MAX_PHOTOS ? 'off' : ''}`} aria-label="Add photos">
+          <ImageRegular /> <span>{photos.length ? `${photos.length}/${MAX_PHOTOS}` : 'Photos'}</span>
+          {/* accept lists types as well as image/*: some installed (PWA) pickers on Android hide gallery apps for image/* alone */}
+          <input type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.heic" multiple hidden disabled={photos.length >= MAX_PHOTOS}
+            onChange={(e) => { const fs = [...(e.target.files || [])]; e.target.value = ''; pick(fs) }} />
         </label>
         {left <= 60 && <small className={left <= 10 ? 'up-left warn' : 'up-left'}>{left}</small>}
-        <button className="ui-btn ui-btn--primary" disabled={posting || (!body.trim() && !file)}>
-          {posting ? (file ? 'Uploading…' : 'Posting…') : 'Post'}
+        <button className="ui-btn ui-btn--primary" disabled={posting || (!body.trim() && !photos.length)}>
+          {posting ? (photos.length ? 'Uploading…' : 'Posting…') : 'Post'}
         </button>
       </div>
     </form>
@@ -231,12 +250,29 @@ function Comments({ post, me, onCount, onNeedSignIn, autoFocus }) {
   const [failed, setFailed] = useState(false)
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
+  const [replyTo, setReplyTo] = useState(null) // the comment being answered
+  const [likedIds, setLikedIds] = useState(() => new Set())
+  const [openThreads, setOpenThreads] = useState(() => new Set())
   const inputRef = useRef(null)
   const isPostOwner = me && me === post.user_id
 
-  const load = useCallback(() => getComments(post.id).then((l) => { setList(l); setFailed(false) }).catch(() => setFailed(true)), [post.id])
+  const load = useCallback(() => getComments(post.id).then(async (l) => {
+    setList(l); setFailed(false)
+    if (me) setLikedIds(await getLikedCommentIds(l.map((c) => c.id), me))
+  }).catch(() => setFailed(true)), [post.id, me])
   useEffect(() => { load() }, [load])
   useEffect(() => { if (autoFocus && me) inputRef.current?.focus() }, [autoFocus, me])
+
+  function reply(c) {
+    if (!me) { onNeedSignIn(); return }
+    const root = c.parent_id ? list.find((x) => x.id === c.parent_id) || c : c
+    setReplyTo(root)
+    const p = c.profiles || {}
+    const handle = p.username ? `@${p.username} ` : ''
+    if (c.parent_id && handle && !text.startsWith(handle)) setText(handle + text)
+    setOpenThreads((s) => new Set(s).add(root.id))
+    inputRef.current?.focus()
+  }
 
   async function send(e) {
     e?.preventDefault()
@@ -244,54 +280,98 @@ function Comments({ post, me, onCount, onNeedSignIn, autoFocus }) {
     if (!body || sending) return
     setSending(true)
     try {
-      const c = await addComment(post.id, me, body)
-      setList((l) => [...(l || []), c])
+      const c = await addComment(post.id, me, body, replyTo?.id || null)
+      setList((l) => [...(l || []).map((x) => (x.id === replyTo?.id ? { ...x, reply_count: (x.reply_count || 0) + 1 } : x)), c])
       onCount(1)
-      setText('')
-      trackFeature('updates.comment')
+      setText(''); setReplyTo(null)
+      trackFeature(replyTo ? 'updates.reply' : 'updates.comment')
     } catch {
       toast('Your comment didn’t send. Try again.')
     }
     setSending(false)
   }
 
+  async function like(c) {
+    if (!me) { onNeedSignIn(); return }
+    const was = likedIds.has(c.id)
+    const bump = (d) => setList((l) => l.map((x) => (x.id === c.id ? { ...x, like_count: Math.max(0, (x.like_count || 0) + d) } : x)))
+    setLikedIds((s) => { const n = new Set(s); was ? n.delete(c.id) : n.add(c.id); return n })
+    bump(was ? -1 : 1)
+    try {
+      await toggleCommentLike(c.id, me, was)
+    } catch (err) {
+      setLikedIds((s) => { const n = new Set(s); was ? n.add(c.id) : n.delete(c.id); return n })
+      bump(was ? 1 : -1)
+      toast(err.message || 'That didn’t save. Try again.')
+    }
+  }
+
   async function remove(c) {
     if (!window.confirm('Delete this comment?')) return
     try {
       await deleteComment(c.id)
-      setList((l) => l.filter((x) => x.id !== c.id))
-      onCount(-1)
+      const gone = 1 + list.filter((x) => x.parent_id === c.id).length
+      setList((l) => l.filter((x) => x.id !== c.id && x.parent_id !== c.id))
+      onCount(-gone)
     } catch {
       toast('Couldn’t delete that comment.')
     }
+  }
+
+  const ids = new Set((list || []).map((c) => c.id))
+  const roots = (list || []).filter((c) => !c.parent_id || !ids.has(c.parent_id))
+  const repliesOf = (id) => (list || []).filter((c) => c.parent_id === id)
+
+  const row = (c, isReply) => {
+    const p = c.profiles || {}
+    const liked = likedIds.has(c.id)
+    return (
+      <div key={c.id} className={`up-comment ${isReply ? 'up-comment--reply' : ''}`}>
+        <Link to={`/profile/${c.user_id}`}><Avatar src={p.avatar_url} name={p.full_name || p.username} size={isReply ? 26 : 30} /></Link>
+        <div className="up-comment-bubble">
+          <Link to={`/profile/${c.user_id}`} className="up-comment-name">{p.full_name || p.username || 'Someone'}</Link>
+          <p><Linkified text={c.body} /></p>
+        </div>
+        <div className="up-comment-meta">
+          <time>{timeAgo(c.created_at)}</time>
+          <button type="button" className={`up-clike ${liked ? 'liked' : ''}`} aria-pressed={liked} aria-label={liked ? 'Unlike comment' : 'Like comment'} onClick={() => like(c)}>
+            {liked ? <HeartFilled /> : <HeartRegular />}{c.like_count > 0 && <span>{c.like_count}</span>}
+          </button>
+          <button type="button" onClick={() => reply(c)}>Reply</button>
+          {(c.user_id === me || isPostOwner) && <button type="button" onClick={() => remove(c)}>Delete</button>}
+        </div>
+      </div>
+    )
   }
 
   return (
     <div className="up-comments">
       {failed ? <button type="button" className="up-retry" onClick={load}><ArrowClockwiseRegular /> Comments didn’t load. Retry</button>
         : list === null ? <div className="up-skel-line" />
-          : list.length === 0 ? <p className="up-muted">No comments yet. Start the conversation.</p>
-            : list.map((c) => {
-              const p = c.profiles || {}
+          : roots.length === 0 ? <p className="up-muted">No comments yet. Start the conversation.</p>
+            : roots.map((c) => {
+              const kids = repliesOf(c.id)
+              const shown = openThreads.has(c.id) || kids.length <= 1
               return (
-                <div key={c.id} className="up-comment">
-                  <Link to={`/profile/${c.user_id}`}><Avatar src={p.avatar_url} name={p.full_name || p.username} size={30} /></Link>
-                  <div className="up-comment-bubble">
-                    <Link to={`/profile/${c.user_id}`} className="up-comment-name">{p.full_name || p.username || 'Someone'}</Link>
-                    <p><Linkified text={c.body} /></p>
-                  </div>
-                  <div className="up-comment-meta">
-                    <time>{timeAgo(c.created_at)}</time>
-                    {(c.user_id === me || isPostOwner) && <button type="button" onClick={() => remove(c)}>Delete</button>}
-                  </div>
+                <div key={c.id} className="up-thread">
+                  {row(c, false)}
+                  {kids.length > 0 && (shown
+                    ? <div className="up-replies">{kids.map((k) => row(k, true))}</div>
+                    : <button type="button" className="up-show-replies" onClick={() => setOpenThreads((s) => new Set(s).add(c.id))}>Show {kids.length} replies</button>)}
                 </div>
               )
             })}
 
       {me ? (
         <form className="up-reply" onSubmit={send}>
+          {replyTo && (
+            <div className="up-replying">
+              Replying to <b>{replyTo.profiles?.full_name || replyTo.profiles?.username || 'a comment'}</b>
+              <button type="button" aria-label="Cancel reply" onClick={() => setReplyTo(null)}><DismissRegular /></button>
+            </div>
+          )}
           <textarea
-            ref={inputRef} rows={1} value={text} maxLength={500} placeholder="Add a comment…" aria-label="Add a comment"
+            ref={inputRef} rows={1} value={text} maxLength={500} placeholder={replyTo ? 'Post your reply…' : 'Add a comment…'} aria-label={replyTo ? 'Reply' : 'Add a comment'}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }}
           />
@@ -318,8 +398,9 @@ export function PostCard({ post, me, liked: likedAtStart = false, detail = false
   const [showComments, setShowComments] = useState(detail)
   const [expanded, setExpanded] = useState(detail)
   const [menu, setMenu] = useState(false)
-  const [viewer, setViewer] = useState(false)
+  const [viewer, setViewer] = useState(null) // index of the photo open full screen
   const [burst, setBurst] = useState(0)
+  const pics = postPhotos(post)
   const busy = useRef(false)
   const lastTap = useRef(0)
   const tapTimer = useRef(null)
@@ -347,8 +428,7 @@ export function PostCard({ post, me, liked: likedAtStart = false, detail = false
   }
 
   // photo: double tap likes, single tap opens it full screen
-  function tapPhoto() {
-    const now = Date.now()
+  function tapPhoto(i, now) {
     if (now - lastTap.current < 280) {
       clearTimeout(tapTimer.current)
       lastTap.current = 0
@@ -357,7 +437,7 @@ export function PostCard({ post, me, liked: likedAtStart = false, detail = false
       return
     }
     lastTap.current = now
-    tapTimer.current = setTimeout(() => setViewer(true), 280)
+    tapTimer.current = setTimeout(() => setViewer(i), 280)
   }
 
   function share() {
@@ -391,10 +471,14 @@ export function PostCard({ post, me, liked: likedAtStart = false, detail = false
         </div>
       )}
 
-      {post.image_url && (
-        <div className="up-photo" onClick={tapPhoto} role="button" tabIndex={0} aria-label="Open photo, double tap to like"
-          onKeyDown={(e) => e.key === 'Enter' && setViewer(true)}>
-          <img src={img(post.image_url, 960)} alt="" loading={detail ? 'eager' : 'lazy'} decoding="async" />
+      {pics.length > 0 && (
+        <div className={`up-photos n${pics.length}`}>
+          {pics.map((src, i) => (
+            <div key={src} className="up-photo" onClick={(e) => tapPhoto(i, e.timeStamp)} role="button" tabIndex={0} aria-label={`Open photo ${i + 1}, double tap to like`}
+              onKeyDown={(e) => e.key === 'Enter' && setViewer(i)}>
+              <img src={img(src, pics.length > 1 ? 640 : 960)} alt="" loading={detail ? 'eager' : 'lazy'} decoding="async" />
+            </div>
+          ))}
           {burst > 0 && <HeartFilled key={burst} className="up-burst" aria-hidden="true" />}
         </div>
       )}
@@ -416,11 +500,11 @@ export function PostCard({ post, me, liked: likedAtStart = false, detail = false
           { label: 'Share', icon: <ShareRegular />, run: share },
           { label: 'Copy link', icon: <LinkRegular />, run: () => copyText(postUrl(post.id), 'Link copied') },
           post.body && { label: 'Copy text', icon: <CopyRegular />, run: () => copyText(post.body, 'Text copied') },
-          post.image_url && { label: 'Save photo', icon: <ArrowDownloadRegular />, run: () => savePhoto(post.image_url, post.id) },
+          pics.length > 0 && { label: pics.length > 1 ? 'Save photos' : 'Save photo', icon: <ArrowDownloadRegular />, run: () => pics.forEach((src, i) => savePhoto(src, pics.length > 1 ? `${post.id}-${i + 1}` : post.id)) },
           mine && { label: 'Delete update', icon: <DeleteRegular />, danger: true, run: remove },
         ]} />
       )}
-      {viewer && <FullscreenViewer images={[img(post.image_url, 1600)]} startIndex={0} onClose={() => setViewer(false)} />}
+      {viewer !== null && <FullscreenViewer images={pics.map((src) => img(src, 1600))} startIndex={viewer} onClose={() => setViewer(null)} />}
     </article>
   )
 }

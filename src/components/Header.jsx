@@ -83,6 +83,21 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
     setSeen({ unreadNotifs, pathname })
   }
 
+  // On Home, Back opens the menu instead of leaving the app (phones and the installed app, like X).
+  // A same-URL history entry is the "guard"; Back pops it, we open the menu, and a second Back leaves.
+  useEffect(() => {
+    const phoneLike = window.matchMedia?.('(display-mode: standalone)').matches || window.innerWidth < 768
+    if (pathname !== '/' || !phoneLike || menuOpen || window.history.state?.homeGuard) return
+    window.history.pushState({ ...window.history.state, homeGuard: true }, '', window.location.href)
+  }, [pathname, menuOpen])
+  useEffect(() => {
+    const onPop = (e) => {
+      if (window.location.pathname === '/' && !e.state?.homeGuard && pathname === '/') setMenuOpen(true)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [pathname])
+
   // Close drawer on ESC
   useEffect(() => {
     if (!menuOpen) return

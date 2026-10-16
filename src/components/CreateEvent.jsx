@@ -5,6 +5,7 @@ import {
   ArrowLeftRegular, ImageRegular, GlobeRegular, LockClosedRegular, LocationRegular, VideoRegular, PeopleRegular,
   AddRegular, DeleteRegular, ArrowUpRegular, ArrowDownRegular, CheckmarkCircleFilled, ShareRegular, CopyRegular,
   ArrowDownloadRegular, EyeRegular, TicketDiagonalRegular, WalletRegular, ChatRegular, DismissRegular,
+  ShieldCheckmarkRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { uploadFile } from '../lib/cms.js'
@@ -32,7 +33,7 @@ const BLANK = {
   venueType: 'physical', venueName: '', venueAddress: '', meetingLink: '',
   startDate: '', endDate: '', startTime: '', endTime: '',
   isFree: true, price: '', currency: 'NGN', payMode: 'wanda', paymentLink: '', maxCapacity: '',
-  fields: [], visibility: 'public',
+  fields: [], visibility: 'public', requireApproval: false,
   asoEbiDetails: '', asoEbiLink: '', organizerName: '', sponsors: [{ name: '', link: '' }],
 }
 
@@ -231,10 +232,11 @@ export default function CreateEvent() {
         // only sent when used, so events still publish on a database without the 13 October update
         ...(questions.length ? { registration_fields: questions } : {}),
         ...(sellOnWanda ? { pay_in_app: true } : {}),
+        ...(form.requireApproval && !sellOnWanda ? { require_approval: true } : {}),
       }
       const { error: e } = await supabase.from('events').insert(row)
       if (e) {
-        if (/registration_fields|pay_in_app|column/i.test(e.message)) throw new Error('Questions and ticket sales are being switched on. Try again shortly, or publish without them.')
+        if (/registration_fields|pay_in_app|require_approval|column/i.test(e.message)) throw new Error('Questions and ticket sales are being switched on. Try again shortly, or publish without them.')
         throw e
       }
       try { localStorage.removeItem(DRAFT) } catch { /* storage blocked */ }
@@ -395,6 +397,13 @@ export default function CreateEvent() {
             <button type="button" className={`ce-card ${form.visibility === 'public' ? 'on' : ''}`} onClick={() => update('visibility', 'public')}><GlobeRegular /><b>Public</b><small>Listed on Wanda Events and the calendar</small></button>
             <button type="button" className={`ce-card ${form.visibility === 'private' ? 'on' : ''}`} onClick={() => update('visibility', 'private')}><LockClosedRegular /><b>Invite only</b><small>Only people with the link can find it</small></button>
           </div>
+          <div className="ce-subhead">Who can come</div>
+          {sellOnWanda ? <p className="ce-hint">Tickets sold on Wanda are paid for up front, so everyone who buys gets in.</p> : (
+            <div className="ce-cards">
+              <button type="button" className={`ce-card ${!form.requireApproval ? 'on' : ''}`} onClick={() => update('requireApproval', false)}><PeopleRegular /><b>Anyone who RSVPs</b><small>Guests get their pass straight away</small></button>
+              <button type="button" className={`ce-card ${form.requireApproval ? 'on' : ''}`} onClick={() => update('requireApproval', true)}><ShieldCheckmarkRegular /><b>I approve guests</b><small>Review each request and their answers first</small></button>
+            </div>
+          )}
           <div className="ce-subhead">Organiser (optional)</div>
           <div className="ce-org">
             <label className="ce-logo">{logoUrl ? <img src={logoUrl} alt="Logo preview" /> : <ImageRegular />}<input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) setLogo(f); e.target.value = '' }} /></label>
@@ -432,6 +441,7 @@ export default function CreateEvent() {
             <div><dt>Capacity</dt><dd>{form.maxCapacity || 'Unlimited'}</dd></div>
             <div><dt>Questions</dt><dd>{cleanFields(fields).length || 'None'}</dd></div>
             <div><dt>Visibility</dt><dd>{form.visibility === 'public' ? 'Public' : 'Invite only'}</dd></div>
+            <div><dt>Guests</dt><dd>{form.requireApproval && !sellOnWanda ? 'You approve each one' : 'Anyone who RSVPs'}</dd></div>
           </dl>
           {error && <p className="ce-err" role="alert">{error}</p>}
         </section>

@@ -6,6 +6,7 @@ import { eventStatus } from '../lib/events.js'
 import { getRecentPosts } from '../lib/sellerPosts.js'
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { isLive } from '../lib/plans.js'
+import { dailyShuffle } from '../lib/daily.js'
 import {
   ChevronRightRegular, SearchRegular, ArrowRightRegular, StarFilled, LocationRegular, AddRegular,
   FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular, WrenchRegular,
@@ -121,15 +122,22 @@ export default function Landing({ session, profile }) {
       .then(({ data }) => setEvents((data || []).filter((e) => !eventStatus(e, Date.now()).ended).slice(0, 8)), () => setEvents([]))
 
     supabase.from('business_listings').select('*').eq('status', 'approved')
-      .order('created_at', { ascending: false }).limit(40)
+      .order('created_at', { ascending: false }).limit(200)
       .then(({ data }) => {
         const live = (data || []).filter(isLive).map((d) => ({ ...d, photos: parseStringArray(d.photos) }))
-        setShops(live.filter((d) => d.listing_type !== 'handyman').slice(0, 8))
-        setPros(live.filter((d) => d.listing_type === 'handyman').slice(0, 8))
+        // a different set of shops and pros each day, so every business gets its turn
+        setShops(dailyShuffle(live.filter((d) => d.listing_type !== 'handyman'), 'shops').slice(0, 8))
+        setPros(dailyShuffle(live.filter((d) => d.listing_type === 'handyman'), 'pros').slice(0, 8))
       }, () => { setShops([]); setPros([]) })
   }, [])
 
-  const popular = useMemo(() => (places ? [...places].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 10) : null), [places])
+  // popular places: a fresh pick from the well-rated ones every day
+  const popular = useMemo(() => {
+    if (!places) return null
+    const good = places.filter((p) => (p.rating || 0) >= 4)
+    const pool = good.length >= 20 ? good : [...places].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 60)
+    return dailyShuffle(pool, 'places').slice(0, 10)
+  }, [places])
 
   // featured: CMS cards (sign-up cards hidden once you're signed in), then the next two events
   const featured = useMemo(() => {

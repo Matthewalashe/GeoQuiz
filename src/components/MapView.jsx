@@ -115,7 +115,7 @@ function LagosBoundary() {
   )
 }
 
-export default function MapView({ onMapClick, userPin, correctPin, activeLayers, referenceDots = [], unlabeledDots = [], distanceKm, mapCenter, mapZoom, fogOfWar = null }) {
+export default function MapView({ onMapClick, userPin, correctPin, activeLayers, referenceDots = [], unlabeledDots = [], distanceKm, mapCenter, mapZoom, fogOfWar = null, region = 'lagos' }) {
   const center = mapCenter || LAGOS_CENTER
   const zoom = mapZoom || LAGOS_ZOOM
 
@@ -127,8 +127,10 @@ export default function MapView({ onMapClick, userPin, correctPin, activeLayers,
     const t = TILES[explicitLayer]
     tileUrl = t.url; tileAttr = t.attr
   } else {
+    // the clean OpenStreetMap map everywhere; a skin only if it needs no paid key
     const skin = getSkinById(getActiveSkin())
-    tileUrl = skin.url; tileAttr = skin.attr; tileFilter = skin.filter || null
+    const usable = skin && !/stadiamaps|api_key|apikey/i.test(skin.url)
+    tileUrl = usable ? skin.url : TILES.topo.url; tileAttr = usable ? skin.attr : TILES.topo.attr; tileFilter = usable ? skin.filter || null : null
   }
 
   return (
@@ -140,8 +142,8 @@ export default function MapView({ onMapClick, userPin, correctPin, activeLayers,
       <ClickHandler onClick={onMapClick} />
       <ResetView trigger={correctPin ? 'fb' : 'place'} center={center} zoom={zoom} />
 
-      {/* Official Lagos State boundary */}
-      <LagosBoundary />
+      {/* Official Lagos State boundary (Lagos games only) */}
+      {region === 'lagos' && <LagosBoundary />}
 
       {/* Labeled LGA reference points */}
       {referenceDots.map((dot, i) => (
@@ -182,11 +184,18 @@ export default function MapView({ onMapClick, userPin, correctPin, activeLayers,
   )
 }
 
+/** Frame every pin and answer (a round may span Lagos, Nigeria or Africa). */
+function FitAll({ points }) {
+  const map = useMap()
+  useEffect(() => { if (points.length) map.fitBounds(points, { padding: [30, 30], maxZoom: 13 }) }, [map, points])
+  return null
+}
+
 export function ResultsMap({ results }) {
   return (
     <MapContainer center={LAGOS_CENTER} zoom={LAGOS_ZOOM} style={{ width: '100%', height: '100%' }} zoomControl={true} attributionControl={false}>
       <TileLayer url={TILES.topo.url} attribution={TILES.topo.attr} />
-      <LagosBoundary />
+      <FitAll points={results.flatMap((r) => [[r.userPin.lat, r.userPin.lng], [r.question.answer.lat, r.question.answer.lng]])} />
       {results.map((r, i) => (
         <Marker key={`u-${i}`} position={[r.userPin.lat, r.userPin.lng]} icon={userIcon} />
       ))}

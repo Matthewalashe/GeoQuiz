@@ -36,23 +36,23 @@ async function attachCommentProfiles(comments) {
   return comments.map(c => ({ ...c, profiles: map[c.user_id] || null }))
 }
 
+const COMMENT_COLS = 'id, body, created_at, user_id, parent_id, like_count, reply_count'
+
+/** Comments on an update, oldest first, with replies (parent_id) and like counts. */
 export async function getComments(postId) {
-  const { data, error } = await supabase
-    .from('post_comments')
-    .select('id, body, created_at, user_id')
-    .eq('post_id', postId)
-    .order('created_at', { ascending: true })
-    .limit(100)
+  let { data, error } = await supabase.from('post_comments').select(COMMENT_COLS).eq('post_id', postId).order('created_at', { ascending: true }).limit(200)
+  // before the 16 October update: no replies or comment likes yet
+  if (error) ({ data, error } = await supabase.from('post_comments').select('id, body, created_at, user_id').eq('post_id', postId).order('created_at', { ascending: true }).limit(200))
   if (error) { console.error('getComments:', error.message); return [] }
   return attachCommentProfiles(data || [])
 }
 
-export async function addComment(postId, userId, body) {
-  const { data, error } = await supabase
-    .from('post_comments')
-    .insert({ post_id: postId, user_id: userId, body: body.trim() })
-    .select('id, body, created_at, user_id')
-    .single()
+export async function addComment(postId, userId, body, parentId = null) {
+  const row = { post_id: postId, user_id: userId, body: body.trim(), ...(parentId ? { parent_id: parentId } : {}) }
+  let { data, error } = await supabase.from('post_comments').insert(row).select(COMMENT_COLS).single()
+  if (error && /parent_id|like_count|column/i.test(error.message)) {
+    ;({ data, error } = await supabase.from('post_comments').insert({ post_id: postId, user_id: userId, body: body.trim() }).select('id, body, created_at, user_id').single())
+  }
   if (error) throw error
   // Attach profile for the commenter
   const withProfiles = await attachCommentProfiles([data])
@@ -62,4 +62,26 @@ export async function addComment(postId, userId, body) {
 export async function deleteComment(commentId) {
   const { error } = await supabase.from('post_comments').delete().eq('id', commentId)
   if (error) throw error
+}
+
+// ═══ COMMENT LIKES ═══
+
+/** Which of these comments the person has liked. */
+export async function getLikedCommentIds(commentIds, userId) {
+  if (!userId || !commentIds?.length) return new Set()
+  const { data, error } = await supabase.from('comment_likes').select('comment_id').eq('user_id', userId).in('comment_id', commentIds)
+  if (error) return new Set()
+  return new Set((data || []).map((r) => r.comment_id))
+}
+
+/** Like or unlike a comment; resolves the new liked state. */
+export async function toggleCommentLike(commentId, userId, liked) {
+  if (liked) {
+    const { error } = await supabase.from('comment_likes').delete().eq('comment_id', commentId).eq('user_id', userId)
+    if (error) throw error
+    return false
+  }
+  const { error } = await supabase.from('comment_likes').insert({ comment_id: commentId, user_id: userId })
+  if (error && error.code !== '23505') throw new Error(/relation|does not exist/i.test(error.message) ? 'Comment likes are switching on soon.' : 'That didn’t save. Try again.')
+  return true
 }

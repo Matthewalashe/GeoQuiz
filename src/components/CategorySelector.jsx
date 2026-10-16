@@ -126,90 +126,59 @@ export default function CategorySelector({ session }) {
   }
 
   // ══════════════════════════════════════════
-  // QUIZ SETUP (with Daily/Blitz/Custom)
+  // GEOQUIZ SETUP
   // ══════════════════════════════════════════
   if (view === 'quiz-setup') {
-    const game = GAMES.find((g) => g.id === 'quiz')
-    const todayStr = new Date().toLocaleDateString('en-NG', { weekday: 'short', month: 'short', day: 'numeric' })
+    const count = (id) => getQuestionsByRegion(id, [], 'all').length
+    const cats = CATEGORIES.filter((c) => getQuestionsByRegion(region, [c.id], 'all').length > 0)
+    const n = Math.min(questionCount, available.length)
     return (
-      <section className="play-page">
-        <button className="gh-back" onClick={() => setView('hub')}><ArrowLeftRegular /> All games</button>
-        <div className="gi-hero" style={{ borderColor: game.color }}>
-          <img src={img(game.image, 960)} alt={game.name} className="gi-hero-img" />
-          <div className="gi-hero-overlay">
-            <span className="gi-hero-icon">{game.icon}</span>
-            <h2 className="gi-hero-title">{game.name}</h2>
-            <p className="gi-hero-tag">{game.tagline}</p>
-          </div>
-        </div>
+      <section className="play-page gq">
+        <header className="gq-top">
+          <button type="button" className="cv-icon" aria-label="Back to games" onClick={() => setView('hub')}><ArrowLeftRegular /></button>
+          <div><h1>GeoQuiz</h1><p>Read the clue, drop your pin. The closer, the more you score.</p></div>
+        </header>
 
-        <h3 className="gi-section-title">Quick Start</h3>
-        <div className="gi-quick-modes">
-          <button className="gi-qm" onClick={startDaily}>
-            <span className="gi-qm-icon"><CalendarLtrRegular /></span>
-            <div><strong>Daily Challenge</strong><br/><span>{todayStr} · 10Q · 45s</span></div>
+        <div className="gq-quick">
+          <button type="button" className="gq-q gq-q--daily" onClick={startDaily}>
+            <CalendarLtrRegular /><span><b>Daily challenge</b><small>10 places · same for everyone</small></span>
           </button>
-          <button className="gi-qm gi-qm-blitz" onClick={startBlitz}>
-            <span className="gi-qm-icon"><FlashRegular /></span>
-            <div><strong>Blitz Mode</strong><br/><span>30Q · 5 min race</span></div>
+          <button type="button" className="gq-q" onClick={startBlitz}>
+            <FlashRegular /><span><b>Blitz</b><small>As many as you can in 5 minutes</small></span>
           </button>
         </div>
 
-        <h3 className="gi-section-title">Custom Game</h3>
-        <div className="play-builder">
-          <div className="play-row">
-            <span className="play-row-label">Region</span>
-            <div className="play-chips">
-              {REGIONS.map(r => (
-                <button key={r.id} className={`play-chip ${region === r.id ? 'active' : ''}`} onClick={() => setRegion(r.id)}>
-                  {r.icon} {r.label}
-                </button>
+        <h2 className="gq-h">Where?</h2>
+        <div className="gq-regions" role="radiogroup" aria-label="Region">
+          {REGIONS.map((r) => (
+            <button key={r.id} type="button" role="radio" aria-checked={region === r.id} className={`gq-region ${region === r.id ? 'on' : ''}`}
+              onClick={() => { setRegion(r.id); setSelectedCats([]) }}>
+              <b>{r.label}</b><small>{count(r.id)} places</small>
+            </button>
+          ))}
+        </div>
+
+        {cats.length > 1 && (
+          <>
+            <h2 className="gq-h">Topics <small>{selectedCats.length ? `${selectedCats.length} picked` : 'All topics'}</small></h2>
+            <div className="gq-chips">
+              {cats.map((c) => (
+                <button key={c.id} type="button" className={selectedCats.includes(c.id) ? 'on' : ''} onClick={() => toggleCat(c.id)}>{c.label}</button>
               ))}
             </div>
-          </div>
-          <div className="play-row">
-            <span className="play-row-label">Categories</span>
-            <div className="play-chips play-chips-wrap">
-              {CATEGORIES.map(cat => (
-                <button key={cat.id} className={`play-chip play-chip-cat ${selectedCats.includes(cat.id) ? 'active' : ''}`} onClick={() => toggleCat(cat.id)}>
-                  {cat.icon} {cat.label}
-                </button>
-              ))}
-            </div>
-            <span className="play-row-hint">
-              {selectedCats.length === 0 ? 'All categories' : `${selectedCats.length} selected`} · {available.length} questions
-            </span>
-          </div>
-          <div className="play-row">
-            <span className="play-row-label">Difficulty</span>
-            <div className="play-chips">
-              {DIFFICULTIES.map(d => (
-                <button key={d.id} className={`play-chip ${difficulty === d.id ? 'active' : ''}`} onClick={() => setDifficulty(d.id)}>
-                  {d.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="play-row">
-            <span className="play-row-label">Questions</span>
-            <div className="play-chips">
-              {QUESTION_COUNTS.map(n => (
-                <button key={n} className={`play-chip ${questionCount === n ? 'active' : ''}`} onClick={() => setQuestionCount(n)}>{n}</button>
-              ))}
-            </div>
-            {questionCount > available.length && <span className="play-row-warn">Only {available.length} available</span>}
-          </div>
-          <div className="play-row">
-            <span className="play-row-label">Timer</span>
-            <div className="play-chips">
-              {TIMER_OPTIONS.map(t => (
-                <button key={t.id} className={`play-chip ${timer === t.id ? 'active' : ''}`} onClick={() => setTimer(t.id)}>{t.label}</button>
-              ))}
-            </div>
-          </div>
-          <button className="play-start-btn" onClick={startGame}>
-            <span>Start Quiz</span>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          </>
+        )}
+
+        <h2 className="gq-h">Difficulty</h2>
+        <div className="gq-seg">{DIFFICULTIES.map((d) => <button key={d.id} type="button" className={difficulty === d.id ? 'on' : ''} onClick={() => setDifficulty(d.id)}>{d.label}</button>)}</div>
+        <h2 className="gq-h">Questions</h2>
+        <div className="gq-seg">{QUESTION_COUNTS.map((q) => <button key={q} type="button" className={questionCount === q ? 'on' : ''} onClick={() => setQuestionCount(q)}>{q}</button>)}</div>
+        <h2 className="gq-h">Timer per question</h2>
+        <div className="gq-seg">{TIMER_OPTIONS.map((o) => <button key={o.id} type="button" className={timer === o.id ? 'on' : ''} onClick={() => setTimer(o.id)}>{o.label}</button>)}</div>
+
+        <div className="gq-go">
+          <button type="button" className="ui-btn ui-btn--gold" disabled={available.length < 5} onClick={startGame}>
+            <PlayRegular /> {available.length < 5 ? 'Not enough questions here' : `Start · ${n} questions`}
           </button>
         </div>
       </section>

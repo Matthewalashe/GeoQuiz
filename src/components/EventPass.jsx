@@ -108,7 +108,7 @@ export default function EventPass() {
         if (!live) return
         if (!tk || tk.event_id !== ev.id) { setState('missing'); return }
         setPass(tk)
-        setState(tk.status === 'interested' ? 'ready' : 'not_going')
+        setState(tk.status !== 'interested' ? 'not_going' : tk.approval_status === 'pending' ? 'waiting' : tk.approval_status === 'declined' ? 'declined' : 'ready')
         return
       }
       if (!uid) { setState('sign_in'); return }
@@ -118,7 +118,7 @@ export default function EventPass() {
       const { data: prof } = await supabase.from('profiles').select('full_name, username').eq('id', uid).maybeSingle()
       if (!live) return
       setPass({ ...mine, name: prof?.full_name || prof?.username || 'Guest' })
-      setState(mine.status === 'interested' ? 'ready' : 'not_going')
+      setState(mine.status !== 'interested' ? 'not_going' : mine.approval_status === 'pending' ? 'waiting' : mine.approval_status === 'declined' ? 'declined' : 'ready')
     })()
     return () => { live = false }
   }, [slug, t])
@@ -159,6 +159,12 @@ export default function EventPass() {
   }
   if (state === 'organiser') {
     return <EmptyState icon={<TicketDiagonalRegular />} title="You’re the organiser" action={<Link to={`/pass/${slug}`} className="ui-btn ui-btn--primary">Manage the event</Link>}>Guests show you their pass at the door. Scan it with your camera to check them in.</EmptyState>
+  }
+  if (state === 'waiting') {
+    return <EmptyState icon={<TicketDiagonalRegular />} title="Waiting for the host" action={<Link to={`/pass/${slug}`} className="ui-btn ui-btn--primary">Go to the event</Link>}>The host reviews each request. Once you’re approved, your pass appears here and we email it to you.</EmptyState>
+  }
+  if (state === 'declined') {
+    return <EmptyState icon={<TicketDiagonalRegular />} title="Request not accepted" action={<Link to="/pass" className="ui-btn ui-btn--primary">See other events</Link>}>The host couldn’t take your request this time.</EmptyState>
   }
   if (state === 'not_going') {
     return (

@@ -347,6 +347,7 @@ export const REGIONS = [
   { id: 'abuja', label: 'Abuja FCT', icon: '🏛️', center: [9.06, 7.49], zoom: 12 },
   { id: 'nigeria', label: 'Nigeria', icon: '🇳🇬', center: [9.1, 8.2], zoom: 6 },
   { id: 'africa', label: 'Africa', icon: '🌍', center: [3, 18], zoom: 3 },
+  { id: 'world', label: 'World', icon: '🌐', center: [20, 10], zoom: 2 },
   { id: 'all', label: 'Everywhere', icon: '🧭', center: [7.5, 5.5], zoom: 5 },
 ]
 

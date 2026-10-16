@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { MapContainer, TileLayer, Marker, Polyline, useMapEvents, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, Polyline, useMapEvents, useMap, LayersControl, LayerGroup, ZoomControl } from 'react-leaflet'
 import L from 'leaflet'
 import { TargetRegular, CityRegular, MapRegular, ImageRegular, GlobeRegular } from '@fluentui/react-icons'
 import { playCorrect, playWrong, playCelebration, vibrateTap, vibrateSuccess } from '../engine/audio.js'
@@ -270,8 +270,20 @@ export default function PinPointGame() {
     <section className="gk-screen">
       <div className="gk-map">
         <MapContainer center={R.center} zoom={R.zoom} zoomControl={false} attributionControl>
-          {/* satellite, no labels: place names on the map would give the answer away */}
-          <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" attribution="Imagery © Esri, Maxar, Earthstar Geographics" maxZoom={18} />
+          <ZoomControl position="bottomright" />
+          {/* street map by default so people can find their way; satellite (with place names) to switch to */}
+          <LayersControl position="bottomright">
+            <LayersControl.BaseLayer checked name="Street map">
+              <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="© OpenStreetMap contributors" maxZoom={19} />
+            </LayersControl.BaseLayer>
+            <LayersControl.BaseLayer name="Satellite">
+              <LayerGroup>
+                <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" attribution="Imagery © Esri, Maxar, Earthstar Geographics" maxZoom={18} />
+                <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}" maxZoom={18} />
+                <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}" maxZoom={18} />
+              </LayerGroup>
+            </LayersControl.BaseLayer>
+          </LayersControl>
           <MapClicks disabled={revealed} onTap={(ll) => { setYou(ll); vibrateTap() }} />
           <Reset round={qIndex} region={region} />
           {you && <Marker position={[you.lat, you.lng]} icon={YOU} />}

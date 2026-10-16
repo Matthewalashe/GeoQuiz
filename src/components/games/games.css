@@ -124,7 +124,7 @@
 .gk-center { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; background: var(--bg); color: var(--text); }
 .gk-center h2 { margin: 0; font-size: 1.3rem; font-weight: 900; }
 .gk-center p { margin: 0 0 6px; color: var(--text-secondary); max-width: 320px; }
-.gk-spinner { width: 38px; height: 38px; border-radius: 50%; border: 4px solid var(--border); border-top-color: var(--wanda-gold); animation: gk-spin 0.7s linear infinite; }
+
 @keyframes gk-spin { to { transform: rotate(360deg); } }
 
 /* end of a round */
@@ -240,3 +240,6 @@
 /* Dafe on the end card (replaces the trophy badge) */
 .gk-end-mascot { margin: -96px auto 0; position: relative; z-index: 1; }
 .gk-end-card { position: relative; z-index: 1; }
+.gk-map .leaflet-bottom.leaflet-right { bottom: calc(76px + env(safe-area-inset-bottom)); }
+.gk-map .leaflet-control-layers { border-radius: 12px; font: inherit; font-size: 0.85rem; }
+.gs-seg.gs-genres { grid-template-columns: repeat(3, 1fr); margin: 0 0 8px 50px; }

@@ -26,14 +26,24 @@ export function eventWindow(e) {
   return { start, end }
 }
 
-/** "Happening now", "Tomorrow", "In 5 days", "Ended". */
+/**
+ * "Happening now", "Tomorrow", "In 5 days", "Ended", or "Ongoing · until 31 Aug" for events that
+ * run over several days (a course or exhibition isn't "happening now" for a whole year).
+ */
 export function eventStatus(e, now) {
   const { start, end } = eventWindow(e)
-  if (!start) return { label: '', live: false, ended: false }
-  if (end && now > end) return { label: 'Ended', live: false, ended: true }
-  if (now >= start) return { label: 'Happening now', live: true, ended: false }
+  if (!start) return { label: '', live: false, ended: false, ongoing: false }
+  if (end && now > end) return { label: 'Ended', live: false, ended: true, ongoing: false }
+  if (now >= start) {
+    const long = end && end - start > 2 * 864e5
+    if (long) {
+      const until = end.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: end.getFullYear() === new Date(now).getFullYear() ? undefined : 'numeric' })
+      return { label: `Ongoing · until ${until}`, live: false, ended: false, ongoing: true }
+    }
+    return { label: 'Happening now', live: true, ended: false, ongoing: false }
+  }
   const days = Math.round((new Date(start).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 864e5)
-  return { label: days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days < 7 ? `In ${days} days` : '', live: false, ended: false }
+  return { label: days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days < 7 ? `In ${days} days` : '', live: false, ended: false, ongoing: false }
 }
 
 const SYMBOL = { USD: '$', GBP: '£', EUR: '€' }
@@ -152,6 +162,7 @@ export async function getTicket(id) {
 /** The organiser checks a guest in at the door (or undoes it). */
 export async function checkInGuest(id, undo = false) {
   const { data, error } = await supabase.rpc('event_check_in', { p_rsvp: id, p_undo: undo })
+  if (data?.reason === 'not_approved') throw new Error(data.approval_status === 'declined' ? 'This guest’s request was declined' : 'Approve this guest before checking them in')
   if (error || !data?.success) throw new Error('Could not check this guest in')
   return data
 }
@@ -219,4 +230,30 @@ export async function buyTickets({ eventId, qty, answers, guest }) {
     }
   }
   return { rsvpId: rsvp_id }
+}
+
+// ═══ GUEST SCREENING ═══
+
+/** Screening applies to free events and events paid outside the app. */
+export const canScreen = (ev) => !(ev?.pay_in_app && !ev?.is_free)
+/** A guest is waiting for the host, or was turned down. */
+export const awaitingHost = (r) => r?.approval_status === 'pending'
+export const declined = (r) => r?.approval_status === 'declined'
+
+/**
+ * The host approves, declines or resets a request. Approved guests are emailed their access card
+ * (the server looks up who they are; nothing personal is sent from here).
+ */
+export async function reviewRsvp(rsvpId, decision) {
+  const { data, error } = await supabase.rpc('event_review_rsvp', { p_rsvp: rsvpId, p_decision: decision })
+  if (error) throw new Error(/function|does not exist/i.test(error.message) ? 'Guest screening is switching on soon.' : 'That didn’t save. Try again.')
+  if (!data?.success) throw new Error(data?.reason === 'full' ? 'The event is full. Raise the capacity to approve more guests.' : 'Only the host can do that.')
+  if (decision === 'approved') {
+    const token = (await supabase.auth.getSession()).data?.session?.access_token
+    fetch('/api/send-email', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ type: 'rsvp_approved', to: 'guest', rsvpId }),
+    }).catch(() => {})
+  }
+  return data
 }

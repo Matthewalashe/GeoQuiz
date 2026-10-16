@@ -58,3 +58,22 @@
 .mev-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .mev-edit .mev-row { justify-content: flex-end; }
 a.user-nav-item, a.user-sidebar-profile { text-decoration: none; color: var(--text); }
+
+/* creator dashboard */
+.mev-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.mev-kpis > span { display: grid; gap: 2px; padding: 12px 14px; border-radius: 16px; background: var(--surface-container); }
+.mev-kpis > span svg { font-size: 18px; color: var(--text-secondary); }
+.mev-kpis b { font-size: 1.35rem; font-weight: 900; letter-spacing: -0.02em; }
+.mev-kpis small { color: var(--text-secondary); font-size: 0.8rem; }
+.mev-kpis > span.hot { background: var(--wanda-gold); color: #0f1419; }
+.mev-kpis > span.hot svg, .mev-kpis > span.hot small { color: #0f1419; }
+.mev-reqs { display: grid; gap: 8px; margin-top: 10px; }
+.mev-req { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--bg); }
+.mev-req > div { display: grid; gap: 2px; min-width: 0; }
+.mev-req small { color: var(--text-secondary); font-size: 0.82rem; overflow-wrap: anywhere; }
+.mev-req em { font-style: normal; font-weight: 700; color: var(--text); }
+.mev-req-act { display: flex; gap: 6px; flex: none; }
+.mev-check { display: flex !important; flex-direction: row !important; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--surface-container); }
+.mev-check input { width: 18px; height: 18px; margin-top: 2px; accent-color: #0f1419; }
+.mev-check span { display: grid; gap: 2px; }
+.mev-check small { color: var(--text-secondary); }

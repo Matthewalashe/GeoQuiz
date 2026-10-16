@@ -1,4 +1,6 @@
 import https from 'https';
+import qrcode from 'qrcode-generator';
+import { userFromToken, serviceRest, serviceUserEmail, supabaseConfigured } from './_supabase.js';
 
 var RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 var FROM_EMAIL = 'Matthew Alashe <hello@visitnaija.online>';
@@ -220,10 +222,92 @@ function buildBusinessUpdate(data) {
   return { subject: subj, html: html };
 }
 
+// ─── Access card when a host approves a guest ───────────────
+// The client sends only the RSVP id with the host's session: who it goes to and what it says
+// come from the database, so this can't be used to email anyone else.
+function fmtWhen(ev) {
+  var d = new Date(ev.start_date);
+  var day = d.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' });
+  var time = ev.start_time ? ev.start_time.slice(0, 5) : d.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' });
+  return day + ' · ' + time;
+}
+
+function buildAccessCard(ev, rsvp, name) {
+  var pass = SITE_URL + '/pass/' + ev.slug + '/ticket?t=' + rsvp.id;
+  var where = ev.venue_type === 'virtual' ? 'Online (the link is on your pass)' : [ev.venue_name, ev.venue_address].filter(Boolean).join(', ') || 'Venue on the event page';
+  var row = function(k, v) { return '<tr><td style="padding:6px 0;color:#6b7280;font-size:13px;width:90px;vertical-align:top">' + k + '</td><td style="padding:6px 0;color:#0f1419;font-size:14px;font-weight:600">' + v + '</td></tr>'; };
+  var html = [
+    '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"></head>',
+    '<body style="margin:0;padding:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif">',
+    '<div style="max-width:520px;margin:0 auto;padding:24px 16px">',
+    '<p style="margin:0 0 14px;color:#0f1419;font-size:15px;line-height:1.6">Hi ' + esc(name) + ',<br>Good news: the host approved your request. Here is your access card. Show the code at the door.</p>',
+    // the card
+    '<div style="background:#0f1419;border-radius:20px;overflow:hidden;color:#ffffff">',
+    ev.image_url ? '<img src="' + esc(ev.image_url) + '" alt="" width="520" style="display:block;width:100%;max-height:220px;object-fit:cover">' : '',
+    '<div style="padding:20px 22px 8px">',
+    '<div style="display:inline-block;background:#F5C518;color:#0f1419;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700">Approved · ' + (rsvp.qty > 1 ? rsvp.qty + ' guests' : '1 guest') + '</div>',
+    '<h1 style="margin:12px 0 4px;font-size:22px;line-height:1.25">' + esc(ev.title) + '</h1>',
+    '<p style="margin:0;color:rgba(255,255,255,0.7);font-size:14px">' + esc(fmtWhen(ev)) + '</p>',
+    '</div>',
+    '<div style="margin:14px 22px 22px;background:#ffffff;border-radius:16px;padding:18px;text-align:center">',
+    '<img src="cid:pass-qr" alt="Your entry code" width="200" height="200" style="display:block;margin:0 auto;width:200px;height:200px">',
+    '<p style="margin:10px 0 0;color:#0f1419;font-size:15px;font-weight:700">' + esc(name) + '</p>',
+    '<p style="margin:2px 0 0;color:#6b7280;font-size:12px">Pass ' + esc(rsvp.id.slice(0, 8).toUpperCase()) + '</p>',
+    '</div></div>',
+    // details
+    '<div style="background:#ffffff;border-radius:16px;border:1px solid #e5e7eb;padding:16px 20px;margin-top:14px">',
+    '<table width="100%" cellpadding="0" cellspacing="0" border="0">',
+    row('When', esc(fmtWhen(ev))),
+    row('Where', esc(where)),
+    ev.description ? row('About', esc(String(ev.description).slice(0, 260)) + (String(ev.description).length > 260 ? '…' : '')) : '',
+    '</table></div>',
+    '<div style="text-align:center;padding:20px 0 6px">',
+    '<a href="' + pass + '" style="display:inline-block;background:#F5C518;color:#0f1419;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px">Open my pass</a>',
+    '</div>',
+    '<p style="text-align:center;margin:8px 0 0;font-size:13px"><a href="' + SITE_URL + '/dashboard?tab=events" style="color:#0f1419">See all my RSVPs</a> · <a href="' + SITE_URL + '/pass/' + ev.slug + '" style="color:#0f1419">Event page</a></p>',
+    '<p style="text-align:center;color:#9ca3af;font-size:12px;margin:18px 0 0">Wanda · Experience Nigeria</p>',
+    '</div></body></html>'
+  ].join('\n');
+  var qr = qrcode(0, 'M');
+  qr.addData(pass);
+  qr.make();
+  var gif = qr.createDataURL(8, 2).split(',')[1];
+  return {
+    subject: 'You’re in: ' + ev.title,
+    html: html,
+    attachments: [{ filename: 'pass.gif', content: gif, content_id: 'pass-qr', content_type: 'image/gif' }]
+  };
+}
+
+async function sendAccessCard(req, res, body) {
+  if (!supabaseConfigured()) { res.status(500).json({ error: 'Server not configured' }); return; }
+  var token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  var host = await userFromToken(token);
+  if (!host) { res.status(401).json({ error: 'Sign in again' }); return; }
+  var id = String(body.rsvpId || '');
+  if (!/^[0-9a-f-]{36}$/i.test(id)) { res.status(400).json({ error: 'Bad RSVP' }); return; }
+  var rows = await serviceRest('event_rsvps?id=eq.' + id + '&select=id,user_id,guest_name,guest_email,qty,status,approval_status,events(id,title,slug,start_date,start_time,venue_type,venue_name,venue_address,description,image_url,organizer_id)');
+  var rsvp = rows && rows[0];
+  var ev = rsvp && rsvp.events;
+  if (!ev || ev.organizer_id !== host.id) { res.status(403).json({ error: 'Only the host can send this' }); return; }
+  if (rsvp.approval_status !== 'approved') { res.status(409).json({ error: 'Not approved' }); return; }
+  var to = rsvp.guest_email || (rsvp.user_id ? await serviceUserEmail(rsvp.user_id) : null);
+  if (!to) { res.status(200).json({ success: false, reason: 'no_email' }); return; }
+  var name = rsvp.guest_name;
+  if (!name && rsvp.user_id) {
+    var p = await serviceRest('profiles?id=eq.' + rsvp.user_id + '&select=full_name,username');
+    name = p && p[0] && (p[0].full_name || p[0].username);
+  }
+  var email = buildAccessCard(ev, rsvp, name || 'there');
+  var result = await postResend({ from: FROM_EMAIL, to: [to], subject: email.subject, html: email.html, attachments: email.attachments });
+  if (result.ok) res.status(200).json({ success: true });
+  else res.status(result.status || 500).json({ error: (result.data && result.data.message) || 'Failed' });
+}
+
 export default function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
   if (req.method === 'OPTIONS') { res.status(200).end(); return; }
 
@@ -244,6 +328,12 @@ export default function handler(req, res) {
   var type = body.type;
   var to = body.to;
   var data = body.data || {};
+
+  if (type === 'rsvp_approved') {
+    if (!RESEND_API_KEY) { res.status(500).json({ error: 'RESEND_API_KEY not set' }); return; }
+    sendAccessCard(req, res, body).catch(function(err) { console.error('[send-email] access card: ' + err.message); res.status(500).json({ error: err.message }); });
+    return;
+  }
 
   if (!to || !type) { res.status(400).json({ error: 'Missing: type, to' }); return; }
   if (!RESEND_API_KEY) { res.status(500).json({ error: 'RESEND_API_KEY not set' }); return; }

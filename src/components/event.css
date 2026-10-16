@@ -93,6 +93,7 @@
 .ed-guest em { flex: none; padding: 3px 8px; border-radius: 999px; background: var(--border); font-style: normal; font-weight: 700; font-size: 0.74rem; }
 .ed-guest em.interested, .ed-guest em.paid { background: rgba(22, 163, 74, 0.14); color: #15803d; }
 .ed-guest em.maybe, .ed-guest em.pending { background: var(--wanda-gold-soft); }
+.ed-guest em.off { background: var(--surface-container); color: var(--text-secondary); text-decoration: line-through; }
 .ed-guest-more { display: grid; gap: 6px; padding: 2px 0 14px 44px; }
 .ed-guest-more small { color: var(--text); font-size: 0.86rem; overflow-wrap: anywhere; }
 .ed-guest-more small b { display: block; color: var(--text-secondary); font-weight: 700; font-size: 0.76rem; }

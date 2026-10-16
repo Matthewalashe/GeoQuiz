@@ -65,6 +65,16 @@ function DailyChart({ days }) {
 
 async function fetchUsage(days, device) {
   if (!supabase) return { error: 'Supabase is not configured.' }
+  // the server checks you are staff and reads with the service role (api/admin-analytics.js)
+  const { data: { session } } = await supabase.auth.getSession()
+  try {
+    const r = await fetch(`/api/admin-analytics?days=${days}${device ? `&device=${encodeURIComponent(device)}` : ''}`, {
+      headers: { Authorization: `Bearer ${session?.access_token || ''}` },
+    })
+    const j = await r.json().catch(() => ({}))
+    if (r.ok) return { summary: j.summary, devices: j.devices || [], log: j.log || [] }
+    if (r.status !== 503 && r.status !== 404) return { error: j.error || `Usage didn’t load (${r.status}).` }
+  } catch { /* fall back to the database functions below */ }
   const [s, d, l] = await Promise.all([
     supabase.rpc('analytics_summary', { p_days: days }),
     supabase.rpc('analytics_devices_list', { p_limit: 100 }),
@@ -74,7 +84,7 @@ async function fetchUsage(days, device) {
   if (err) {
     return {
       error: /function|does not exist|PGRST202|42883/i.test(`${err.code} ${err.message}`)
-        ? 'Usage tracking is not set up yet. Run supabase/analytics.sql in the Supabase SQL editor.'
+        ? 'Usage tracking is not set up yet. Run supabase/analytics.sql and supabase/analytics-v2.sql in the Supabase SQL editor.'
         : err.message,
     }
   }

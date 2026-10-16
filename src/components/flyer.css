@@ -31,3 +31,8 @@
 .fl-feature small { color: var(--text-secondary); font-size: 0.84rem; line-height: 1.4; }
 .fl-foot { margin: 0; text-align: center; color: var(--text-secondary); font-size: 0.85rem; }
 .fl-foot a { color: var(--text); font-weight: 700; }
+.fl-sub { margin: 0 0 -6px; color: var(--text-secondary); }
+.fl-kit { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.fl-asset { display: grid; justify-items: center; gap: 6px; padding: 12px; border-radius: 18px; border: 1px solid var(--border); background: var(--surface); color: var(--text) !important; text-decoration: none !important; }
+.fl-asset img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+.fl-asset small { font-size: 0.78rem; font-weight: 700; text-align: center; }

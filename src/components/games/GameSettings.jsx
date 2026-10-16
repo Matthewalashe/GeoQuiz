@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { DismissRegular, MusicNote2Regular, Speaker2Regular, PhoneVibrateRegular, CubeRegular, ArrowResetRegular } from '@fluentui/react-icons'
 import { isSoundEnabled, toggleSound, isVibrationEnabled, toggleVibration, getSoundVolume, setSoundVolume, playButtonTap, vibrateTap } from '../../engine/audio.js'
-import { isMusicEnabled, toggleMusic, getMusicVolume, setMusicVolume } from '../../engine/music.js'
+import { isMusicEnabled, toggleMusic, getMusicVolume, setMusicVolume, GENRES, getMusicGenre, previewGenre } from '../../engine/music.js'
 import { toast } from '../../lib/share.js'
 
 const LEVEL_KEYS = ['wanda_trivia_level', 'wanda_postcards_level', 'wanda_pinpoint_level', 'wanda_mapquiz_level']
@@ -25,6 +25,7 @@ export default function GameSettings({ open, onClose }) {
   const [sound, setSound] = useState(isSoundEnabled)
   const [buzz, setBuzz] = useState(isVibrationEnabled)
   const [musicVol, setMusicVol] = useState(getMusicVolume)
+  const [genre, setGenre] = useState(getMusicGenre)
   const [soundVol, setSoundVol] = useState(getSoundVolume)
   const [quality, setQuality] = useState(() => { try { return localStorage.getItem('wanda_world_quality') || 'auto' } catch { return 'auto' } })
 
@@ -57,11 +58,17 @@ export default function GameSettings({ open, onClose }) {
         <section className="gs-group">
           <div className="gs-row">
             <span className="gs-ico"><MusicNote2Regular /></span>
-            <span className="gs-text"><b>Music</b><small>Background music in games</small></span>
+            <span className="gs-text"><b>Music</b><small>Background music in games. Tap a style to hear it.</small></span>
             <Toggle label="Music" on={music} onChange={() => setMusic(toggleMusic())} />
           </div>
           <input className="gs-range" type="range" min="0" max="100" step="5" value={musicVol} disabled={!music} aria-label="Music volume"
             onChange={(e) => { const v = Number(e.target.value); setMusicVol(v); setMusicVolume(v) }} />
+          <div className="gs-seg gs-genres" role="radiogroup" aria-label="Music style">
+            {GENRES.map(([id, label]) => (
+              <button key={id} type="button" role="radio" aria-checked={genre === id} className={genre === id ? 'on' : ''} disabled={!music}
+                onClick={() => { setGenre(id); previewGenre(id) }}>{label}</button>
+            ))}
+          </div>
           <div className="gs-row">
             <span className="gs-ico"><Speaker2Regular /></span>
             <span className="gs-text"><b>Sound effects</b><small>Right, wrong, timers and rewards</small></span>

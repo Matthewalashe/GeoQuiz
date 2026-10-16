@@ -79,3 +79,35 @@
 .pz-how svg { grid-row: span 2; font-size: 20px; }
 .pz-how b { font-weight: 900; }
 .pz-how span { color: var(--text-secondary); font-size: 0.84rem; line-height: 1.4; }
+
+/* GeoQuiz setup */
+.gq { max-width: 720px; margin: 0 auto; padding: 6px 16px 120px; display: grid; gap: 12px; color: var(--text); }
+.gq span, .gq small, .gq b { font-size: inherit; }
+.gq-top { display: flex; align-items: flex-start; gap: 10px; }
+.gq-top h1 { margin: 0; font-size: 1.8rem; font-weight: 900; letter-spacing: -0.03em; }
+.gq-top p { margin: 2px 0 0; color: var(--text-secondary); }
+.gq-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gq-q { display: flex; align-items: center; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.gq-q > svg { flex: none; width: 40px; height: 40px; padding: 9px; border-radius: 12px; background: var(--surface-container); }
+.gq-q span { display: grid; min-width: 0; }
+.gq-q b { font-weight: 900; }
+.gq-q small { color: var(--text-secondary); font-size: 0.8rem; }
+.gq-q--daily { background: #0f1419; border-color: #0f1419; color: #fff; }
+.gq-q--daily > svg { background: var(--wanda-gold); color: #0f1419; }
+.gq-q--daily small { color: rgba(255, 255, 255, 0.7); }
+.gq-h { display: flex; align-items: baseline; gap: 8px; margin: 8px 0 -2px; font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-secondary); }
+.gq-h small { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.gq-regions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.gq-region { display: grid; gap: 2px; padding: 14px 12px; border: 1.5px solid var(--border-strong); border-radius: 16px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.gq-region b { font-weight: 900; }
+.gq-region small { color: var(--text-secondary); font-size: 0.78rem; }
+.gq-region.on { border-color: var(--text); box-shadow: inset 0 0 0 1.5px var(--text); background: var(--wanda-gold-soft); }
+.gq-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.gq-chips button { padding: 8px 13px; border-radius: 999px; border: 1px solid var(--border-strong); background: transparent; color: var(--text); font: inherit; font-weight: 700; font-size: 0.86rem; cursor: pointer; }
+.gq-chips button.on { background: var(--text); border-color: var(--text); color: var(--bg); }
+.gq-seg { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-container); }
+.gq-seg button { flex: 1; padding: 9px 4px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font: inherit; font-weight: 700; font-size: 0.88rem; cursor: pointer; }
+.gq-seg button.on { background: var(--surface); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
+.gq-go { position: fixed; left: 0; right: 0; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 900; display: flex; justify-content: center; padding: 10px 16px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(12px); border-top: 1px solid var(--border); }
+.gq-go .ui-btn { width: min(560px, 100%); min-height: 52px; justify-content: center; font-size: 1.05rem; }
+@media (min-width: 1024px) { .gq-go { bottom: 0; } }
