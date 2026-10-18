@@ -4478,3 +4478,8 @@ button:disabled, .btn:disabled, [role="button"]:disabled {
 .tab-badge { position: absolute; top: -4px; right: -2px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #f4212e; color: #fff; font-size: 0.62rem; font-weight: 800; line-height: 17px; text-align: center; border: 2px solid var(--surface-elevated, var(--bg)); box-sizing: content-box; }
 .tab-item.active { font-weight: 800; }
 .tab-item.active .tab-label { font-weight: 800; }
+
+/* LocationPicker: a gold map pin */
+.loc-pin { background: none; border: 0; }
+.loc-pin span { display: block; width: 30px; height: 30px; border-radius: 50% 50% 50% 0; background: #F5C518; border: 3px solid #0f1419; transform: rotate(-45deg); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35); }
+.loc-pin span::after { content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #0f1419; }

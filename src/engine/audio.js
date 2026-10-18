@@ -1,11 +1,11 @@
 // Wanda Audio Engine: Web Audio API (Duolingo-inspired, no external files)
-const AudioCtx = window.AudioContext || window.webkitAudioContext
-let ctx = null
+import { getAudioContext, haptic } from './device.js'
 
+// one context shared with the music (see device.js for why)
 function getCtx() {
-  if (!ctx) ctx = new AudioCtx()
-  if (ctx.state === 'suspended') ctx.resume()
-  return ctx
+  const c = getAudioContext()
+  if (!c) throw new Error('Web Audio is not available')
+  return c
 }
 
 // Settings
@@ -157,7 +157,7 @@ export function playCelebration() {
 
 export function vibrate(pattern = [50]) {
   if (!isVibrationEnabled()) return
-  try { navigator.vibrate?.(pattern) } catch { /* not supported */ }
+  haptic(pattern)
 }
 
 // Named vibration patterns

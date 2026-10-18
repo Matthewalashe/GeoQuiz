@@ -1,11 +1,16 @@
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useParams, useNavigate, Link, Navigate } from 'react-router-dom'
 import { goBack } from '../lib/nav.js'
 import { shareLink } from '../lib/share.js'
 import { useState, useEffect } from 'react'
 import {
-  ArrowLeftRegular, StarFilled, CallRegular, GlobeRegular, ShareRegular, DirectionsRegular, LocationRegular, ClockRegular, StoreMicrosoftRegular, ChevronRightRegular, PlayCircleRegular,
+  ArrowLeftRegular, StarFilled, CallRegular, GlobeRegular, ShareRegular, DirectionsRegular, LocationRegular, ClockRegular, ChevronRightRegular, PlayCircleRegular,
+  ShieldCheckmarkRegular, CameraRegular, TagRegular,
 } from '@fluentui/react-icons'
 import { getListings } from '../lib/cms.js'
+import { supabase } from '../lib/supabase.js'
+import { waNumber } from '../lib/place.js'
+import { openStatus } from '../lib/hours.js'
+import { PlaceActions, InfoRow, MiniMap, OpenNow, WhatsAppIcon } from './PlaceParts.jsx'
 import { trackFeature } from '../lib/analytics.js'
 import { img } from '../lib/imageOptimizer.js'
 import PhotoGallery, { FullscreenViewer } from './PhotoGallery.jsx'
@@ -27,8 +32,9 @@ const QUIZ = {
 const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
 
 /**
- * A curated place (cms_listings). These have no owner account yet, so the page leads with
- * directions and invites the owner to claim it, claimed businesses get Wanda messaging and payments.
+ * A place Wanda lists (cms_listings) that no one manages yet. Like Google Maps, it leads with
+ * directions and asks "Own this business?": claiming it (ClaimPlace) turns it into the owner's shop,
+ * and this link then forwards to the shop.
  */
 export default function ListingDetail() {
   const { id } = useParams()
@@ -37,6 +43,7 @@ export default function ListingDetail() {
   const [error, setError] = useState(null)
   const [retry, setRetry] = useState(0)
   const [fullscreenIdx, setFullscreenIdx] = useState(null)
+  const [forward, setForward] = useState(undefined) // shop id once the place has been claimed
 
   useEffect(() => {
     let live = true
@@ -60,6 +67,8 @@ export default function ListingDetail() {
   }
 
   const listing = listings.find((l) => l.id === id)
+  if (!error && !listing && forward === undefined) return <ClaimedRedirect id={id} onResult={setForward} />
+  if (forward) return <Navigate to={`/business/${forward}`} replace />
   if (error || !listing) {
     return (
       <EmptyState mark title={error ? "Couldn't load this place" : 'Place not found'} action={
@@ -88,8 +97,12 @@ export default function ListingDetail() {
     shareLink({ title: listing.name, text: listing.description ? listing.description.slice(0, 140) : `${listing.name} on Wanda`, url: `${window.location.origin}/explore/${listing.id}` })
   }
 
+  const hasPin = Number.isFinite(+listing.lat) && +listing.lat !== 0
+  const fromOsm = String(listing.id).startsWith('osm-') || listing.tags?.includes('OpenStreetMap')
+  const commonsPhoto = photos.some((p) => /wikimedia\.org/.test(p))
+
   return (
-    <section className="ld-page bz-page">
+    <section className="ld-page bz-page pl-page">
       {fullscreenIdx !== null && photos.length > 0 && <FullscreenViewer images={photos} startIndex={fullscreenIdx} onClose={() => setFullscreenIdx(null)} />}
 
       <div className={`ld-hero ${photos.length ? '' : 'bz-hero--plain'}`}>
@@ -104,49 +117,49 @@ export default function ListingDetail() {
         </div>
       </div>
 
-      <div className="ld-content bz-layout">
-        <header className="bz-head">
-          <div className="bz-head-main">
-            <div className="ui-eyebrow">{listing.subcategory || listing.category}</div>
-            <h1>{listing.name}</h1>
-            {listing.area && <p className="bz-loc"><LocationRegular /> {listing.area}, Lagos</p>}
-          </div>
-          {listing.rating > 0 && <div className="bz-rating"><StarFilled /> {Number(listing.rating).toFixed(1)}</div>}
+      <div className="ld-content pl-body">
+        <header className="pl-head">
+          <h1>{listing.name}</h1>
+          <p className="pl-meta">
+            {listing.rating > 0 && <span className="pl-stars"><StarFilled /> {Number(listing.rating).toFixed(1)}</span>}
+            <span>{listing.subcategory || listing.category}</span>
+            {listing.area && <span>{listing.area}</span>}
+            {price && <span>{price}</span>}
+          </p>
+          {listing.hours && <p className="pl-meta"><OpenNow hours={listing.hours} /></p>}
         </header>
 
-        <div className="bz-chips">
-          {price && <span className="bz-chip">{price}</span>}
-          {listing.hours && <span className="bz-chip"><ClockRegular /> {listing.hours}</span>}
-          {listing.tags?.slice(0, 3).map((t) => <span key={t} className="bz-chip">{t}</span>)}
+        <div className="pl-cta">
+          <a className="ui-btn ui-btn--primary" href={mapsUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackFeature('place.directions', { id })}><DirectionsRegular /> Directions</a>
         </div>
+        <PlaceActions items={[
+          listing.phone && { icon: <CallRegular />, label: 'Call', href: `tel:${listing.phone}`, onClick: () => trackFeature('place.call', { id }) },
+          listing.whatsapp && { icon: <WhatsAppIcon />, label: 'WhatsApp', href: `https://wa.me/${waNumber(listing.whatsapp)}`, onClick: () => trackFeature('place.whatsapp', { id }) },
+          listing.website && { icon: <GlobeRegular />, label: 'Website', href: listing.website, onClick: () => trackFeature('place.website', { id }) },
+          { icon: <ShareRegular />, label: 'Share', onClick: share },
+        ]} />
 
-        <aside className="bz-side">
-          <div className="bz-actions">
-            <div className="bz-actions-main">
-              <a className="ui-btn ui-btn--primary bz-grow" href={mapsUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackFeature('place.directions', { id })}>
-                <DirectionsRegular /> Get directions
-              </a>
-            </div>
-            <div className="bz-actions-more">
-              {listing.phone && <a className="bz-mini" href={`tel:${listing.phone}`} onClick={() => trackFeature('place.call', { id })}><CallRegular /><span>Call</span></a>}
-              {listing.website && <a className="bz-mini" href={listing.website} target="_blank" rel="noopener noreferrer" onClick={() => trackFeature('place.website', { id })}><GlobeRegular /><span>Website</span></a>}
-              {listing.whatsapp && (
-                <a className="bz-mini" href={`https://wa.me/${String(listing.whatsapp).replace(/\D/g, '').replace(/^0/, '234')}`} target="_blank" rel="noopener noreferrer" onClick={() => trackFeature('place.whatsapp', { id })}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 004.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0012.04 2zm5.8 14.13c-.25.69-1.44 1.32-2 1.4-.51.08-1.15.11-1.86-.12-.43-.13-.98-.32-1.69-.62-2.98-1.29-4.92-4.29-5.07-4.49-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.6-.37.79-.37h.57c.18 0 .43-.07.67.51.25.6.84 2.06.92 2.21.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.39-.45.52-.15.15-.3.31-.13.6.17.3.77 1.27 1.65 2.06 1.14 1.01 2.09 1.33 2.39 1.48.3.15.47.12.65-.07.17-.2.74-.87.94-1.17.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.35.07.12.07.72-.18 1.42z" /></svg>
-                  <span>WhatsApp</span>
-                </a>
-              )}
-            </div>
-            <Link to="/list-your-business" className="bz-claim">
-              <StoreMicrosoftRegular />
-              <span><b>Run this place?</b><small>Claim it to chat with customers and take payments on Wanda.</small></span>
+        <div className="pl-overview">
+          {listing.description && <p className="pl-desc">{listing.description}</p>}
+
+          <div className="pl-info">
+            {(listing.address || listing.area) && <InfoRow icon={<LocationRegular />} copy={[listing.address, listing.area, 'Lagos'].filter(Boolean).join(', ')}>{[listing.address, listing.area].filter(Boolean).join(', ')}, Lagos</InfoRow>}
+            {listing.hours && <InfoRow icon={<ClockRegular />} sub={listing.hours}><OpenNow hours={listing.hours} />{!openStatus(listing.hours) && listing.hours}</InfoRow>}
+            {listing.phone && <InfoRow icon={<CallRegular />} href={`tel:${listing.phone}`} copy={listing.phone}>{listing.phone}</InfoRow>}
+            {listing.website && <InfoRow icon={<GlobeRegular />} href={listing.website}>{listing.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}</InfoRow>}
+            {listing.instagram && <InfoRow icon={<CameraRegular />} href={`https://instagram.com/${listing.instagram.replace('@', '')}`}>@{listing.instagram.replace('@', '')}</InfoRow>}
+            {listing.tags?.filter((x) => !['OpenStreetMap', 'Wikimedia Commons'].includes(x)).length > 0 && (
+              <InfoRow icon={<TagRegular />}>{listing.tags.filter((x) => !['OpenStreetMap', 'Wikimedia Commons'].includes(x)).slice(0, 4).join(' · ')}</InfoRow>
+            )}
+            {/* like Google: a quiet line for the owner, leading to a proper claim */}
+            <Link to={`/explore/${listing.id}/claim`} className="pl-row pl-claim" onClick={() => trackFeature('place.claim_open', { id })}>
+              <span className="pl-row-ico"><ShieldCheckmarkRegular /></span>
+              <span className="pl-row-text"><b>Own this business?</b><small>Claim it to update details, reply to customers and take payments</small></span>
               <ChevronRightRegular />
             </Link>
           </div>
-        </aside>
 
-        <div className="bz-main">
-          {listing.description && <p className="bz-desc">{listing.description}</p>}
+          {hasPin && <MiniMap lat={listing.lat} lng={listing.lng} href={mapsUrl} label="Get directions" />}
 
           {quiz && (
             <Link to={quiz.path} className="bz-card bz-ownercard bz-quiz">
@@ -156,35 +169,40 @@ export default function ListingDetail() {
             </Link>
           )}
 
-          <div className="bz-about">
-            {(listing.phone || listing.instagram || listing.website || listing.hours) && (
-              <section>
-                <h3>Details</h3>
-                <dl className="bz-details">
-                  {listing.hours && <><dt>Hours</dt><dd>{listing.hours}</dd></>}
-                  {listing.phone && <><dt>Phone</dt><dd><a href={`tel:${listing.phone}`}>{listing.phone}</a></dd></>}
-                  {listing.instagram && <><dt>Instagram</dt><dd><a href={`https://instagram.com/${listing.instagram.replace('@', '')}`} target="_blank" rel="noopener noreferrer">@{listing.instagram.replace('@', '')}</a></dd></>}
-                  {listing.website && <><dt>Website</dt><dd><a href={listing.website} target="_blank" rel="noopener noreferrer">{listing.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a></dd></>}
-                </dl>
-              </section>
-            )}
-            {similar.length > 0 && (
-              <section>
-                <h3>Similar places</h3>
-                <div className="bz-similar">
-                  {similar.map((s) => (
-                    <Link key={s.id} to={`/explore/${s.id}`} className="bz-similar-card">
-                      {s.photos?.[0] ? <img src={img(s.photos[0], 320)} alt="" loading="lazy" decoding="async" /> : <span className="bz-similar-ph">{s.name.charAt(0)}</span>}
-                      <b>{s.name}</b>
-                      <small>{s.area}</small>
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            )}
-          </div>
+          {similar.length > 0 && (
+            <section className="pl-sec">
+              <h3>Similar places</h3>
+              <div className="bz-similar">
+                {similar.map((s) => (
+                  <Link key={s.id} to={`/explore/${s.id}`} className="bz-similar-card">
+                    {s.photos?.[0] ? <img src={img(s.photos[0], 320)} alt="" loading="lazy" decoding="async" /> : <span className="bz-similar-ph">{s.name.charAt(0)}</span>}
+                    <b>{s.name}</b>
+                    <small>{s.area}</small>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {(fromOsm || commonsPhoto) && (
+            <p className="pl-credit">
+              {fromOsm && <>Place data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>. </>}
+              {commonsPhoto && <>Photo from <a href={photos.find((p) => /wikimedia/.test(p))} target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>.</>}
+            </p>
+          )}
         </div>
       </div>
     </section>
   )
+}
+
+/** A place that's no longer listed may have been claimed: find its shop. */
+function ClaimedRedirect({ id, onResult }) {
+  useEffect(() => {
+    let live = true
+    if (!supabase) { onResult(null); return }
+    supabase.rpc('place_claimed_to', { p_place: id }).then(({ data }) => { if (live) onResult(data || null) }, () => live && onResult(null))
+    return () => { live = false }
+  }, [id, onResult])
+  return <section className="ld-page" aria-busy="true"><div className="bz-skel bz-skel-hero" /></section>
 }

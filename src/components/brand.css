@@ -56,3 +56,14 @@
 .lb-review-logo img { object-fit: cover; background: #fff; }
 .lb-review-contact > div, .lb-review-area { display: flex; align-items: center; gap: 6px; }
 .lb-review-contact svg, .lb-review-area svg { flex: none; font-size: 16px; color: var(--text-secondary); }
+
+/* address with suggestions (ListBusiness) */
+.lb-addr { position: relative; }
+.lb-suggest { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% - 4px); margin: 0; padding: 6px; list-style: none; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-elevated, var(--bg)); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18); }
+.lb-suggest button { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.lb-suggest button:hover, .lb-suggest button:focus-visible { background: var(--surface-container); }
+.lb-suggest svg { flex: none; margin-top: 2px; color: var(--text-secondary); }
+.lb-suggest span { display: grid; min-width: 0; }
+.lb-suggest b { font-weight: 700; font-size: 0.92rem; }
+.lb-suggest small { color: var(--text-secondary); font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lb-geo-note { display: block; margin-top: 6px; color: var(--text-secondary); font-size: 0.8rem; font-weight: 500; }

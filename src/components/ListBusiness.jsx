@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase, uploadBusinessFile } from '../lib/supabase.js'
 import { uploadError, uploadPrivateDoc } from '../lib/upload.js'
+import { reverseGeocode, searchAddress } from '../lib/geocode.js'
 import { editImage } from '../lib/editImage.jsx'
 import { CheckmarkRegular, StoreMicrosoftRegular, ImageAddRegular, AddRegular, DismissRegular, CheckmarkCircleFilled, WrenchRegular, EditRegular, CallRegular, GlobeRegular, CameraRegular, ClockRegular, LocationRegular,
 } from '@fluentui/react-icons'
@@ -155,6 +156,13 @@ export default function ListBusiness({ embedded = false }) {
   const photoInputRef = useRef(null)
   const [draftNote, setDraftNote] = useState(null) // 'restored' | 'saved'
   const restored = useRef(false)
+  // Address ⇄ map: a pin fills in the address (unless they typed their own); a typed address moves the pin
+  const autoAddr = useRef('') // the last address we filled in ourselves (safe to replace)
+  const autoArea = useRef('')
+  const geoAbort = useRef(null)
+  const typeTimer = useRef(null)
+  const [suggestions, setSuggestions] = useState([])
+  const [geoNote, setGeoNote] = useState('')
   const baseline = useRef(null) // the form as it opened: nothing is saved until it changes
 
   const [submitting, setSubmitting] = useState(false)
@@ -310,6 +318,60 @@ export default function ListBusiness({ embedded = false }) {
 
   function update(field, value) {
     setForm(prev => ({ ...prev, [field]: value }))
+  }
+
+  function newLookup() {
+    geoAbort.current?.abort()
+    geoAbort.current = new AbortController()
+    return geoAbort.current.signal
+  }
+
+  // the pin moved (tap, drag or my location): look up the address there
+  async function onPin({ lat, lng }, how) {
+    setForm((prev) => ({ ...prev, lat, lng }))
+    setSuggestions([])
+    if (how === 'clear' || lat == null) { setGeoNote(''); return }
+    setGeoNote('Finding the address…')
+    const d = await reverseGeocode(lat, lng, newLookup())
+    if (!d) { setGeoNote(''); return }
+    const kept = !!(form.address.trim() && form.address !== autoAddr.current)
+    setForm((prev) => {
+      const ownAddr = prev.address.trim() && prev.address !== autoAddr.current
+      const ownArea = prev.area.trim() && prev.area !== autoArea.current
+      if (!ownAddr && d.address) autoAddr.current = d.address
+      if (!ownArea && d.area) autoArea.current = d.area
+      return { ...prev, address: ownAddr ? prev.address : d.address || prev.address, area: ownArea ? prev.area : d.area || prev.area }
+    })
+    setGeoNote(kept ? 'Pin moved. Your address was kept.' : 'Address filled in from the map. Edit it if you need to.')
+  }
+
+  // typing an address: suggest matches and move the pin to the best one
+  function onAddressType(v) {
+    update('address', v)
+    clearTimeout(typeTimer.current)
+    if (v.trim().length < 4) { setSuggestions([]); return }
+    typeTimer.current = setTimeout(async () => {
+      const found = await searchAddress(`${v} ${form.area || ''} Lagos`.trim(), { signal: newLookup() })
+      setSuggestions(found)
+      if (found[0]) {
+        setForm((prev) => {
+          const ownArea = prev.area.trim() && prev.area !== autoArea.current
+          if (!ownArea && found[0].area) autoArea.current = found[0].area
+          return { ...prev, lat: found[0].lat, lng: found[0].lng, area: ownArea ? prev.area : found[0].area || prev.area }
+        })
+        setGeoNote('Pin placed from your address. Pick the exact match below or drag the pin.')
+      } else setGeoNote('We couldn’t place that address. Tap the map instead.')
+    }, 700)
+  }
+
+  function pickSuggestion(s) {
+    setForm((prev) => {
+      const ownArea = prev.area.trim() && prev.area !== autoArea.current
+      if (!ownArea && s.area) autoArea.current = s.area
+      return { ...prev, address: s.label, lat: s.lat, lng: s.lng, area: ownArea ? prev.area : s.area || prev.area }
+    })
+    setSuggestions([])
+    setGeoNote('Address and pin set.')
   }
 
   // ─── Product handlers ───
@@ -779,16 +841,29 @@ export default function ListBusiness({ embedded = false }) {
               )}
             </div>
 
-            <label className="lb-label">
-              Full address
-              <input type="text" value={form.address} onChange={e => update('address', e.target.value)}
-                placeholder="Street address" />
-            </label>
+            <div className="lb-label lb-addr">
+              <label htmlFor="lb-address">Full address</label>
+              <input id="lb-address" type="text" value={form.address} autoComplete="street-address"
+                onChange={(e) => onAddressType(e.target.value)} onBlur={() => setTimeout(() => setSuggestions([]), 200)}
+                placeholder="Type it, or tap the map below and we’ll fill it in" aria-autocomplete="list" aria-expanded={suggestions.length > 0} />
+              {suggestions.length > 0 && (
+                <ul className="lb-suggest" role="listbox">
+                  {suggestions.map((s, i) => (
+                    <li key={`${s.lat},${s.lng},${i}`} role="option" aria-selected="false">
+                      <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pickSuggestion(s)}>
+                        <LocationRegular /><span><b>{s.label.split(',')[0]}</b><small>{s.label.split(',').slice(1).join(',').trim()}</small></span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {geoNote && <small className="lb-geo-note">{geoNote}</small>}
+            </div>
 
             <div className="lb-label">
               Pin your exact location <span style={{ fontWeight: 400, opacity: 0.7 }}>(optional: puts you on the Wanda map and in Wanda World)</span>
               <Suspense fallback={<div style={{ height: 240 }} />}>
-                <LocationPicker value={{ lat: form.lat, lng: form.lng }} onChange={({ lat, lng }) => setForm(prev => ({ ...prev, lat, lng }))}
+                <LocationPicker value={{ lat: form.lat, lng: form.lng }} onChange={onPin}
                   hint={listingType === 'handyman' ? 'Tap where your workshop or base is.' : 'Tap where customers can find you.'} />
               </Suspense>
             </div>

@@ -2,7 +2,8 @@
 // Everything is synthesised (no audio files): drums, shaker, bells, talking drum, bass, chords
 // and a melody, sequenced on a 16-step grid with a look-ahead scheduler for steady timing.
 
-const AudioCtx = window.AudioContext || window.webkitAudioContext
+import { getAudioContext, holdPlaybackChannel } from './device.js'
+
 let ctx = null
 let master = null
 let noise = null
@@ -13,9 +14,10 @@ let bar = 0
 let nextTime = 0
 let genre = null
 
+// the shared context (woken by every tap, see device.js)
 function audio() {
-  if (!ctx) ctx = new AudioCtx()
-  if (ctx.state === 'suspended') ctx.resume()
+  ctx = getAudioContext()
+  if (!ctx) throw new Error('Web Audio is not available')
   return ctx
 }
 
@@ -201,6 +203,7 @@ export function startMusic(gameType = 'default') { // eslint-disable-line no-unu
     genre = getMusicGenre()
     step = 0; bar = 0; nextTime = c.currentTime + 0.05
     playing = true
+    holdPlaybackChannel(true)
     schedule()
     timer = setInterval(schedule, 25)
   } catch (e) {
@@ -211,6 +214,7 @@ export function startMusic(gameType = 'default') { // eslint-disable-line no-unu
 /** Stop the music (fades out quickly). */
 export function stopMusic() {
   playing = false
+  holdPlaybackChannel(false)
   if (timer) { clearInterval(timer); timer = null }
   if (master && ctx) {
     const m = master

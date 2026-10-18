@@ -30,3 +30,103 @@ create policy "documents_read_own_or_staff" on storage.objects for select to aut
 drop policy if exists "documents_delete_own" on storage.objects;
 create policy "documents_delete_own" on storage.objects for delete to authenticated
   using (bucket_id = 'documents' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ═══════════════════════════════════════════════════════════════
+-- 3. Claim a place (like "Own this business?" on Google Maps)
+--    Someone who runs a place Wanda lists asks to claim it and sends proof. Wanda staff review it;
+--    on approval the place becomes their shop (photos, pin and details carried over) and the old
+--    place link forwards to the shop.
+-- ═══════════════════════════════════════════════════════════════
+alter table public.cms_listings add column if not exists claimed_listing_id uuid;
+alter table public.cms_listings add column if not exists claimed_at timestamptz;
+
+create table if not exists public.place_claims (
+  id          uuid primary key default gen_random_uuid(),
+  place_id    text not null references public.cms_listings(id) on delete cascade,
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  role        text not null default 'owner' check (role in ('owner', 'manager', 'staff', 'agency')),
+  full_name   text not null check (length(btrim(full_name)) >= 2),
+  phone       text,
+  email       text,
+  method      text not null default 'document' check (method in ('document', 'storefront', 'website')),
+  proof_url   text,
+  note        text check (length(note) <= 1000),
+  status      text not null default 'pending' check (status in ('pending', 'approved', 'rejected', 'withdrawn')),
+  review_note text,
+  listing_id  uuid,
+  reviewed_by uuid,
+  reviewed_at timestamptz,
+  created_at  timestamptz not null default now()
+);
+create unique index if not exists place_claims_one_open on public.place_claims (place_id, user_id) where status = 'pending';
+create index if not exists place_claims_status on public.place_claims (status, created_at desc);
+
+alter table public.place_claims enable row level security;
+drop policy if exists "claim as yourself" on public.place_claims;
+create policy "claim as yourself" on public.place_claims for insert to authenticated
+  with check (user_id = auth.uid() and status = 'pending' and reviewed_by is null and listing_id is null
+              and not exists (select 1 from public.cms_listings c where c.id = place_id and c.claimed_listing_id is not null));
+drop policy if exists "see your claims, staff see all" on public.place_claims;
+create policy "see your claims, staff see all" on public.place_claims for select to authenticated
+  using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "withdraw your claim" on public.place_claims;
+create policy "withdraw your claim" on public.place_claims for update to authenticated
+  using (user_id = auth.uid() and status = 'pending') with check (user_id = auth.uid() and status = 'withdrawn');
+
+-- where an old place link should go once it has been claimed (archived places aren't public)
+create or replace function public.place_claimed_to(p_place text) returns uuid
+language sql stable security definer set search_path = public as $$
+  select claimed_listing_id from cms_listings where id = p_place
+$$;
+grant execute on function public.place_claimed_to(text) to anon, authenticated;
+
+-- staff approve or reject; approval makes the shop from the place
+create or replace function public.place_claim_review(p_claim uuid, p_decision text, p_note text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  c place_claims;
+  p cms_listings;
+  v_id uuid;
+  v_type text;
+begin
+  if not public.is_admin() then return jsonb_build_object('success', false, 'reason', 'not_allowed'); end if;
+  if p_decision not in ('approved', 'rejected') then return jsonb_build_object('success', false, 'reason', 'bad_decision'); end if;
+  select * into c from place_claims where id = p_claim for update;
+  if c.id is null or c.status <> 'pending' then return jsonb_build_object('success', false, 'reason', 'not_pending'); end if;
+  select * into p from cms_listings where id = c.place_id for update;
+
+  if p_decision = 'rejected' then
+    update place_claims set status = 'rejected', review_note = left(p_note, 500), reviewed_by = auth.uid(), reviewed_at = now() where id = c.id;
+    begin
+      insert into notifications (user_id, type, title, body, icon, link)
+      values (c.user_id, 'claim', left('Claim not approved: ' || p.name, 120), coalesce(left(p_note, 200), 'We couldn’t confirm you run this place. Reply with more proof to try again.'), '', '/explore/' || p.id);
+    exception when others then null; end;
+    return jsonb_build_object('success', true, 'status', 'rejected');
+  end if;
+
+  if p.claimed_listing_id is not null then return jsonb_build_object('success', false, 'reason', 'already_claimed'); end if;
+  insert into business_listings (name, category, subcategory, area, phone, whatsapp, website, instagram, hours, description, status, submitted_by, listing_type)
+  values (p.name, p.category, p.subcategory, p.area, coalesce(c.phone, p.phone), p.whatsapp, p.website, p.instagram, p.hours, p.description, 'approved', c.user_id, 'business')
+  returning id into v_id;
+  -- columns added by later updates (pin, photos) are copied when they exist
+  begin execute 'update business_listings set lat = $1, lng = $2 where id = $3' using p.lat, p.lng, v_id; exception when others then null; end;
+  select data_type into v_type from information_schema.columns where table_schema = 'public' and table_name = 'business_listings' and column_name = 'photos';
+  begin
+    if v_type = 'ARRAY' then execute 'update business_listings set photos = $1 where id = $2' using p.photos, v_id;
+    elsif v_type = 'jsonb' then execute 'update business_listings set photos = to_jsonb($1) where id = $2' using p.photos, v_id;
+    elsif v_type is not null then execute 'update business_listings set photos = $1 where id = $2' using to_jsonb(p.photos)::text, v_id;
+    end if;
+  exception when others then null; end;
+
+  update cms_listings set claimed_listing_id = v_id, claimed_at = now(), status = 'archived' where id = p.id;
+  update place_claims set status = 'approved', listing_id = v_id, review_note = left(p_note, 500), reviewed_by = auth.uid(), reviewed_at = now() where id = c.id;
+  update place_claims set status = 'rejected', review_note = 'Another claim for this place was approved.', reviewed_by = auth.uid(), reviewed_at = now()
+   where place_id = p.id and status = 'pending' and id <> c.id;
+  begin
+    insert into notifications (user_id, type, title, body, icon, link)
+    values (c.user_id, 'claim', left('You now manage ' || p.name, 120), 'Your claim was approved. Add your logo, prices and opening hours.', '', '/business/' || v_id);
+  exception when others then null; end;
+  return jsonb_build_object('success', true, 'status', 'approved', 'listing_id', v_id);
+end $$;
+revoke execute on function public.place_claim_review(uuid, text, text) from public, anon;
+grant execute on function public.place_claim_review(uuid, text, text) to authenticated;

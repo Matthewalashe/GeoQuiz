@@ -19,17 +19,12 @@ import { EmptyState, Segmented } from './ui/index.jsx'
 import {
   ArrowLeftRegular, CallRegular, ShareRegular, CheckmarkCircleFilled, CheckmarkStarburstFilled,
   ChevronRightRegular, EditRegular, ChatRegular,
-  LocationRegular, StarFilled, ClockRegular, PaymentRegular, DirectionsRegular, GlobeRegular,
+  LocationRegular, StarFilled, ClockRegular, PaymentRegular, DirectionsRegular, GlobeRegular, CameraRegular,
 } from '@fluentui/react-icons'
+import { PlaceActions, InfoRow, MiniMap, OpenNow, WhatsAppIcon } from './PlaceParts.jsx'
+import { waNumber } from '../lib/place.js'
+import { openStatus } from '../lib/hours.js'
 import './business.css'
-
-function formatWhatsApp(number) {
-  if (!number) return ''
-  let digits = number.replace(/\D/g, '')
-  if (digits.startsWith('0')) digits = '234' + digits.slice(1)
-  else if (!digits.startsWith('234')) digits = '234' + digits
-  return digits
-}
 
 /**
  * Business page. Routed at /business/:id, and at /brand/:slug for verified brands (which get a
@@ -143,39 +138,41 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
     )
   }
 
-  const allPhotos = []
-  if (listing.logo_url) allPhotos.push(listing.logo_url)
-  if (Array.isArray(listing.photos)) allPhotos.push(...listing.photos)
+  const photos = (Array.isArray(listing.photos) ? listing.photos : []).filter(isImageUrl)
+  const hasLogo = isImageUrl(listing.logo_url)
+  const viewerPhotos = [...photos, ...(hasLogo ? [listing.logo_url] : [])]
 
   const isHandyman = listing.listing_type === 'handyman'
   const isBrand = !!listing.verified_brand && !!listing.brand_slug
   const catalog = (Array.isArray(listing.catalog) ? listing.catalog : []).filter((c) => c?.name)
-  const cover = isBrand ? (listing.cover_url || listing.photos?.[0]) : null
+  const cover = isBrand ? (listing.cover_url || photos[0]) : null
   const openPay = () => { trackFeature('business.pay_open', { id: listing.id }); setPaying(true) }
   const isOwner = !!currentUserId && currentUserId === listing.submitted_by
   const canMessage = !!listing.submitted_by
-  const mapsUrl = listing.lat
+  const hasPin = Number.isFinite(+listing.lat) && +listing.lat !== 0
+  const mapsUrl = hasPin
     ? `https://www.google.com/maps/dir/?api=1&destination=${listing.lat},${listing.lng}`
     : listing.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${listing.address} ${listing.area || ''}`)}` : null
   const level = ownerProfile ? (ownerProfile.level || getLevel(ownerProfile.total_xp || 0)) : null
+  const kind = isBrand ? 'Verified brand' : isHandyman ? (listing.trade || 'Artisan') : (listing.subcategory || listing.category || 'Business')
+  const fullAddress = [listing.address, listing.area].filter(Boolean).join(', ')
+  const price = /[0-9A-Za-z]/.test(listing.price_range || '') ? listing.price_range : null
 
   return (
-    <section className="ld-page bz-page">
-      {fullscreenIdx !== null && allPhotos.length > 0 && (
-        <FullscreenViewer images={allPhotos} startIndex={fullscreenIdx} onClose={() => setFullscreenIdx(null)} />
+    <section className="ld-page bz-page pl-page">
+      {fullscreenIdx !== null && viewerPhotos.length > 0 && (
+        <FullscreenViewer images={viewerPhotos} startIndex={fullscreenIdx} onClose={() => setFullscreenIdx(null)} />
       )}
       {paying && <PayBusiness listing={catalog.length ? { ...listing, products: catalog } : listing} signedIn={!!currentUserId} onMessage={canMessage ? handleDM : null} onClose={() => setPaying(false)} />}
 
-      {/* Brands: a cover and their logo. Others: photos, or a plain header when there are none yet */}
-      <div className={`ld-hero ${isBrand ? 'bz-cover' : allPhotos.length ? '' : 'bz-hero--plain'}`}>
+      {/* Brands: a cover. Others: their photos, or a plain header when there are none yet */}
+      <div className={`ld-hero ${isBrand ? 'bz-cover' : photos.length ? '' : 'bz-hero--plain'}`}>
         {isBrand ? (
           cover ? <img src={img(cover, 1280)} alt="" className="bz-cover-img" fetchPriority="high" /> : <div className="bz-cover-img bz-cover-blank" />
-        ) : allPhotos.length > 0 ? (
-          <PhotoGallery photos={allPhotos} name={listing.name} onPhotoClick={(i) => setFullscreenIdx(i)} />
+        ) : photos.length > 0 ? (
+          <PhotoGallery photos={photos} name={listing.name} onPhotoClick={(i) => setFullscreenIdx(i)} />
         ) : (
-          <div className="bd-brandhero">
-            <span className="bd-brandhero-ini">{(listing.name || '?').trim().charAt(0).toUpperCase()}</span>
-          </div>
+          <div className="bd-brandhero"><span className="bd-brandhero-ini">{(listing.name || '?').trim().charAt(0).toUpperCase()}</span></div>
         )}
         <div className="ld-hero-overlay">
           <button className="ld-back-btn" onClick={back} aria-label="Back"><ArrowLeftRegular fontSize={20} /></button>
@@ -185,59 +182,42 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
         </div>
       </div>
 
-      <div className="ld-content bz-layout">
-        <header className="bz-head">
-          {isBrand && (
-            <span className="bz-brandlogo">
-              {isImageUrl(listing.logo_url) ? <img src={img(listing.logo_url, 160)} alt="" /> : (listing.name || '?').trim().charAt(0).toUpperCase()}
-            </span>
+      <div className="ld-content pl-body">
+        <header className={`pl-head ${hasLogo || isBrand ? 'has-logo' : ''}`}>
+          {(hasLogo || isBrand) && (
+            <button type="button" className="pl-logo" onClick={() => hasLogo && setFullscreenIdx(viewerPhotos.length - 1)} aria-label="Logo">
+              {hasLogo ? <img src={img(listing.logo_url, 200)} alt="" /> : <span>{(listing.name || '?').trim().charAt(0).toUpperCase()}</span>}
+            </button>
           )}
-          <div className="bz-head-main">
-            <div className="ui-eyebrow">{isBrand ? 'Verified brand' : isHandyman ? (listing.trade || 'Artisan') : (listing.subcategory || listing.category || 'Business')}</div>
-            <h1>{listing.name}{(isVerified(listing) || listing.verified_brand) && <CheckmarkStarburstFilled className="bz-verified" aria-label="Verified business" />}</h1>
-            {(listing.area || listing.address) && (
-              <p className="bz-loc"><LocationRegular /> {[listing.area, listing.address].filter(Boolean).join(' · ')}</p>
-            )}
+          <h1>{listing.name}{(isVerified(listing) || listing.verified_brand) && <CheckmarkStarburstFilled className="bz-verified" aria-label="Verified business" />}</h1>
+          <p className="pl-meta">
+            {listing.rating > 0 && <span className="pl-stars"><StarFilled /> {Number(listing.rating).toFixed(1)}</span>}
+            <span>{kind}</span>
+            {listing.area && <span>{listing.area}</span>}
+            {price && <span>{price}</span>}
+          </p>
+          <p className="pl-meta"><OpenNow hours={listing.hours} />{isHandyman && listing.experience_years && <span>{listing.experience_years}+ yrs experience</span>}</p>
+          <div className="pl-badges">
+            {canMessage && !isBrand && <span className="pl-badge"><CheckmarkCircleFilled /> Claimed</span>}
+            {listing.accepts_payments && <span className="pl-badge gold"><PaymentRegular /> Pays on Wanda</span>}
+            {isBrand && !slug && <Link to={`/brand/${listing.brand_slug}`} className="pl-badge gold"><CheckmarkStarburstFilled /> Official brand page</Link>}
           </div>
-          {listing.rating > 0 && <div className="bz-rating"><StarFilled /> {Number(listing.rating).toFixed(1)}</div>}
         </header>
 
-        <div className="bz-chips">
-          {isBrand && !slug && <Link to={`/brand/${listing.brand_slug}`} className="bz-chip bz-chip--gold"><CheckmarkStarburstFilled /> Official brand page</Link>}
-          {isBrand && listing.subcategory && <span className="bz-chip">{listing.subcategory}</span>}
-          {listing.accepts_payments && <span className="bz-chip bz-chip--gold"><CheckmarkCircleFilled /> Pays on Wanda</span>}
-          {listing.hours && <span className="bz-chip"><ClockRegular /> {listing.hours}</span>}
-          {/[0-9A-Za-z]/.test(listing.price_range || '') && <span className="bz-chip">{listing.price_range}</span>}
-          {isHandyman && listing.experience_years && <span className="bz-chip">{listing.experience_years}+ yrs experience</span>}
-        </div>
-
-        <aside className="bz-side">
         {!isOwner && (
-          <div className="bz-actions">
-            <div className="bz-actions-main">
-              {canMessage && (
-                <button className="ui-btn ui-btn--primary bz-grow" onClick={handleDM} disabled={msgLoading}>
-                  <ChatRegular /> {msgLoading ? 'Opening…' : 'Message'}
-                </button>
-              )}
-              {listing.accepts_payments && (
-                <button className="ui-btn ui-btn--gold bz-grow" onClick={openPay}>
-                  <PaymentRegular /> Pay
-                </button>
-              )}
+          <>
+            <div className="pl-cta">
+              {canMessage && <button className="ui-btn ui-btn--primary" onClick={handleDM} disabled={msgLoading}><ChatRegular /> {msgLoading ? 'Opening…' : 'Message'}</button>}
+              {listing.accepts_payments && <button className="ui-btn ui-btn--gold" onClick={openPay}><PaymentRegular /> Pay</button>}
             </div>
-            <div className="bz-actions-more">
-              {listing.phone && <a className="bz-mini" href={`tel:${listing.phone}`} onClick={() => trackFeature('business.call', { id: listing.id })}><CallRegular /><span>Call</span></a>}
-              {mapsUrl && <a className="bz-mini" href={mapsUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackFeature('business.directions', { id: listing.id })}><DirectionsRegular /><span>Directions</span></a>}
-              {listing.website && <a className="bz-mini" href={listing.website} target="_blank" rel="noopener noreferrer"><GlobeRegular /><span>Website</span></a>}
-              {listing.whatsapp && (
-                <a className="bz-mini" href={`https://wa.me/${formatWhatsApp(listing.whatsapp)}`} target="_blank" rel="noopener noreferrer" onClick={() => trackFeature('business.whatsapp', { id: listing.id })}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 004.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0012.04 2zm5.8 14.13c-.25.69-1.44 1.32-2 1.4-.51.08-1.15.11-1.86-.12-.43-.13-.98-.32-1.69-.62-2.98-1.29-4.92-4.29-5.07-4.49-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.6-.37.79-.37h.57c.18 0 .43-.07.67.51.25.6.84 2.06.92 2.21.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.39-.45.52-.15.15-.3.31-.13.6.17.3.77 1.27 1.65 2.06 1.14 1.01 2.09 1.33 2.39 1.48.3.15.47.12.65-.07.17-.2.74-.87.94-1.17.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.35.07.12.07.72-.18 1.42z" /></svg>
-                  <span>WhatsApp</span>
-                </a>
-              )}
-            </div>
-          </div>
+            <PlaceActions items={[
+              mapsUrl && { icon: <DirectionsRegular />, label: 'Directions', href: mapsUrl, onClick: () => trackFeature('business.directions', { id: listing.id }) },
+              listing.phone && { icon: <CallRegular />, label: 'Call', href: `tel:${listing.phone}`, onClick: () => trackFeature('business.call', { id: listing.id }) },
+              listing.whatsapp && { icon: <WhatsAppIcon />, label: 'WhatsApp', href: `https://wa.me/${waNumber(listing.whatsapp)}`, onClick: () => trackFeature('business.whatsapp', { id: listing.id }) },
+              listing.website && { icon: <GlobeRegular />, label: 'Website', href: listing.website },
+              { icon: <ShareRegular />, label: 'Share', onClick: handleShare },
+            ]} />
+          </>
         )}
 
         {isOwner && (
@@ -247,10 +227,6 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
             {!isHandyman && <PayoutSetup listingId={listing.id} accepting={listing.accepts_payments} onConnected={() => setListing((l) => ({ ...l, accepts_payments: true }))} />}
           </div>
         )}
-        </aside>
-
-        <div className="bz-main">
-        {listing.description && <p className="bz-desc">{listing.description}</p>}
 
         {catalog.length > 0 && (
           <section className="bz-catalog" aria-label="Catalogue">
@@ -268,40 +244,42 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
           </section>
         )}
 
-        <Segmented value={detailTab} onChange={setDetailTab} label="Sections" options={[['about', 'About'], ['updates', 'Updates'], ['gallery', 'Gallery']]} />
+        <Segmented value={detailTab} onChange={setDetailTab} label="Sections" options={[['about', 'Overview'], ['updates', 'Updates'], ['gallery', 'Photos']]} />
 
         {detailTab === 'about' && (
-          <div className="bz-about">
+          <div className="pl-overview">
+            {listing.description && <p className="pl-desc">{listing.description}</p>}
+
+            <div className="pl-info">
+              {fullAddress && <InfoRow icon={<LocationRegular />} copy={fullAddress}>{fullAddress}</InfoRow>}
+              {listing.hours && <InfoRow icon={<ClockRegular />} sub={listing.hours}><OpenNow hours={listing.hours} />{!openStatus(listing.hours) && listing.hours}</InfoRow>}
+              {listing.phone && <InfoRow icon={<CallRegular />} href={`tel:${listing.phone}`} copy={listing.phone}>{listing.phone}</InfoRow>}
+              {listing.whatsapp && <InfoRow icon={<WhatsAppIcon />} href={`https://wa.me/${waNumber(listing.whatsapp)}`}>WhatsApp {listing.whatsapp}</InfoRow>}
+              {listing.website && <InfoRow icon={<GlobeRegular />} href={listing.website}>{listing.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}</InfoRow>}
+              {listing.instagram && <InfoRow icon={<CameraRegular />} href={`https://instagram.com/${listing.instagram.replace('@', '')}`}>@{listing.instagram.replace('@', '')}</InfoRow>}
+            </div>
+
+            {hasPin && <MiniMap lat={listing.lat} lng={listing.lng} href={mapsUrl} label="Get directions" />}
+
             {Array.isArray(listing.products) && listing.products.length > 0 && (
-              <section>
+              <section className="pl-sec">
                 <h3>{isHandyman ? 'Services' : 'Products & services'}</h3>
                 <div className="bz-tags">{listing.products.map((p, i) => <span key={i}>{p}</span>)}</div>
               </section>
             )}
             {isHandyman && Array.isArray(listing.service_areas) && listing.service_areas.length > 0 && (
-              <section>
+              <section className="pl-sec">
                 <h3>Areas served</h3>
                 <div className="bz-tags">{listing.service_areas.map((a, i) => <span key={i}>{a}</span>)}</div>
               </section>
             )}
-            <section>
-              <h3>Details</h3>
-              <dl className="bz-details">
-                {listing.address && <><dt>Address</dt><dd>{listing.address}{listing.area ? `, ${listing.area}` : ''}</dd></>}
-                {listing.hours && <><dt>Hours</dt><dd>{listing.hours}</dd></>}
-                {listing.phone && <><dt>Phone</dt><dd><a href={`tel:${listing.phone}`}>{listing.phone}</a></dd></>}
-                {listing.instagram && <><dt>Instagram</dt><dd><a href={`https://instagram.com/${listing.instagram.replace('@', '')}`} target="_blank" rel="noopener noreferrer">@{listing.instagram.replace('@', '')}</a></dd></>}
-                {listing.website && <><dt>Website</dt><dd><a href={listing.website} target="_blank" rel="noopener noreferrer">{listing.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a></dd></>}
-              </dl>
-              {mapsUrl && <a className="bz-maplink" href={mapsUrl} target="_blank" rel="noopener noreferrer"><DirectionsRegular /> Get directions</a>}
-            </section>
             {listing.submitted_by && (
               <Link to={`/profile/${listing.submitted_by}`} className="bz-card bz-ownercard">
                 <span className="bz-avatar">
                   {isImageUrl(ownerProfile?.avatar_url) ? <img src={img(ownerProfile.avatar_url, 96)} alt="" /> : (ownerProfile?.username || ownerProfile?.full_name || listing.name || '?').charAt(0).toUpperCase()}
                 </span>
                 <span className="bz-ownercard-text">
-                  <b>{ownerProfile?.username || ownerProfile?.full_name || 'Shop owner'}</b>
+                  <b>Run by {ownerProfile?.full_name || ownerProfile?.username || 'the owner'}</b>
                   <small>{level ? `${getLevelTitle(level).title} · Level ${level} · ${getCurrentLeague(ownerProfile.total_xp || 0).name} league` : 'View profile'}</small>
                 </span>
                 <ChevronRightRegular />
@@ -311,7 +289,6 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
         )}
         {detailTab === 'updates' && <ListingPostFeed listingId={listing.id} isOwner={isOwner} session={session} />}
         {detailTab === 'gallery' && <Gallery listingId={listing.id} isOwner={isOwner} session={session} />}
-        </div>
       </div>
     </section>
   )

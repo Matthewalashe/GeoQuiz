@@ -10,6 +10,7 @@ import LocationPicker from '../LocationPicker.jsx'
 import WandaLogo from '../WandaLogo.jsx'
 const UsageAnalytics = lazy(() => import('./UsageAnalytics.jsx'))
 const BrandReview = lazy(() => import('./BrandReview.jsx'))
+const ClaimsReview = lazy(() => import('./ClaimsReview.jsx'))
 const Activity = lazy(() => import('./Activity.jsx'))
 const Prices = lazy(() => import('./Prices.jsx'))
 import {
@@ -36,6 +37,7 @@ const SECTIONS = [
   { id: '_divider_other', label: '── Other ──', divider: true },
   { id: 'submissions', label: 'Submissions', icon: <MailInboxRegular />, },
   { id: 'brands', label: 'Brands', icon: <ShieldCheckmarkRegular /> },
+  { id: 'claims', label: 'Claims', icon: <ShieldCheckmarkRegular /> },
   { id: 'prices', label: 'Prices', icon: <MoneyRegular /> },
   { id: 'handymen', label: 'Handymen', icon: <WrenchRegular />, },
   { id: 'hero_page', label: 'Hero Page', icon: <ImageRegular /> },
@@ -1266,6 +1268,17 @@ function BrandsSection() {
   )
 }
 
+function ClaimsSection() {
+  const [toast, setToast] = useState(null)
+  const onToast = useCallback((msg, type) => setToast({ msg, type }), [])
+  return (
+    <>
+      {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
+      <Suspense fallback={null}><ClaimsReview onToast={onToast} /></Suspense>
+    </>
+  )
+}
+
 function SubmissionsSection({ session }) {
   const [submissions, setSubmissions] = useState([])
   const [loading, setLoading] = useState(true)
@@ -2215,6 +2228,7 @@ export default function AdminDashboard({ session, profile }) {
           {active === 'hero_page' && <HeroPageSection session={session} />}
           {active === 'submissions' && <SubmissionsSection session={session} />}
           {active === 'brands' && <BrandsSection />}
+          {active === 'claims' && <ClaimsSection />}
           {active === 'activity' && <Suspense fallback={null}><Activity /></Suspense>}
           {active === 'prices' && <PricesSection />}
           {active === 'handymen' && <HandymenCMSSection />}

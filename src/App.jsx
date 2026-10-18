@@ -66,6 +66,7 @@ const PinPointGame = lazy(() => import('./components/PinPointGame.jsx'))
 const Discovery = lazy(() => import('./components/Discovery.jsx'))
 const Explore = lazy(() => import('./components/Explore.jsx'))
 const ListingDetail = lazy(() => import('./components/ListingDetail.jsx'))
+const ClaimPlace = lazy(() => import('./components/ClaimPlace.jsx'))
 const PassLanding = lazy(() => import('./components/PassLanding.jsx'))
 const ListBusiness = lazy(() => import('./components/ListBusiness.jsx'))
 const ListBusinessLanding = lazy(() => import('./components/ListBusinessLanding.jsx'))
@@ -363,6 +364,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<><SEO {...SEO_PAGES.home} /><Landing session={session} profile={profile} /></>} />
             <Route path="/explore" element={<><SEO {...SEO_PAGES.explore} /><Explore /></>} />
+            <Route path="/explore/:id/claim" element={<><SEO title="Claim this business" description="Run this place? Claim it on Wanda to manage it, reply to customers and take payments." /><ClaimPlace /></>} />
             <Route path="/explore/:id" element={<><SEO title="Explore" description="Discover this listing on Wanda." /><ListingDetail /></>} />
             <Route path="/play" element={<><SEO {...SEO_PAGES.play} /><CategorySelector session={session} /></>} />
             <Route path="/game" element={<><SEO title="GeoQuiz" description="Read the clue and pin the place on the map. Test your Lagos and Nigeria geography and earn Wanda Coins." /><GameScreen /></>} />
