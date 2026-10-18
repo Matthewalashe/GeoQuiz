@@ -1,0 +1,32 @@
+/* GIF and sticker picker (MediaPicker.jsx) */
+.mp-scrim { position: fixed; inset: 0; z-index: 10060; display: flex; align-items: flex-end; justify-content: center; background: rgba(15, 20, 25, 0.4); }
+.mp { width: 100%; max-width: 560px; height: min(72vh, 560px); display: flex; flex-direction: column; gap: 10px; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: var(--surface-elevated, var(--bg)); color: var(--text); box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.2); animation: mp-up 0.22s cubic-bezier(0.2, 0.9, 0.3, 1); box-sizing: border-box; }
+@keyframes mp-up { from { transform: translateY(40px); opacity: 0; } }
+@media (min-width: 700px) { .mp-scrim { align-items: center; } .mp { border-radius: 22px; } }
+.mp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mp-top b { font-weight: 900; font-size: 1.05rem; }
+.mp-tabs { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--surface-container); }
+.mp-tabs button { padding: 6px 16px; border: 0; border-radius: 999px; background: none; color: var(--text-secondary); font: inherit; font-weight: 800; cursor: pointer; }
+.mp-tabs button.on { background: var(--bg); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.mp-x { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--surface-container); color: var(--text); font-size: 18px; cursor: pointer; }
+.mp-search { display: flex; align-items: center; gap: 8px; padding: 0 14px; height: 42px; border-radius: 999px; background: var(--surface-container); color: var(--text-secondary); }
+.mp-search input { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: var(--text); font: inherit; }
+.mp-topics { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: none; }
+.mp-topics button { flex: none; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: none; color: var(--text); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+.mp-gifs { flex: 1; min-height: 0; overflow-y: auto; columns: 2 150px; column-gap: 6px; }
+.mp-gif { display: block; width: 100%; margin: 0 0 6px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--surface-container); cursor: pointer; break-inside: avoid; }
+.mp-gif img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mp-skel { display: block; height: 110px; margin: 0 0 6px; border-radius: 10px; background: var(--surface-container); break-inside: avoid; }
+.mp-stickers { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; align-content: start; }
+.mp-sticker { aspect-ratio: 1; padding: 6px; border: 0; border-radius: 14px; background: none; cursor: pointer; transition: transform 0.12s, background 0.12s; }
+.mp-sticker:hover { background: var(--surface-container); transform: scale(1.05); }
+.mp-sticker img { width: 100%; height: 100%; object-fit: contain; }
+.mp-empty { margin: 24px 0; text-align: center; color: var(--text-secondary); }
+.mp-credit { text-align: right; color: var(--text-secondary); font-size: 0.7rem; }
+
+/* a GIF or sticker shown in a comment, message or update */
+.mv { position: relative; display: block; width: 100%; overflow: hidden; }
+.mv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mv--gif { border-radius: 14px; background: var(--surface-container); }
+.mv--sticker img { object-fit: contain; }
+.mv-tag { position: absolute; left: 6px; bottom: 6px; padding: 1px 6px; border-radius: 4px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 0.66rem; font-weight: 800; font-style: normal; }

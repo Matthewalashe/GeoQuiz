@@ -1,5 +1,6 @@
 import { supabase, PUBLIC_PROFILE } from './supabase.js'
 import { trackFeature } from './analytics.js'
+import { mediaText, mediaFallbackText } from './media.js'
 
 // ═══════════════════════════════════════════════════════════════════
 // MESSAGING SERVICE LAYER
@@ -153,7 +154,7 @@ export async function getMessages(conversationId, limit = 50, beforeTimestamp = 
 
   let query = supabase
     .from('messages')
-    .select('id, conversation_id, sender_id, content, created_at, is_official, is_deleted')
+    .select('*') // includes media (GIFs and stickers) once the 18 October update has run
     .eq('conversation_id', conversationId)
     .eq('is_deleted', false)
     .order('created_at', { ascending: false })
@@ -171,20 +172,20 @@ export async function getMessages(conversationId, limit = 50, beforeTimestamp = 
 /**
  * Send a message.
  */
-export async function sendMessage(conversationId, senderId, content, isOfficial = false) {
-  if (!supabase || !conversationId || !senderId || !content?.trim()) return null
-  trackFeature('messages.send')
+/** Send a message; `media` is a GIF or sticker ({ type, url, w, h, label }). */
+export async function sendMessage(conversationId, senderId, content, isOfficial = false, media = null) {
+  const text = (content || '').trim() || (media ? mediaText(media) : '')
+  if (!supabase || !conversationId || !senderId || !text) return null
+  trackFeature(media ? `messages.${media.type}` : 'messages.send')
 
-  const { data, error } = await supabase
-    .from('messages')
-    .insert({
-      conversation_id: conversationId,
-      sender_id: senderId,
-      content: content.trim().slice(0, 2000),
-      is_official: isOfficial,
-    })
-    .select()
-    .single()
+  const row = { conversation_id: conversationId, sender_id: senderId, content: text.slice(0, 2000), is_official: isOfficial, ...(media ? { media } : {}) }
+  let { data, error } = await supabase.from('messages').insert(row).select().single()
+  // before the 18 October update there's no media column: carry the GIF or sticker in the text
+  if (error && media && /media|column/i.test(error.message)) {
+    delete row.media
+    row.content = ((content || '').trim() ? `${content.trim()}\n` : '') + mediaFallbackText(media)
+    ;({ data, error } = await supabase.from('messages').insert(row).select().single())
+  }
 
   if (error) { console.error('sendMessage:', error.message); return null }
   return data

@@ -130,3 +130,18 @@ begin
 end $$;
 revoke execute on function public.place_claim_review(uuid, text, text) from public, anon;
 grant execute on function public.place_claim_review(uuid, text, text) to authenticated;
+
+-- ═══════════════════════════════════════════════════════════════
+-- 4. Photo sizes, GIFs and stickers (like X)
+--    image_meta: [{ w, h }] for each photo of an update, so the feed keeps the right space before
+--    the picture loads. media: { type: 'gif' | 'sticker', url, w, h, label } on comments and messages.
+-- ═══════════════════════════════════════════════════════════════
+alter table public.seller_posts add column if not exists image_meta jsonb;
+alter table public.post_comments add column if not exists media jsonb;
+alter table public.messages add column if not exists media jsonb;
+alter table public.post_comments drop constraint if exists post_comments_media_check;
+alter table public.post_comments add constraint post_comments_media_check
+  check (media is null or (media->>'type' in ('gif', 'sticker') and (media->>'url') ~ '^(https://|/stickers/)'));
+alter table public.messages drop constraint if exists messages_media_check;
+alter table public.messages add constraint messages_media_check
+  check (media is null or (media->>'type' in ('gif', 'sticker') and (media->>'url') ~ '^(https://|/stickers/)'));

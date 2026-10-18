@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   DeleteRegular, ImageRegular, SendFilled, DismissRegular, ShareRegular, ArrowDownloadRegular, CopyRegular,
-  HeartRegular, HeartFilled, ChatRegular, MoreHorizontalRegular, LinkRegular, CheckmarkStarburstFilled, ArrowClockwiseRegular, ComposeRegular, EditRegular,
+  HeartRegular, HeartFilled, ChatRegular, MoreHorizontalRegular, LinkRegular, CheckmarkStarburstFilled, ArrowClockwiseRegular, ComposeRegular, EditRegular, StickerRegular,
 } from '@fluentui/react-icons'
 import { shareLink, copyText, toast } from '../lib/share.js'
 import { getFeed, getLikedIds, createPost, deletePost, uploadPostImage, checkPostImage, timeAgo, postUrl, postPhotos, MAX_PHOTOS } from '../lib/sellerPosts.js'
@@ -13,6 +13,8 @@ import { isVerified } from '../lib/plans.js'
 import { trackFeature } from '../lib/analytics.js'
 import { FullscreenViewer } from './PhotoGallery.jsx'
 import { editImage } from '../lib/editImage.jsx'
+import { imageSize, mediaOf, textOf } from '../lib/media.js'
+import MediaPicker, { MediaView } from './MediaPicker.jsx'
 import { EmptyState } from './ui/index.jsx'
 import './updates.css'
 
@@ -105,6 +107,8 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
   const close = () => (sheet ? onClose?.() : setOpen(false))
   const [body, setBody] = useState(readDraft)
   const [photos, setPhotos] = useState([]) // [{ file, url }]
+  const [gif, setGif] = useState(null) // a GIF replaces photos, like X
+  const [picker, setPicker] = useState(false)
   const [shops, setShops] = useState([])
   const [shopId, setShopId] = useState('')
   const [posting, setPosting] = useState(false)
@@ -167,17 +171,24 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
 
   async function submit(e) {
     e.preventDefault()
-    if (posting || (!body.trim() && !photos.length)) return
+    if (posting || (!body.trim() && !photos.length && !gif)) return
     setPosting(true); setError(null)
     try {
-      const images = await Promise.all(photos.map((p) => uploadPostImage(me, p.file)))
-      const row = await createPost({ listingId: shopId || null, userId: me, body, images })
+      let images, imageMeta
+      if (gif) { images = [gif.url]; imageMeta = [gif.w && gif.h ? { w: gif.w, h: gif.h } : null] }
+      else {
+        ;[images, imageMeta] = await Promise.all([
+          Promise.all(photos.map((p) => uploadPostImage(me, p.file))),
+          Promise.all(photos.map((p) => imageSize(p.file))),
+        ])
+      }
+      const row = await createPost({ listingId: shopId || null, userId: me, body, images, imageMeta })
       const shop = shops.find((s) => s.id === shopId)
       onPosted?.({ ...row, profiles: profile ? { id: me, ...profile } : null, business_listings: shop || null })
       trackFeature('updates.post', { photo: photos.length, shop: !!shopId })
       edit('')
       photos.forEach((p) => URL.revokeObjectURL(p.url))
-      setPhotos([]); close()
+      setPhotos([]); setGif(null); close()
       toast('Update posted')
     } catch (err) {
       setError(err.message)
@@ -210,6 +221,14 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
         <button type="button" className="cv-icon" aria-label="Close" onClick={close}><DismissRegular /></button>
       </div>
 
+      {gif && (
+        <div className="up-compose-photo up-compose-gif">
+          <MediaView media={gif} max={420} />
+          <button type="button" aria-label="Remove GIF" onClick={() => setGif(null)}><DismissRegular /></button>
+        </div>
+      )}
+      {picker && <MediaPicker only="gif" onPick={(m) => { setGif(m); setError(null) }} onClose={() => setPicker(false)} />}
+
       {photos.length > 0 && (
         <div className={`up-compose-photos n${photos.length}`}>
           {photos.map((p, i) => (
@@ -235,14 +254,17 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
       {error && <p className="up-error" role="alert">{error}</p>}
 
       <div className="up-compose-bar">
-        <label className={`up-tool ${photos.length >= MAX_PHOTOS ? 'off' : ''}`} aria-label="Add photos">
+        <label className={`up-tool ${photos.length >= MAX_PHOTOS || gif ? 'off' : ''}`} aria-label="Add photos">
           <ImageRegular /> <span>{photos.length ? `${photos.length}/${MAX_PHOTOS}` : 'Photos'}</span>
           {/* accept lists types as well as image/*: some installed (PWA) pickers on Android hide gallery apps for image/* alone */}
           <input type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.heic" multiple hidden disabled={photos.length >= MAX_PHOTOS}
             onChange={(e) => { const fs = [...(e.target.files || [])]; e.target.value = ''; pick(fs) }} />
         </label>
+        <button type="button" className={`up-tool up-gif-btn ${photos.length ? 'off' : ''}`} aria-label="Add a GIF" onClick={() => setPicker(true)} disabled={photos.length > 0}>
+          <span className="up-gif-ico">GIF</span>
+        </button>
         {left <= 60 && <small className={left <= 10 ? 'up-left warn' : 'up-left'}>{left}</small>}
-        <button className="ui-btn ui-btn--primary" disabled={posting || (!body.trim() && !photos.length)}>
+        <button className="ui-btn ui-btn--primary" disabled={posting || (!body.trim() && !photos.length && !gif)}>
           {posting ? (photos.length ? 'Uploading…' : 'Posting…') : 'Post'}
         </button>
       </div>
@@ -261,6 +283,8 @@ function Comments({ post, me, onCount, onNeedSignIn, autoFocus }) {
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const [replyTo, setReplyTo] = useState(null) // the comment being answered
+  const [media, setMedia] = useState(null) // a GIF or sticker to send
+  const [picker, setPicker] = useState(false)
   const [likedIds, setLikedIds] = useState(() => new Set())
   const [openThreads, setOpenThreads] = useState(() => new Set())
   const inputRef = useRef(null)
@@ -287,13 +311,13 @@ function Comments({ post, me, onCount, onNeedSignIn, autoFocus }) {
   async function send(e) {
     e?.preventDefault()
     const body = text.trim()
-    if (!body || sending) return
+    if ((!body && !media) || sending) return
     setSending(true)
     try {
-      const c = await addComment(post.id, me, body, replyTo?.id || null)
+      const c = await addComment(post.id, me, body, replyTo?.id || null, media)
       setList((l) => [...(l || []).map((x) => (x.id === replyTo?.id ? { ...x, reply_count: (x.reply_count || 0) + 1 } : x)), c])
       onCount(1)
-      setText(''); setReplyTo(null)
+      setText(''); setReplyTo(null); setMedia(null)
       trackFeature(replyTo ? 'updates.reply' : 'updates.comment')
     } catch {
       toast('Your comment didn’t send. Try again.')
@@ -340,7 +364,8 @@ function Comments({ post, me, onCount, onNeedSignIn, autoFocus }) {
         <Link to={`/profile/${c.user_id}`}><Avatar src={p.avatar_url} name={p.full_name || p.username} size={isReply ? 26 : 30} /></Link>
         <div className="up-comment-bubble">
           <Link to={`/profile/${c.user_id}`} className="up-comment-name">{p.full_name || p.username || 'Someone'}</Link>
-          <p><Linkified text={c.body} /></p>
+          {textOf(c) && <p><Linkified text={textOf(c)} /></p>}
+          {mediaOf(c) && <MediaView media={mediaOf(c)} max={isReply ? 180 : 220} />}
         </div>
         <div className="up-comment-meta">
           <time>{timeAgo(c.created_at)}</time>
@@ -385,7 +410,15 @@ function Comments({ post, me, onCount, onNeedSignIn, autoFocus }) {
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }}
           />
-          <button className="up-send" aria-label="Send comment" disabled={sending || !text.trim()}><SendFilled /></button>
+          <button type="button" className="up-media-btn" aria-label="GIFs and stickers" onClick={() => setPicker(true)}><StickerRegular /></button>
+          <button className="up-send" aria-label="Send comment" disabled={sending || (!text.trim() && !media)}><SendFilled /></button>
+          {media && (
+            <div className="up-reply-media">
+              <MediaView media={media} max={120} />
+              <button type="button" aria-label="Remove" onClick={() => setMedia(null)}><DismissRegular /></button>
+            </div>
+          )}
+          {picker && <MediaPicker onPick={setMedia} onClose={() => setPicker(false)} />}
         </form>
       ) : (
         <button type="button" className="up-signin" onClick={onNeedSignIn}>Sign in to comment</button>
@@ -414,7 +447,10 @@ export function PostCard({ post, me, liked: likedAtStart = false, detail = false
   const [viewer, setViewer] = useState(null) // index of the photo open full screen
   const [burst, setBurst] = useState(0)
   const pics = postPhotos(post)
-  const [ratio, setRatio] = useState(null) // a single photo keeps its own shape, like X
+  // a single photo keeps its own shape, like X: from the size saved at upload, else measured on load
+  const [measured, setMeasured] = useState(null)
+  const saved = post.image_meta?.[0]
+  const ratio = fitRatio(saved?.w, saved?.h) || measured
   const busy = useRef(false)
   const lastTap = useRef(0)
   const tapTimer = useRef(null)
@@ -491,7 +527,7 @@ export function PostCard({ post, me, liked: likedAtStart = false, detail = false
             <div key={src} className="up-photo" onClick={(e) => tapPhoto(i, e.timeStamp)} role="button" tabIndex={0} aria-label={`Open photo ${i + 1}, double tap to like`}
               onKeyDown={(e) => e.key === 'Enter' && setViewer(i)}>
               <img src={img(src, pics.length > 1 ? 640 : 960)} alt="" loading={detail ? 'eager' : 'lazy'} decoding="async"
-                onLoad={pics.length === 1 ? (e) => setRatio(fitRatio(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)) : undefined} />
+                onLoad={pics.length === 1 && !saved ? (e) => setMeasured(fitRatio(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)) : undefined} />
             </div>
           ))}
           {burst > 0 && <HeartFilled key={burst} className="up-burst" aria-hidden="true" />}

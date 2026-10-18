@@ -116,3 +116,10 @@
 .cv-compose textarea:focus { background: var(--bg); border-color: var(--border-strong); }
 .cv-send { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--text); color: var(--bg); display: grid; place-items: center; font-size: 20px; cursor: pointer; flex: none; }
 .cv-send:disabled { opacity: 0.3; cursor: default; }
+
+/* GIFs and stickers in chat */
+.cv-bubble--media { padding: 4px; }
+.cv-bubble--media .cv-text { display: block; padding: 4px 8px 0; }
+.cv-bubble--media .mv--gif { border-radius: 12px; }
+.cv-bubble--bare { background: none !important; box-shadow: none !important; border: 0 !important; padding: 0; }
+.cv-bubble--bare .cv-meta { display: inline-block; margin-top: 2px; padding: 1px 6px; border-radius: 999px; background: var(--surface-container); }

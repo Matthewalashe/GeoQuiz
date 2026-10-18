@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { ArrowLeftRegular, SendFilled, EmojiRegular, CheckmarkStarburstFilled, StoreMicrosoftRegular, PaymentRegular, ArrowClockwiseRegular } from '@fluentui/react-icons'
+import { ArrowLeftRegular, SendFilled, EmojiRegular, CheckmarkStarburstFilled, StoreMicrosoftRegular, PaymentRegular, ArrowClockwiseRegular, StickerRegular } from '@fluentui/react-icons'
+import MediaPicker, { MediaView } from './MediaPicker.jsx'
+import { mediaOf, textOf } from '../lib/media.js'
 import { supabase } from '../lib/supabase.js'
 import {
   getMessages, subscribeToMessages, sendMessage, markAsRead, createTypingChannel, getUserProfile, trackPresence,
@@ -44,6 +46,7 @@ export default function ChatView({ conversationId, session, embedded = false }) 
   const [typing, setTyping] = useState(false)
   const [online, setOnline] = useState([])
   const [showEmoji, setShowEmoji] = useState(false)
+  const [picker, setPicker] = useState(false)
   const [otherRead, setOtherRead] = useState(null)
   const [paying, setPaying] = useState(false)
   const listRef = useRef(null)
@@ -107,7 +110,7 @@ export default function ChatView({ conversationId, session, embedded = false }) 
   }, [conversationId, me])
 
   const deliver = useCallback(async (local) => {
-    const saved = await sendMessage(conversationId, me, local.content)
+    const saved = await sendMessage(conversationId, me, local._media ? '' : local.content, false, local._media || null)
     setMessages((prev) => {
       if (!saved) return prev.map((m) => (m.id === local.id ? { ...m, _failed: true } : m))
       if (prev.some((m) => m.id === saved.id)) return prev.filter((m) => m.id !== local.id) // realtime got there first
@@ -121,6 +124,15 @@ export default function ChatView({ conversationId, session, embedded = false }) 
     setInput(''); setShowEmoji(false)
     if (inputRef.current) inputRef.current.style.height = 'auto'
     const local = { id: `local-${Date.now()}`, _local: true, conversation_id: conversationId, sender_id: me, content, created_at: new Date().toISOString() }
+    setMessages((prev) => [...prev, local])
+    scrollDown(true)
+    deliver(local)
+  }
+
+  // a GIF or sticker goes straight away, like WhatsApp
+  function sendMedia(media) {
+    if (!me) return
+    const local = { id: `local-${Date.now()}`, _local: true, _media: media, media, conversation_id: conversationId, sender_id: me, content: media.type === 'gif' ? 'GIF' : 'Sticker', created_at: new Date().toISOString() }
     setMessages((prev) => [...prev, local])
     scrollDown(true)
     deliver(local)
@@ -182,13 +194,17 @@ export default function ChatView({ conversationId, session, embedded = false }) 
           const mine = m.sender_id === me
           const newDay = !prev || !sameDay(prev.created_at, m.created_at)
           const tail = !next || next.sender_id !== m.sender_id || !sameDay(next.created_at, m.created_at)
+          const media = mediaOf(m)
+          const words = textOf(m)
+          const bare = media?.type === 'sticker' && !words
           return (
             <div key={m.id}>
               {newDay && <div className="cv-day"><span>{dayLabel(m.created_at)}</span></div>}
               <div className={`cv-row ${mine ? 'cv-row--mine' : ''} ${tail ? 'cv-row--tail' : ''}`}>
-                <div className={`cv-bubble ${mine ? 'cv-bubble--mine' : ''} ${m.is_official ? 'cv-bubble--official' : ''}`}>
+                <div className={`cv-bubble ${mine ? 'cv-bubble--mine' : ''} ${m.is_official ? 'cv-bubble--official' : ''} ${media ? 'cv-bubble--media' : ''} ${bare ? 'cv-bubble--bare' : ''}`}>
                   {m.is_official && <div className="cv-official">Wanda team</div>}
-                  <span className="cv-text">{m.content}</span>
+                  {media && <MediaView media={media} max={media.type === 'sticker' ? 150 : 240} />}
+                  {words && <span className="cv-text">{words}</span>}
                   <span className="cv-meta">{timeOf(m.created_at)}{mine && <Ticks status={status(m)} />}</span>
                 </div>
               </div>
@@ -206,6 +222,8 @@ export default function ChatView({ conversationId, session, embedded = false }) 
       )}
       <div className="cv-compose">
         <button className={`cv-icon ${showEmoji ? 'on' : ''}`} onClick={() => setShowEmoji((v) => !v)} aria-label="Emoji"><EmojiRegular /></button>
+        <button className="cv-icon" onClick={() => { setShowEmoji(false); setPicker(true) }} aria-label="GIFs and stickers"><StickerRegular /></button>
+        {picker && <MediaPicker onPick={sendMedia} onClose={() => setPicker(false)} />}
         <textarea ref={inputRef} rows={1} value={input} placeholder="Message" onChange={onInput}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }} />
         <button className="cv-send" onClick={send} disabled={!input.trim()} aria-label="Send"><SendFilled /></button>

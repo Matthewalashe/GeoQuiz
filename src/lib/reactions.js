@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js'
+import { mediaText, mediaFallbackText } from './media.js'
 
 // ═══ LIKES ═══
 
@@ -40,18 +41,29 @@ const COMMENT_COLS = 'id, body, created_at, user_id, parent_id, like_count, repl
 
 /** Comments on an update, oldest first, with replies (parent_id) and like counts. */
 export async function getComments(postId) {
-  let { data, error } = await supabase.from('post_comments').select(COMMENT_COLS).eq('post_id', postId).order('created_at', { ascending: true }).limit(200)
+  // '*' brings media (GIFs and stickers) too once the 18 October update has run
+  let { data, error } = await supabase.from('post_comments').select('*').eq('post_id', postId).order('created_at', { ascending: true }).limit(200)
+  if (error) ({ data, error } = await supabase.from('post_comments').select(COMMENT_COLS).eq('post_id', postId).order('created_at', { ascending: true }).limit(200))
   // before the 16 October update: no replies or comment likes yet
   if (error) ({ data, error } = await supabase.from('post_comments').select('id, body, created_at, user_id').eq('post_id', postId).order('created_at', { ascending: true }).limit(200))
   if (error) { console.error('getComments:', error.message); return [] }
   return attachCommentProfiles(data || [])
 }
 
-export async function addComment(postId, userId, body, parentId = null) {
-  const row = { post_id: postId, user_id: userId, body: body.trim(), ...(parentId ? { parent_id: parentId } : {}) }
-  let { data, error } = await supabase.from('post_comments').insert(row).select(COMMENT_COLS).single()
+/** A comment or reply; `media` is a GIF or sticker ({ type, url, w, h, label }). */
+export async function addComment(postId, userId, body, parentId = null, media = null) {
+  const text = (body || '').trim() || (media ? mediaText(media) : '')
+  const row = { post_id: postId, user_id: userId, body: text, ...(parentId ? { parent_id: parentId } : {}), ...(media ? { media } : {}) }
+  let { data, error } = await supabase.from('post_comments').insert(row).select('*').single()
+  // before the 18 October update there's no media column: carry the GIF or sticker in the text
+  if (error && media && /media|column/i.test(error.message)) {
+    delete row.media
+    row.body = (body || '').trim() ? `${body.trim()}
+${mediaFallbackText(media)}` : mediaFallbackText(media)
+    ;({ data, error } = await supabase.from('post_comments').insert(row).select(COMMENT_COLS).single())
+  }
   if (error && /parent_id|like_count|column/i.test(error.message)) {
-    ;({ data, error } = await supabase.from('post_comments').insert({ post_id: postId, user_id: userId, body: body.trim() }).select('id, body, created_at, user_id').single())
+    ;({ data, error } = await supabase.from('post_comments').insert({ post_id: postId, user_id: userId, body: row.body }).select('id, body, created_at, user_id').single())
   }
   if (error) throw error
   // Attach profile for the commenter

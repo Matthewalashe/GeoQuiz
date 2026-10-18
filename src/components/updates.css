@@ -223,3 +223,16 @@
 .up-compose-photo button.up-photo-edit { top: auto; bottom: 6px; right: 6px; width: 28px; height: 28px; }
 .up-compose-photos .up-compose-photo button { top: 4px; right: 4px; width: 26px; height: 26px; }
 .up-compose-photos .up-compose-photo button.up-photo-edit { top: auto; bottom: 4px; }
+
+/* GIFs and stickers in updates and comments */
+.up-gif-btn { border: 0; background: none; font: inherit; cursor: pointer; }
+.up-gif-ico { display: inline-grid; place-items: center; height: 20px; padding: 0 5px; border: 2px solid currentColor; border-radius: 5px; font-size: 0.68rem; font-weight: 900; letter-spacing: 0.04em; }
+.up-compose-gif { max-width: 420px; }
+.up-compose-gif .mv { border-radius: 14px; }
+.up-media-btn { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: none; color: var(--text-secondary); font-size: 20px; cursor: pointer; }
+.up-media-btn:hover { color: var(--text); background: var(--surface-container); }
+.up-reply:has(.up-reply-media) { flex-wrap: wrap; border-radius: 18px; }
+.up-reply-media { order: -1; flex: 1 0 100%; position: relative; display: flex; align-items: flex-start; gap: 6px; padding: 6px 0 2px; }
+.up-reply-media .mv { width: 120px; }
+.up-reply-media button { display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--surface-container); color: var(--text); cursor: pointer; }
+.up-comment-bubble .mv { margin-top: 4px; }

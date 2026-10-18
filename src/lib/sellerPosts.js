@@ -68,7 +68,7 @@ export async function getLikedIds(postIds, userId) {
 export const getRecentPosts = (limit = 12) => getFeed({ limit }).catch(() => [])
 export const getProfilePosts = (userId) => getFeed({ userId, limit: 50 }).catch(() => [])
 /** Post an update. Throws an Error with a message people can act on. */
-export async function createPost({ listingId = null, userId, body, imageUrl = null, images = null }) {
+export async function createPost({ listingId = null, userId, body, imageUrl = null, images = null, imageMeta = null }) {
   if (!supabase) throw new Error('Wanda is offline right now. Try again in a moment.')
   if (!userId) throw new Error('Sign in to post an update.')
   const text = (body || '').trim().slice(0, 500)
@@ -80,16 +80,20 @@ export async function createPost({ listingId = null, userId, body, imageUrl = nu
     body: text,
     image_url: photos[0] || null, // the first photo, for older app versions
     ...(photos.length > 1 ? { images: photos } : {}),
+    // each photo's width and height, so the feed keeps its space before it loads (like X)
+    ...(imageMeta?.some(Boolean) ? { image_meta: photos.map((_, i) => imageMeta[i] || null) } : {}),
     // the table expects an expiry; updates stay up
     expires_at: new Date(Date.now() + 100 * 365 * 864e5).toISOString(),
   }
   if (listingId) row.listing_id = listingId
   let { data, error } = await supabase.from('seller_posts').insert(row).select().single()
   if (error && staleSession(error) && await refreshed()) ({ data, error } = await supabase.from('seller_posts').insert(row).select().single())
-  // before the 16 October update there is no images column: keep the first photo
-  if (error && row.images && /images|column/i.test(error.message)) {
-    delete row.images
-    ;({ data, error } = await supabase.from('seller_posts').insert(row).select().single())
+  // an older database may lack image_meta (18 Oct) or images (16 Oct): drop what it doesn't know and retry
+  for (const col of ['image_meta', 'images']) {
+    if (error && row[col] && new RegExp(`${col}|column`, 'i').test(error.message)) {
+      delete row[col]
+      ;({ data, error } = await supabase.from('seller_posts').insert(row).select().single())
+    }
   }
   if (error) {
     if (/row-level security|permission/i.test(error.message)) throw new Error('Your session has ended. Sign in again to post.')
