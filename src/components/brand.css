@@ -22,3 +22,37 @@
 .bs-item { display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem auto; gap: 0.5rem; align-items: center; }
 .bs-item input { padding: 0.6rem 0.7rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; font-size: 0.9rem; min-width: 0; }
 .bs-item input:focus { outline: none; border-color: #F5C518; }
+
+/* listing form: logo, photos and draft (ListBusiness.jsx) */
+.lb-draft { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border-radius: 14px; background: var(--wanda-gold-soft, rgba(245, 197, 24, 0.16)); font-size: 0.88rem; }
+.lb-draft svg { flex: none; font-size: 18px; }
+.lb-draft span { flex: 1; }
+.lb-draft button { flex: none; background: none; border: 0; padding: 4px 2px; font: inherit; font-weight: 800; text-decoration: underline; color: inherit; cursor: pointer; }
+.lb-logo-row { display: flex; align-items: center; gap: 14px; }
+.lb-logo-row > div { display: grid; gap: 3px; min-width: 0; }
+.lb-logo-row small { color: var(--text-secondary); font-size: 0.82rem; line-height: 1.4; }
+.lb-logo-actions { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.lb-logo-actions .ui-btn { min-height: 36px; padding: 0 12px; font-size: 0.85rem; }
+.lb-logo-pick { position: relative; flex: none; display: grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; border: 2px dashed var(--border-strong, var(--border)); background: var(--surface-container); color: var(--text-secondary); font-size: 28px; cursor: pointer; overflow: hidden; padding: 0; }
+.lb-logo-pick.has { border: 1px solid var(--border); background: #fff; }
+.lb-logo-pick img { width: 100%; height: 100%; object-fit: cover; }
+.lb-busy { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(15, 20, 25, 0.45); }
+.lb-busy::after { content: ''; width: 24px; height: 24px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.35); border-top-color: #fff; animation: lb-spin 0.8s linear infinite; }
+@keyframes lb-spin { to { transform: rotate(360deg); } }
+.lb-photos-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)) !important; }
+.lb-photo-thumb { overflow: hidden !important; border-radius: 12px !important; }
+.lb-photo-thumb img { border-radius: 12px !important; }
+.lb-photo-thumb .lb-busy { border-radius: 12px; }
+.lb-photo-btn { position: absolute; display: grid; place-items: center; border: 0; border-radius: 999px; background: rgba(15, 20, 25, 0.72); color: #fff; cursor: pointer; font: inherit; }
+.lb-photo-del, .lb-photo-edit { top: 6px; width: 28px; height: 28px; font-size: 15px; }
+.lb-photo-del { right: 6px; }
+.lb-photo-edit { right: 38px; }
+.lb-photo-first { left: 6px; bottom: 6px; padding: 3px 8px; font-size: 0.68rem; font-weight: 700; }
+.lb-cover-tag { position: absolute; left: 6px; bottom: 6px; padding: 3px 8px; border-radius: 999px; background: #F5C518; color: #0f1419; font-style: normal; font-size: 0.68rem; font-weight: 800; }
+.lb-photo-add { border-radius: 12px !important; background: none; font: inherit; }
+.bs-ok { flex: none; margin-left: auto; color: #16a34a; font-size: 18px; }
+.bs-file { flex-wrap: wrap; }
+.bs-cover { width: 100%; max-height: 120px; object-fit: cover; border-radius: 10px; }
+.lb-review-logo img { object-fit: cover; background: #fff; }
+.lb-review-contact > div, .lb-review-area { display: flex; align-items: center; gap: 6px; }
+.lb-review-contact svg, .lb-review-area svg { flex: none; font-size: 16px; color: var(--text-secondary); }

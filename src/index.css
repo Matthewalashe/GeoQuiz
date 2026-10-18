@@ -4472,3 +4472,9 @@ button:disabled, .btn:disabled, [role="button"]:disabled {
   .ev-grid { grid-template-columns: repeat(4, 1fr); }
   
 }
+
+/* Messages tab badge; the header keeps Messages only on wide screens (phones use the tab) */
+.tab-icon { position: relative; }
+.tab-badge { position: absolute; top: -4px; right: -2px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #f4212e; color: #fff; font-size: 0.62rem; font-weight: 800; line-height: 17px; text-align: center; border: 2px solid var(--surface-elevated, var(--bg)); box-sizing: content-box; }
+.tab-item.active { font-weight: 800; }
+.tab-item.active .tab-label { font-weight: 800; }

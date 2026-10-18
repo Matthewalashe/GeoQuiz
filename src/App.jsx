@@ -2,9 +2,10 @@ import './auth.css'
 import { Routes, Route, useLocation, Link, Navigate } from 'react-router-dom'
 import { useState, useEffect, Component } from 'react'
 import {
-  HomeRegular, CompassNorthwestRegular, PlayCircleRegular,
-  TicketDiagonalRegular, PersonRegular, WrenchRegular, StoreMicrosoftRegular
+  HomeRegular, HomeFilled, CompassNorthwestRegular, CompassNorthwestFilled, PlayCircleRegular, PlayCircleFilled,
+  TicketDiagonalRegular, TicketDiagonalFilled, ChatRegular, ChatFilled, WrenchRegular, WrenchFilled, StoreMicrosoftRegular
 } from '@fluentui/react-icons'
+import { getUnreadCount as getUnreadMsgCount } from './lib/messaging.js'
 import { createNotification, broadcastToBusinessUsers } from './lib/push.js'
 
 // ─── ERROR BOUNDARY ───────────────────────────────────────
@@ -128,6 +129,14 @@ export default function App() {
 
   const [dailyToast, setDailyToast] = useState(null)
   const [session, setSession] = useState(null)
+  // unread messages for the Messages tab (refreshed on each page change)
+  const [unreadMsgs, setUnreadMsgs] = useState(0)
+  useEffect(() => {
+    if (!session?.user?.id) return
+    let live = true
+    getUnreadMsgCount().then((n) => { if (live) setUnreadMsgs(n || 0) }).catch(() => {})
+    return () => { live = false }
+  }, [session?.user?.id, location.pathname])
   const [authReady, setAuthReady] = useState(false)
   const [walletTab, setWalletTab] = useState(null) // null = closed, 'coins' | 'naira'
 
@@ -315,29 +324,31 @@ export default function App() {
             <img src="/wanda-logo.png" alt="" /><b>WANDA</b>
           </Link>
           <Link to="/" className={`tab-item ${location.pathname === '/' ? 'active' : ''}`}>
-            <span className="tab-icon"><HomeRegular fontSize={24} /></span>
+            <span className="tab-icon">{location.pathname === '/' ? <HomeFilled fontSize={24} /> : <HomeRegular fontSize={24} />}</span>
             <span className="tab-label">Home</span>
           </Link>
           <Link to="/explore" className={`tab-item ${location.pathname.startsWith('/explore') ? 'active' : ''}`}>
-            <span className="tab-icon"><CompassNorthwestRegular fontSize={24} /></span>
+            <span className="tab-icon">{location.pathname.startsWith('/explore') ? <CompassNorthwestFilled fontSize={24} /> : <CompassNorthwestRegular fontSize={24} />}</span>
             <span className="tab-label">Explore</span>
           </Link>
           {/* Games and Wanda World share one button; the Play hub opens both */}
           <Link to="/play" className={`tab-item tab-item--world ${location.pathname === '/play' ? 'active' : ''}`}>
-            <span className="tab-icon"><PlayCircleRegular fontSize={24} /></span>
+            <span className="tab-icon">{location.pathname === '/play' ? <PlayCircleFilled fontSize={24} /> : <PlayCircleRegular fontSize={24} />}</span>
             <span className="tab-label">Play</span>
           </Link>
           <Link to="/pass" className={`tab-item ${location.pathname === '/pass' || location.pathname.startsWith('/pass/') ? 'active' : ''}`}>
-            <span className="tab-icon"><TicketDiagonalRegular fontSize={24} /></span>
+            <span className="tab-icon">{location.pathname === '/pass' || location.pathname.startsWith('/pass/') ? <TicketDiagonalFilled fontSize={24} /> : <TicketDiagonalRegular fontSize={24} />}</span>
             <span className="tab-label">Events</span>
           </Link>
           <Link to="/handymen" className={`tab-item tab-desktop ${location.pathname === '/handymen' ? 'active' : ''}`}>
-            <span className="tab-icon"><WrenchRegular fontSize={24} /></span>
+            <span className="tab-icon">{location.pathname === '/handymen' ? <WrenchFilled fontSize={24} /> : <WrenchRegular fontSize={24} />}</span>
             <span className="tab-label">Artisans</span>
           </Link>
-          <Link to="/me" className={`tab-item ${location.pathname === '/dashboard' || location.pathname === '/me' || (session?.user?.id && location.pathname.startsWith(`/profile/${session.user.id}`)) || location.pathname === '/profile/edit' ? 'active' : ''}`}>
-            <span className="tab-icon"><PersonRegular fontSize={24} /></span>
-            <span className="tab-label">Me</span>
+          {/* Messages has the tab; your profile is in the menu (avatar, top right), like X */}
+          <Link to={session ? '/messages' : '/auth?redirect=%2Fmessages'} className={`tab-item ${location.pathname.startsWith('/messages') ? 'active' : ''}`}>
+            <span className="tab-icon">{location.pathname.startsWith('/messages') ? <ChatFilled fontSize={24} /> : <ChatRegular fontSize={24} />}
+              {unreadMsgs > 0 && <span className="tab-badge">{unreadMsgs > 9 ? '9+' : unreadMsgs}</span>}</span>
+            <span className="tab-label">Messages</span>
           </Link>
           <Link to="/list-your-business" className="tab-cta"><StoreMicrosoftRegular fontSize={20} /> List your business</Link>
         </nav>

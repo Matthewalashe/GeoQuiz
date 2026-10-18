@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
 import { img, isImageUrl } from '../../lib/imageOptimizer.js'
+import { isPrivateDoc, openPrivateDoc } from '../../lib/upload.js'
+
+// private certificates open through a 10-minute link (the tab opens first so it isn't blocked)
+async function openDoc(value) {
+  const tab = window.open('', '_blank')
+  try { const url = await openPrivateDoc(value); if (tab) tab.location.href = url; else window.location.href = url }
+  catch (e) { tab?.close(); window.alert(e.message) }
+}
 
 const FILTERS = [
   { id: 'pending', label: 'Waiting' },
@@ -80,10 +88,12 @@ export default function BrandReview({ onToast }) {
                     </header>
                     <dl>
                       <div><dt>CAC</dt><dd>{m ? <>{m[1] || 'RC'} {m[2]} <small>({CAC_KIND[m[1] || 'RC']})</small></> : l.cac_number || 'Not given'}</dd></div>
-                      <div><dt>Certificate</dt><dd>{l.cac_doc_url ? <a href={l.cac_doc_url} target="_blank" rel="noreferrer">Open {isPdf ? 'PDF' : 'image'}</a> : 'Not uploaded'}</dd></div>
+                      <div><dt>Certificate</dt><dd>{!l.cac_doc_url ? 'Not uploaded' : isPrivateDoc(l.cac_doc_url)
+                        ? <button type="button" className="admin-btn" onClick={() => openDoc(l.cac_doc_url)}>Open {isPdf ? 'PDF' : 'certificate'} (private)</button>
+                        : <a href={l.cac_doc_url} target="_blank" rel="noreferrer">Open {isPdf ? 'PDF' : 'image'}</a>}</dd></div>
                       {l.brand_slug && <div><dt>Page</dt><dd><a href={`/brand/${l.brand_slug}`} target="_blank" rel="noreferrer">/brand/{l.brand_slug}</a></dd></div>}
                     </dl>
-                    {l.cac_doc_url && !isPdf && <a href={l.cac_doc_url} target="_blank" rel="noreferrer"><img className="br-doc" src={img(l.cac_doc_url, 640)} alt={`CAC certificate for ${l.name}`} /></a>}
+                    {l.cac_doc_url && !isPdf && !isPrivateDoc(l.cac_doc_url) && <a href={l.cac_doc_url} target="_blank" rel="noreferrer"><img className="br-doc" src={img(l.cac_doc_url, 640)} alt={`CAC certificate for ${l.name}`} /></a>}
                     {filter !== 'approved' ? (
                       <footer>
                         <label>/brand/

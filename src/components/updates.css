@@ -220,3 +220,6 @@
 .up-reply:has(.up-replying) { flex-wrap: wrap; border-radius: 18px; }
 .up-replying { flex: 1 0 100%; display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-secondary); }
 .up-replying button { background: none; border: 0; padding: 2px; color: inherit; cursor: pointer; display: inline-flex; }
+.up-compose-photo button.up-photo-edit { top: auto; bottom: 6px; right: 6px; width: 28px; height: 28px; }
+.up-compose-photos .up-compose-photo button { top: 4px; right: 4px; width: 26px; height: 26px; }
+.up-compose-photos .up-compose-photo button.up-photo-edit { top: auto; bottom: 4px; }

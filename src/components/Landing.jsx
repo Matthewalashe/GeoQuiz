@@ -193,17 +193,20 @@ export default function Landing({ session, profile }) {
               {isImageUrl(profile?.avatar_url) ? <img src={img(profile.avatar_url, 96)} alt="" onError={hide} /> : <span>{name ? name.charAt(0) : ''}</span>}
               <i aria-hidden="true"><AddRegular /></i>
             </span>
-            <small>Your update</small>
+            <small>You</small>
           </Link>
           {posts === null ? <Skeletons n={4} className="ho-story" />
             : posts.map((p) => {
               const shop = p.business_listings?.id ? p.business_listings : null
               const who = shop?.name || p.profiles?.full_name || p.profiles?.username || 'Someone'
               // like a WhatsApp status: the photo that was posted, or the words on a colour
-              const tone = STORY_TONES[[...p.id].reduce((n, c) => n + c.charCodeAt(0), 0) % STORY_TONES.length]
+              const hash = [...p.id].reduce((n, c) => n + c.charCodeAt(0), 0)
+              const tone = STORY_TONES[hash % STORY_TONES.length]
+              // each person keeps their own ring colour (by who posted), like a set of coloured beads
+              const ringNo = [...String(p.listing_id || p.user_id || p.id)].reduce((n, c) => n + c.charCodeAt(0), 0) % 6
               return (
                 <Link key={p.id} to={`/updates/${p.id}`} className="ho-story" aria-label={`Update from ${who}`}>
-                  <span className={`ho-story-ring ${p.fresh ? 'fresh' : ''}`}>
+                  <span className={`ho-story-ring ring-${ringNo} ${p.fresh ? 'fresh' : ''}`}>
                     {isImageUrl(p.image_url)
                       ? <img src={img(p.image_url, 160)} alt="" loading="lazy" onError={hide} />
                       : <span className="ho-story-text" style={tone}><i>{(p.body || '').trim().slice(0, 60) || who}</i></span>}

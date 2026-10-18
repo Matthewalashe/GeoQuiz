@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { editImage } from '../lib/editImage.jsx'
 import { useNavigate } from 'react-router-dom'
 import { CameraRegular, DismissRegular } from '@fluentui/react-icons'
 import { supabase, getProfile, updateProfile, uploadProfileImage, uploadCoverImage } from '../lib/supabase.js'
@@ -40,7 +41,12 @@ export default function ProfileEdit() {
   if (!form) return <div className="pe"><div className="pe-head"><span /></div><div className="pf-cover bz-skel" /></div>
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value.slice(0, LIMITS[k]) }))
-  const pick = (setter) => (e) => { const f = e.target.files?.[0]; if (f) setter({ file: f, url: URL.createObjectURL(f) }); e.target.value = '' }
+  const pick = (setter, opts) => async (e) => {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    const edited = f && await editImage(f, opts)
+    if (edited) setter({ file: edited, url: URL.createObjectURL(edited) })
+  }
 
   async function save() {
     const name = form.full_name.trim().replace(/\s+/g, ' ')
@@ -89,12 +95,12 @@ export default function ProfileEdit() {
       <button type="button" className="pe-cover" style={coverSrc ? { backgroundImage: `url(${coverSrc})` } : undefined} onClick={() => coverInput.current?.click()} aria-label="Change cover photo">
         <span className="pe-cam"><CameraRegular /></span>
       </button>
-      <input ref={coverInput} type="file" accept="image/*" hidden onChange={pick(setCover)} />
+      <input ref={coverInput} type="file" accept="image/*" hidden onChange={pick(setCover, { title: 'Cover photo', ratios: ['3:1'], ratio: '3:1' })} />
       <button type="button" className="pe-avatar" onClick={() => avatarInput.current?.click()} aria-label="Change profile photo">
         {avatarSrc ? <img src={avatarSrc} alt="" /> : <span>{(form.full_name || '?').charAt(0).toUpperCase()}</span>}
         <span className="pe-cam"><CameraRegular /></span>
       </button>
-      <input ref={avatarInput} type="file" accept="image/*" hidden onChange={pick(setAvatar)} />
+      <input ref={avatarInput} type="file" accept="image/*" hidden onChange={pick(setAvatar, { title: 'Profile photo', ratios: ['1:1'], ratio: '1:1', round: true, maxSize: 800 })} />
 
       <div className="pe-form">
         {error && <p className="pe-err" role="alert">{error}</p>}

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { editImage } from '../lib/editImage.jsx'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { goBack } from '../lib/nav.js'
 import {
@@ -278,7 +279,7 @@ export default function CreateEvent() {
           <label className="ce-f"><span>About (optional)</span><textarea className="ce-in" rows={4} maxLength={2000} placeholder="What should guests expect? Dress code, line-up, what to bring…" value={form.description} onChange={(e) => update('description', e.target.value)} /></label>
           <label className={`ce-poster ${imageUrl ? 'has' : ''}`}>
             {imageUrl ? <img src={imageUrl} alt="Event poster preview" /> : <span><ImageRegular /><b>Add a poster or photo</b><small>Events with a poster get far more RSVPs</small></span>}
-            <input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) setImage(f); e.target.value = '' }} />
+            <input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; const ed = f && await editImage(f, { title: 'Event image', ratios: ['4:5', '1:1', '16:9'], ratio: '4:5' }); if (ed) setImage(ed) }} />
           </label>
         </section>
       )}
@@ -406,7 +407,7 @@ export default function CreateEvent() {
           )}
           <div className="ce-subhead">Organiser (optional)</div>
           <div className="ce-org">
-            <label className="ce-logo">{logoUrl ? <img src={logoUrl} alt="Logo preview" /> : <ImageRegular />}<input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) setLogo(f); e.target.value = '' }} /></label>
+            <label className="ce-logo">{logoUrl ? <img src={logoUrl} alt="Logo preview" /> : <ImageRegular />}<input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; const ed = f && await editImage(f, { title: 'Organiser logo', ratios: ['1:1'], ratio: '1:1', fit: true, round: true, maxSize: 640 }); if (ed) setLogo(ed) }} /></label>
             <input className="ce-in" placeholder="Brand or organiser name" maxLength={80} value={form.organizerName} onChange={(e) => update('organizerName', e.target.value)} />
           </div>
           <div className="ce-subhead">Sponsors (optional)</div>

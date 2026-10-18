@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   DeleteRegular, ImageRegular, SendFilled, DismissRegular, ShareRegular, ArrowDownloadRegular, CopyRegular,
-  HeartRegular, HeartFilled, ChatRegular, MoreHorizontalRegular, LinkRegular, CheckmarkStarburstFilled, ArrowClockwiseRegular, ComposeRegular,
+  HeartRegular, HeartFilled, ChatRegular, MoreHorizontalRegular, LinkRegular, CheckmarkStarburstFilled, ArrowClockwiseRegular, ComposeRegular, EditRegular,
 } from '@fluentui/react-icons'
 import { shareLink, copyText, toast } from '../lib/share.js'
 import { getFeed, getLikedIds, createPost, deletePost, uploadPostImage, checkPostImage, timeAgo, postUrl, postPhotos, MAX_PHOTOS } from '../lib/sellerPosts.js'
@@ -12,6 +12,7 @@ import { supabase } from '../lib/supabase.js'
 import { isVerified } from '../lib/plans.js'
 import { trackFeature } from '../lib/analytics.js'
 import { FullscreenViewer } from './PhotoGallery.jsx'
+import { editImage } from '../lib/editImage.jsx'
 import { EmptyState } from './ui/index.jsx'
 import './updates.css'
 
@@ -146,6 +147,14 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
     if (ok.length) setPhotos((ps) => [...ps, ...ok].slice(0, MAX_PHOTOS))
   }
 
+  async function retouch(i) {
+    const p = photosRef.current[i]
+    if (!p) return
+    const edited = await editImage(p.file, { title: 'Edit photo', ratios: ['original', '1:1', '4:5', '16:9'] })
+    if (!edited) return
+    setPhotos((ps) => ps.map((x, k) => { if (k !== i) return x; URL.revokeObjectURL(x.url); return { file: edited, url: URL.createObjectURL(edited) } }))
+  }
+
   function unpick(i) {
     setPhotos((ps) => { URL.revokeObjectURL(ps[i].url); return ps.filter((_, k) => k !== i) })
   }
@@ -207,6 +216,7 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
             <div key={p.url} className="up-compose-photo">
               <img src={p.url} alt={`Photo ${i + 1}`} />
               <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => unpick(i)}><DismissRegular /></button>
+              <button type="button" className="up-photo-edit" aria-label={`Edit photo ${i + 1}`} onClick={() => retouch(i)}><EditRegular /></button>
             </div>
           ))}
         </div>

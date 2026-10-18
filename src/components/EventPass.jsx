@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
-import { ArrowLeftRegular, ArrowDownloadRegular, ShareRegular, TicketDiagonalRegular, CalendarAddRegular, DirectionsRegular, CheckmarkCircleFilled } from '@fluentui/react-icons'
+import { ArrowLeftRegular, ArrowDownloadRegular, ShareRegular, TicketDiagonalRegular, CalendarAddRegular, DirectionsRegular } from '@fluentui/react-icons'
 import { shareLink, toast } from '../lib/share.js'
 import { img } from '../lib/imageOptimizer.js'
 import { EmptyState } from './ui/index.jsx'
@@ -34,6 +34,16 @@ async function passImage(event, pass) {
   ctx.beginPath(); ctx.roundRect(0, 0, W, H, 40); ctx.fill()
   const posterH = 300
   const poster = event.image_url ? await loadImage(img(event.image_url, 960)) : null
+  if (poster && 'filter' in ctx) {
+    // like the screen: a blurred copy of the poster tints the whole ticket
+    ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, W, H, 40); ctx.clip()
+    ctx.filter = 'blur(60px) saturate(1.5)'
+    const k = Math.max(W / poster.width, H / poster.height) * 1.2
+    ctx.drawImage(poster, (W - poster.width * k) / 2, (H - poster.height * k) / 2, poster.width * k, poster.height * k)
+    ctx.filter = 'none'
+    ctx.fillStyle = 'rgba(10,12,15,0.8)'; ctx.fillRect(0, 0, W, H)
+    ctx.restore()
+  }
   if (poster) {
     ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, W, posterH, [40, 40, 0, 0]); ctx.clip()
     const r = Math.max(W / poster.width, posterH / poster.height)
@@ -83,6 +93,7 @@ async function passImage(event, pass) {
 }
 
 export default function EventPass() {
+  const ticketRef = useRef(null)
   const { slug } = useParams()
   const navigate = useNavigate()
   const t = useSearchParams()[0].get('t')
@@ -144,6 +155,23 @@ export default function EventPass() {
     shareLink({ title: event.title, text, url })
   }
 
+  // the ticket leans toward your finger and its foil catches the light (like a card in a wallet)
+  function tilt(e) {
+    const el = ticketRef.current
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height
+    el.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`)
+    el.style.setProperty('--my', `${(y * 100).toFixed(1)}%`)
+    el.style.setProperty('--ry', `${((x - 0.5) * 7).toFixed(2)}deg`)
+    el.style.setProperty('--rx', `${((0.5 - y) * 5).toFixed(2)}deg`)
+  }
+  function untilt() {
+    const el = ticketRef.current
+    if (!el) return
+    el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg')
+  }
+
   if (state === 'loading') {
     return <div className="ps"><div className="ps-ticket ps-skel" aria-busy="true" /></div>
   }
@@ -185,28 +213,54 @@ export default function EventPass() {
         <h1>Your pass</h1>
       </header>
 
-      <article className="ps-ticket">
+      <article className={`ps-ticket ${pass.checked_in_at ? 'is-in' : ''}`} ref={ticketRef}
+        onPointerMove={tilt} onPointerLeave={untilt} style={{ '--poster': event.image_url ? `url("${img(event.image_url, 480)}")` : 'none' }}>
+        <span className="ps-glow" aria-hidden="true" />
+        <span className="ps-sheen" aria-hidden="true" />
         <div className="ps-poster">
           {event.image_url ? <img src={img(event.image_url, 720)} alt="" /> : <span className="ps-poster-blank" />}
-          <span className="ps-brand">Wanda Pass</span>
-          {pass.checked_in_at && <span className="ps-in"><CheckmarkCircleFilled /> Checked in</span>}
+          <div className="ps-poster-top">
+            <span className="ps-brand"><img src="/wanda-logo.png" alt="" /> Wanda Pass</span>
+            <span className="ps-admit">Admit {pass.qty > 1 ? pass.qty : 'one'}</span>
+          </div>
+          <div className="ps-title">
+            {event.category && <small>{event.category}</small>}
+            <h2>{event.title}</h2>
+          </div>
         </div>
+
         <div className="ps-main">
-          <h2>{event.title}</h2>
-          <dl className="ps-grid">
-            {start && <div><dt>Date</dt><dd>{fmtDate(start)}</dd></div>}
-            {start && event.start_time && <div><dt>Time</dt><dd>{fmtTime(start)}{event.end_time && end ? ` to ${fmtTime(end)}` : ''}</dd></div>}
-            <div className="wide"><dt>Venue</dt><dd>{event.venue_type === 'virtual' ? 'Online' : event.venue_name || 'To be announced'}</dd></div>
-            <div><dt>Guest</dt><dd>{pass.name}</dd></div>
-            <div><dt>{pass.qty > 1 ? 'Admits' : 'Ticket'}</dt><dd>{pass.qty > 1 ? pass.qty : `#${pass.id.slice(0, 8).toUpperCase()}`}</dd></div>
+          <dl className="ps-strip">
+            {start && <div><dt>Date</dt><dd>{start.toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}<small>{start.toLocaleDateString('en-NG', { weekday: 'long' })}</small></dd></div>}
+            {start && <div><dt>Doors</dt><dd>{event.start_time ? fmtTime(start) : 'All day'}<small>{event.end_time && end ? `till ${fmtTime(end)}` : start.getFullYear()}</small></dd></div>}
+            <div><dt>Entry</dt><dd>{event.is_free ? 'Free' : pass.payment_status === 'paid' ? 'Paid' : pass.has_paid ? 'Paid' : 'Pay'}<small>{event.is_free ? 'RSVP' : pass.payment_status === 'paid' ? naira(pass.amount) : money(event)}</small></dd></div>
           </dl>
-          <p className="ps-paid">{paidLine}</p>
+          <div className="ps-venue">
+            <dt>Venue</dt>
+            <dd>{event.venue_type === 'virtual' ? 'Online' : event.venue_name || 'To be announced'}
+              {(event.venue_type === 'virtual' || (event.venue_address && event.venue_address !== event.venue_name)) && <small>{event.venue_type === 'virtual' ? 'The link is on the event page' : event.venue_address}</small>}</dd>
+          </div>
+          <div className="ps-holder">
+            <div><dt>Guest</dt><dd>{pass.name}</dd></div>
+            <div className="ps-no"><dt>Pass no.</dt><dd>{pass.id.slice(0, 4).toUpperCase()} {pass.id.slice(4, 8).toUpperCase()}</dd></div>
+          </div>
+          {!event.is_free && pass.payment_status !== 'paid' && <p className="ps-paid">{paidLine}</p>}
         </div>
-        <div className="ps-tear" aria-hidden="true" />
+
+        <div className="ps-tear" aria-hidden="true"><i /></div>
+
         <div className="ps-qr">
-          <QRCode value={checkLink(event.slug, pass.id)} size={220} label="Pass QR code" />
-          <small>Show this code at the door</small>
+          <div className="ps-code">
+            <QRCode value={checkLink(event.slug, pass.id)} size={220} label="Pass QR code" />
+          </div>
+          <small>{pass.checked_in_at ? 'Welcome in. Enjoy every minute.' : 'Turn your brightness up and show this at the door'}</small>
         </div>
+        {pass.checked_in_at && (
+          <span className="ps-stamp" aria-label="Checked in">
+            <b>Checked in</b>
+            <small>{new Date(pass.checked_in_at).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</small>
+          </span>
+        )}
       </article>
 
       <div className="ps-actions">

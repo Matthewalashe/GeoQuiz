@@ -1,6 +1,7 @@
 import { supabase } from './supabase.js'
 import { compressImage } from './imageOptimizer.js'
 import { mimeOf } from './gallery.js'
+import { uploadError } from './upload.js'
 
 // ═══════════════════════════════════════════
 // UPDATES (seller_posts)
@@ -21,9 +22,14 @@ async function attachProfiles(posts) {
   return posts.map((p) => ({ ...p, profiles: map[p.user_id] || null }))
 }
 
+// An installed app left in the background can wake with an expired sign-in: refresh it once and retry.
+const staleSession = (e) => /jwt|expired|invalid.*token|401/i.test(e?.message || '')
+async function refreshed() { try { return !(await supabase.auth.refreshSession()).error } catch { return false } }
+
 /** seller_posts with their shop; falls back to the bare rows if the join isn't available. */
 async function select(build) {
   let { data, error } = await build(supabase.from('seller_posts').select('*, business_listings:listing_id(*)'))
+  if (error && staleSession(error) && await refreshed()) ({ data, error } = await build(supabase.from('seller_posts').select('*, business_listings:listing_id(*)')))
   if (error) ({ data, error } = await build(supabase.from('seller_posts').select('*')))
   if (error) throw new Error('Updates could not load. Check your connection and try again.')
   return attachProfiles(data || [])
@@ -79,6 +85,7 @@ export async function createPost({ listingId = null, userId, body, imageUrl = nu
   }
   if (listingId) row.listing_id = listingId
   let { data, error } = await supabase.from('seller_posts').insert(row).select().single()
+  if (error && staleSession(error) && await refreshed()) ({ data, error } = await supabase.from('seller_posts').insert(row).select().single())
   // before the 16 October update there is no images column: keep the first photo
   if (error && row.images && /images|column/i.test(error.message)) {
     delete row.images
@@ -86,7 +93,7 @@ export async function createPost({ listingId = null, userId, body, imageUrl = nu
   }
   if (error) {
     if (/row-level security|permission/i.test(error.message)) throw new Error('Your session has ended. Sign in again to post.')
-    throw new Error('Your update didn’t post. Check your connection and try again.')
+    throw new Error(/fetch|network|load failed/i.test(error.message) ? 'Your update didn’t post. Check your connection and try again.' : `Your update didn’t post: ${error.message}`)
   }
   return data
 }
@@ -142,8 +149,10 @@ export async function uploadPostImage(userId, file) {
   const small = await compressImage(photo)
   const ext = (small.name.split('.').pop() || 'jpg').toLowerCase()
   const path = `posts/${userId}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`
-  const { error } = await supabase.storage.from('media').upload(path, small, { cacheControl: '31536000', upsert: false, contentType: mimeOf(small) || 'image/jpeg' })
-  if (error) throw new Error(/row-level|permission|jwt/i.test(error.message) ? 'Your session has ended. Sign in again to post a photo.' : 'The photo didn’t upload. Check your connection and try again.')
+  const put = () => supabase.storage.from('media').upload(path, small, { cacheControl: '31536000', upsert: false, contentType: mimeOf(small) || 'image/jpeg' })
+  let { error } = await put()
+  if (error && staleSession(error) && await refreshed()) ({ error } = await put())
+  if (error) throw new Error(uploadError(error))
   return supabase.storage.from('media').getPublicUrl(path).data?.publicUrl
 }
 

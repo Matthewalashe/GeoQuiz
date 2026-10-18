@@ -58,17 +58,25 @@
 .ho-sec-head a:hover { color: var(--text); }
 
 /* stories */
-.ho-stories { grid-auto-columns: 72px; gap: 10px; }
+.ho-stories { grid-auto-columns: 64px; gap: 8px; }
 .ho-story { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--text); text-decoration: none; min-width: 0; }
-.ho-story small { max-width: 72px; font-size: 0.76rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ho-story small { max-width: 64px; font-size: 0.76rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ho-story-ring {
-  position: relative; width: 66px; height: 66px; padding: 3px; border-radius: 50%;
+  position: relative; width: 58px; height: 58px; padding: 2.5px; border-radius: 50%;
   background: var(--border-strong); display: grid; place-items: center;
 }
-.ho-story-ring.fresh { background: conic-gradient(from 210deg, #F5C518, #f59e0b, #F5C518); }
+/* ring colours: one per poster; bright while new, soft once older */
+.ho-story-ring { --r1: #F5C518; --r2: #f59e0b; }
+.ho-story-ring.ring-1 { --r1: #22c55e; --r2: #0ea5e9; }
+.ho-story-ring.ring-2 { --r1: #f43f5e; --r2: #f59e0b; }
+.ho-story-ring.ring-3 { --r1: #8b5cf6; --r2: #ec4899; }
+.ho-story-ring.ring-4 { --r1: #0ea5e9; --r2: #6366f1; }
+.ho-story-ring.ring-5 { --r1: #14b8a6; --r2: #84cc16; }
+.ho-story-ring[class*='ring-'] { background: linear-gradient(135deg, color-mix(in srgb, var(--r1) 40%, var(--bg)), color-mix(in srgb, var(--r2) 40%, var(--bg))); }
+.ho-story-ring[class*='ring-'].fresh { background: conic-gradient(from 210deg, var(--r1), var(--r2), var(--r1)); }
 .ho-story-ring > img, .ho-story-ring > span {
-  width: 60px; height: 60px; aspect-ratio: 1; flex: none;
-  border-radius: 50%; object-fit: cover; border: 3px solid var(--bg); overflow: hidden;
+  width: 53px; height: 53px; aspect-ratio: 1; flex: none;
+  border-radius: 50%; object-fit: cover; border: 2.5px solid var(--bg); overflow: hidden;
   display: grid; place-items: center; background: var(--wanda-gold-soft); font-weight: 800; color: var(--text);
 }
 .ho-story-ring--add { background: none; border: 2px dashed var(--border-strong); padding: 2px; }
@@ -77,7 +85,7 @@
   position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; display: grid; place-items: center;
   border-radius: 50%; background: var(--text); color: var(--bg); border: 2px solid var(--bg); font-size: 14px; font-style: normal;
 }
-.ho-story.ho-skel { height: 88px; border-radius: 40px; }
+.ho-story.ho-skel { height: 80px; border-radius: 36px; }
 
 /* Wanda World */
 .ho-world {

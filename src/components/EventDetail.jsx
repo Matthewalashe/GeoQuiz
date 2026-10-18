@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { editImage } from '../lib/editImage.jsx'
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { goBack } from '../lib/nav.js'
 import { supabase } from '../lib/supabase.js'
@@ -241,7 +242,8 @@ export default function EventDetail() {
     } catch { toast('Couldn’t open the chat. Try again.') }
   }
 
-  async function changeImage(file) {
+  async function changeImage(picked) {
+    const file = picked && await editImage(picked, { title: 'Event image', ratios: ['4:5', '1:1', '16:9'], ratio: '4:5' })
     if (!file) return
     toast('Uploading…')
     try {

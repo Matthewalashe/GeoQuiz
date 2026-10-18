@@ -1,11 +1,11 @@
-import { CheckmarkStarburstFilled, DocumentRegular, ImageAddRegular, AddRegular, DeleteRegular } from '@fluentui/react-icons'
+import { CheckmarkStarburstFilled, CheckmarkCircleFilled, DocumentRegular, ImageAddRegular, AddRegular, DeleteRegular } from '@fluentui/react-icons'
 
 /**
  * "Registered business or brand?" in the listing form. Brands give their CAC number and
  * certificate; once an admin approves, the listing gets a verified brand page with a cover
  * and a priced catalogue.
  */
-export default function BrandSection({ brand, setBrand, status }) {
+export default function BrandSection({ brand, setBrand, status, onPickDoc, onPickCover }) {
   const set = (k) => (e) => setBrand((b) => ({ ...b, [k]: e.target.value }))
   const items = brand.catalog?.length ? brand.catalog : [{ name: '', price: '' }]
   const setItem = (i, k, v) => setBrand((b) => ({ ...b, catalog: items.map((it, j) => (j === i ? { ...it, [k]: v } : it)) }))
@@ -48,14 +48,16 @@ export default function BrandSection({ brand, setBrand, status }) {
           </div>
           <label className="bs-file">
             <DocumentRegular />
-            <span>{brand.docFile ? brand.docFile.name : brand.docUrl ? 'Certificate uploaded · replace' : 'Upload your CAC certificate (photo or PDF) *'}</span>
-            <input type="file" accept="image/*,application/pdf" hidden onChange={(e) => setBrand((b) => ({ ...b, docFile: e.target.files?.[0] || null }))} />
+            <span>{brand.docBusy ? 'Uploading your certificate…' : brand.docUrl ? <><b>Certificate saved</b> · tap to replace</> : 'Upload your CAC certificate (photo or PDF) *'}</span>
+            {brand.docUrl && !brand.docBusy && <CheckmarkCircleFilled className="bs-ok" />}
+            <input type="file" accept="image/*,application/pdf,.pdf" hidden disabled={brand.docBusy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onPickDoc(f) }} />
           </label>
           </>}
           <label className="bs-file">
             <ImageAddRegular />
-            <span>{brand.coverFile ? brand.coverFile.name : brand.coverUrl ? 'Cover uploaded · replace' : 'Brand cover image (wide photo, optional)'}</span>
-            <input type="file" accept="image/*" hidden onChange={(e) => setBrand((b) => ({ ...b, coverFile: e.target.files?.[0] || null }))} />
+            <span>{brand.coverBusy ? 'Uploading your cover…' : brand.coverUrl ? <><b>Cover saved</b> · tap to change</> : 'Brand cover image (wide photo, optional)'}</span>
+            {brand.coverUrl && !brand.coverBusy && <img className="bs-cover" src={brand.coverUrl} alt="" />}
+            <input type="file" accept="image/*" hidden disabled={brand.coverBusy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onPickCover(f) }} />
           </label>
           <div className="bs-catalog">
             <b>Catalogue with prices</b>

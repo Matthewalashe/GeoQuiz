@@ -1,0 +1,29 @@
+/* Photo editor (ImageEditor.jsx) — always dark, like a camera app */
+.ie { position: fixed; inset: 0; z-index: 100000; display: grid; grid-template-rows: auto 1fr auto; background: #0b0d10; color: #fff; font-family: inherit; touch-action: none; }
+.ie-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; }
+.ie-top b { font-size: 1rem; font-weight: 800; }
+.ie-icon { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: #fff; font-size: 20px; cursor: pointer; }
+.ie-done { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: #F5C518; color: #0f1419; font: inherit; font-weight: 800; cursor: pointer; }
+.ie-done:disabled { opacity: 0.5; }
+.ie-stage-wrap { display: grid; place-items: center; padding: 8px 16px; min-height: 0; overflow: hidden; }
+.ie-stage { position: relative; overflow: hidden; border-radius: 6px; cursor: grab; touch-action: none; box-shadow: 0 0 0 9999px rgba(11, 13, 16, 0.55); }
+.ie-stage:active { cursor: grabbing; }
+.ie-stage.round { border-radius: 50%; }
+.ie-stage img { position: absolute; left: 50%; top: 50%; max-width: none; user-select: none; pointer-events: none; transform-origin: center; }
+.ie-grid { position: absolute; inset: 0; pointer-events: none; border: 1.5px solid rgba(255, 255, 255, 0.9); border-radius: inherit;
+  background:
+    linear-gradient(to right, transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.35) calc(33.33% - 0.5px), rgba(255, 255, 255, 0.35) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgba(255, 255, 255, 0.35) calc(66.66% - 0.5px), rgba(255, 255, 255, 0.35) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.35) calc(33.33% - 0.5px), rgba(255, 255, 255, 0.35) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgba(255, 255, 255, 0.35) calc(66.66% - 0.5px), rgba(255, 255, 255, 0.35) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px)); }
+.checker { background-color: #fff; background-image: linear-gradient(45deg, #d4d4d8 25%, transparent 25%, transparent 75%, #d4d4d8 75%), linear-gradient(45deg, #d4d4d8 25%, transparent 25%, transparent 75%, #d4d4d8 75%); background-size: 16px 16px; background-position: 0 0, 8px 8px; }
+.ie-tools { display: grid; gap: 10px; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); max-width: 560px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+.ie-zoom { display: flex; align-items: center; gap: 8px; }
+.ie-zoom input { flex: 1; min-width: 0; accent-color: #F5C518; }
+.ie-row { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.ie-row small { color: rgba(255, 255, 255, 0.6); font-size: 0.78rem; margin-right: 2px; flex: none; }
+.ie-chip { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 34px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 999px; background: transparent; color: #fff; font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+.ie-chip.on { background: #fff; color: #0f1419; border-color: #fff; }
+.ie-chip svg { font-size: 16px; }
+.ie-shape { display: inline-block; height: 14px; max-width: 24px; border: 1.5px solid currentColor; border-radius: 3px; }
+.ie-dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.4); background-size: 6px 6px; }
+.ie-hint { margin: 0; text-align: center; color: rgba(255, 255, 255, 0.5); font-size: 0.78rem; }
+.ie-stage.round .ie-grid { background: none; }

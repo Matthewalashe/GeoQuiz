@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase, uploadBusinessFile } from '../lib/supabase.js'
-import { compressImage } from '../lib/imageOptimizer.js'
-import { CheckmarkRegular, StoreMicrosoftRegular, ImageAddRegular, AddRegular, DismissRegular, CheckmarkCircleFilled, WrenchRegular,
+import { uploadError, uploadPrivateDoc } from '../lib/upload.js'
+import { editImage } from '../lib/editImage.jsx'
+import { CheckmarkRegular, StoreMicrosoftRegular, ImageAddRegular, AddRegular, DismissRegular, CheckmarkCircleFilled, WrenchRegular, EditRegular, CallRegular, GlobeRegular, CameraRegular, ClockRegular, LocationRegular,
 } from '@fluentui/react-icons'
 import BrandSection from './BrandSection.jsx'
 import './brand.css'
@@ -99,6 +100,12 @@ const BUSINESS_STEPS = [
  { id: 'review', title: 'Review', emoji: '', desc: 'Preview and submit' },
 ]
 
+// Drafts: everything typed and uploaded is kept on this phone until the listing is sent,
+// so leaving the page or the app never loses progress.
+const draftKey = (uid, editId) => `wanda_listing_draft_${uid}_${editId || 'new'}`
+const readDraft = (key) => { try { return JSON.parse(localStorage.getItem(key) || 'null') } catch { return null } }
+const MAX_PHOTOS = 10
+
 const HANDYMAN_STEPS = [
  { id: 'info', title: 'Shop Details', emoji: '', desc: 'Tell us about your shop' },
  { id: 'media', title: 'Photos', emoji: '', desc: 'Show off your work' },
@@ -118,8 +125,6 @@ export default function ListBusiness({ embedded = false }) {
   const editId = searchParams.get('edit') || null
   const isEditMode = Boolean(editId)
   const [editLoading, setEditLoading] = useState(isEditMode)
-  const [existingLogoUrl, setExistingLogoUrl] = useState(null)
-  const [existingPhotoUrls, setExistingPhotoUrls] = useState([])
 
   // Listing type: 'business' or 'handyman'
   const [listingType, setListingType] = useState(() => searchParams.get('type') || 'business')
@@ -135,22 +140,22 @@ export default function ListBusiness({ embedded = false }) {
   })
 
   // Registered business / brand (CAC), see BrandSection
-  const [brand, setBrand] = useState({ isBrand: searchParams.get('brand') === '1', cacType: 'RC', cacNumber: '', docFile: null, docUrl: null, coverFile: null, coverUrl: null, catalog: [] })
+  const [brand, setBrand] = useState({ isBrand: searchParams.get('brand') === '1', cacType: 'RC', cacNumber: '', docUrl: null, coverUrl: null, catalog: [] })
   const [brandStatus, setBrandStatus] = useState('none')
 
   // Custom category/trade input for when user picks "Other"
   const [customCategory, setCustomCategory] = useState('')
   const [customTrade, setCustomTrade] = useState('')
 
-  // Logo state
-  const [logoFile, setLogoFile] = useState(null)
-  const [logoPreview, setLogoPreview] = useState(null)
+  // Logo and photos upload as soon as they're picked; only their links are kept (and saved in the draft)
+  const [logoUrl, setLogoUrl] = useState(null)
+  const [logoBusy, setLogoBusy] = useState(false)
   const logoInputRef = useRef(null)
-
-  // Photos state (up to 5)
-  const [photoFiles, setPhotoFiles] = useState([])
-  const [photoPreviews, setPhotoPreviews] = useState([])
+  const [photos, setPhotos] = useState([]) // [{ id, url } | { id, preview, busy: true }]
   const photoInputRef = useRef(null)
+  const [draftNote, setDraftNote] = useState(null) // 'restored' | 'saved'
+  const restored = useRef(false)
+  const baseline = useRef(null) // the form as it opened: nothing is saved until it changes
 
   const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState(false)
@@ -245,14 +250,8 @@ export default function ListBusiness({ embedded = false }) {
         }
 
         // Set existing media previews
-        if (data.logo_url) {
-          setExistingLogoUrl(data.logo_url)
-          setLogoPreview(data.logo_url)
-        }
-        if (photos.length > 0) {
-          setExistingPhotoUrls(photos)
-          setPhotoPreviews(photos)
-        }
+        if (data.logo_url) setLogoUrl(data.logo_url)
+        if (photos.length > 0) setPhotos(photos.map((url, i) => ({ id: `p${i}`, url })))
       } catch (err) {
         setError(err.message || 'Failed to load listing for editing.')
       }
@@ -269,14 +268,45 @@ export default function ListBusiness({ embedded = false }) {
     return () => clearTimeout(t)
   }, [wantsBrand, editLoading])
 
-  // Cleanup blob URLs
+  // Bring back a saved draft once we know who's signed in (and, when editing, after the listing loads)
+  const uid = session?.user?.id
   useEffect(() => {
-    return () => {
-      // Only revoke blob URLs, not existing remote URLs
-      if (logoPreview && logoPreview.startsWith('blob:')) URL.revokeObjectURL(logoPreview)
-      photoPreviews.forEach(p => { if (p.startsWith('blob:')) URL.revokeObjectURL(p) })
-    }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    if (!uid || editLoading || restored.current) return
+    restored.current = true
+    const d = readDraft(draftKey(uid, editId))
+    if (!d) return
+    Promise.resolve().then(() => {
+    if (d.form) setForm((f) => ({ ...f, ...d.form }))
+    if (d.brand) setBrand((b) => ({ ...b, ...d.brand, docBusy: false, coverBusy: false }))
+    if (d.listingType) setListingType(d.listingType)
+    if (typeof d.customCategory === 'string') setCustomCategory(d.customCategory)
+    if (typeof d.customTrade === 'string') setCustomTrade(d.customTrade)
+    if (d.logoUrl !== undefined) setLogoUrl(d.logoUrl)
+    if (Array.isArray(d.photos)) setPhotos(d.photos.map((url, i) => ({ id: `d${i}`, url })))
+    if (Number.isInteger(d.step)) setStep(Math.min(d.step, 4))
+    setDraftNote('restored')
+    })
+  }, [uid, editLoading, editId])
+
+  // Save the draft on every change
+  useEffect(() => {
+    if (!uid || !restored.current || done) return
+    const brandSaved = { ...brand }
+    delete brandSaved.docBusy; delete brandSaved.coverBusy
+    const data = JSON.stringify({ form, brand: brandSaved, listingType, customCategory, customTrade, logoUrl, photos: photos.filter((p) => p.url).map((p) => p.url), step })
+    if (baseline.current === null) baseline.current = data
+    if (data === baseline.current) return
+    try { localStorage.setItem(draftKey(uid, editId), data) } catch { /* storage full or blocked */ }
+  }, [uid, editId, form, brand, listingType, customCategory, customTrade, logoUrl, photos, step, done])
+
+  function startOver() {
+    if (!window.confirm(isEditMode ? 'Discard your unsaved changes?' : 'Clear this form and start again?')) return
+    try { localStorage.removeItem(draftKey(uid, editId)) } catch { /* blocked */ }
+    window.location.reload()
+  }
+
+  // each new step starts at the top
+  useEffect(() => { if (restored.current) window.scrollTo({ top: 0, behavior: 'smooth' }) }, [step])
 
   function update(field, value) {
     setForm(prev => ({ ...prev, [field]: value }))
@@ -316,55 +346,89 @@ export default function ListBusiness({ embedded = false }) {
     setForm(prev => ({ ...prev, serviceAreas: prev.serviceAreas.filter((_, i) => i !== idx) }))
   }
 
-  // ─── Logo handlers ───
-  async function handleLogoSelect(e) {
-    const file = e.target.files?.[0]
+  const isPicture = (f) => (f.type || '').startsWith('image/') || /\.(jpe?g|png|webp|gif|heic|heif|avif)$/i.test(f.name || '')
+
+  // ─── Logo: edit (fit the whole logo in the circle), then upload straight away ───
+  async function pickLogo(file) {
     if (!file) return
-    if (file.size > 25 * 1024 * 1024) { setError('File is too large. Please use an image under 25MB.'); return }
-    if (!file.type.startsWith('image/')) { setError('Please upload an image file'); return }
-    if (logoPreview) URL.revokeObjectURL(logoPreview)
-    // Silently compress the image
-    const optimized = await compressImage(file, { maxWidth: 400, maxHeight: 400, quality: 0.85 })
-    setLogoFile(optimized)
-    setLogoPreview(URL.createObjectURL(optimized))
-    setError('')
+    if (!isPicture(file)) { setError('Choose a picture for your logo (JPG or PNG).'); return }
+    const edited = await editImage(file, { title: 'Your logo', ratios: ['1:1'], ratio: '1:1', fit: true, round: true, background: '#ffffff', maxSize: 640 })
+    if (!edited) return
+    setError(''); setLogoBusy(true)
+    try { setLogoUrl(await uploadBusinessFile(edited, 'logo')) } catch (e) { setError(uploadError(e)) }
+    setLogoBusy(false)
   }
 
-  function removeLogo() {
-    if (logoPreview) URL.revokeObjectURL(logoPreview)
-    setLogoFile(null)
-    setLogoPreview(null)
-    if (logoInputRef.current) logoInputRef.current.value = ''
+  // ─── Photos: upload each as soon as it's picked ───
+  async function uploadPhoto(file, id, preview) {
+    try {
+      const url = await uploadBusinessFile(file, 'photo')
+      setPhotos((ps) => ps.map((p) => (p.id === id ? { id, url } : p)))
+    } catch (e) {
+      setPhotos((ps) => ps.filter((p) => p.id !== id))
+      setError(uploadError(e))
+    }
+    if (preview) setTimeout(() => URL.revokeObjectURL(preview), 1000)
   }
-
-  // ─── Photo handlers ───
-  async function handlePhotosSelect(e) {
-    const files = Array.from(e.target.files || [])
-    if (photoFiles.length + files.length > 10) { setError('Maximum 10 photos allowed'); return }
-    const validFiles = files.filter(f => {
-      if (f.size > 25 * 1024 * 1024) { setError('Each photo must be under 25MB'); return false }
-      if (!f.type.startsWith('image/')) { setError('Only image files allowed'); return false }
-      return true
-    })
-    // Silently compress all photos
-    const optimized = await Promise.all(validFiles.map(f => compressImage(f)))
-    setPhotoFiles(prev => [...prev, ...optimized])
-    setPhotoPreviews(prev => [...prev, ...optimized.map(f => URL.createObjectURL(f))])
-    setError('')
-    if (photoInputRef.current) photoInputRef.current.value = ''
+  function pickPhotos(list) {
+    const files = Array.from(list || []).filter(isPicture)
+    if (!files.length) { if (list?.length) setError('Only pictures can be added here.'); return }
+    const room = MAX_PHOTOS - photos.length
+    if (room <= 0) { setError(`Up to ${MAX_PHOTOS} photos.`); return }
+    setError(files.length > room ? `Up to ${MAX_PHOTOS} photos. The first ${room} were added.` : '')
+    const adds = files.slice(0, room).map((f) => ({ id: `n${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, preview: URL.createObjectURL(f), busy: true, file: f }))
+    setPhotos((ps) => [...ps, ...adds.map((a) => ({ id: a.id, preview: a.preview, busy: true }))])
+    adds.forEach((a) => uploadPhoto(a.file, a.id, a.preview))
   }
-
+  async function editPhoto(i) {
+    const p = photos[i]
+    if (!p?.url) return
+    try {
+      const blob = await fetch(p.url).then((r) => r.blob())
+      const edited = await editImage(new File([blob], 'photo.jpg', { type: blob.type || 'image/jpeg' }), { title: 'Edit photo', ratios: ['original', '1:1', '4:5', '4:3', '16:9'] })
+      if (!edited) return
+      const id = `e${Date.now()}`
+      const preview = URL.createObjectURL(edited)
+      setPhotos((ps) => ps.map((x, k) => (k === i ? { id, preview, busy: true } : x)))
+      uploadPhoto(edited, id, preview)
+    } catch { setError('That photo couldn’t be opened for editing.') }
+  }
   function removePhoto(index) {
-    URL.revokeObjectURL(photoPreviews[index])
-    setPhotoFiles(prev => prev.filter((_, i) => i !== index))
-    setPhotoPreviews(prev => prev.filter((_, i) => i !== index))
+    setPhotos((ps) => ps.filter((_, i) => i !== index))
+  }
+  function movePhoto(index) {
+    if (index === 0) return
+    setPhotos((ps) => { const n = [...ps]; const [p] = n.splice(index, 1); n.unshift(p); return n })
+  }
+
+  // ─── Brand papers: the certificate goes to private storage, the cover is public ───
+  async function pickDoc(file) {
+    setError(''); setBrand((b) => ({ ...b, docBusy: true }))
+    try {
+      let docUrl
+      try { docUrl = await uploadPrivateDoc(uid, file, 'cac') } catch (e) {
+        // before the 18 October storage update there's no private bucket: pictures can still go up
+        if (/set up/i.test(e.message) && isPicture(file)) docUrl = await uploadBusinessFile(file, 'cac')
+        else throw e
+      }
+      setBrand((b) => ({ ...b, docUrl, docBusy: false }))
+    } catch (e) { setError(e.message.startsWith('Upload') || e.message.includes(' ') ? e.message : uploadError(e)); setBrand((b) => ({ ...b, docBusy: false })) }
+  }
+  async function pickCover(file) {
+    if (!isPicture(file)) { setError('Choose a picture for the cover.'); return }
+    const edited = await editImage(file, { title: 'Brand cover', ratios: ['16:9', '3:1'], ratio: '16:9' })
+    if (!edited) return
+    setError(''); setBrand((b) => ({ ...b, coverBusy: true }))
+    try { const coverUrl = await uploadBusinessFile(edited, 'cover'); setBrand((b) => ({ ...b, coverUrl, coverBusy: false })) }
+    catch (e) { setError(uploadError(e)); setBrand((b) => ({ ...b, coverBusy: false })) }
   }
 
   // ─── Navigation ───
   function goNext() {
     if (step === 0 && listingType === 'business' && brand.isBrand && brandStatus !== 'approved') {
       if (brand.cacNumber.length < 5) { setError('Enter your CAC registration number (at least 5 digits).'); return }
-      if (!brand.docFile && !brand.docUrl) { setError('Upload your CAC certificate so we can verify the brand.'); return }
+      if (brand.docBusy) { setError('Your certificate is still uploading. One moment.'); return }
+      if (!brand.docUrl) { setError('Upload your CAC certificate so we can verify the brand.'); return }
     }
     if (step === 0) {
       if (!form.name.trim() || !form.area.trim()) {
@@ -382,9 +446,8 @@ export default function ListBusiness({ embedded = false }) {
     }
     // Require at least 1 photo on the media step
     if (step === 1) {
-      const hasNewPhotos = photoFiles.length > 0
-      const hasExistingPhotos = existingPhotoUrls.length > 0
-      if (!hasNewPhotos && !hasExistingPhotos) {
+      if (logoBusy || photos.some((p) => p.busy)) { setError('Your photos are still uploading. One moment.'); return }
+      if (!photos.some((p) => p.url)) {
         setError('Please upload at least 1 photo of your business. Good photos help customers find you!')
         return
       }
@@ -408,32 +471,14 @@ export default function ListBusiness({ embedded = false }) {
     setUploadProgress('')
 
     try {
-      // Upload new logo if changed
-      let logoUrl = isEditMode ? existingLogoUrl : ''
-      if (logoFile) {
-        setUploadProgress('Uploading logo...')
-        try { logoUrl = await uploadBusinessFile(logoFile, 'logo') }
-        catch (e) { console.warn('Logo upload failed:', e.message) }
-      }
-
-      // Upload new photos if changed
-      let photoUrls = isEditMode ? [...existingPhotoUrls] : []
-      if (photoFiles.length > 0) {
-        // In edit mode with new files, replace all photos
-        if (isEditMode) photoUrls = []
-        for (let i = 0; i < photoFiles.length; i++) {
-          setUploadProgress(`Uploading photo ${i + 1} of ${photoFiles.length}...`)
-          try { photoUrls.push(await uploadBusinessFile(photoFiles[i], 'photo')) }
-          catch (e) { console.warn(`Photo ${i + 1} upload failed:`, e.message) }
-        }
-      }
+      if (logoBusy || photos.some((p) => p.busy) || brand.docBusy || brand.coverBusy) throw new Error('Uploads are still finishing. Try again in a moment.')
+      // everything was uploaded when it was picked
+      const photoUrls = photos.filter((p) => p.url).map((p) => p.url)
 
       // Brand documents and cover
       let brandFields = null
       if (listingType === 'business' && (brand.isBrand || brandStatus === 'approved')) {
-        let docUrl = brand.docUrl, coverUrl = brand.coverUrl
-        if (brand.docFile) { setUploadProgress('Uploading your CAC certificate...'); docUrl = await uploadBusinessFile(brand.docFile, 'cac') }
-        if (brand.coverFile) { setUploadProgress('Uploading your cover...'); coverUrl = await uploadBusinessFile(brand.coverFile, 'cover') }
+        const docUrl = brand.docUrl, coverUrl = brand.coverUrl
         const catalog = (brand.catalog || []).filter((c) => c.name.trim()).map((c) => ({ name: c.name.trim(), price: Number(c.price) || 0 }))
         brandFields = { cover_url: coverUrl || null, catalog: catalog.length ? catalog : null }
         if (brandStatus !== 'approved') {
@@ -508,6 +553,7 @@ export default function ListBusiness({ embedded = false }) {
         supabase.from('business_categories').upsert({ name: customTrade.trim(), type: 'trade' }, { onConflict: 'name' }).then(() => {})
       }
 
+      try { localStorage.removeItem(draftKey(uid, editId)) } catch { /* blocked */ }
       setDone(true)
     } catch (err) {
       setError(err.message || 'Something went wrong.')
@@ -538,7 +584,7 @@ export default function ListBusiness({ embedded = false }) {
                 setDone(false); setStep(0)
                 setForm({ name: '', category: '', subcategory: '', area: '', address: '', lat: null, lng: null, phone: '', whatsapp: '', website: '', instagram: '', hours: '', priceRange: '', description: '', products: [''], trade: '', experienceYears: '', serviceAreas: [''] })
                 setListingType('business')
-                removeLogo(); setPhotoFiles([]); setPhotoPreviews([])
+                setLogoUrl(null); setPhotos([])
               }}>Submit another listing</button>
             )}
           </div>
@@ -617,12 +663,18 @@ export default function ListBusiness({ embedded = false }) {
         </div>
       </div>
 
-      {error && <div className="lb-error">{error}</div>}
+      {draftNote === 'restored' && (
+        <div className="lb-draft">
+          <CheckmarkCircleFilled />
+          <span>{isEditMode ? 'We kept your unsaved changes.' : 'Welcome back. Your draft is just as you left it.'}</span>
+          <button type="button" onClick={startOver}>{isEditMode ? 'Discard' : 'Start over'}</button>
+        </div>
+      )}
+      {error && <div className="lb-error" role="alert">{error}</div>}
 
       {/* ─── Step Content ─── */}
       <div className={`lb-step-content lb-anim-${animDir}`} key={`${listingType}-${step}`}>
         <div className="lb-step-header">
-          <span className="lb-step-emoji">{STEPS[step].emoji}</span>
           <h2 className="lb-step-title">{isEditMode ? `Edit: ${STEPS[step].title}` : STEPS[step].title}</h2>
           <p className="lb-step-desc">{STEPS[step].desc}</p>
         </div>
@@ -793,50 +845,56 @@ export default function ListBusiness({ embedded = false }) {
               </div>
             )}
 
-            {listingType === 'business' && <BrandSection brand={brand} setBrand={setBrand} status={brandStatus} />}
+            {listingType === 'business' && <BrandSection brand={brand} setBrand={setBrand} status={brandStatus} onPickDoc={pickDoc} onPickCover={pickCover} />}
           </div>
         )}
 
         {/* ═══ STEP 2: Logo & Photos ═══ */}
         {step === 1 && (
           <div className="lb-fields">
-            <label className="lb-label">Business Logo / Profile Image</label>
-            <div className="lb-upload-zone" onClick={() => !logoPreview && logoInputRef.current?.click()}>
-              {logoPreview ? (
-                <div className="lb-logo-preview">
-                  <img src={logoPreview} alt="Logo preview" />
- <button type="button" className="lb-remove-btn" onClick={e => { e.stopPropagation(); removeLogo() }}></button>
+            <label className="lb-label">{listingType === 'handyman' ? 'Profile picture or logo' : 'Business logo'}</label>
+            <div className="lb-logo-row">
+              <button type="button" className={`lb-logo-pick ${logoUrl ? 'has' : ''}`} onClick={() => logoInputRef.current?.click()} disabled={logoBusy} aria-label={logoUrl ? 'Change logo' : 'Add logo'}>
+                {logoUrl ? <img src={logoUrl} alt="Your logo" /> : <ImageAddRegular />}
+                {logoBusy && <span className="lb-busy" aria-hidden="true" />}
+              </button>
+              <div>
+                <b>{logoBusy ? 'Uploading…' : logoUrl ? 'Logo saved' : 'Add your logo'}</b>
+                <small>You can move and zoom it so the whole logo fits the circle.</small>
+                <div className="lb-logo-actions">
+                  <button type="button" className="ui-btn" onClick={() => logoInputRef.current?.click()} disabled={logoBusy}>{logoUrl ? <><EditRegular /> Change</> : <><ImageAddRegular /> Choose</>}</button>
+                  {logoUrl && !logoBusy && <button type="button" className="ui-btn" onClick={() => setLogoUrl(null)}>Remove</button>}
                 </div>
-              ) : (
-                <div className="lb-upload-placeholder">
-                  <span className="lb-upload-icon"><ImageAddRegular /></span>
-                  <span>Tap to upload your business logo</span>
-                  <span className="lb-upload-hint">JPG, PNG or WebP · Max 5MB</span>
-                </div>
-              )}
-              <input ref={logoInputRef} type="file" accept="image/*" onChange={handleLogoSelect} style={{ display: 'none' }} />
+              </div>
+              <input ref={logoInputRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; pickLogo(f) }} />
             </div>
 
             <label className="lb-label" style={{ marginTop: '1rem' }}>
-              Business Photos * <span className="lb-label-hint">(at least 1 required, up to 5)</span>
+              Photos * <span className="lb-label-hint">(at least 1, up to {MAX_PHOTOS}; the first is your cover)</span>
             </label>
             <div className="lb-photos-grid">
-              {photoPreviews.map((preview, i) => (
-                <div key={i} className="lb-photo-thumb">
-                  <img src={preview} alt={`Photo ${i + 1}`} />
- <button type="button" className="lb-remove-btn" onClick={() => removePhoto(i)}></button>
+              {photos.map((p, i) => (
+                <div key={p.id} className={`lb-photo-thumb ${p.busy ? 'busy' : ''}`}>
+                  <img src={p.url || p.preview} alt={`Photo ${i + 1}`} />
+                  {p.busy ? <span className="lb-busy" aria-label="Uploading" /> : (
+                    <>
+                      {i === 0 ? <em className="lb-cover-tag">Cover</em> : <button type="button" className="lb-photo-btn lb-photo-first" onClick={() => movePhoto(i)}>Make cover</button>}
+                      <button type="button" className="lb-photo-btn lb-photo-edit" aria-label={`Edit photo ${i + 1}`} onClick={() => editPhoto(i)}><EditRegular /></button>
+                      <button type="button" className="lb-photo-btn lb-photo-del" aria-label={`Remove photo ${i + 1}`} onClick={() => removePhoto(i)}><DismissRegular /></button>
+                    </>
+                  )}
                 </div>
               ))}
-              {photoPreviews.length < 5 && (
-                <div className="lb-photo-add" onClick={() => photoInputRef.current?.click()}>
+              {photos.length < MAX_PHOTOS && (
+                <button type="button" className="lb-photo-add" onClick={() => photoInputRef.current?.click()}>
                   <span className="lb-photo-add-icon"><AddRegular /></span>
-                  <span className="lb-photo-add-label">Add photo</span>
-                </div>
+                  <span className="lb-photo-add-label">Add photos</span>
+                </button>
               )}
-              <input ref={photoInputRef} type="file" accept="image/*" multiple onChange={handlePhotosSelect} style={{ display: 'none' }} />
+              <input ref={photoInputRef} type="file" accept="image/*" multiple hidden onChange={(e) => { const fs = e.target.files; pickPhotos(fs); e.target.value = '' }} />
             </div>
             <p className="lb-upload-hint" style={{ marginTop: '0.5rem' }}>
-              Good photos help customers find you. Show your storefront, products, or workspace.
+              Photos save as soon as you add them. Show your storefront, products or work.
             </p>
           </div>
         )}
@@ -894,17 +952,17 @@ export default function ListBusiness({ embedded = false }) {
           <div className="lb-review">
             <div className="lb-review-card">
               {/* Gallery preview */}
-              {(logoPreview || photoPreviews.length > 0) && (
+              {(logoUrl || photos.length > 0) && (
                 <div className="lb-review-gallery">
-                  {logoPreview && (
+                  {logoUrl && (
                     <div className="lb-review-logo">
-                      <img src={logoPreview} alt="Logo" />
+                      <img src={logoUrl} alt="Logo" />
                     </div>
                   )}
-                  {photoPreviews.length > 0 && (
+                  {photos.length > 0 && (
                     <div className="lb-review-photos">
-                      {photoPreviews.map((p, i) => (
-                        <img key={i} src={p} alt={`Photo ${i + 1}`} />
+                      {photos.map((p, i) => (
+                        <img key={p.id} src={p.url || p.preview} alt={`Photo ${i + 1}`} />
                       ))}
                     </div>
                   )}
@@ -917,17 +975,17 @@ export default function ListBusiness({ embedded = false }) {
                   {listingType === 'handyman' && tradeObj && <span className="lb-review-cat-badge">{tradeObj.emoji} {tradeObj.label}</span>}
                   {listingType === 'business' && catObj && <span className="lb-review-cat-badge">{catObj.emoji} {catObj.label}</span>}
                   {form.priceRange && <span className="lb-review-price">{form.priceRange}</span>}
- {listingType === 'handyman' && <span className="lb-review-cat-badge" style={{ background: 'var(--primary)', color: '#fff' }}> Handyman</span>}
+ {listingType === 'handyman' && <span className="lb-review-cat-badge" style={{ background: 'var(--primary)', color: '#fff' }}>Handyman</span>}
                 </div>
                 <h3 className="lb-review-name">{form.name || (listingType === 'handyman' ? 'Your Name' : 'Business Name')}</h3>
                 {form.subcategory && <p className="lb-review-sub">{form.subcategory}</p>}
- <p className="lb-review-area"> {form.area || 'Area'}{form.address ? ` · ${form.address}` : ''}</p>
+ <p className="lb-review-area"><LocationRegular /> {form.area || 'Area'}{form.address ? ` · ${form.address}` : ''}</p>
 
                 {form.description && <p className="lb-review-desc">{form.description}</p>}
 
                 {/* Experience (handyman) */}
                 {listingType === 'handyman' && form.experienceYears && (
- <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}> {form.experienceYears}+ years experience</p>
+ <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>{form.experienceYears}+ years experience</p>
                 )}
 
                 {/* Service areas (handyman) */}
@@ -936,7 +994,7 @@ export default function ListBusiness({ embedded = false }) {
                     <strong>Areas Served</strong>
                     <div className="lb-review-product-list">
                       {form.serviceAreas.filter(a => a.trim()).map((a, i) => (
- <span key={i} className="lb-review-product-tag"> {a.trim()}</span>
+ <span key={i} className="lb-review-product-tag">{a.trim()}</span>
                       ))}
                     </div>
                   </div>
@@ -956,11 +1014,11 @@ export default function ListBusiness({ embedded = false }) {
 
                 {/* Contact */}
                 <div className="lb-review-contact">
- {form.phone && <div> {form.phone}</div>}
+ {form.phone && <div><CallRegular /> {form.phone}</div>}
                   {form.whatsapp && <div><svg width="14" height="14" viewBox="0 0 24 24" fill="#25D366" style={{verticalAlign:'middle',marginRight:'4px'}}><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg> {form.whatsapp}</div>}
- {form.website && <div> {form.website}</div>}
- {form.instagram && <div> {form.instagram}</div>}
- {form.hours && <div> {form.hours}</div>}
+ {form.website && <div><GlobeRegular /> {form.website}</div>}
+ {form.instagram && <div><CameraRegular /> {form.instagram}</div>}
+ {form.hours && <div><ClockRegular /> {form.hours}</div>}
                 </div>
               </div>
             </div>
@@ -989,7 +1047,7 @@ export default function ListBusiness({ embedded = false }) {
           </button>
         ) : (
           <button type="button" className="lb-submit" onClick={handleSubmit} disabled={submitting}>
- {submitting ? (isEditMode ? 'Saving...' : 'Submitting...') : (isEditMode ? 'Save Changes ' : 'Submit Listing ')}
+ {submitting ? (isEditMode ? 'Saving…' : 'Sending…') : (isEditMode ? 'Save changes' : 'Send for review')}
           </button>
         )}
       </div>

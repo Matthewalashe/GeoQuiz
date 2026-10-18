@@ -3,10 +3,9 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { signOut, isAdmin } from '../lib/supabase.js'
 import { img } from '../lib/imageOptimizer.js'
 import { getUnreadCount, subscribeToNotifications } from '../lib/push.js'
-import { getUnreadCount as getUnreadMsgCount } from '../lib/messaging.js'
 
 import {
-  CompassNorthwestRegular, AlertRegular, WeatherSunnyRegular, WeatherMoonRegular, SettingsRegular, StoreMicrosoftRegular, PersonRegular, SignOutRegular, DismissRegular, DataBarVerticalRegular, ShareRegular, ChatRegular, MegaphoneRegular, TrophyRegular, CalendarLtrRegular,
+  CompassNorthwestRegular, AlertRegular, WeatherSunnyRegular, WeatherMoonRegular, SettingsRegular, StoreMicrosoftRegular, PersonRegular, SignOutRegular, DismissRegular, DataBarVerticalRegular, ShareRegular, MegaphoneRegular, TrophyRegular, CalendarLtrRegular,
 } from '@fluentui/react-icons'
 
 // Initial avatars are monochrome (brand): black on light, white on dark. Kept as a function for callers.
@@ -53,7 +52,6 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const [localUnread, setLocalUnread] = useState(unreadNotifs)
-  const [unreadMsgs, setUnreadMsgs] = useState(0)
   const drawerRef = useRef(null)
 
   const admin = isAdmin(profile)
@@ -62,7 +60,6 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
   useEffect(() => {
     if (session?.user?.id) {
       getUnreadCount().then(c => setLocalUnread(c))
-      getUnreadMsgCount().then(c => setUnreadMsgs(c))
     }
   }, [session?.user?.id, pathname])
 
@@ -144,10 +141,6 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
         <div className="header-right">
           {session ? (
             <>
-              <Link to="/messages" className="header-icon-btn" aria-label="Messages" style={{ position: 'relative' }}>
-                <ChatRegular fontSize={22} />
-                {unreadMsgs > 0 && <span className="header-badge">{unreadMsgs > 9 ? '9+' : unreadMsgs}</span>}
-              </Link>
               <Link to="/notifications" className="header-icon-btn" aria-label="Notifications" style={{ position: 'relative' }}>
                 <AlertRegular fontSize={22} />
                 {localUnread > 0 && <span className="header-badge">{localUnread > 9 ? '9+' : localUnread}</span>}
