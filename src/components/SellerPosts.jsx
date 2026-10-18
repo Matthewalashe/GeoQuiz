@@ -396,6 +396,9 @@ function Comments({ post, me, onCount, onNeedSignIn, autoFocus }) {
 
 /* ─── One update ───────────────────────────────────────── */
 
+// X shows a single photo at its own shape; only extreme ones are trimmed (taller than 4:5 or wider than 2:1)
+const fitRatio = (w, h) => (w && h ? Math.min(2, Math.max(4 / 5, w / h)) : null)
+
 /**
  * An update with like, comment and share. `detail` is the single-update page: comments open
  * and the text isn't shortened.
@@ -411,6 +414,7 @@ export function PostCard({ post, me, liked: likedAtStart = false, detail = false
   const [viewer, setViewer] = useState(null) // index of the photo open full screen
   const [burst, setBurst] = useState(0)
   const pics = postPhotos(post)
+  const [ratio, setRatio] = useState(null) // a single photo keeps its own shape, like X
   const busy = useRef(false)
   const lastTap = useRef(0)
   const tapTimer = useRef(null)
@@ -482,11 +486,12 @@ export function PostCard({ post, me, liked: likedAtStart = false, detail = false
       )}
 
       {pics.length > 0 && (
-        <div className={`up-photos n${pics.length}`}>
+        <div className={`up-photos n${pics.length}`} style={pics.length === 1 && ratio ? { aspectRatio: String(ratio) } : undefined}>
           {pics.map((src, i) => (
             <div key={src} className="up-photo" onClick={(e) => tapPhoto(i, e.timeStamp)} role="button" tabIndex={0} aria-label={`Open photo ${i + 1}, double tap to like`}
               onKeyDown={(e) => e.key === 'Enter' && setViewer(i)}>
-              <img src={img(src, pics.length > 1 ? 640 : 960)} alt="" loading={detail ? 'eager' : 'lazy'} decoding="async" />
+              <img src={img(src, pics.length > 1 ? 640 : 960)} alt="" loading={detail ? 'eager' : 'lazy'} decoding="async"
+                onLoad={pics.length === 1 ? (e) => setRatio(fitRatio(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)) : undefined} />
             </div>
           ))}
           {burst > 0 && <HeartFilled key={burst} className="up-burst" aria-hidden="true" />}

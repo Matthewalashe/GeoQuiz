@@ -71,14 +71,8 @@
 .up-body a { color: var(--text); font-weight: 600; text-decoration: underline; text-decoration-color: var(--wanda-gold); text-underline-offset: 2px; }
 .up-more { margin-top: 2px; padding: 0; border: 0; background: none; color: var(--text-secondary); font: inherit; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
 
-.up-photo {
-  position: relative; margin: 12px -4px 0; overflow: hidden; border-radius: 16px; cursor: zoom-in;
-  background: var(--border); aspect-ratio: 4 / 5; max-height: 560px;
-}
+.up-photo { position: relative; overflow: hidden; cursor: zoom-in; background: var(--surface-container); }
 .up-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.up-card--detail .up-photo { aspect-ratio: auto; max-height: none; background: none; }
-.up-card--detail .up-photo img { height: auto; max-height: 80vh; object-fit: contain; }
-@media (min-width: 640px) { .up-photo { aspect-ratio: 1 / 1; } }
 .up-burst {
   position: absolute; top: 50%; left: 50%; font-size: 96px; color: #fff; pointer-events: none;
   filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.35)); animation: up-burst 0.8s ease-out forwards;
@@ -201,9 +195,15 @@
 .up-compose-photos .up-compose-photo img { aspect-ratio: 1; object-fit: cover; width: 100%; }
 .up-compose-photos.n1 .up-compose-photo img { aspect-ratio: auto; max-height: 360px; }
 .up-tool.off { opacity: 0.45; pointer-events: none; }
-.up-photos { position: relative; display: grid; gap: 3px; border-radius: 16px; overflow: hidden; }
+/* photos, like X: one photo in its own shape (set from the image); 2 to 4 share a 16:9 grid */
+.up-photos { position: relative; display: grid; gap: 2px; margin-top: 12px; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); aspect-ratio: 4 / 3; max-height: min(80vh, 640px); background: var(--surface-container); }
+.up-photos.n1 .up-photo { height: 100%; }
+.up-photos.n1 img { width: 100%; height: 100%; object-fit: cover; }
+.up-card--detail .up-photos.n1 { max-height: 85vh; }
 .up-photos .up-photo { margin: 0 !important; border-radius: 0 !important; border: 0 !important; }
-.up-photos.n2, .up-photos.n3, .up-photos.n4 { grid-template-columns: 1fr 1fr; aspect-ratio: 16 / 10; }
+.up-photos.n2, .up-photos.n3, .up-photos.n4 { grid-template-columns: 1fr 1fr; aspect-ratio: 16 / 9 !important; }
+.up-photos.n4 { grid-template-rows: 1fr 1fr; }
+.up-photos.n3 { grid-template-rows: 1fr 1fr; }
 .up-photos.n3 .up-photo:first-child { grid-row: span 2; }
 .up-photos.n2 .up-photo, .up-photos.n3 .up-photo, .up-photos.n4 .up-photo { min-height: 0; height: 100%; }
 .up-photos.n2 img, .up-photos.n3 img, .up-photos.n4 img { width: 100%; height: 100%; max-height: none !important; object-fit: cover; }
