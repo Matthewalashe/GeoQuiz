@@ -22,7 +22,11 @@ export default function PushPrompt({ signedIn }) {
     try { last = +localStorage.getItem(KEY) || 0 } catch { /* storage blocked */ }
     const state = pushState()
     if ((state !== 'off' && state !== 'install') || Date.now() - last < AGAIN) return
-    const t = setTimeout(() => setShow(state), 25000)
+    const t = setTimeout(() => {
+      // the install card already asked something this visit: wait for the next one
+      try { if (sessionStorage.getItem('wanda_prompted')) return } catch { /* storage blocked */ }
+      setShow(state)
+    }, 25000)
     return () => clearTimeout(t)
   }, [signedIn])
 

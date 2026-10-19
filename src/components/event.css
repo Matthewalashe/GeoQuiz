@@ -319,3 +319,10 @@ body:has(.ed-bar) .ui-toast { bottom: calc(150px + env(safe-area-inset-bottom, 0
 .mp2--done small, .mp2--wait small { color: var(--text-secondary); }
 .ce-pay-why { display: grid; gap: 4px; margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--wanda-gold-soft, rgba(245, 197, 24, 0.18)); font-size: 0.86rem; }
 .ce-bank { display: grid; gap: 10px; }
+
+.er-acct { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 14px; background: var(--wanda-gold-soft, rgba(245, 197, 24, 0.16)); cursor: pointer; }
+.er-acct input { width: 18px; height: 18px; margin-top: 2px; accent-color: #0f1419; flex: none; }
+.er-acct span { display: grid; gap: 2px; }
+.er-acct small { color: var(--text-secondary); font-size: 0.8rem; line-height: 1.4; }
+.er-nudge { margin: 6px 0 0; color: var(--text-secondary); font-size: 0.78rem; text-align: center; line-height: 1.6; }
+.er-nudge a { color: var(--text); font-weight: 700; text-decoration: none; border-bottom: 1px solid var(--border-strong, var(--border)); }

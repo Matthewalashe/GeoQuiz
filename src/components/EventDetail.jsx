@@ -23,11 +23,12 @@ import {
   TicketDiagonalRegular, PeopleRegular, ChevronDownRegular, DismissRegular, ArrowDownloadRegular, QrCodeRegular,
   WarningRegular, PersonAvailableRegular,
  ReceiptRegular,
+ EditRegular,
 } from '@fluentui/react-icons'
 import {
   eventWindow, eventStatus, money, naira, paysInApp, downloadIcs, eventLink, passPath, answerText,
   rsvpEvent, eventStats, getTicket, checkInGuest, savedPass, ticketSales, myEventPayout,
-  reviewRsvp,
+  reviewRsvp, currentPrice, priceNote,
 } from '../lib/events.js'
 import './event.css'
 
@@ -331,6 +332,7 @@ export default function EventDetail() {
   else if (isGoing) cta = <Link className="ui-btn ui-btn--gold ed-cta" to={myPass}><TicketDiagonalRegular /> My pass</Link>
   else if (waiting) cta = <button className="ui-btn ed-cta" onClick={() => setChanging(true)}>Request sent</button>
   else if (turnedDown) cta = <button className="ui-btn ed-cta" disabled>Not accepted</button>
+  else if (full && event.allow_waitlist && !inApp) cta = <button className="ui-btn ui-btn--primary ed-cta" onClick={() => setRegister(true)}>Join the waitlist</button>
   else if (full) cta = <button className="ui-btn ed-cta" disabled>Sold out</button>
   else if (pendingPay) cta = <button className="ui-btn ui-btn--gold ed-cta" onClick={() => setRegister(true)}>Finish payment</button>
   else if (inApp && !sales.enabled) cta = <button className="ui-btn ed-cta" disabled>Tickets open soon</button>
@@ -410,7 +412,8 @@ export default function EventDetail() {
           <div className="ed-fact">
             <MoneyRegular />
             <div>
-              <b>{money(event)}{!event.is_free && Number(event.price) > 0 && <small className="ed-inline"> per person</small>}</b>
+              <b>{money(event)}{!event.is_free && currentPrice(event) > 0 && <small className="ed-inline"> per person</small>}</b>
+              {priceNote(event) && <small className="ed-muted">Then {priceNote(event)}</small>}
               {inApp && <small>Pay securely on Wanda. Your pass arrives instantly.</small>}
               {left !== null && <small>{left > 0 ? `${left} of ${event.max_capacity} ${left === 1 ? 'place' : 'places'} left` : 'No places left'}</small>}
             </div>
@@ -510,6 +513,7 @@ export default function EventDetail() {
                 </div>
 
                 <div className="ed-row">
+                  {canAdmin && <Link className="ui-btn ui-btn--primary" to={`/pass/create?edit=${event.id}`}><EditRegular /> Edit event</Link>}
                   {canAdmin && <button className="ui-btn" onClick={() => imageInput.current?.click()}><ImageRegular /> Change image</button>}
                   {list.length > 0 && <button className="ui-btn" onClick={() => exportCsv(event, rsvps)}><ArrowDownloadRegular /> Export guest list</button>}
                   <input ref={imageInput} type="file" accept="image/*" hidden onChange={(e) => { changeImage(e.target.files?.[0]); e.target.value = '' }} />
@@ -528,7 +532,7 @@ export default function EventDetail() {
                         <button type="button" className="ed-guest-row" onClick={() => setOpenGuest(open ? null : r.id)} aria-expanded={open} disabled={!hasDetail}>
                           <Avatar src={r.profiles?.avatar_url} name={name} size={34} />
                           <span><b>{name}{r.qty > 1 ? ` +${r.qty - 1}` : ''}</b><small>{new Date(r.created_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}{r.checked_in_at ? ' · checked in' : ''}</small></span>
-                          <em className={asks ? 'pending' : r.approval_status === 'declined' ? 'off' : r.status}>{asks ? 'Request' : r.approval_status === 'declined' ? 'Declined' : r.status === 'interested' ? 'Going' : r.status === 'pending' ? 'Paying' : 'Not going'}</em>
+                          <em className={asks ? 'pending' : r.approval_status === 'declined' ? 'off' : r.status}>{asks ? (r.waitlist ? 'Waitlist' : 'Request') : r.approval_status === 'declined' ? 'Declined' : r.status === 'interested' ? 'Going' : r.status === 'pending' ? 'Paying' : 'Not going'}</em>
                           {!event.is_free && (
                             <em className={r.payment_status === 'paid' || r.organizer_confirmed ? 'paid' : ''}>
                               {r.payment_status === 'paid' ? naira(r.amount) : r.has_paid ? (r.organizer_confirmed ? 'Paid' : 'Says paid') : 'Unpaid'}

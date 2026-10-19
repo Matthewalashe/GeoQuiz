@@ -31,3 +31,4 @@
 .nt-skel > span:last-child { flex: 1; }
 .nt-skel i { display: block; height: 11px; border-radius: 6px; width: 60%; margin: 6px 0; }
 @keyframes bz-pulse { 50% { opacity: 0.55; } }
+.nt-test { justify-self: start; margin: 0 0 10px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border-strong, var(--border)); background: none; color: var(--text); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }

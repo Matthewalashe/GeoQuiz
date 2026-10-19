@@ -7,97 +7,13 @@ import {
 import { supabase } from '../../lib/supabase.js'
 import { img } from '../../lib/imageOptimizer.js'
 import { shareLink, toast } from '../../lib/share.js'
-import { eventWindow, eventStatus, eventLink, money, naira, passPath, ticketSales, myEventPayout, reviewRsvp, canScreen, answerText } from '../../lib/events.js'
+import { eventWindow, eventStatus, eventLink, money, naira, passPath, ticketSales, myEventPayout, reviewRsvp, answerText } from '../../lib/events.js'
 import EventPayoutSetup from '../EventPayoutSetup.jsx'
-import { LinksEditor, SponsorsEditor, PassDesigner, TeamBadge } from '../EventExtras.jsx'
-import { cleanSponsors } from '../../lib/eventExtras.js'
-import { normalizePassStyle } from '../../lib/passThemes.js'
+import { TeamBadge } from '../EventExtras.jsx'
 import BookingManager from '../BookingManager.jsx'
 
 const fmt = (d) => d.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
-const localDate = (iso) => { if (!iso) return ''; const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
-function EditEvent({ ev, onSaved, onCancel }) {
-  const [f, setF] = useState(() => ({
-    title: ev.title || '', description: ev.description || '', category: ev.category || '',
-    venue_type: ev.venue_type === 'hybrid' ? 'both' : ev.venue_type || 'physical', venue_name: ev.venue_name || '', venue_address: ev.venue_address || '', meeting_link: ev.meeting_link || '',
-    start_date: localDate(ev.start_date), start_time: ev.start_time || '', end_date: localDate(ev.end_date), end_time: ev.end_time || '',
-    price: ev.price || '', payment_link: ev.payment_link || '', max_capacity: ev.max_capacity || '', visibility: ev.visibility || 'public',
-    require_approval: !!ev.require_approval,
-    links: ev.links || {}, sponsors: Array.isArray(ev.sponsors) ? ev.sponsors : [], passStyle: ev.pass_style || { mode: 'theme', theme: 'wanda' },
-  }))
-  const [more, setMore] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }))
-  async function save() {
-    if (f.title.trim().length < 3 || !f.start_date) { toast('Add a name and a start date'); return }
-    setSaving(true)
-    const links = Object.fromEntries(Object.entries(f.links || {}).map(([k, v]) => [k, String(v || '').trim()]).filter(([, v]) => v))
-    const extras = { links: Object.keys(links).length ? links : null, sponsors: cleanSponsors(f.sponsors).length ? cleanSponsors(f.sponsors) : null, pass_style: normalizePassStyle(f.passStyle) }
-    const write = (x) => supabase.from('events').update({ ...x,
-      title: f.title.trim(), description: f.description.trim() || null, category: f.category.trim() || null,
-      venue_type: f.venue_type, venue_name: f.venue_name.trim() || null, venue_address: f.venue_address.trim() || null, meeting_link: f.meeting_link.trim() || null,
-      start_date: new Date(`${f.start_date}T${f.start_time || '00:00'}`).toISOString(), start_time: f.start_time || null,
-      end_date: f.end_date ? new Date(`${f.end_date}T${f.end_time || '23:59'}`).toISOString() : null, end_time: f.end_time || null,
-      ...(ev.is_free ? {} : { price: Number(f.price) || ev.price, ...(ev.pay_in_app ? {} : { payment_link: f.payment_link.trim() || null }) }),
-      max_capacity: f.max_capacity ? parseInt(f.max_capacity, 10) : null, visibility: f.visibility, updated_at: new Date().toISOString(),
-      ...(canScreen(ev) && f.require_approval !== !!ev.require_approval ? { require_approval: f.require_approval } : {}),
-    }).eq('id', ev.id)
-    let { error } = await write(extras)
-    // before the 18 October update: save without links and pass design
-    if (error && /links|pass_style/i.test(error.message)) ({ error } = await write({ sponsors: extras.sponsors }))
-    setSaving(false)
-    if (error) { toast('That didn’t save. Try again.'); return }
-    toast('Event updated')
-    onSaved()
-  }
-  return (
-    <div className="mev-edit">
-      <label><span>Name</span><input value={f.title} maxLength={80} onChange={set('title')} /></label>
-      <label><span>About</span><textarea rows={4} maxLength={2000} value={f.description} onChange={set('description')} /></label>
-      <div className="mev-two">
-        <label><span>Starts</span><input type="date" value={f.start_date} onChange={set('start_date')} /></label>
-        <label><span>Time</span><input type="time" value={f.start_time} onChange={set('start_time')} /></label>
-        <label><span>Ends</span><input type="date" value={f.end_date} onChange={set('end_date')} /></label>
-        <label><span>Time</span><input type="time" value={f.end_time} onChange={set('end_time')} /></label>
-      </div>
-      <label><span>Where</span>
-        <select value={f.venue_type} onChange={set('venue_type')}><option value="physical">In person</option><option value="virtual">Online</option><option value="both">Both</option></select>
-      </label>
-      {f.venue_type !== 'virtual' && <div className="mev-two"><label><span>Venue</span><input value={f.venue_name} onChange={set('venue_name')} /></label><label><span>Address</span><input value={f.venue_address} onChange={set('venue_address')} /></label></div>}
-      {f.venue_type !== 'physical' && <label><span>Meeting link</span><input type="url" value={f.meeting_link} onChange={set('meeting_link')} /></label>}
-      <div className="mev-two">
-        {!ev.is_free && <label><span>Price</span><input type="number" min="0" value={f.price} onChange={set('price')} /></label>}
-        <label><span>Capacity</span><input type="number" min="1" placeholder="Unlimited" value={f.max_capacity} onChange={set('max_capacity')} /></label>
-      </div>
-      {!ev.is_free && !ev.pay_in_app && <label><span>How to pay you</span><textarea rows={2} maxLength={500} value={f.payment_link} onChange={set('payment_link')} /></label>}
-      <label><span>Who can see it</span>
-        <select value={f.visibility} onChange={set('visibility')}><option value="public">Public</option><option value="private">Invite only</option></select>
-      </label>
-      {canScreen(ev) && (
-        <label className="mev-check">
-          <input type="checkbox" checked={f.require_approval} onChange={(e) => setF((p) => ({ ...p, require_approval: e.target.checked }))} />
-          <span><b>I approve guests</b><small>New RSVPs wait for you to approve them. Approved guests get their pass by email.</small></span>
-        </label>
-      )}
-      <button type="button" className="mev-more" onClick={() => setMore((v) => !v)} aria-expanded={more}>{more ? 'Hide' : 'Show'} organiser links, sponsors and access card</button>
-      {more && (
-        <div className="mev-extras">
-          <span className="mev-sub">Organiser’s website and socials</span>
-          <LinksEditor value={f.links} onChange={(v) => setF((p) => ({ ...p, links: v }))} />
-          <span className="mev-sub">Sponsors</span>
-          <SponsorsEditor value={f.sponsors} onChange={(v) => setF((p) => ({ ...p, sponsors: v }))} />
-          <span className="mev-sub">Access card design</span>
-          <PassDesigner value={f.passStyle} onChange={(v) => setF((p) => ({ ...p, passStyle: v }))} title={f.title} />
-        </div>
-      )}
-      <div className="mev-row">
-        <button className="ui-btn" onClick={onCancel}>Cancel</button>
-        <button className="ui-btn ui-btn--primary" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save changes'}</button>
-      </div>
-    </div>
-  )
-}
 
 const guestName = (g) => g.guest_name || g.profiles?.full_name || g.profiles?.username || 'Guest'
 
@@ -137,7 +53,6 @@ function Requests({ ev, guests, onChange }) {
 export default function MyEvents({ session }) {
   const [hosting, setHosting] = useState(null)
   const [going, setGoing] = useState([])
-  const [editing, setEditing] = useState(null)
   const [sales, setSales] = useState({ enabled: false })
   const [payout, setPayout] = useState(undefined)
   const [reload, setReload] = useState(0)
@@ -258,14 +173,13 @@ export default function MyEvents({ session }) {
               <div className="mev-actions">
                 {reqs.length > 0 && <button className="ui-btn ui-btn--gold" onClick={() => setReviewing(reviewing === ev.id ? null : ev.id)}><ShieldCheckmarkRegular /> Review {reqs.length}</button>}
                 <Link to={`/pass/${ev.slug}`} className="ui-btn ui-btn--primary"><PeopleRegular /> Manage</Link>
-                {ev._team !== 'door' && <button className="ui-btn" onClick={() => setEditing(editing === ev.id ? null : ev.id)}><EditRegular /> Edit</button>}
+                {ev._team !== 'door' && <Link className="ui-btn" to={`/pass/create?edit=${ev.id}`}><EditRegular /> Edit</Link>}
                 <button className="ui-btn" onClick={() => shareLink({ title: ev.title, text: 'RSVP on Wanda:', url: eventLink(ev.slug) })}><ShareRegular /> Share</button>
                 {!ev._team && ev.status === 'published' && !st.ended && <button className="ui-btn mev-quiet" onClick={() => setStatus(ev, 'cancelled')}>Cancel event</button>}
                 {!ev._team && ev.status === 'cancelled' && <button className="ui-btn" onClick={() => setStatus(ev, 'published')}>Republish</button>}
                 {!ev._team && (ev.status === 'cancelled' || st.ended) && <button className="ui-btn mev-quiet" onClick={() => remove(ev)}><DeleteRegular /> Delete</button>}
               </div>
               {reviewing === ev.id && reqs.length > 0 && <Requests ev={ev} guests={reqs} onChange={decided} />}
-              {editing === ev.id && <EditEvent ev={ev} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); refresh() }} />}
             </div>
           )
         })}

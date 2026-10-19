@@ -5,7 +5,9 @@ import {
   TrophyRegular, StoreMicrosoftRegular, GiftRegular, PeopleRegular, InfoRegular, AlertOnRegular,
   HeartRegular, CommentRegular, TicketDiagonalRegular, CheckmarkStarburstRegular,
 } from '@fluentui/react-icons'
-import { getNotifications, markRead, markAllRead, deleteNotification, enablePush, pushState } from '../lib/push.js'
+import { getNotifications, markRead, markAllRead, deleteNotification, enablePush, pushState, syncPush } from '../lib/push.js'
+import { supabase } from '../lib/supabase.js'
+import { toast } from '../lib/share.js'
 import { PageHeader, EmptyState, SignInPrompt } from './ui/index.jsx'
 import './notifications.css'
 
@@ -38,6 +40,16 @@ function groupOf(d) {
 export default function Notifications({ session }) {
   const navigate = useNavigate()
   const [items, setItems] = useState(null)
+  const [testing, setTesting] = useState(false)
+  // checks the whole chain: this device's subscription is saved, and a notification arrives on the phone
+  async function sendTest() {
+    setTesting(true)
+    await syncPush()
+    const { data, error } = await supabase.rpc('push_test')
+    setTesting(false)
+    if (error || !data?.success) { toast('That didn’t work. Try again.'); return }
+    toast(data.devices ? `Sent. It should pop up in a few seconds (${data.devices} device${data.devices === 1 ? '' : 's'}).` : 'This phone isn’t subscribed yet. Turn notifications off and on in your phone settings, then try again.')
+  }
   const [push, setPush] = useState(pushState)
   // reading notifications clears the count on the app icon
   useEffect(() => { try { navigator.clearAppBadge?.() } catch { /* not supported */ } }, [])
@@ -93,6 +105,9 @@ export default function Notifications({ session }) {
           <AlertOnRegular />
           <span><b>Get notifications on your iPhone</b><small>Tap Share, then “Add to Home Screen”. Open Wanda from your Home Screen and turn notifications on here.</small></span>
         </div>
+      )}
+      {push === 'on' && (
+        <button type="button" className="nt-test" disabled={testing} onClick={sendTest}>{testing ? 'Sending…' : 'Send a test notification to this phone'}</button>
       )}
       {push === 'denied' && (
         <div className="nt-push nt-push--info">

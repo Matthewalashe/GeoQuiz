@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { AddRegular, ShareRegular, CopyRegular, EditRegular, CalendarAddRegular, DismissRegular } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { shareLink, copyText, toast } from '../lib/share.js'
-import { newField, cleanFields } from '../lib/events.js'
+import { newField, cleanFields, myEventPayout, ticketSales } from '../lib/events.js'
+import EventPayoutSetup from './EventPayoutSetup.jsx'
 import { DAYS, DURATIONS, LOCATIONS, DEFAULT_HOURS, slugify, fmtDay, fmtSlot, cancelBooking } from '../lib/bookings.js'
 import { QuestionEditor } from './CreateEvent.jsx'
 import './booking.css'
@@ -17,7 +18,11 @@ function PageEditor({ page, me, onSaved, onCancel }) {
     duration_min: page?.duration_min || 30, buffer_min: page?.buffer_min ?? 10, notice_hours: page?.notice_hours ?? 2, days_ahead: page?.days_ahead || 30,
     location_type: page?.location_type || 'in_person', location: page?.location || '', price: page?.price || '',
     availability: page?.availability || DEFAULT_HOURS, questions: page?.questions || [],
+    pay_online: page ? !!page.pay_online : true,
   }))
+  const [payout, setPayout] = useState(undefined)
+  const [sales, setSales] = useState({ enabled: false, commission: 5 })
+  useEffect(() => { myEventPayout().then(setPayout).catch(() => setPayout(null)); ticketSales().then(setSales) }, [])
   const [busy, setBusy] = useState(false)
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }))
   const setDay = (d, range) => setF((p) => { const a = { ...p.availability }; if (range) a[d] = [range]; else delete a[d]; return { ...p, availability: a } })
@@ -34,8 +39,12 @@ function PageEditor({ page, me, onSaved, onCancel }) {
       title: f.title.trim(), slug, description: f.description.trim() || null, duration_min: Number(f.duration_min), buffer_min: Number(f.buffer_min) || 0,
       notice_hours: Number(f.notice_hours) || 0, days_ahead: Number(f.days_ahead) || 30, location_type: f.location_type, location: f.location.trim() || null,
       price: f.price ? Math.round(Number(f.price)) : null, availability: f.availability, questions: cleanFields(f.questions), owner_id: me,
+      pay_online: !!f.price && Number(f.price) > 0 && f.pay_online && sales.enabled,
     }
-    const { error } = page ? await supabase.from('booking_pages').update(row).eq('id', page.id) : await supabase.from('booking_pages').insert(row)
+    if (row.pay_online && !payout) { setBusy(false); toast('Connect the bank account bookings are paid into'); return }
+    const write = (x) => (page ? supabase.from('booking_pages').update(x).eq('id', page.id) : supabase.from('booking_pages').insert(x))
+    let { error } = await write(row)
+    if (error && /pay_online/i.test(error.message)) { delete row.pay_online; ({ error } = await write(row)) }
     setBusy(false)
     if (error) { toast(/duplicate|unique/i.test(error.message) ? 'That link is taken. Try another.' : /relation|does not exist/i.test(error.message) ? 'Bookings are switching on soon.' : 'That didn’t save. Try again.'); return }
     toast(page ? 'Booking page updated' : 'Booking page is live')
@@ -57,7 +66,15 @@ function PageEditor({ page, me, onSaved, onCancel }) {
         <label>Where<select value={f.location_type} onChange={set('location_type')}>{LOCATIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <label>{f.location_type === 'online' ? 'Meeting link (sent after booking)' : f.location_type === 'phone' ? 'Who calls?' : 'Address'}<input value={f.location} maxLength={200} onChange={set('location')} placeholder={f.location_type === 'phone' ? 'I’ll call you' : ''} /></label>
       </div>
-      <label>Price (optional, paid at the appointment)<input type="number" min="0" inputMode="numeric" value={f.price} onChange={set('price')} placeholder="Free" /></label>
+      <label>Price (optional)<input type="number" min="0" inputMode="numeric" value={f.price} onChange={set('price')} placeholder="Free" /></label>
+      {Number(f.price) > 0 && (
+        <div className="bm-pay">
+          <label className="ce-toggle"><input type="checkbox" checked={f.pay_online && sales.enabled} disabled={!sales.enabled} onChange={(e) => setF((p) => ({ ...p, pay_online: e.target.checked }))} />
+            <span><b>Take payment on Wanda (recommended)</b><small>{sales.enabled ? `People pay by card, transfer or USSD when they book, straight to your bank. Wanda keeps ${sales.commission}%. No-shows drop.` : 'Card and transfer payments are switching on soon. For now people pay at the appointment.'}</small></span></label>
+          {!(f.pay_online && sales.enabled) && <small className="bk-fine">People pay you at the appointment.</small>}
+          {f.pay_online && sales.enabled && payout !== undefined && <EventPayoutSetup payout={payout} commission={sales.commission} onConnected={setPayout} />}
+        </div>
+      )}
       <span className="mev-sub">When you’re available (Lagos time)</span>
       <div className="bm-hours">
         {[1, 2, 3, 4, 5, 6, 0].map((d) => {

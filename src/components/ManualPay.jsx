@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CopyRegular, CheckmarkCircleFilled, ReceiptRegular, BuildingBankRegular, HourglassHalfRegular } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { copyText, toast } from '../lib/share.js'
-import { money } from '../lib/events.js'
+import { money, currentPrice } from '../lib/events.js'
 import { trackFeature } from '../lib/analytics.js'
 
 /**
@@ -44,7 +44,7 @@ export default function ManualPay({ event, rsvp, onReported, compact = false }) 
     onReported?.({ has_paid: true })
   }
 
-  const amount = Number(event.price) || 0
+  const amount = currentPrice(event) || 0
   return (
     <div className={`mp2 ${compact ? 'mp2--compact' : ''}`}>
       <b className="mp2-title">Pay {money(event)} by bank transfer</b>

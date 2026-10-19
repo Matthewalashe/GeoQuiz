@@ -7,7 +7,7 @@ import { supabase } from '../lib/supabase.js'
 import { img } from '../lib/imageOptimizer.js'
 import { shareLink, toast } from '../lib/share.js'
 import { trackFeature } from '../lib/analytics.js'
-import { visibleFields, checkAnswers, eligibilityProblem, naira } from '../lib/events.js'
+import { visibleFields, checkAnswers, eligibilityProblem, naira, payBooking } from '../lib/events.js'
 import {
   getBookingPage, busyOn, freeSlots, bookableDays, bookSlot, getBooking, cancelBooking, bookingIcs, fmtSlot, fmtDay, DAYS, LOCATIONS,
 } from '../lib/bookings.js'
@@ -85,11 +85,16 @@ export default function BookingPage() {
     if (problem) return setError(problem)
     setSaving(true)
     try {
-      const r = await bookSlot(page.id, slot, { guest: me ? null : guest, answers, note })
+      // paid on Wanda (recommended): Paystack opens in the app; otherwise booked straight away
+      const paysNow = page.pay_online && page.price > 0
+      const r = paysNow
+        ? await payBooking({ pageId: page.id, start: slot, answers, guest: me ? null : guest, note }).then((x) => ({ id: x.bookingId }))
+        : await bookSlot(page.id, slot, { guest: me ? null : guest, answers, note })
       trackFeature('booking.made', { page: page.slug })
       fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'booking', to: 'guest', bookingId: r.id }) }).catch(() => {})
       setParams({ b: r.id }, { replace: true })
     } catch (err) {
+      if (err.cancelled) { setSaving(false); return }
       if (err.ineligible) setSorry(err.message)
       else { setError(err.message); if (/booked that time/.test(err.message)) busyOn(page.id, activeDay).then((b) => setBusy({ day: activeDay, list: b })) }
     }
@@ -143,7 +148,7 @@ export default function BookingPage() {
           <p className="bk-meta">
             <span><ClockRegular /> {page.duration_min} min</span>
             {loc && <span>{LOC_ICON[page.location_type]} {loc}{page.location_type === 'in_person' && page.location ? `: ${page.location}` : ''}</span>}
-            {page.price > 0 && <span>{naira(page.price)} · pay at the appointment</span>}
+            {page.price > 0 && <span>{naira(page.price)}{page.pay_online ? ' · pay securely on Wanda' : ' · pay at the appointment'}</span>}
           </p>
           {page.description && <p className="bk-desc">{page.description}</p>}
         </div>
@@ -183,7 +188,8 @@ export default function BookingPage() {
           {visibleFields(fields, answers).map((f) => <FieldInput key={f.id} field={f} value={answers[f.id]} onChange={(v) => setAnswers((a) => ({ ...a, [f.id]: v }))} />)}
           <label className="er-q"><span>Anything to share before the meeting?</span><textarea rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional" /></label>
           {error && <p className="er-err" role="alert">{error}</p>}
-          <button className="ui-btn ui-btn--primary bk-go" disabled={saving}>{saving ? 'Booking…' : 'Confirm booking'}</button>
+          <button className="ui-btn ui-btn--primary bk-go" disabled={saving}>{saving ? (page.pay_online && page.price > 0 ? 'Waiting for payment…' : 'Booking…') : page.pay_online && page.price > 0 ? `Pay ${naira(page.price)} and book` : 'Confirm booking'}</button>
+          {page.pay_online && page.price > 0 && <small className="bk-fine">Card, transfer or USSD, by Paystack. Your time is held while you pay.</small>}
           {!me && <p className="bk-fine">Have an account? <Link to={`/auth?redirect=${encodeURIComponent(`/book/${page.slug}`)}`}>Sign in</Link> to get reminders on your phone.</p>}
         </form>
       )}

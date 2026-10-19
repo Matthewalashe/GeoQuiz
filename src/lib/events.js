@@ -48,8 +48,20 @@ export function eventStatus(e, now) {
 
 const SYMBOL = { USD: '$', GBP: '£', EUR: '€' }
 export const naira = (n) => `₦${Math.round(Number(n) || 0).toLocaleString('en-NG')}`
+/** The ticket price right now: a scheduled change (early bird ends / late price) applies from its date. */
+export function currentPrice(e) {
+  const c = e?.price_change
+  return c && Date.parse(c.from) <= Date.now() ? Number(c.price) : Number(e?.price)
+}
+/** "₦8,000 from 1 Dec" when the price is going to change, else null. */
+export function priceNote(e) {
+  const c = e?.price_change
+  if (!c || !(Date.parse(c.from) > Date.now())) return null
+  const when = new Date(c.from).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', timeZone: 'Africa/Lagos' })
+  return `${SYMBOL[e.currency] || '₦'}${Number(c.price).toLocaleString('en-NG')} from ${when}`
+}
 export function money(event) {
-  const p = Number(event?.price)
+  const p = currentPrice(event)
   if (event?.is_free) return 'Free'
   if (!p) return 'Ask the organiser'
   return `${SYMBOL[event.currency] || '₦'}${p.toLocaleString('en-NG')}`
@@ -165,6 +177,8 @@ const REASONS = {
   name_required: 'Enter your name.',
   bad_email: 'Check your email address.',
   payment_required: 'Get a ticket to say you’re going.',
+  email_required: 'The organiser needs your email.',
+  phone_required: 'The organiser needs your phone number.',
 }
 const reasonError = (data) => (data?.reason === 'ineligible'
   ? Object.assign(new Error(data.message || 'Sorry, this event isn’t open to you.'), { ineligible: true })
@@ -179,7 +193,7 @@ export async function rsvpEvent(event, status, { answers = {}, guest = null, use
   if (error && !missingFn(error)) throw new Error(/full/i.test(error.message) ? REASONS.full : 'That didn’t save. Check your connection and try again.')
   if (!error) {
     if (!data?.success) throw reasonError(data)
-    return { id: data.id, status: data.status }
+    return { id: data.id, status: data.status, waitlist: !!data.waitlist }
   }
   // before the 13 October database update: write the RSVP directly
   if (userId) {
@@ -286,6 +300,26 @@ export async function buyTickets({ eventId, qty, answers, guest }) {
 export function emailPass(rsvpId) {
   if (!rsvpId) return
   fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'rsvp_pass', to: 'guest', rsvpId }) }).catch(() => {})
+}
+
+/** Pay for a booking on Paystack, then confirm it. Resolves { bookingId }. */
+export async function payBooking({ pageId, start, answers, guest, note }) {
+  const { access_code, reference, booking_id } = await payCall('book_checkout', { page_id: pageId, start: start.toISOString(), answers, guest, note })
+  const PaystackPop = await loadPaystack()
+  await new Promise((resolve, reject) => {
+    new PaystackPop().resumeTransaction(access_code, {
+      onSuccess: resolve,
+      onCancel: () => reject(Object.assign(new Error('Payment cancelled'), { cancelled: true })),
+      onError: (e) => reject(new Error(e?.message || 'Payment could not start')),
+    })
+  })
+  for (let i = 0; i < 3; i++) {
+    try { const r = await payCall('book_confirm', { reference }, { auth: false }); return { bookingId: r.booking_id || booking_id } } catch (e) {
+      if (i === 2) throw new Error(`${e.message}. If you were charged, your booking is confirmed shortly.`, { cause: e })
+      await new Promise((r) => setTimeout(r, 1500))
+    }
+  }
+  return { bookingId: booking_id }
 }
 
 // ═══ GUEST SCREENING ═══

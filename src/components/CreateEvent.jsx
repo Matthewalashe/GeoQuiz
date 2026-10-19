@@ -43,6 +43,30 @@ const BLANK = {
   asoEbiDetails: '', asoEbiLink: '', organizerName: '', sponsors: [{ name: '', link: '', logo: null }],
   links: {}, passStyle: { mode: 'theme', theme: 'wanda' },
   bankName: '', accountNumber: '', accountName: '', payNote: '',
+  allowWaitlist: false, priceChangeOn: false, priceChange: '', priceChangeFrom: '', collectEmail: false, collectPhone: false,
+}
+const localDate = (iso) => { if (!iso) return ''; const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+
+/** An event row as the wizard's form (for editing). */
+function formFromEvent(ev) {
+  const pd = ev.pay_details || {}
+  return {
+    ...BLANK,
+    category: ev.category || '', title: ev.title || '', description: ev.description || '',
+    venueType: ev.venue_type === 'hybrid' ? 'both' : ev.venue_type || 'physical', venueName: ev.venue_name || '', venueAddress: ev.venue_address || '', meetingLink: ev.meeting_link || '',
+    startDate: localDate(ev.start_date), endDate: localDate(ev.end_date), startTime: ev.start_time || '', endTime: ev.end_time || '',
+    isFree: !!ev.is_free, price: ev.price ? String(ev.price) : '', currency: ev.currency || 'NGN', payMode: ev.pay_in_app ? 'wanda' : 'self', paymentLink: ev.payment_link || '',
+    maxCapacity: ev.max_capacity ? String(ev.max_capacity) : '',
+    fields: (Array.isArray(ev.registration_fields) ? ev.registration_fields : []).map((f) => ({ ...f, options: f.options ? [...f.options] : undefined })),
+    visibility: ev.visibility || 'public', requireApproval: !!ev.require_approval,
+    asoEbiDetails: ev.aso_ebi_details || '', asoEbiLink: ev.aso_ebi_link || '', organizerName: ev.organizer_name || '',
+    sponsors: Array.isArray(ev.sponsors) && ev.sponsors.length ? ev.sponsors : [{ name: '', logo: null }],
+    links: ev.links || {}, passStyle: ev.pass_style || { mode: 'theme', theme: 'wanda' },
+    bankName: pd.bank || '', accountNumber: pd.account_number || '', accountName: pd.account_name || '', payNote: pd.note || '',
+    allowWaitlist: !!ev.allow_waitlist,
+    priceChangeOn: !!ev.price_change, priceChange: ev.price_change?.price ? String(ev.price_change.price) : '', priceChangeFrom: localDate(ev.price_change?.from),
+    collectEmail: !!ev.collect?.email, collectPhone: !!ev.collect?.phone,
+  }
 }
 
 function slugify(title) {
@@ -200,7 +224,11 @@ export default function CreateEvent() {
   const [payout, setPayout] = useState(undefined)
   const [done, setDone] = useState(null)
   const [banks, setBanks] = useState(COMMON_BANKS)
+  const editId = params.get('edit')
+  const [editing, setEditing] = useState(editId ? undefined : null) // the event being edited
+  const [soldTickets, setSoldTickets] = useState(0)
   const [form, setForm] = useState(() => {
+    if (editId) return BLANK
     let draft = null
     try { draft = JSON.parse(localStorage.getItem(DRAFT) || 'null') } catch { /* storage blocked */ }
     const date = params.get('date')
@@ -218,21 +246,38 @@ export default function CreateEvent() {
     myEventPayout().then(setPayout).catch(() => setPayout(null))
   }, [navigate])
 
-  // keep a draft on this device (not the images)
+  // editing: load the event into the form (the organiser and co-admins can save; the database checks)
   useEffect(() => {
-    if (done) return
+    if (!editId || !supabase) return
+    let live = true
+    supabase.from('events').select('*').eq('id', editId).maybeSingle().then(async ({ data }) => {
+      if (!live) return
+      if (!data) { setEditing(null); toast('That event couldn’t be opened for editing'); navigate('/dashboard?tab=events'); return }
+      setEditing(data)
+      setForm(formFromEvent(data))
+      const { count } = await supabase.from('event_rsvps').select('id', { count: 'exact', head: true }).eq('event_id', data.id).eq('payment_status', 'paid')
+      if (live) setSoldTickets(count || 0)
+    })
+    return () => { live = false }
+  }, [editId, navigate])
+
+  // keep a draft on this device (not the images); not while editing a published event
+  useEffect(() => {
+    if (done || editId) return
     const t = setTimeout(() => { try { localStorage.setItem(DRAFT, JSON.stringify(form)) } catch { /* storage blocked */ } }, 400)
     return () => clearTimeout(t)
-  }, [form, done])
+  }, [form, done, editId])
 
   const update = (k, v) => setForm((p) => ({ ...p, [k]: v }))
   const sellOnWanda = !form.isFree && form.payMode === 'wanda' && sales.enabled
   const fields = form.fields
   const setFields = (f) => update('fields', f)
-  const imageUrl = useMemo(() => (image ? URL.createObjectURL(image) : null), [image])
-  const logoUrl = useMemo(() => (logo ? URL.createObjectURL(logo) : null), [logo])
-  useEffect(() => () => { if (imageUrl) URL.revokeObjectURL(imageUrl) }, [imageUrl])
-  useEffect(() => () => { if (logoUrl) URL.revokeObjectURL(logoUrl) }, [logoUrl])
+  const newImageUrl = useMemo(() => (image ? URL.createObjectURL(image) : null), [image])
+  const newLogoUrl = useMemo(() => (logo ? URL.createObjectURL(logo) : null), [logo])
+  const imageUrl = newImageUrl || editing?.image_url || null
+  const logoUrl = newLogoUrl || editing?.organizer_logo_url || null
+  useEffect(() => () => { if (newImageUrl) URL.revokeObjectURL(newImageUrl) }, [newImageUrl])
+  useEffect(() => () => { if (newLogoUrl) URL.revokeObjectURL(newLogoUrl) }, [newLogoUrl])
 
   const problem = (() => {
     if (step === 0) {
@@ -241,7 +286,7 @@ export default function CreateEvent() {
     }
     if (step === 1) {
       if (!form.startDate) return 'Pick a start date'
-      if (form.startDate < todayKey()) return 'The start date has passed'
+      if (form.startDate < todayKey() && !(editing && form.startDate === localDate(editing.start_date))) return 'The start date has passed'
       if (form.endDate && form.endDate < form.startDate) return 'The end date is before the start'
       if (form.venueType !== 'virtual' && !form.venueName.trim()) return 'Add the venue'
       if (form.venueType !== 'physical' && !/^https?:\/\/\S+\.\S+/.test(form.meetingLink.trim())) return 'Add the meeting link (starting with https://)'
@@ -257,7 +302,9 @@ export default function CreateEvent() {
         if (form.accountName.trim().length < 3) return 'Enter the account name'
       }
       if (form.maxCapacity && !(Number(form.maxCapacity) >= 1)) return 'Capacity must be 1 or more'
+      if (form.priceChangeOn && (!(Number(form.priceChange) > 0) || !form.priceChangeFrom)) return 'Set the new price and the date it starts'
     }
+    if (step === 2 && editing && soldTickets > 0 && (form.isFree || !sellOnWanda) && editing.pay_in_app) return 'Tickets have been sold on Wanda, so payment stays on Wanda'
     if (step === 3) {
       const bad = fields.find((f) => !f.label.trim() || ((f.type === 'choice' || f.type === 'multi') && f.options.filter((o) => o.trim()).length < 2))
       if (bad) return !bad.label.trim() ? 'Every question needs a title (or delete it)' : `“${bad.label}” needs at least two options`
@@ -276,17 +323,16 @@ export default function CreateEvent() {
       if (form.category === '_custom' && cat) {
         await supabase.from('event_categories').upsert({ name: cat, is_custom: true, created_by: session.user.id }, { onConflict: 'name' })
       }
-      const slug = slugify(form.title)
+      const slug = editing ? editing.slug : slugify(form.title)
       const sponsors = cleanSponsors(form.sponsors)
       const links = Object.fromEntries(Object.entries(form.links || {}).map(([k, v]) => [k, String(v || '').trim()]).filter(([, v]) => v))
       const questions = cleanFields(fields)
       const row = {
-        organizer_id: session.user.id,
+        ...(editing ? {} : { organizer_id: session.user.id, slug }),
         title: form.title.trim(),
-        slug,
         description: form.description.trim() || null,
         category: cat,
-        image_url: imageUrlUp,
+        ...(imageUrlUp || !editing ? { image_url: imageUrlUp } : {}),
         venue_type: form.venueType,
         venue_name: form.venueType === 'virtual' ? null : form.venueName.trim() || null,
         venue_address: form.venueType === 'virtual' ? null : form.venueAddress.trim() || null,
@@ -306,22 +352,38 @@ export default function CreateEvent() {
         aso_ebi_details: form.asoEbiDetails.trim() || null,
         aso_ebi_link: form.asoEbiLink.trim() || null,
         organizer_name: form.organizerName.trim() || null,
-        organizer_logo_url: logoUrlUp,
+        ...(logoUrlUp || !editing ? { organizer_logo_url: logoUrlUp } : {}),
         sponsors: sponsors.length ? sponsors : null,
-        status: 'published',
-        // only sent when used, so events still publish on a database without the 13 October update
-        ...(questions.length ? { registration_fields: questions } : {}),
-        ...(sellOnWanda ? { pay_in_app: true } : {}),
-        ...(form.requireApproval && !sellOnWanda ? { require_approval: true } : {}),
-        ...(Object.keys(links).length ? { links } : {}),
+        ...(editing ? {} : { status: 'published' }),
+        // only sent when used (or when editing, so a question can be removed), for older databases
+        ...(questions.length || editing ? { registration_fields: questions } : {}),
+        ...(sellOnWanda || editing ? { pay_in_app: sellOnWanda } : {}),
+        ...((form.requireApproval && !sellOnWanda) || editing ? { require_approval: !!form.requireApproval && !sellOnWanda } : {}),
+        ...(Object.keys(links).length || editing ? { links: Object.keys(links).length ? links : null } : {}),
         pass_style: normalizePassStyle(form.passStyle),
+        allow_waitlist: !!form.allowWaitlist && !sellOnWanda,
+        price_change: !form.isFree && form.priceChangeOn && Number(form.priceChange) > 0 && form.priceChangeFrom
+          ? { price: Math.round(Number(form.priceChange)), from: new Date(`${form.priceChangeFrom}T00:00`).toISOString() } : null,
+        collect: { ...(form.collectEmail ? { email: true } : {}), ...(form.collectPhone ? { phone: true } : {}) },
+        ...(editing ? { updated_at: new Date().toISOString() } : {}),
       }
-      let { error: e } = await supabase.from('events').insert(row)
-      // before the 18 October update there are no links or pass designs: publish without them
-      if (e && /links|pass_style|pay_details/i.test(e.message)) { delete row.links; delete row.pass_style; delete row.pay_details; ({ error: e } = await supabase.from('events').insert(row)) }
+      if (editing && form.isFree) { row.pay_details = null }
+      const write = (x) => (editing ? supabase.from('events').update(x).eq('id', editing.id) : supabase.from('events').insert(x))
+      let { error: e } = await write(row)
+      // older databases: save without the newer options
+      if (e && /links|pass_style|pay_details|allow_waitlist|price_change|collect/i.test(e.message)) {
+        ;['links', 'pass_style', 'pay_details', 'allow_waitlist', 'price_change', 'collect'].forEach((k) => delete row[k])
+        ;({ error: e } = await write(row))
+      }
       if (e) {
         if (/registration_fields|pay_in_app|require_approval|column/i.test(e.message)) throw new Error('Questions and ticket sales are being switched on. Try again shortly, or publish without them.')
         throw e
+      }
+      if (editing) {
+        trackFeature('event.edited', { questions: questions.length })
+        toast('Changes saved')
+        navigate(`/pass/${editing.slug}`)
+        return
       }
       try { localStorage.removeItem(DRAFT) } catch { /* storage blocked */ }
       trackFeature('event.created', { questions: questions.length, paid: !form.isFree, in_app: sellOnWanda })
@@ -334,6 +396,7 @@ export default function CreateEvent() {
     setSubmitting(false)
   }
 
+  if (editing === undefined) return <div className="ce"><div className="ed-skel" style={{ height: 320, borderRadius: 24 }} /></div>
   if (done) return <Published event={done} onAnother={() => { setDone(null); setForm(BLANK); setImage(null); setLogo(null); setStep(0) }} />
 
   const next = () => { if (problem) { toast(problem); return } setStep((s) => s + 1); window.scrollTo(0, 0) }
@@ -351,9 +414,9 @@ export default function CreateEvent() {
 
       {step === 0 && (
         <section className="ce-step">
-          <h1>What are you hosting?</h1>
+          <h1>{editing ? 'Edit your event' : 'What are you hosting?'}</h1>
           <div className="ce-chips" role="radiogroup" aria-label="Category">
-            {[...categories, '_custom'].map((c) => (
+            {[...new Set([...categories, ...(form.category && form.category !== '_custom' ? [form.category] : [])]), '_custom'].map((c) => (
               <button key={c} type="button" role="radio" aria-checked={form.category === c} className={form.category === c ? 'on' : ''} onClick={() => update('category', c)}>{c === '_custom' ? 'Something else' : c}</button>
             ))}
           </div>
@@ -456,14 +519,40 @@ export default function CreateEvent() {
             </>
           )}
           {form.isFree && (
-            <label className="ce-f"><span><PeopleRegular /> Capacity (optional)</span><input className="ce-in" type="number" inputMode="numeric" min="1" placeholder="Unlimited" value={form.maxCapacity} onChange={(e) => update('maxCapacity', e.target.value)} /><small>RSVPs close when it’s full.</small></label>
+            <label className="ce-f"><span><PeopleRegular /> Capacity (optional)</span><input className="ce-in" type="number" inputMode="numeric" min="1" placeholder="Unlimited" value={form.maxCapacity} onChange={(e) => update('maxCapacity', e.target.value)} /><small>RSVPs close when it’s full, unless you keep a waitlist.</small></label>
           )}
+          {form.maxCapacity && !sellOnWanda && (
+            <label className="ce-toggle"><input type="checkbox" checked={form.allowWaitlist} onChange={(e) => update('allowWaitlist', e.target.checked)} />
+              <span><b>Keep a waitlist when it’s full</b><small>People can join it; you let them in from your guest list (raise the capacity to make room).</small></span></label>
+          )}
+          {!form.isFree && (
+            <>
+              <label className="ce-toggle"><input type="checkbox" checked={form.priceChangeOn} onChange={(e) => update('priceChangeOn', e.target.checked)} />
+                <span><b>Change the price on a date</b><small>Early bird ends, or a late price starts. Guests see what’s coming.</small></span></label>
+              {form.priceChangeOn && (
+                <div className="ce-two">
+                  <label className="ce-f"><span>New price</span><input className="ce-in" type="number" inputMode="decimal" min="0" value={form.priceChange} onChange={(e) => update('priceChange', e.target.value)} /></label>
+                  <label className="ce-f"><span>From</span><input className="ce-in" type="date" value={form.priceChangeFrom} onChange={(e) => update('priceChangeFrom', e.target.value)} /></label>
+                </div>
+              )}
+            </>
+          )}
+          {editing && soldTickets > 0 && <p className="ce-hint">{soldTickets} ticket{soldTickets === 1 ? ' has' : 's have'} been sold. Price changes apply to new buyers.</p>}
         </section>
       )}
 
       {step === 3 && (
         <section className="ce-step">
           <h1>Registration form</h1>
+          {editing && <p className="ce-hint">People who already registered keep their answers. Changes apply to new registrations.</p>}
+          <div className="ce-subhead">Details we collect for you</div>
+          <div className="ce-collect">
+            <label className="cq-chip on"><input type="checkbox" checked disabled /> Name</label>
+            <label className="cq-chip"><input type="checkbox" checked={form.collectEmail} onChange={(e) => update('collectEmail', e.target.checked)} /> Email (required)</label>
+            <label className="cq-chip"><input type="checkbox" checked={form.collectPhone} onChange={(e) => update('collectPhone', e.target.checked)} /> Phone (required)</label>
+          </div>
+          <small className="ce-hint ce-hint--plain">Guests are told these are shared with you. You’ll see them in your guest list and export.</small>
+          <div className="ce-subhead">Your own questions</div>
           <p className="ce-lead">Guests give their name{!form.isFree && sellOnWanda ? ' and email' : ''} already. Ask anything else you need, like a form.</p>
           {fields.map((f, i) => (
             <QuestionEditor key={f.id} field={f} index={i} count={fields.length} earlier={fields.slice(0, i)}
@@ -525,7 +614,7 @@ export default function CreateEvent() {
 
       {step === 5 && (
         <section className="ce-step">
-          <h1>Ready to publish?</h1>
+          <h1>{editing ? 'Save your changes?' : 'Ready to publish?'}</h1>
           <article className="ce-review">
             {imageUrl ? <img src={imageUrl} alt="" /> : <span className="ce-review-blank"><TicketDiagonalRegular /></span>}
             <div>
@@ -551,7 +640,7 @@ export default function CreateEvent() {
         {step > 0 && <button type="button" className="ui-btn" onClick={back}>Back</button>}
         {step < STEPS.length - 1
           ? <button type="button" className={`ui-btn ui-btn--primary ${problem ? 'is-blocked' : ''}`} onClick={next}>Continue</button>
-          : <button type="button" className="ui-btn ui-btn--gold" disabled={submitting} onClick={publish}>{submitting ? 'Publishing…' : 'Publish event'}</button>}
+          : <button type="button" className="ui-btn ui-btn--gold" disabled={submitting} onClick={publish}>{submitting ? (editing ? 'Saving…' : 'Publishing…') : editing ? 'Save changes' : 'Publish event'}</button>}
       </footer>
     </div>
   )

@@ -6,10 +6,12 @@
 //   POST connect  { bank_code, account_number }        → creates/updates the organiser's Paystack subaccount
 //   POST checkout { event_id, qty, answers, guest? }   → holds the places + Paystack access code
 //   POST confirm  { reference }                        → verifies with Paystack and issues the pass
+//   POST book_checkout { page_id, start, answers, guest?, note } → holds the slot + Paystack access code
+//   POST book_confirm  { reference }                   → verifies with Paystack and confirms the booking
 // resolve and connect need Authorization: Bearer <Supabase access token>; checkout works for
 // guests too (they give a name and email).
 import { supabaseConfigured, userFromToken, serviceRest, serviceRpc } from './_supabase.js'
-import { paystack, paystackConfigured, banks, resolveAccount, markTicketPaid, COMMISSION_PERCENT, ORDER_MIN, ORDER_MAX } from './_payments.js'
+import { paystack, paystackConfigured, banks, resolveAccount, markTicketPaid, markBookingPaid, COMMISSION_PERCENT, ORDER_MIN, ORDER_MAX } from './_payments.js'
 
 const bad = (res, code, error) => res.status(code).json({ error })
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -69,14 +71,17 @@ export default async function handler(req, res) {
 
     if (action === 'checkout') {
       if (!UUID.test(String(body.event_id || ''))) return bad(res, 400, 'Event not found')
-      const [ev] = await serviceRest(`events?id=eq.${body.event_id}&select=id,slug,title,organizer_id,is_free,price,currency,pay_in_app,status`)
+      const [ev] = await serviceRest(`events?id=eq.${body.event_id}&select=id,slug,title,organizer_id,is_free,price,price_change,currency,pay_in_app,status`)
+        .catch(() => serviceRest(`events?id=eq.${body.event_id}&select=id,slug,title,organizer_id,is_free,price,currency,pay_in_app,status`))
       if (!ev || ev.status !== 'published') return bad(res, 404, 'Event not found')
       if (!ev.pay_in_app || ev.is_free || ev.currency !== 'NGN') return bad(res, 400, 'This event does not sell tickets on Wanda')
       if (user && user.id === ev.organizer_id) return bad(res, 400, "You can't buy a ticket to your own event")
       const [payout] = await serviceRest(`event_payouts?organizer_id=eq.${ev.organizer_id}&select=subaccount_code`)
       if (!payout) return bad(res, 400, 'The organiser has not finished setting up payments yet')
       const qty = Math.max(1, Math.min(10, Math.round(Number(body.qty) || 1)))
-      const unit = Math.round(Number(ev.price))
+      // a scheduled price change (early bird ends, or a late price) applies from its date
+      const change = ev.price_change && Date.parse(ev.price_change.from) <= Date.now() ? Number(ev.price_change.price) : null
+      const unit = Math.round(Number(change ?? ev.price))
       const amount = unit * qty
       if (!(unit >= ORDER_MIN && amount <= ORDER_MAX)) return bad(res, 400, 'This ticket price cannot be paid online')
       const guest = user ? null : {
@@ -120,6 +125,58 @@ export default async function handler(req, res) {
       const tx = await paystack(`/transaction/verify/${encodeURIComponent(reference)}`)
       const r = await markTicketPaid(tx)
       return res.status(200).json({ ok: true, rsvp_id: r.id, reference })
+    }
+
+    if (action === 'book_checkout') {
+      if (!UUID.test(String(body.page_id || ''))) return bad(res, 400, 'Booking page not found')
+      const start = new Date(String(body.start || ''))
+      if (!Number.isFinite(start.getTime())) return bad(res, 400, 'Pick a time')
+      const [pg] = await serviceRest(`booking_pages?id=eq.${body.page_id}&select=id,slug,title,owner_id,price,pay_online,active`)
+      if (!pg || !pg.active) return bad(res, 404, 'This booking page is closed')
+      if (!pg.pay_online || !(pg.price > 0)) return bad(res, 400, 'This booking is paid at the appointment')
+      if (user && user.id === pg.owner_id) return bad(res, 400, "You can't book your own page")
+      const [payout] = await serviceRest(`event_payouts?organizer_id=eq.${pg.owner_id}&select=subaccount_code`)
+      if (!payout) return bad(res, 400, 'The host has not finished setting up payments yet')
+      const amount = Math.round(Number(pg.price))
+      if (!(amount >= ORDER_MIN && amount <= ORDER_MAX)) return bad(res, 400, 'This price cannot be paid online')
+      const guest = {
+        name: String(body.guest?.name || '').trim().slice(0, 60),
+        email: String(body.guest?.email || '').trim().toLowerCase().slice(0, 120),
+        phone: String(body.guest?.phone || '').trim().slice(0, 30),
+      }
+      const email = user?.email || guest.email
+      if (!email || !EMAIL.test(email)) return bad(res, 400, 'Enter your email so we can send your receipt')
+      const reference = `wbk_${pg.id.slice(0, 8)}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+      const commission = Math.round((amount * COMMISSION_PERCENT) / 100)
+      const hold = await serviceRpc('booking_hold_paid', {
+        p_page: pg.id, p_user: user?.id || null, p_start: start.toISOString(), p_guest: guest,
+        p_answers: body.answers && typeof body.answers === 'object' ? body.answers : {}, p_note: String(body.note || '').slice(0, 500) || null,
+        p_reference: reference, p_amount: amount, p_commission: commission,
+      })
+      if (!hold?.success) {
+        const msg = { taken: 'Someone just booked that time. Pick another.', too_soon: 'That time is too soon.', too_far: 'That’s too far ahead.', outside_hours: 'That time isn’t available.', name_required: 'Enter your name', bad_email: 'Enter a valid email', ineligible: hold?.message || 'Sorry, this isn’t open to you.' }[hold?.reason]
+        return bad(res, 400, hold?.reason === 'missing_answer' ? `Answer “${hold.field}” first` : msg || 'Could not hold that time')
+      }
+      let tx
+      try {
+        tx = await paystack('/transaction/initialize', {
+          method: 'POST',
+          body: { email, amount: amount * 100, currency: 'NGN', reference, subaccount: payout.subaccount_code, bearer: 'subaccount',
+            metadata: { purpose: 'booking', page_id: pg.id, booking_id: hold.id, user_id: user?.id || null } },
+        })
+      } catch (e) {
+        await serviceRpc('booking_mark_failed', { p_reference: reference }).catch(() => null)
+        throw e
+      }
+      return res.status(200).json({ access_code: tx.access_code, reference, booking_id: hold.id, amount })
+    }
+
+    if (action === 'book_confirm') {
+      const reference = String(body.reference || '')
+      if (!/^wbk_[a-z0-9_]{6,60}$/i.test(reference)) return bad(res, 400, 'Payment not found')
+      const tx = await paystack(`/transaction/verify/${encodeURIComponent(reference)}`)
+      const r = await markBookingPaid(tx)
+      return res.status(200).json({ ok: true, booking_id: r.id, reference })
     }
 
     return bad(res, 400, 'Unknown action')

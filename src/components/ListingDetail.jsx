@@ -53,6 +53,14 @@ export default function ListingDetail() {
     return () => { live = false }
   }, [retry])
 
+  // a Wanda user already runs this place: show their shop, not a seeded copy with a claim banner
+  useEffect(() => {
+    if (!supabase || !id) return
+    let live = true
+    supabase.rpc('place_business_match', { p_place: id }).then(({ data }) => { if (live && data) setForward(data) }, () => {})
+    return () => { live = false }
+  }, [id])
+
   if (!listings) {
     return (
       <section className="ld-page" aria-busy="true">

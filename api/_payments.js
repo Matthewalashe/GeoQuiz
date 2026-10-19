@@ -54,6 +54,18 @@ export async function markTicketPaid(tx) {
   return r
 }
 
+/** Confirm a booking paid on Paystack (idempotent). */
+export async function markBookingPaid(tx) {
+  if (!tx?.reference) throw new Error('No reference')
+  if (tx.status !== 'success' || tx.currency !== 'NGN') {
+    if (tx.status === 'failed' || tx.status === 'abandoned') await serviceRpc('booking_mark_failed', { p_reference: tx.reference }).catch(() => null)
+    throw new Error(`Payment ${tx.status || 'not completed'}`)
+  }
+  const r = await serviceRpc('booking_mark_paid', { p_reference: tx.reference, p_amount: Math.round(tx.amount / 100) })
+  if (!r?.success) throw new Error(r?.reason === 'amount_mismatch' ? 'The amount paid does not match the booking' : 'Booking not found')
+  return r
+}
+
 const notify = (userId, n) => serviceRest('notifications', { method: 'POST', body: { user_id: userId, icon: '', ...n } }).catch(() => null)
 
 /**

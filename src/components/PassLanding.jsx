@@ -7,7 +7,7 @@ import {
   CheckmarkCircleFilled, CalendarLtrRegular, ClockRegular, ArrowRightRegular, VideoRegular, DataBarVerticalRegular,
 } from '@fluentui/react-icons'
 import { PageHeader, EmptyState, Segmented } from './ui/index.jsx'
-import { eventWindow, eventStatus, paysInApp } from '../lib/events.js'
+import { eventWindow, eventStatus, paysInApp, currentPrice } from '../lib/events.js'
 import { seedsOn, upcomingSeeds } from '../lib/calendarSeeds.js'
 import './events.css'
 
@@ -15,7 +15,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const QUICK = [['all', 'All'], ['today', 'Today'], ['weekend', 'This weekend'], ['week', 'Next 7 days'], ['free', 'Free']]
-const priceLabel = (ev) => (ev.is_free ? 'Free' : Number(ev.price) > 0 ? `${{ USD: '$', GBP: '£', EUR: '€' }[ev.currency] || '₦'}${Number(ev.price).toLocaleString('en-NG')}` : 'Paid')
+const priceLabel = (ev) => (ev.is_free ? 'Free' : currentPrice(ev) > 0 ? `${{ USD: '$', GBP: '£', EUR: '€' }[ev.currency] || '₦'}${currentPrice(ev).toLocaleString('en-NG')}` : 'Paid')
 
 function EventCard({ ev, status }) {
   const { start } = eventWindow(ev)

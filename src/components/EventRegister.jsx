@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import {
   DismissRegular, CheckmarkCircleFilled, TicketDiagonalRegular, CalendarAddRegular, ShareRegular,
@@ -7,11 +7,22 @@ import {
 import QRCode from './ui/QRCode.jsx'
 import Mascot from './Mascot.jsx'
 import ManualPay from './ManualPay.jsx'
+import { supabase } from '../lib/supabase.js'
+
 import { img } from '../lib/imageOptimizer.js'
 import {
-  rsvpEvent, buyTickets, checkAnswers, visibleFields, eligibilityProblem, paysInApp, naira, eventWindow, downloadIcs, passPath, checkLink, rememberPass, canScreen, emailPass,
+  rsvpEvent, buyTickets, checkAnswers, visibleFields, eligibilityProblem, currentPrice, priceNote, paysInApp, naira, eventWindow, downloadIcs, passPath, checkLink, rememberPass, canScreen, emailPass,
 } from '../lib/events.js'
 import { trackFeature } from '../lib/analytics.js'
+
+/** A quiet invitation to make something of their own, after they've RSVP'd. */
+function HostNudge() {
+  return (
+    <p className="er-nudge">
+      Planning something? <Link to="/pass/create">Host an event</Link> · <Link to="/dashboard?tab=events">Take bookings</Link> · <Link to="/list-your-business">List your business</Link>
+    </p>
+  )
+}
 
 /** One answer box for an organiser's question. */
 export function FieldInput({ field, value, onChange, preview = false }) {
@@ -67,6 +78,18 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
   const [error, setError] = useState(null)
   const [result, setResult] = useState(null)
   const [ineligible, setIneligible] = useState(null)
+  const collect = event.collect || {}
+  const needPhone = !!collect.phone
+  const [mine, setMine] = useState({ email: '', phone: '' }) // a signed-in guest's details for the organiser
+  const [account, setAccount] = useState({ on: false, password: '' }) // a guest making a Wanda account as they RSVP
+  const [made, setMade] = useState(false)
+  const full = placesLeft === 0
+  const waitlisting = full && !!event.allow_waitlist && !paid
+  useEffect(() => {
+    if (!me || !supabase) return
+    supabase.auth.getSession().then(({ data }) => setMine((m) => ({ ...m, email: m.email || data.session?.user?.email || '' })))
+    supabase.from('profiles').select('phone').eq('id', me).maybeSingle().then(({ data }) => { if (data?.phone) setMine((m) => ({ ...m, phone: m.phone || data.phone })) }, () => {})
+  }, [me])
   const shown = visibleFields(fields, answers)
   // an answer that rules someone out is shown straight away for choices (no need to finish the form)
   function answer(f, v) {
@@ -81,33 +104,48 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
   async function submit(e) {
     e.preventDefault()
     setError(null)
+    const emailOk = (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim())
     if (!me) {
       if (guest.name.trim().length < 2) return setError('Enter your name')
-      if ((needEmail || guest.email.trim()) && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(guest.email.trim())) return setError(paid ? 'Enter your email for the receipt' : screened ? 'Enter your email so the host can send your pass' : 'Check your email address')
+      if ((needEmail || collect.email || account.on || guest.email.trim()) && !emailOk(guest.email)) return setError(paid ? 'Enter your email for the receipt' : screened ? 'Enter your email so the host can send your pass' : account.on ? 'Enter your email for your account' : 'Check your email address')
+      if (needPhone && guest.phone.replace(/\D/g, '').length < 7) return setError('The organiser needs your phone number')
+      if (account.on && account.password.length < 8) return setError('Choose a password of at least 8 characters')
+    } else {
+      if (collect.email && !emailOk(mine.email)) return setError('The organiser needs your email')
+      if (needPhone && mine.phone.replace(/\D/g, '').length < 7) return setError('The organiser needs your phone number')
     }
     // the organiser's eligibility rules come first: a clear, kind stop
     const sorry = eligibilityProblem(fields, answers)
     if (sorry) { setIneligible(sorry); return }
     const problem = checkAnswers(fields, answers)
     if (problem) return setError(problem)
-    const g = me ? null : { name: guest.name.trim(), email: guest.email.trim(), phone: guest.phone.trim() }
+    const g = me
+      ? (collect.email || collect.phone ? { email: collect.email ? mine.email.trim() : '', phone: collect.phone ? mine.phone.trim() : '' } : null)
+      : { name: guest.name.trim(), email: guest.email.trim(), phone: guest.phone.trim() }
+    // a guest who chose to make an account: sign up with the same details (they confirm by email)
+    if (!me && account.on) {
+      const { error: se } = await supabase.auth.signUp({ email: guest.email.trim(), password: account.password, options: { data: { full_name: guest.name.trim(), phone: guest.phone.trim() || undefined } } })
+      if (se && !/already|registered/i.test(se.message)) return setError(se.message)
+      setMade(!se)
+      trackFeature('event.signup_from_rsvp')
+    }
     try {
-      let id
+      let id, waitlist = false
       if (paid) {
         setState('paying')
         ;({ rsvpId: id } = await buyTickets({ eventId: event.id, qty, answers, guest: g }))
         trackFeature('event.ticket_bought', { qty })
       } else {
         setState('saving')
-        ;({ id } = await rsvpEvent(event, 'interested', { answers, guest: g, userId: me }))
+        ;({ id, waitlist } = await rsvpEvent(event, 'interested', { answers, guest: g, userId: me }))
         trackFeature('event.rsvp', { status: 'interested', questions: fields.length })
       }
       if (!me && id) rememberPass(event.slug, id)
       // a copy of the pass by email, so a lost phone isn't a lost pass (paying the organiser directly: once they confirm)
-      if (!screened && (event.is_free || paid)) emailPass(id)
-      setResult({ id })
+      if (!screened && !waitlist && (event.is_free || paid)) emailPass(id)
+      setResult({ id, waitlist })
       setState('done')
-      onDone?.({ id, status: 'interested', guest: !me, has_paid: paid, ...(screened ? { approval_status: 'pending' } : {}) })
+      onDone?.({ id, status: 'interested', guest: !me, has_paid: paid, ...(screened || waitlist ? { approval_status: 'pending', waitlist } : {}) })
     } catch (err) {
       setState('form')
       if (err.ineligible) setIneligible(err.message)
@@ -116,7 +154,8 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
   }
 
   const busy = state === 'saving' || state === 'paying'
-  const total = Number(event.price) * qty
+  const unit = currentPrice(event)
+  const total = unit * qty
 
   if (ineligible) {
     return (
@@ -130,6 +169,21 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
             <button type="button" className="ui-btn ui-btn--primary" onClick={onClose}>Close</button>
             <button type="button" className="ui-btn" onClick={() => setIneligible(null)}>I made a mistake</button>
           </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (state === 'done' && result?.waitlist) {
+    return (
+      <div className="er" role="dialog" aria-modal="true" aria-label="On the waitlist" onClick={onClose}>
+        <div className="er-panel er-done" onClick={(e) => e.stopPropagation()}>
+          <button type="button" className="er-x" aria-label="Close" onClick={onClose}><DismissRegular /></button>
+          <span className="er-burst er-burst--wait" aria-hidden="true"><HourglassHalfRegular /></span>
+          <h2>You’re on the waitlist</h2>
+          <p className="er-sub">{event.title}{when && <><br />{when}</>}</p>
+          <div className="er-note"><b>We’ll tell you if a place opens</b><small>The organiser lets people in from the waitlist. You’ll get a notification{!me && guest.email.trim() ? ' and an email' : ''} with your pass.</small></div>
+          <HostNudge />
         </div>
       </div>
     )
@@ -187,7 +241,9 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
             </div>
           </div>
           {result?.id && (event.is_free || paid) && (me || guest.email.trim()) && <p className="er-fine er-mailed">We’ve emailed you a copy too{!me && guest.email.trim() ? ` (${guest.email.trim()})` : ''}.</p>}
-          {!me && result?.id && <p className="er-fine">Your pass is saved on this device. <Link to={`/auth?redirect=${encodeURIComponent(`/pass/${event.slug}`)}`}>Create an account</Link> to keep all your passes in one place.</p>}
+          {made && <p className="er-fine er-mailed">Your Wanda account is ready: confirm it from the email we sent.</p>}
+          <HostNudge />
+          {!me && result?.id && !made && <p className="er-fine">Your pass is saved on this device. <Link to={`/auth?redirect=${encodeURIComponent(`/pass/${event.slug}`)}`}>Create an account</Link> to keep all your passes in one place.</p>}
         </div>
       </div>
     )
@@ -204,14 +260,28 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
 
         <div className="er-body">
           {me ? (
-            <div className="er-who"><PersonRegular /><span><small>Going as</small><b>{myName || 'You'}</b></span></div>
+            <>
+              <div className="er-who"><PersonRegular /><span><small>Going as</small><b>{myName || 'You'}</b></span></div>
+              {(collect.email || collect.phone) && (
+                <section className="er-sec">
+                  {collect.email && <label className="er-q"><span>Email<em aria-hidden="true"> *</em></span><input type="email" autoComplete="email" maxLength={120} value={mine.email} onChange={(e) => setMine({ ...mine, email: e.target.value })} /></label>}
+                  {collect.phone && <label className="er-q"><span>Phone<em aria-hidden="true"> *</em></span><input type="tel" autoComplete="tel" inputMode="tel" maxLength={30} value={mine.phone} onChange={(e) => setMine({ ...mine, phone: e.target.value })} /></label>}
+                  <p className="er-fine">Your name{collect.email ? ', email' : ''}{collect.phone ? ' and phone' : ''} will be shared with the organiser for this event.</p>
+                </section>
+              )}
+            </>
           ) : (
             <section className="er-sec">
               <h3>Your details</h3>
               <label className="er-q"><span>Full name<em aria-hidden="true"> *</em></span><input autoFocus autoComplete="name" maxLength={60} value={guest.name} onChange={(e) => setGuest({ ...guest, name: e.target.value })} /></label>
               <label className="er-q"><span>Email{needEmail && <em aria-hidden="true"> *</em>}</span><input type="email" autoComplete="email" inputMode="email" maxLength={120} value={guest.email} onChange={(e) => setGuest({ ...guest, email: e.target.value })} placeholder={paid ? 'For your receipt and pass' : screened ? 'The host sends your pass here' : 'We’ll email your pass'} /></label>
-              <label className="er-q"><span>Phone</span><input type="tel" autoComplete="tel" inputMode="tel" maxLength={30} value={guest.phone} onChange={(e) => setGuest({ ...guest, phone: e.target.value })} placeholder="Optional" /></label>
-              <p className="er-fine">Have an account? <Link to={`/auth?redirect=${encodeURIComponent(`/pass/${event.slug}`)}`}>Sign in</Link> to keep your pass and get updates.</p>
+              <label className="er-q"><span>Phone{needPhone && <em aria-hidden="true"> *</em>}</span><input type="tel" autoComplete="tel" inputMode="tel" maxLength={30} value={guest.phone} onChange={(e) => setGuest({ ...guest, phone: e.target.value })} placeholder={needPhone ? '' : 'Optional'} /></label>
+              <label className="er-acct">
+                <input type="checkbox" checked={account.on} onChange={(e) => setAccount({ ...account, on: e.target.checked })} />
+                <span><b>Create a free Wanda account with these details</b><small>Keep all your passes in one place, get reminders on your phone, and RSVP in one tap next time.</small></span>
+              </label>
+              {account.on && <label className="er-q"><span>Choose a password<em aria-hidden="true"> *</em></span><input type="password" autoComplete="new-password" minLength={8} value={account.password} onChange={(e) => setAccount({ ...account, password: e.target.value })} placeholder="At least 8 characters" /></label>}
+              <p className="er-fine">Your name and contact details are shared with the organiser for this event. Have an account? <Link to={`/auth?redirect=${encodeURIComponent(`/pass/${event.slug}`)}`}>Sign in</Link>.</p>
             </section>
           )}
 
@@ -226,7 +296,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
             <section className="er-sec">
               <h3>Tickets</h3>
               <div className="er-tix">
-                <span><b>{event.title}</b><small>{naira(event.price)} each{placesLeft != null && placesLeft <= 20 ? ` · ${placesLeft} left` : ''}</small></span>
+                <span><b>{event.title}</b><small>{naira(unit)} each{priceNote(event) ? ` · ${priceNote(event)}` : ''}{placesLeft != null && placesLeft <= 20 ? ` · ${placesLeft} left` : ''}</small></span>
                 <div className="er-step" role="group" aria-label="Number of tickets">
                   <button type="button" aria-label="One less" disabled={qty <= 1} onClick={() => setQty((q) => q - 1)}><SubtractRegular /></button>
                   <output aria-live="polite">{qty}</output>
@@ -242,7 +312,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
           {paid && <span className="er-total"><small>Total</small><b>{naira(total)}</b></span>}
           {screened && !paid && <small className="er-secure">The host approves each guest before you get a pass.</small>}
           <button className="ui-btn ui-btn--primary er-go" disabled={busy}>
-            {state === 'paying' ? 'Waiting for payment…' : state === 'saving' ? 'Saving…' : paid ? <><LockClosedRegular /> Pay {naira(total)}</> : screened ? 'Request to join' : 'Confirm RSVP'}
+            {state === 'paying' ? 'Waiting for payment…' : state === 'saving' ? 'Saving…' : paid ? <><LockClosedRegular /> Pay {naira(total)}</> : waitlisting ? 'Join the waitlist' : screened ? 'Request to join' : 'Confirm RSVP'}
           </button>
           {paid && <small className="er-secure">Secure payment by Paystack. Card, transfer or USSD.</small>}
         </footer>
