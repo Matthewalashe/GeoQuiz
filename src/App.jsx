@@ -67,6 +67,7 @@ const Discovery = lazy(() => import('./components/Discovery.jsx'))
 const Explore = lazy(() => import('./components/Explore.jsx'))
 const ListingDetail = lazy(() => import('./components/ListingDetail.jsx'))
 const ClaimPlace = lazy(() => import('./components/ClaimPlace.jsx'))
+const PushPrompt = lazy(() => import('./components/PushPrompt.jsx'))
 const PassLanding = lazy(() => import('./components/PassLanding.jsx'))
 const ListBusiness = lazy(() => import('./components/ListBusiness.jsx'))
 const ListBusinessLanding = lazy(() => import('./components/ListBusinessLanding.jsx'))
@@ -354,6 +355,7 @@ export default function App() {
           <Link to="/list-your-business" className="tab-cta"><StoreMicrosoftRegular fontSize={20} /> List your business</Link>
         </nav>
       )}
+      {!isGamePage && !isStandalonePage && session && <Suspense fallback={null}><PushPrompt signedIn={!!session} /></Suspense>}
       <Toaster />
       <CoinFx />
       {walletTab && <Suspense fallback={null}><WalletSheet tab={walletTab} onClose={() => setWalletTab(null)} /></Suspense>}

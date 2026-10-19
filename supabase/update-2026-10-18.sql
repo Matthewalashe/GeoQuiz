@@ -145,3 +145,65 @@ alter table public.post_comments add constraint post_comments_media_check
 alter table public.messages drop constraint if exists messages_media_check;
 alter table public.messages add constraint messages_media_check
   check (media is null or (media->>'type' in ('gif', 'sticker') and (media->>'url') ~ '^(https://|/stickers/)'));
+
+-- ═══════════════════════════════════════════════════════════════
+-- 5. Phone notifications (Web Push), like X
+--    Each phone or computer that allows notifications saves a subscription here. When a notification
+--    row is added (or a chat's notification is refreshed by a new message), the database asks
+--    /api/notify to push it; that endpoint reads the row itself and marks it pushed, so it's sent once.
+-- ═══════════════════════════════════════════════════════════════
+create extension if not exists pg_net with schema extensions;
+
+create table if not exists public.push_subscriptions (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  endpoint   text not null unique,
+  p256dh     text not null,
+  auth       text not null,
+  device     text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists push_subscriptions_user on public.push_subscriptions (user_id);
+alter table public.push_subscriptions enable row level security;
+drop policy if exists "own push subscriptions" on public.push_subscriptions;
+create policy "own push subscriptions" on public.push_subscriptions for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+alter table public.notifications add column if not exists pushed_at timestamptz;
+
+create or replace function public.push_notification() returns trigger
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if new.pushed_at is null and exists (select 1 from push_subscriptions where user_id = new.user_id) then
+    perform net.http_post(
+      url := 'https://visitnaija.online/api/notify',
+      body := jsonb_build_object('id', new.id),
+      headers := '{"Content-Type": "application/json"}'::jsonb,
+      timeout_milliseconds := 5000);
+  end if;
+  return new;
+exception when others then return new; -- a push problem never blocks the notification itself
+end $$;
+drop trigger if exists trg_push_notification on public.notifications;
+create trigger trg_push_notification after insert or update of created_at on public.notifications
+  for each row execute function public.push_notification();
+
+-- every new chat message reaches the phone: refresh the unread notification (same tag, so the phone
+-- shows the latest message instead of stacking) or add one
+create or replace function public.notify_message() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare r record; v_body text;
+begin
+  if new.is_official then return new; end if;
+  v_body := case when new.media is not null then (case when new.media->>'type' = 'gif' then 'sent a GIF' else 'sent a sticker' end) else left(new.content, 140) end;
+  for r in select user_id from conversation_participants where conversation_id = new.conversation_id and user_id <> new.sender_id loop
+    update notifications set body = v_body, created_at = now(), pushed_at = null
+     where user_id = r.user_id and type = 'message' and read = false and link = '/messages/' || new.conversation_id;
+    if not found then
+      insert into notifications (user_id, type, title, body, link)
+      values (r.user_id, 'message', 'New message from ' || display_name(new.sender_id), v_body, '/messages/' || new.conversation_id);
+    end if;
+  end loop;
+  return new;
+end; $$;

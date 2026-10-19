@@ -4483,3 +4483,16 @@ button:disabled, .btn:disabled, [role="button"]:disabled {
 .loc-pin { background: none; border: 0; }
 .loc-pin span { display: block; width: 30px; height: 30px; border-radius: 50% 50% 50% 0; background: #F5C518; border: 3px solid #0f1419; transform: rotate(-45deg); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35); }
 .loc-pin span::after { content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #0f1419; }
+
+/* Phone notifications prompt (PushPrompt.jsx) */
+.pp { position: fixed; z-index: 9990; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); max-width: 440px; margin: 0 auto; display: flex; gap: 10px; align-items: flex-start; padding: 14px 14px 14px 10px; border-radius: 20px; background: var(--surface-elevated, var(--bg)); color: var(--text); border: 1px solid var(--border); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.22); animation: pp-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+@keyframes pp-in { from { opacity: 0; transform: translateY(20px); } }
+.pp-dafe { flex: none; }
+.pp-text { display: grid; gap: 4px; min-width: 0; padding-right: 22px; }
+.pp-text b { font-weight: 900; font-size: 1rem; }
+.pp-text small { color: var(--text-secondary); font-size: 0.85rem; line-height: 1.4; }
+.pp-row { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.pp-row .ui-btn { min-height: 38px; padding: 0 14px; }
+.pp-x { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 50%; background: none; color: var(--text-secondary); cursor: pointer; font-size: 16px; }
+@media (min-width: 769px) { .pp { left: auto; right: 24px; bottom: 24px; } }
+.nt-push--info { cursor: default; }

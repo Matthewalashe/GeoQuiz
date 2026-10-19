@@ -5,7 +5,7 @@ import {
   TrophyRegular, StoreMicrosoftRegular, GiftRegular, PeopleRegular, InfoRegular, AlertOnRegular,
   HeartRegular, CommentRegular, TicketDiagonalRegular, CheckmarkStarburstRegular,
 } from '@fluentui/react-icons'
-import { getNotifications, markRead, markAllRead, deleteNotification, requestPushPermission, pushSupported } from '../lib/push.js'
+import { getNotifications, markRead, markAllRead, deleteNotification, enablePush, pushState } from '../lib/push.js'
 import { PageHeader, EmptyState, SignInPrompt } from './ui/index.jsx'
 import './notifications.css'
 
@@ -38,7 +38,9 @@ function groupOf(d) {
 export default function Notifications({ session }) {
   const navigate = useNavigate()
   const [items, setItems] = useState(null)
-  const [push, setPush] = useState(() => (pushSupported() ? Notification.permission : null))
+  const [push, setPush] = useState(pushState)
+  // reading notifications clears the count on the app icon
+  useEffect(() => { try { navigator.clearAppBadge?.() } catch { /* not supported */ } }, [])
 
   useEffect(() => {
     if (!session) return
@@ -79,12 +81,24 @@ export default function Notifications({ session }) {
       <PageHeader title="Notifications" subtitle={unread ? `${unread} unread` : null}
         actions={unread > 0 && <button className="ui-btn" onClick={readAll}><CheckmarkCircleRegular /> Mark all read</button>} />
 
-      {push === 'default' && (
-        <button className="nt-push" onClick={async () => setPush(await requestPushPermission())}>
+      {push === 'off' && (
+        <button className="nt-push" onClick={async () => setPush(await enablePush())}>
           <AlertOnRegular />
-          <span><b>Turn on notifications</b><small>Know the moment an order is paid or a message arrives.</small></span>
+          <span><b>Turn on notifications</b><small>Get likes, replies, messages and payments on your phone, even when Wanda is closed.</small></span>
           <span className="ui-btn ui-btn--primary">Turn on</span>
         </button>
+      )}
+      {push === 'install' && (
+        <div className="nt-push nt-push--info">
+          <AlertOnRegular />
+          <span><b>Get notifications on your iPhone</b><small>Tap Share, then “Add to Home Screen”. Open Wanda from your Home Screen and turn notifications on here.</small></span>
+        </div>
+      )}
+      {push === 'denied' && (
+        <div className="nt-push nt-push--info">
+          <AlertOnRegular />
+          <span><b>Notifications are blocked</b><small>Allow them for visitnaija.online in your browser or phone settings, then come back.</small></span>
+        </div>
       )}
 
       {!items ? (

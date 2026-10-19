@@ -92,15 +92,20 @@ self.addEventListener('fetch', (e) => {
 
 // Push notifications
 self.addEventListener('push', (e) => {
-  const data = e.data ? e.data.json() : {}
-  e.waitUntil(self.registration.showNotification(data.title || 'Wanda', {
+  let data = {}
+  try { data = e.data ? e.data.json() : {} } catch { data = { body: e.data && e.data.text() } }
+  const jobs = [self.registration.showNotification(data.title || 'Wanda', {
     body: data.body || 'Something new on Wanda!',
     icon: data.icon || '/icon-192.png',
     badge: '/icon-192.png',
     tag: data.tag || 'wanda',
+    renotify: !!data.tag, // a refreshed chat still buzzes
     vibrate: [100, 50, 100],
-    data: { url: data.url || '/' },
-  }))
+    data: { url: data.url || '/notifications' },
+  })]
+  // the red count on the app icon (Android, iPhone Home Screen apps, desktop)
+  if (typeof data.badge === 'number' && self.navigator.setAppBadge) jobs.push(self.navigator.setAppBadge(data.badge).catch(() => {}))
+  e.waitUntil(Promise.all(jobs))
 })
 
 self.addEventListener('notificationclick', (e) => {
@@ -108,7 +113,12 @@ self.addEventListener('notificationclick', (e) => {
   const url = e.notification.data?.url || '/'
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
-      for (const w of wins) if (w.url.startsWith(self.location.origin) && 'focus' in w) return w.focus()
+      // an open Wanda window goes to the notification's page; otherwise open one there
+      for (const w of wins) {
+        if (w.url.startsWith(self.location.origin) && 'focus' in w) {
+          return (w.navigate ? w.navigate(url).catch(() => w) : Promise.resolve(w)).then((c) => (c || w).focus())
+        }
+      }
       return self.clients.openWindow(url)
     })
   )

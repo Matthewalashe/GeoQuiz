@@ -109,11 +109,78 @@ export function pushSupported() {
   return 'Notification' in window && 'serviceWorker' in navigator
 }
 
-/** Request notification permission */
+// ── Phone notifications (Web Push) ──
+// The public half of Wanda's VAPID key pair (the private half is only on the server, in Vercel).
+const VAPID_PUBLIC = 'BM2UsO4Vk2hbqhiB9hblOI_eKylgpsjRdpvUtAZEis-qyx6z6Q7JQWbQUQ6SeeI7oIc97g_w4J9VYx9prTvqPZY'
+
+const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+const standalone = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true
+
+/**
+ * Where this device stands: 'on' | 'off' (can be turned on) | 'denied' (blocked in settings) |
+ * 'install' (iPhone: add Wanda to the Home Screen first) | 'unsupported'.
+ */
+export function pushState() {
+  if (typeof window === 'undefined') return 'unsupported'
+  if (isIOS() && !standalone()) return 'install' // iPhones only allow it for apps on the Home Screen
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported'
+  if (Notification.permission === 'denied') return 'denied'
+  if (Notification.permission === 'granted') return 'on'
+  return 'off'
+}
+
+function keyBytes(b64) {
+  const pad = '='.repeat((4 - (b64.length % 4)) % 4)
+  const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'))
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0))
+}
+
+async function saveSubscription(sub) {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) return false
+  const j = sub.toJSON()
+  const { error } = await supabase.from('push_subscriptions').upsert({
+    user_id: session.user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth,
+    device: navigator.userAgent.slice(0, 160), updated_at: new Date().toISOString(),
+  }, { onConflict: 'endpoint' })
+  if (error) console.warn('push subscription not saved:', error.message)
+  return !error
+}
+
+/** Ask (from a tap) and subscribe this device. Resolves the new pushState(). */
+export async function enablePush() {
+  const state = pushState()
+  if (state === 'install' || state === 'unsupported' || state === 'denied') return state
+  const perm = await Notification.requestPermission()
+  if (perm !== 'granted') return perm === 'denied' ? 'denied' : 'off'
+  try {
+    const reg = await navigator.serviceWorker.ready
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC) })
+    await saveSubscription(sub)
+  } catch (e) { console.warn('push subscribe failed:', e.message) }
+  return pushState()
+}
+
+/** On start-up: if notifications are allowed, make sure this device's subscription is saved. */
+export async function syncPush() {
+  if (pushState() !== 'on') return
+  try {
+    const reg = await navigator.serviceWorker.ready
+    let sub = await reg.pushManager.getSubscription()
+    // a subscription made with another key can't receive our pushes: replace it
+    if (sub && sub.options?.applicationServerKey) {
+      const k = new Uint8Array(sub.options.applicationServerKey), want = keyBytes(VAPID_PUBLIC)
+      if (k.length !== want.length || k.some((v, i) => v !== want[i])) { await sub.unsubscribe(); sub = null }
+    }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC) })
+    await saveSubscription(sub)
+  } catch (e) { console.warn('push sync failed:', e.message) }
+}
+
+/** Request notification permission (and subscribe this device for phone notifications). */
 export async function requestPushPermission() {
-  if (!pushSupported()) return 'unsupported'
-  const result = await Notification.requestPermission()
-  return result // 'granted', 'denied', 'default'
+  const s = await enablePush()
+  return s === 'on' ? 'granted' : s === 'off' ? 'default' : s
 }
 
 /** Show a browser notification (if granted) */

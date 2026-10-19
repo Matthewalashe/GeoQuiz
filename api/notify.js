@@ -1,0 +1,61 @@
+// Push a Wanda notification to the person's phones and computers (Web Push), so it arrives even when
+// the app is closed, like X. The database calls this (pg_net) right after a notification row is
+// added; the body only carries the row id. We read the row with the service role and mark it pushed
+// first, so a call can't invent a message and each notification is pushed once.
+// Env: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, plus the Supabase keys (see _supabase.js).
+import webpush from 'web-push'
+import { serviceRest, supabaseConfigured } from './_supabase.js'
+
+const PUB = process.env.VAPID_PUBLIC_KEY || ''
+const PRIV = process.env.VAPID_PRIVATE_KEY || ''
+if (PUB && PRIV) webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:hello@visitnaija.online', PUB, PRIV)
+
+const ICON = '/icon-192.png'
+
+export default async function handler(req, res) {
+  if (req.method === 'GET') { res.status(200).json({ ok: true, push: !!(PUB && PRIV), db: supabaseConfigured() }); return }
+  if (req.method !== 'POST') { res.status(405).json({ error: 'POST only' }); return }
+  if (!PUB || !PRIV || !supabaseConfigured()) { res.status(503).json({ error: 'Push is not configured' }); return }
+
+  const id = String(req.body?.id || '')
+  if (!/^[0-9a-f-]{1,64}$/i.test(id)) { res.status(400).json({ error: 'Bad id' }); return }
+
+  try {
+    // claim it: only the first call for a fresh notification gets the row back
+    const claimed = await serviceRest(`notifications?id=eq.${id}&pushed_at=is.null&created_at=gt.${new Date(Date.now() - 15 * 60e3).toISOString()}`, {
+      method: 'PATCH', body: { pushed_at: new Date().toISOString() },
+    })
+    const n = Array.isArray(claimed) ? claimed[0] : null
+    if (!n) { res.status(200).json({ sent: 0, reason: 'already_pushed_or_old' }); return }
+
+    const subs = await serviceRest(`push_subscriptions?user_id=eq.${n.user_id}&select=id,endpoint,p256dh,auth`)
+    if (!subs?.length) { res.status(200).json({ sent: 0 }); return }
+
+    const unread = await serviceRest(`notifications?user_id=eq.${n.user_id}&read=eq.false&select=id&limit=99`).catch(() => [])
+    const payload = JSON.stringify({
+      title: n.title || 'Wanda',
+      body: n.body || '',
+      url: n.link || '/notifications',
+      // one notification per thing (a busy post updates in place instead of stacking)
+      tag: `${n.type || 'wanda'}:${n.link || n.id}`,
+      icon: ICON,
+      badge: Array.isArray(unread) ? unread.length : undefined,
+    })
+
+    let sent = 0
+    await Promise.all(subs.map(async (s) => {
+      try {
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 60 * 60 * 24, urgency: 'high' })
+        sent++
+      } catch (e) {
+        // the phone unsubscribed or the app was removed: forget this subscription
+        if (e.statusCode === 404 || e.statusCode === 410) await serviceRest(`push_subscriptions?id=eq.${s.id}`, { method: 'DELETE' }).catch(() => {})
+        else console.warn('[notify] push failed', e.statusCode, e.body)
+      }
+    }))
+    res.status(200).json({ sent })
+  } catch (e) {
+    console.error('[notify]', e.message)
+    res.status(500).json({ error: 'Push failed' })
+  }
+}
