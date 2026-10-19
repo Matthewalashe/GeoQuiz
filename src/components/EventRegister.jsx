@@ -5,9 +5,11 @@ import {
   AddRegular, SubtractRegular, LockClosedRegular, PersonRegular, HourglassHalfRegular,
 } from '@fluentui/react-icons'
 import QRCode from './ui/QRCode.jsx'
+import Mascot from './Mascot.jsx'
+import ManualPay from './ManualPay.jsx'
 import { img } from '../lib/imageOptimizer.js'
 import {
-  rsvpEvent, buyTickets, checkAnswers, paysInApp, money, naira, eventWindow, downloadIcs, passPath, checkLink, rememberPass, canScreen, emailPass,
+  rsvpEvent, buyTickets, checkAnswers, visibleFields, eligibilityProblem, paysInApp, naira, eventWindow, downloadIcs, passPath, checkLink, rememberPass, canScreen, emailPass,
 } from '../lib/events.js'
 import { trackFeature } from '../lib/analytics.js'
 
@@ -64,6 +66,14 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
   const [state, setState] = useState('form') // form | saving | paying | done
   const [error, setError] = useState(null)
   const [result, setResult] = useState(null)
+  const [ineligible, setIneligible] = useState(null)
+  const shown = visibleFields(fields, answers)
+  // an answer that rules someone out is shown straight away for choices (no need to finish the form)
+  function answer(f, v) {
+    const next = { ...answers, [f.id]: v }
+    setAnswers(next)
+    if ((f.type === 'choice' || f.type === 'multi') && f.rule) { const m = eligibilityProblem(fields, next); if (m) setIneligible(m) }
+  }
   const maxQty = Math.max(1, Math.min(10, placesLeft ?? 10))
   const { start } = eventWindow(event)
   const when = start ? start.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' }) + (event.start_time ? `, ${start.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}` : '') : ''
@@ -75,6 +85,9 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
       if (guest.name.trim().length < 2) return setError('Enter your name')
       if ((needEmail || guest.email.trim()) && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(guest.email.trim())) return setError(paid ? 'Enter your email for the receipt' : screened ? 'Enter your email so the host can send your pass' : 'Check your email address')
     }
+    // the organiser's eligibility rules come first: a clear, kind stop
+    const sorry = eligibilityProblem(fields, answers)
+    if (sorry) { setIneligible(sorry); return }
     const problem = checkAnswers(fields, answers)
     if (problem) return setError(problem)
     const g = me ? null : { name: guest.name.trim(), email: guest.email.trim(), phone: guest.phone.trim() }
@@ -90,18 +103,37 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
         trackFeature('event.rsvp', { status: 'interested', questions: fields.length })
       }
       if (!me && id) rememberPass(event.slug, id)
-      if (!screened) emailPass(id) // a copy of the pass by email, so a lost phone isn't a lost pass
+      // a copy of the pass by email, so a lost phone isn't a lost pass (paying the organiser directly: once they confirm)
+      if (!screened && (event.is_free || paid)) emailPass(id)
       setResult({ id })
       setState('done')
       onDone?.({ id, status: 'interested', guest: !me, has_paid: paid, ...(screened ? { approval_status: 'pending' } : {}) })
     } catch (err) {
       setState('form')
-      if (!err.cancelled) setError(err.message)
+      if (err.ineligible) setIneligible(err.message)
+      else if (!err.cancelled) setError(err.message)
     }
   }
 
   const busy = state === 'saving' || state === 'paying'
   const total = Number(event.price) * qty
+
+  if (ineligible) {
+    return (
+      <div className="er" role="dialog" aria-modal="true" aria-label="Not eligible" onClick={onClose}>
+        <div className="er-panel er-done" onClick={(e) => e.stopPropagation()}>
+          <button type="button" className="er-x" aria-label="Close" onClick={onClose}><DismissRegular /></button>
+          <span className="er-burst er-burst--sorry" aria-hidden="true"><Mascot mood="sad" size={96} /></span>
+          <h2>Sorry</h2>
+          <p className="er-sub er-sorry">{ineligible}</p>
+          <div className="er-done-actions">
+            <button type="button" className="ui-btn ui-btn--primary" onClick={onClose}>Close</button>
+            <button type="button" className="ui-btn" onClick={() => setIneligible(null)}>I made a mistake</button>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   if (state === 'done' && screened) {
     return (
@@ -145,12 +177,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
               </span>
             </div>
           )}
-          {manualPay && (
-            <div className="er-note">
-              <b>Next: pay {money(event)} to the organiser</b>
-              <small>{event.payment_link ? 'Payment details are on the event page. Tap “I’ve paid” there once you have.' : 'Message the organiser for payment details.'}</small>
-            </div>
-          )}
+          {manualPay && <ManualPay event={event} rsvp={{ id: result?.id }} onReported={(p) => onDone?.({ id: result?.id, status: 'interested', guest: !me, ...p })} compact />}
           <div className="er-done-actions">
             {result?.id && <Link className="ui-btn ui-btn--gold" to={passPath(event.slug, me ? null : result.id)}><TicketDiagonalRegular /> Open my pass</Link>}
             {!result?.id && !me && <Link className="ui-btn ui-btn--primary" to={`/auth?redirect=${encodeURIComponent(`/pass/${event.slug}/ticket`)}`}>Sign in to get your pass</Link>}
@@ -159,7 +186,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
               <button type="button" className="ui-btn" onClick={onShare}><ShareRegular /> Invite friends</button>
             </div>
           </div>
-          {result?.id && (me || guest.email.trim()) && <p className="er-fine er-mailed">We’ve emailed you a copy too{!me && guest.email.trim() ? ` (${guest.email.trim()})` : ''}.</p>}
+          {result?.id && (event.is_free || paid) && (me || guest.email.trim()) && <p className="er-fine er-mailed">We’ve emailed you a copy too{!me && guest.email.trim() ? ` (${guest.email.trim()})` : ''}.</p>}
           {!me && result?.id && <p className="er-fine">Your pass is saved on this device. <Link to={`/auth?redirect=${encodeURIComponent(`/pass/${event.slug}`)}`}>Create an account</Link> to keep all your passes in one place.</p>}
         </div>
       </div>
@@ -191,7 +218,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
           {fields.length > 0 && (
             <section className="er-sec">
               <h3>A few questions from the organiser</h3>
-              {fields.map((f) => <FieldInput key={f.id} field={f} value={answers[f.id]} onChange={(v) => setAnswers((a) => ({ ...a, [f.id]: v }))} />)}
+              {shown.map((f) => <FieldInput key={f.id} field={f} value={answers[f.id]} onChange={(v) => answer(f, v)} />)}
             </section>
           )}
 

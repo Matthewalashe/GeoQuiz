@@ -109,3 +109,8 @@
 .ps-art-foot .ps-no b { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #F5C518; letter-spacing: 0.08em; font-size: 0.95rem; }
 .ps-stamp--art { top: 14px; right: 14px; }
 .ps-themed .ps-title h2, .ps-themed .ps-brand { color: #fff; }
+
+.ps-org { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding: 12px 14px; border-radius: 18px; border: 1px solid var(--border); }
+.ps-org > span { display: grid; }
+.ps-org small { color: var(--text-secondary); font-size: 0.76rem; }
+.ps-org b { font-weight: 800; }

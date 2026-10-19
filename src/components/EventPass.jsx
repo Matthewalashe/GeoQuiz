@@ -9,6 +9,7 @@ import QRCode from './ui/QRCode.jsx'
 import { drawQR } from '../lib/qr.js'
 import { eventWindow, checkLink, eventLink, getTicket, savedPass, downloadIcs, naira, money } from '../lib/events.js'
 import { normalizePassStyle, themeOf, themeVars } from '../lib/passThemes.js'
+import { EventLinks } from './EventExtras.jsx'
 import './pass.css'
 
 const fmtDate = (d) => d.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
@@ -25,6 +26,12 @@ function loadImage(src) {
 }
 
 /** The pass as a PNG, drawn on this device (works without data once the page is open). */
+// "jollof.ng · @jollofest" for the saved pass
+function orgLine(e) {
+  const l = e.links || {}
+  return [l.website && String(l.website).replace(/^https?:\/\//, '').replace(/\/$/, ''), l.instagram && `@${String(l.instagram).replace(/^@/, '').replace(/^.*instagram\.com\//, '')}`, l.x && !l.instagram && `@${String(l.x).replace(/^@/, '')}`].filter(Boolean).join(' · ').slice(0, 60)
+}
+
 async function customPassImage(event, pass, style) {
   const art = await loadImage(style.image)
   const W = 900
@@ -49,7 +56,7 @@ async function customPassImage(event, pass, style) {
   ctx.textAlign = 'right'; ctx.fillStyle = '#F5C518'; ctx.font = font(800, 28)
   ctx.fillText(`${pass.id.slice(0, 4).toUpperCase()} ${pass.id.slice(4, 8).toUpperCase()}`, W - 48, artH + 78)
   ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.font = font(600, 20)
-  ctx.fillText('Wanda Pass · visitnaija.online', W - 48, artH + 122)
+  ctx.fillText(orgLine(event) || 'Wanda Pass · visitnaija.online', W - 48, artH + 122)
   return c
 }
 
@@ -122,7 +129,7 @@ async function passImage(event, pass) {
   ctx.fillStyle = th.sub; ctx.font = font(600, 20); ctx.textAlign = 'center'
   ctx.fillText('Show this code at the door', W / 2, y + q + 110)
   ctx.fillStyle = th.sub; ctx.font = font(600, 18)
-  ctx.fillText('visitnaija.online', W / 2, H - 34)
+  ctx.fillText(orgLine(event) || 'visitnaija.online', W / 2, H - 34)
   return c
 }
 
@@ -312,6 +319,13 @@ export default function EventPass() {
           </span>
         )}
       </article>
+      )}
+
+      {(event.links && Object.values(event.links).some(Boolean)) && (
+        <div className="ps-org">
+          <span><small>Organised by</small><b>{event.organizer_name || 'the organiser'}</b></span>
+          <EventLinks links={event.links} />
+        </div>
       )}
 
       <div className="ps-actions">

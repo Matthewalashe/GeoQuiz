@@ -531,3 +531,384 @@ begin
 end $$;
 revoke execute on function public.event_review_rsvp(uuid, text) from public, anon;
 grant execute on function public.event_review_rsvp(uuid, text) to authenticated;
+
+-- ═══════════════════════════════════════════════════════════════
+-- 8. Paying without leaving Wanda, form rules, and bookable appointments
+-- ═══════════════════════════════════════════════════════════════
+
+-- ── 8a. Organiser-collected payments, inside the app ──
+-- The organiser's bank details are structured (shown with copy buttons), guests send their receipt
+-- in the app, the organiser confirms in the app, and both sides are notified at each step.
+alter table public.events add column if not exists pay_details jsonb;          -- { bank, account_number, account_name, note }
+alter table public.event_rsvps add column if not exists payment_proof_url text; -- documents/receipts/<rsvp id>/...
+
+-- a guest (signed in or not; the pass id is their secret) says they've paid, with an optional receipt
+create or replace function public.event_report_payment(p_rsvp uuid, p_proof text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare r event_rsvps; e events;
+begin
+  select * into r from event_rsvps where id = p_rsvp for update;
+  if r.id is null then return jsonb_build_object('success', false, 'reason', 'not_found'); end if;
+  select * into e from events where id = r.event_id;
+  if coalesce(e.is_free, true) or e.pay_in_app then return jsonb_build_object('success', false, 'reason', 'not_manual'); end if;
+  if p_proof is not null and p_proof !~ ('^documents/receipts/' || r.id::text || '/') then return jsonb_build_object('success', false, 'reason', 'bad_proof'); end if;
+  update event_rsvps set has_paid = true, paid_at = coalesce(paid_at, now()), payment_proof_url = coalesce(p_proof, payment_proof_url) where id = r.id;
+  begin
+    insert into notifications (user_id, type, title, body, link)
+    values (e.organizer_id, 'payment', left(coalesce(nullif(r.guest_name, ''), display_name(r.user_id), 'A guest') || ' says they’ve paid', 120),
+            left(e.title || case when p_proof is not null then ' · receipt attached. Tap to check and confirm.' else '. Tap to check and confirm.' end, 200), '/pass/' || e.slug || '?ticket=' || r.id);
+  exception when others then null; end;
+  return jsonb_build_object('success', true);
+end $$;
+grant execute on function public.event_report_payment(uuid, text) to anon, authenticated;
+
+-- the organiser (or a co-admin) confirms the money arrived, or says it hasn't
+create or replace function public.event_confirm_payment(p_rsvp uuid, p_received boolean default true)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare r event_rsvps; e events;
+begin
+  select * into r from event_rsvps where id = p_rsvp for update;
+  if r.id is null or not public.is_event_staff(r.event_id, 'admin') then return jsonb_build_object('success', false, 'reason', 'not_allowed'); end if;
+  select * into e from events where id = r.event_id;
+  if p_received then
+    update event_rsvps set organizer_confirmed = true, has_paid = true, paid_at = coalesce(paid_at, now()) where id = r.id;
+  else
+    update event_rsvps set organizer_confirmed = false, has_paid = false where id = r.id;
+  end if;
+  if r.user_id is not null then
+    begin
+      insert into notifications (user_id, type, title, body, link)
+      values (r.user_id, 'payment', left(case when p_received then 'Payment confirmed: ' else 'Payment not received yet: ' end || e.title, 120),
+              case when p_received then 'You’re all set. Your pass is ready.' else 'The organiser couldn’t find your payment. Check the details and send your receipt again.' end,
+              '/pass/' || e.slug || case when p_received then '/ticket' else '' end);
+    exception when others then null; end;
+  end if;
+  return jsonb_build_object('success', true);
+end $$;
+grant execute on function public.event_confirm_payment(uuid, boolean) to authenticated;
+
+-- receipts: anyone with a pass can upload to its folder; the event's organiser and admins can read them
+drop policy if exists "receipts_upload" on storage.objects;
+create policy "receipts_upload" on storage.objects for insert to anon, authenticated
+  with check (bucket_id = 'documents' and (storage.foldername(name))[1] = 'receipts'
+              and exists (select 1 from public.event_rsvps r where r.id::text = (storage.foldername(name))[2]));
+drop policy if exists "receipts_read_staff" on storage.objects;
+create policy "receipts_read_staff" on storage.objects for select to authenticated
+  using (bucket_id = 'documents' and (storage.foldername(name))[1] = 'receipts'
+         and exists (select 1 from public.event_rsvps r where r.id::text = (storage.foldername(name))[2]
+                     and (r.user_id = auth.uid() or public.is_event_staff(r.event_id, 'admin'))));
+
+-- ── 8b. Form rules: questions that only show for some answers, and eligibility (e.g. 18+) ──
+-- field.show_if = { id: '<earlier question>', in: ['answer', ...] }
+-- field.rule    = { op: 'gte'|'lte'|'in'|'age_gte'|'age_lte', value, values: [...], message }
+drop function if exists public.event_clean_answers(jsonb, jsonb);
+create or replace function public.event_clean_answers(p_fields jsonb, p_answers jsonb, out answers jsonb, out missing text, out ineligible text)
+language plpgsql immutable as $$
+declare
+  f jsonb; v jsonb; txt text; dep jsonb; rule jsonb; ok boolean; num numeric; yrs integer;
+begin
+  answers := '{}'::jsonb;
+  if jsonb_typeof(p_fields) <> 'array' then return; end if;
+  for f in select * from jsonb_array_elements(p_fields) loop
+    continue when coalesce(f->>'id', '') = '';
+    -- hidden unless the earlier answer matches
+    if jsonb_typeof(f->'show_if') = 'object' and coalesce(f->'show_if'->>'id', '') <> '' then
+      dep := case when jsonb_typeof(p_answers) = 'object' then p_answers->(f->'show_if'->>'id') end;
+      continue when dep is null or jsonb_typeof(dep) = 'null' or not exists (
+        select 1 from jsonb_array_elements_text(coalesce(f->'show_if'->'in', '[]'::jsonb)) want
+         where want = any (case when jsonb_typeof(dep) = 'array' then array(select jsonb_array_elements_text(dep)) else array[dep #>> '{}'] end));
+    end if;
+    v := case when jsonb_typeof(p_answers) = 'object' then p_answers->(f->>'id') end;
+    if jsonb_typeof(v) = 'array' then
+      select coalesce(jsonb_agg(left(x, 120)), '[]'::jsonb) into v from (select jsonb_array_elements_text(v) x limit 20) s;
+      if jsonb_array_length(v) = 0 then v := null; end if;
+    elsif v is not null and jsonb_typeof(v) <> 'null' then
+      txt := btrim(v #>> '{}');
+      v := case when txt = '' then null else to_jsonb(left(txt, 1000)) end;
+    else
+      v := null;
+    end if;
+    if v is null then
+      if coalesce((f->>'required')::boolean, false) and missing is null then missing := coalesce(f->>'label', 'A required question'); end if;
+      continue;
+    end if;
+    answers := answers || jsonb_build_object(f->>'id', v);
+    -- eligibility
+    rule := f->'rule';
+    if ineligible is null and jsonb_typeof(rule) = 'object' and coalesce(rule->>'op', '') <> '' then
+      ok := true;
+      begin
+        if rule->>'op' in ('gte', 'lte') then
+          num := (v #>> '{}')::numeric;
+          ok := case when rule->>'op' = 'gte' then num >= (rule->>'value')::numeric else num <= (rule->>'value')::numeric end;
+        elsif rule->>'op' in ('age_gte', 'age_lte') then
+          yrs := date_part('year', age(current_date, (v #>> '{}')::date))::integer;
+          ok := case when rule->>'op' = 'age_gte' then yrs >= (rule->>'value')::integer else yrs <= (rule->>'value')::integer end;
+        elsif rule->>'op' = 'in' then
+          ok := exists (select 1 from jsonb_array_elements_text(coalesce(rule->'values', '[]'::jsonb)) a
+                         where a = any (case when jsonb_typeof(v) = 'array' then array(select jsonb_array_elements_text(v)) else array[v #>> '{}'] end));
+        end if;
+      exception when others then ok := false; -- an answer that can't be read can't pass the rule
+      end;
+      if not ok then ineligible := coalesce(nullif(btrim(rule->>'message'), ''), 'Sorry, this event isn’t open to you.'); end if;
+    end if;
+  end loop;
+end $$;
+
+-- registration respects the rules
+create or replace function public.event_rsvp_core(p_event uuid, p_user uuid, p_status text, p_answers jsonb, p_guest jsonb, p_qty integer, p_pay jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  e events;
+  existing event_rsvps;
+  v_id uuid;
+  v_clean record;
+  v_qty integer := greatest(1, least(coalesce(p_qty, 1), 10));
+  v_name text := left(btrim(coalesce(p_guest->>'name', '')), 60);
+  v_email text := lower(left(btrim(coalesce(p_guest->>'email', '')), 120));
+  v_phone text := left(btrim(coalesce(p_guest->>'phone', '')), 30);
+  v_paid_event boolean;
+begin
+  select * into e from events where id = p_event;
+  if e.id is null or e.status <> 'published' or e.kind <> 'event' then return jsonb_build_object('success', false, 'reason', 'not_found'); end if;
+  if p_status not in ('interested', 'maybe', 'not_interested') then return jsonb_build_object('success', false, 'reason', 'bad_status'); end if;
+  if coalesce(e.end_date, e.start_date) < now() - interval '1 day' then return jsonb_build_object('success', false, 'reason', 'ended'); end if;
+  v_paid_event := e.pay_in_app and not coalesce(e.is_free, true);
+  if p_user is null and length(v_name) < 2 then return jsonb_build_object('success', false, 'reason', 'name_required'); end if;
+  if v_email <> '' and v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then return jsonb_build_object('success', false, 'reason', 'bad_email'); end if;
+  if p_pay is null and v_paid_event and p_status = 'interested' then return jsonb_build_object('success', false, 'reason', 'payment_required'); end if;
+  if p_pay is null then v_qty := 1; end if;
+
+  select * into v_clean from event_clean_answers(e.registration_fields, p_answers);
+  if p_status = 'interested' and v_clean.missing is not null then
+    return jsonb_build_object('success', false, 'reason', 'missing_answer', 'field', v_clean.missing);
+  end if;
+  -- the organiser's eligibility rules (age, allowed answers): stop here with their message
+  if p_status = 'interested' and v_clean.ineligible is not null then
+    return jsonb_build_object('success', false, 'reason', 'ineligible', 'message', v_clean.ineligible);
+  end if;
+
+  if p_user is not null then
+    select * into existing from event_rsvps where event_id = p_event and user_id = p_user for update;
+    if existing.payment_status = 'paid' and p_pay is not null then return jsonb_build_object('success', false, 'reason', 'already_paid', 'id', existing.id); end if;
+  end if;
+
+  if (p_status = 'interested' or p_pay is not null) and e.max_capacity is not null
+     and event_places_taken(p_event, existing.id) + v_qty > e.max_capacity then
+    return jsonb_build_object('success', false, 'reason', 'full', 'left', greatest(0, e.max_capacity - event_places_taken(p_event, existing.id)));
+  end if;
+
+  if existing.id is not null then
+    update event_rsvps set
+      status         = case when p_pay is not null then 'pending'
+                            when v_paid_event and p_status = 'interested' and existing.payment_status <> 'paid' then existing.status
+                            else p_status end,
+      answers        = case when v_clean.answers <> '{}'::jsonb then v_clean.answers else existing.answers end,
+      qty            = case when p_pay is not null then v_qty else existing.qty end,
+      payment_status = case when p_pay is not null then 'pending' else existing.payment_status end,
+      pay_reference  = case when p_pay is not null then p_pay->>'reference' else existing.pay_reference end,
+      amount         = case when p_pay is not null then (p_pay->>'amount')::integer else existing.amount end,
+      commission     = case when p_pay is not null then (p_pay->>'commission')::integer else existing.commission end,
+      updated_at     = now()
+    where id = existing.id returning id into v_id;
+  else
+    insert into event_rsvps (event_id, user_id, guest_name, guest_email, guest_phone, status, answers, qty, payment_status, pay_reference, amount, commission)
+    values (p_event, p_user, nullif(v_name, ''), nullif(v_email, ''), nullif(v_phone, ''),
+      case when p_pay is not null then 'pending' else p_status end,
+      nullif(v_clean.answers, '{}'::jsonb), v_qty,
+      case when p_pay is not null then 'pending' else 'none' end,
+      p_pay->>'reference', (p_pay->>'amount')::integer, (p_pay->>'commission')::integer)
+    returning id into v_id;
+  end if;
+
+  -- let the organiser know someone is coming
+  if p_pay is null and p_status = 'interested' and (existing.id is null or existing.status <> 'interested') and e.organizer_id is distinct from p_user then
+    begin
+      insert into notifications (user_id, type, title, body, icon, link)
+      values (e.organizer_id, 'rsvp', left('New RSVP · ' || e.title, 120),
+        coalesce((select coalesce(nullif(full_name, ''), username) from profiles where id = p_user), nullif(v_name, ''), 'Someone') || case when e.require_approval and not (e.pay_in_app and not coalesce(e.is_free, true)) then ' asked to join. Review it in My Events.' else ' is going.' end,
+        '', '/pass/' || e.slug);
+    exception when others then null;
+    end;
+  end if;
+
+  return jsonb_build_object('success', true, 'id', v_id,
+    'status', (select status from event_rsvps where id = v_id),
+    'payment_status', (select payment_status from event_rsvps where id = v_id));
+end $$;
+revoke execute on function public.event_rsvp_core(uuid, uuid, text, jsonb, jsonb, integer, jsonb) from public, anon, authenticated;
+
+-- ── 8c. Bookable appointments (like Calendly) ──
+-- A booking page: what it is, how long, where, when you're free each week. People pick a free slot.
+create table if not exists public.booking_pages (
+  id           uuid primary key default gen_random_uuid(),
+  owner_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  slug         text not null unique check (slug ~ '^[a-z0-9-]{3,60}$'),
+  title        text not null check (length(btrim(title)) >= 2),
+  description  text,
+  duration_min integer not null default 30 check (duration_min between 10 and 480),
+  buffer_min   integer not null default 0 check (buffer_min between 0 and 240),
+  notice_hours integer not null default 2 check (notice_hours between 0 and 336),
+  days_ahead   integer not null default 30 check (days_ahead between 1 and 180),
+  location_type text not null default 'in_person' check (location_type in ('in_person', 'online', 'phone')),
+  location     text,
+  availability jsonb not null default '{"1":[["09:00","17:00"]],"2":[["09:00","17:00"]],"3":[["09:00","17:00"]],"4":[["09:00","17:00"]],"5":[["09:00","17:00"]]}',
+  price        integer check (price is null or price >= 0),
+  questions    jsonb not null default '[]',
+  active       boolean not null default true,
+  created_at   timestamptz not null default now()
+);
+alter table public.booking_pages enable row level security;
+drop policy if exists "booking pages are public" on public.booking_pages;
+create policy "booking pages are public" on public.booking_pages for select using (active or owner_id = auth.uid());
+drop policy if exists "owners manage booking pages" on public.booking_pages;
+create policy "owners manage booking pages" on public.booking_pages for all to authenticated
+  using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+
+create table if not exists public.bookings (
+  id          uuid primary key default gen_random_uuid(),
+  page_id     uuid not null references public.booking_pages(id) on delete cascade,
+  owner_id    uuid not null,
+  user_id     uuid references auth.users(id) on delete set null,
+  name        text not null,
+  email       text,
+  phone       text,
+  starts_at   timestamptz not null,
+  ends_at     timestamptz not null,
+  answers     jsonb,
+  note        text,
+  status      text not null default 'confirmed' check (status in ('confirmed', 'cancelled')),
+  cancelled_by text,
+  reminded_at timestamptz,
+  created_at  timestamptz not null default now()
+);
+create index if not exists bookings_page_time on public.bookings (page_id, starts_at) where status = 'confirmed';
+alter table public.bookings enable row level security;
+drop policy if exists "see your bookings" on public.bookings;
+create policy "see your bookings" on public.bookings for select to authenticated using (owner_id = auth.uid() or user_id = auth.uid());
+
+-- busy times on a day (no names): for showing free slots
+create or replace function public.booking_busy(p_page uuid, p_from timestamptz, p_to timestamptz)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('s', b.starts_at - make_interval(mins => p.buffer_min), 'e', b.ends_at + make_interval(mins => p.buffer_min))), '[]'::jsonb)
+    from bookings b join booking_pages p on p.id = b.page_id
+   where b.page_id = p_page and b.status = 'confirmed' and b.starts_at < p_to and b.ends_at > p_from
+$$;
+grant execute on function public.booking_busy(uuid, timestamptz, timestamptz) to anon, authenticated;
+
+-- book a slot (signed in or as a guest); checks the hours, notice, clashes and the host's questions
+create or replace function public.book_slot(p_page uuid, p_start timestamptz, p_guest jsonb default null, p_answers jsonb default '{}'::jsonb, p_note text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  p booking_pages; v_end timestamptz; v_local timestamp; v_dow text; ok boolean := false; rng jsonb;
+  v_name text; v_email text; v_phone text; v_clean record; v_id uuid; v_when text;
+begin
+  select * into p from booking_pages where id = p_page and active;
+  if p.id is null then return jsonb_build_object('success', false, 'reason', 'not_found'); end if;
+  if p.owner_id = auth.uid() then return jsonb_build_object('success', false, 'reason', 'own_page'); end if;
+  v_end := p_start + make_interval(mins => p.duration_min);
+  if p_start < now() + make_interval(hours => p.notice_hours) then return jsonb_build_object('success', false, 'reason', 'too_soon'); end if;
+  if p_start > now() + make_interval(days => p.days_ahead) then return jsonb_build_object('success', false, 'reason', 'too_far'); end if;
+  -- inside the host's hours that day (Lagos time)
+  v_local := p_start at time zone 'Africa/Lagos';
+  v_dow := extract(dow from v_local)::text;
+  for rng in select * from jsonb_array_elements(coalesce(p.availability->v_dow, '[]'::jsonb)) loop
+    if v_local::time >= (rng->>0)::time and (v_local + make_interval(mins => p.duration_min))::time <= (rng->>1)::time
+       and (v_local + make_interval(mins => p.duration_min))::date = v_local::date then ok := true; end if;
+  end loop;
+  if not ok then return jsonb_build_object('success', false, 'reason', 'outside_hours'); end if;
+
+  if auth.uid() is null then
+    v_name := left(btrim(coalesce(p_guest->>'name', '')), 60);
+    v_email := lower(left(btrim(coalesce(p_guest->>'email', '')), 120));
+    v_phone := left(btrim(coalesce(p_guest->>'phone', '')), 30);
+    if length(v_name) < 2 then return jsonb_build_object('success', false, 'reason', 'name_required'); end if;
+    if v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then return jsonb_build_object('success', false, 'reason', 'bad_email'); end if;
+  else
+    v_name := coalesce(nullif(left(btrim(coalesce(p_guest->>'name', '')), 60), ''), display_name(auth.uid()));
+    v_email := nullif(lower(left(btrim(coalesce(p_guest->>'email', '')), 120)), '');
+    v_phone := nullif(left(btrim(coalesce(p_guest->>'phone', '')), 30), '');
+  end if;
+  select * into v_clean from event_clean_answers(p.questions, p_answers);
+  if v_clean.missing is not null then return jsonb_build_object('success', false, 'reason', 'missing_answer', 'field', v_clean.missing); end if;
+  if v_clean.ineligible is not null then return jsonb_build_object('success', false, 'reason', 'ineligible', 'message', v_clean.ineligible); end if;
+
+  perform pg_advisory_xact_lock(hashtext(p.id::text));
+  if exists (select 1 from bookings b where b.page_id = p.id and b.status = 'confirmed'
+              and b.starts_at - make_interval(mins => p.buffer_min) < v_end and b.ends_at + make_interval(mins => p.buffer_min) > p_start) then
+    return jsonb_build_object('success', false, 'reason', 'taken');
+  end if;
+  insert into bookings (page_id, owner_id, user_id, name, email, phone, starts_at, ends_at, answers, note)
+  values (p.id, p.owner_id, auth.uid(), v_name, nullif(v_email, ''), nullif(v_phone, ''), p_start, v_end, nullif(v_clean.answers, '{}'::jsonb), nullif(left(btrim(coalesce(p_note, '')), 500), ''))
+  returning id into v_id;
+  v_when := to_char(v_local, 'FMDy FMDD Mon, FMHH12:MI AM');
+  begin
+    insert into notifications (user_id, type, title, body, link)
+    values (p.owner_id, 'event', left('New booking: ' || p.title, 120), v_name || ' · ' || v_when, '/dashboard?tab=events');
+    if auth.uid() is not null then
+      insert into notifications (user_id, type, title, body, link)
+      values (auth.uid(), 'event', left('Booked: ' || p.title, 120), v_when || coalesce(' · ' || p.location, ''), '/book/' || p.slug || '?b=' || v_id);
+    end if;
+  exception when others then null; end;
+  return jsonb_build_object('success', true, 'id', v_id, 'starts_at', p_start, 'ends_at', v_end);
+end $$;
+grant execute on function public.book_slot(uuid, timestamptz, jsonb, jsonb, text) to anon, authenticated;
+
+-- a booking by its id (the booker's link) or for the host
+create or replace function public.booking_get(p_id uuid)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('id', b.id, 'starts_at', b.starts_at, 'ends_at', b.ends_at, 'status', b.status, 'name', b.name,
+           'title', p.title, 'slug', p.slug, 'location', p.location, 'location_type', p.location_type, 'host', display_name(p.owner_id), 'owner_id', p.owner_id)
+    from bookings b join booking_pages p on p.id = b.page_id where b.id = p_id
+$$;
+grant execute on function public.booking_get(uuid) to anon, authenticated;
+
+-- cancel: the host, the signed-in booker, or a guest with the booking link
+create or replace function public.booking_cancel(p_id uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare b bookings; p booking_pages; by_host boolean;
+begin
+  select * into b from bookings where id = p_id for update;
+  if b.id is null or b.status = 'cancelled' then return jsonb_build_object('success', false, 'reason', 'not_found'); end if;
+  select * into p from booking_pages where id = b.page_id;
+  by_host := b.owner_id = auth.uid();
+  if not by_host and b.user_id is not null and b.user_id is distinct from auth.uid() then return jsonb_build_object('success', false, 'reason', 'not_allowed'); end if;
+  if b.starts_at < now() then return jsonb_build_object('success', false, 'reason', 'past'); end if;
+  update bookings set status = 'cancelled', cancelled_by = case when by_host then 'host' else 'guest' end where id = b.id;
+  begin
+    if by_host and b.user_id is not null then
+      insert into notifications (user_id, type, title, body, link) values (b.user_id, 'event', left('Cancelled: ' || p.title, 120), 'The host cancelled your booking for ' || to_char(b.starts_at at time zone 'Africa/Lagos', 'FMDy FMDD Mon, FMHH12:MI AM') || '.', '/book/' || p.slug);
+    elsif not by_host then
+      insert into notifications (user_id, type, title, body, link) values (b.owner_id, 'event', left('Booking cancelled: ' || p.title, 120), b.name || ' cancelled ' || to_char(b.starts_at at time zone 'Africa/Lagos', 'FMDy FMDD Mon, FMHH12:MI AM') || '.', '/dashboard?tab=events');
+    end if;
+  exception when others then null; end;
+  return jsonb_build_object('success', true);
+end $$;
+grant execute on function public.booking_cancel(uuid) to anon, authenticated;
+
+-- reminders an hour before, for the host and a signed-in booker (pushed to phones)
+create or replace function public.send_booking_reminders() returns integer
+language plpgsql security definer set search_path = public as $$
+declare r record; n integer := 0; v_when text;
+begin
+  for r in update bookings b set reminded_at = now()
+             from booking_pages p
+            where p.id = b.page_id and b.status = 'confirmed' and b.reminded_at is null
+              and b.starts_at - interval '1 hour' <= now() and b.starts_at > now() - interval '10 minutes'
+           returning b.*, p.title, p.location, p.slug loop
+    v_when := to_char(r.starts_at at time zone 'Africa/Lagos', 'FMHH12:MI AM');
+    insert into notifications (user_id, type, title, body, link)
+    values (r.owner_id, 'reminder', left('Soon: ' || r.title || ' with ' || r.name, 120), 'At ' || v_when, '/dashboard?tab=events');
+    if r.user_id is not null then
+      insert into notifications (user_id, type, title, body, link)
+      values (r.user_id, 'reminder', left('Soon: ' || r.title, 120), 'At ' || v_when || coalesce(' · ' || r.location, ''), '/book/' || r.slug || '?b=' || r.id);
+    end if;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+revoke execute on function public.send_booking_reminders() from public, anon, authenticated;
+select cron.unschedule(jobid) from cron.job where jobname = 'wanda-booking-reminders';
+select cron.schedule('wanda-booking-reminders', '*/5 * * * *', 'select public.send_booking_reminders()');
+-- the booking confirmation email goes once (see /api/send-email type 'booking')
+alter table public.bookings add column if not exists emailed_at timestamptz;

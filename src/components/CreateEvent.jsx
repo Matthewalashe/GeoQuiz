@@ -12,7 +12,7 @@ import { supabase } from '../lib/supabase.js'
 import { uploadFile } from '../lib/cms.js'
 import { shareLink, copyText, toast } from '../lib/share.js'
 import { trackFeature } from '../lib/analytics.js'
-import { FIELD_TYPES, newField, cleanFields, eventLink, ticketSales, myEventPayout, naira } from '../lib/events.js'
+import { FIELD_TYPES, newField, cleanFields, eventLink, ticketSales, myEventPayout, naira, getPayoutBanks } from '../lib/events.js'
 import { LinksEditor, SponsorsEditor, PassDesigner } from './EventExtras.jsx'
 import { cleanSponsors } from '../lib/eventExtras.js'
 import { normalizePassStyle } from '../lib/passThemes.js'
@@ -25,6 +25,7 @@ import './create.css'
 const STEPS = ['Basics', 'When and where', 'Tickets', 'Registration', 'Extras', 'Review']
 const VENUES = [['physical', 'In person', LocationRegular], ['virtual', 'Online', VideoRegular], ['both', 'Both', GlobeRegular]]
 const PRESETS = [
+  { label: 'How old are you?', type: 'number', required: true, rule: { op: 'gte', value: 18, message: 'Sorry, this event is only for people aged 18 and over.' }, presetName: 'Age check (18+)' },
   { label: 'Phone number', type: 'phone', required: true },
   { label: 'How did you hear about this event?', type: 'choice', options: ['Instagram', 'WhatsApp', 'A friend', 'Wanda', 'Other'] },
   { label: 'Dietary needs', type: 'text' },
@@ -32,6 +33,7 @@ const PRESETS = [
   { label: 'Company or school', type: 'text' },
 ]
 const DRAFT = 'wanda_event_draft'
+const COMMON_BANKS = ['Access Bank', 'GTBank', 'First Bank', 'Zenith Bank', 'UBA', 'Fidelity Bank', 'Union Bank', 'Stanbic IBTC', 'Sterling Bank', 'Wema Bank', 'FCMB', 'Ecobank', 'Polaris Bank', 'Keystone Bank', 'Opay', 'Moniepoint', 'Kuda', 'PalmPay']
 const BLANK = {
   category: '', customCategory: '', title: '', description: '',
   venueType: 'physical', venueName: '', venueAddress: '', meetingLink: '',
@@ -40,6 +42,7 @@ const BLANK = {
   fields: [], visibility: 'public', requireApproval: false,
   asoEbiDetails: '', asoEbiLink: '', organizerName: '', sponsors: [{ name: '', link: '', logo: null }],
   links: {}, passStyle: { mode: 'theme', theme: 'wanda' },
+  bankName: '', accountNumber: '', accountName: '', payNote: '',
 }
 
 function slugify(title) {
@@ -48,9 +51,15 @@ function slugify(title) {
 const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
 /** One question in the organiser's registration form. */
-function QuestionEditor({ field, index, count, onChange, onRemove, onMove }) {
+export function QuestionEditor({ field, index, count, onChange, onRemove, onMove, earlier = [] }) {
   const set = (k, v) => onChange({ ...field, [k]: v })
   const hasOptions = field.type === 'choice' || field.type === 'multi'
+  const [logic, setLogic] = useState(!!(field.rule || field.show_if))
+  const canRule = field.type === 'number' || field.type === 'date' || hasOptions
+  const conditionals = earlier.filter((q) => (q.type === 'choice' || q.type === 'multi') && q.options?.some((o) => o.trim()))
+  const rule = field.rule || null
+  const setRule = (patch) => set('rule', patch === null ? null : { message: '', ...(rule || {}), ...patch })
+  const dep = conditionals.find((q) => q.id === field.show_if?.id)
   return (
     <div className="cq">
       <div className="cq-top">
@@ -77,6 +86,63 @@ function QuestionEditor({ field, index, count, onChange, onRemove, onMove }) {
             </div>
           ))}
           {field.options.length < 20 && <button type="button" className="cq-add-opt" onClick={() => set('options', [...field.options, ''])}><AddRegular /> Add option</button>}
+        </div>
+      )}
+      {(canRule || conditionals.length > 0) && (
+        <button type="button" className="cq-logic-btn" aria-expanded={logic} onClick={() => setLogic((v) => !v)}>
+          {logic ? 'Hide rules' : field.rule || field.show_if ? 'Rules on · edit' : 'Add a rule (age limit, who can continue, show only if…)'}
+        </button>
+      )}
+      {logic && (
+        <div className="cq-logic">
+          {canRule && (
+            <div className="cq-rule">
+              <b>Who can continue</b>
+              {field.type === 'number' && (
+                <div className="cq-inline">
+                  <select value={rule?.op || ''} onChange={(e) => setRule(e.target.value ? { op: e.target.value, value: rule?.value ?? 18 } : null)} aria-label="Rule">
+                    <option value="">Anyone</option><option value="gte">Answer is at least</option><option value="lte">Answer is at most</option>
+                  </select>
+                  {rule?.op && <input type="number" inputMode="numeric" value={rule.value ?? ''} onChange={(e) => setRule({ value: e.target.value })} aria-label="Limit" />}
+                </div>
+              )}
+              {field.type === 'date' && (
+                <div className="cq-inline">
+                  <select value={rule?.op || ''} onChange={(e) => setRule(e.target.value ? { op: e.target.value, value: rule?.value ?? 18 } : null)} aria-label="Rule">
+                    <option value="">Anyone</option><option value="age_gte">Age is at least</option><option value="age_lte">Age is at most</option>
+                  </select>
+                  {rule?.op && <><input type="number" inputMode="numeric" value={rule.value ?? ''} onChange={(e) => setRule({ value: e.target.value })} aria-label="Age" /><span>years (from date of birth)</span></>}
+                </div>
+              )}
+              {hasOptions && (
+                <div className="cq-allowed">
+                  <label className="cq-req"><input type="checkbox" checked={rule?.op === 'in'} onChange={(e) => setRule(e.target.checked ? { op: 'in', values: field.options.filter((o) => o.trim()) } : null)} /> Only some answers can continue</label>
+                  {rule?.op === 'in' && field.options.filter((o) => o.trim()).map((o) => (
+                    <label key={o} className="cq-chip"><input type="checkbox" checked={rule.values?.includes(o)} onChange={(e) => setRule({ values: e.target.checked ? [...(rule.values || []), o] : (rule.values || []).filter((x) => x !== o) })} /> {o}</label>
+                  ))}
+                </div>
+              )}
+              {rule?.op && <input className="cq-msg" maxLength={200} value={rule.message || ''} placeholder="Message for people who can’t continue, e.g. Sorry, this event is for 18+" onChange={(e) => setRule({ message: e.target.value })} />}
+            </div>
+          )}
+          {conditionals.length > 0 && (
+            <div className="cq-rule">
+              <b>Show this question</b>
+              <div className="cq-inline">
+                <select value={field.show_if?.id || ''} onChange={(e) => set('show_if', e.target.value ? { id: e.target.value, in: [] } : null)} aria-label="Show only if">
+                  <option value="">Always</option>
+                  {conditionals.map((q) => <option key={q.id} value={q.id}>Only if “{(q.label || 'Untitled').slice(0, 40)}” is…</option>)}
+                </select>
+              </div>
+              {dep && (
+                <div className="cq-allowed">
+                  {dep.options.filter((o) => o.trim()).map((o) => (
+                    <label key={o} className="cq-chip"><input type="checkbox" checked={field.show_if.in?.includes(o)} onChange={(e) => set('show_if', { id: dep.id, in: e.target.checked ? [...(field.show_if.in || []), o] : field.show_if.in.filter((x) => x !== o) })} /> {o}</label>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
       <div className="cq-tools">
@@ -133,6 +199,7 @@ export default function CreateEvent() {
   const [sales, setSales] = useState({ enabled: false, commission: 5 })
   const [payout, setPayout] = useState(undefined)
   const [done, setDone] = useState(null)
+  const [banks, setBanks] = useState(COMMON_BANKS)
   const [form, setForm] = useState(() => {
     let draft = null
     try { draft = JSON.parse(localStorage.getItem(DRAFT) || 'null') } catch { /* storage blocked */ }
@@ -147,6 +214,7 @@ export default function CreateEvent() {
     })
     supabase?.from('event_categories').select('name').order('name').then(({ data }) => setCategories((data || []).map((c) => c.name)))
     ticketSales().then(setSales)
+    getPayoutBanks().then((b) => setBanks([...new Set([...COMMON_BANKS, ...(b || []).map((x) => x.name)])])).catch(() => {})
     myEventPayout().then(setPayout).catch(() => setPayout(null))
   }, [navigate])
 
@@ -183,7 +251,11 @@ export default function CreateEvent() {
       if (!(p > 0)) return 'Set the ticket price'
       if (sellOnWanda && p < 100) return 'Tickets sold on Wanda start at ₦100'
       if (sellOnWanda && !payout) return 'Connect the bank account for ticket sales'
-      if (!sellOnWanda && !form.paymentLink.trim()) return 'Tell guests how to pay you'
+      if (!sellOnWanda) {
+        if (!form.bankName.trim()) return 'Pick your bank'
+        if (!/^\d{10}$/.test(form.accountNumber.replace(/\s/g, ''))) return 'Enter your 10-digit account number'
+        if (form.accountName.trim().length < 3) return 'Enter the account name'
+      }
       if (form.maxCapacity && !(Number(form.maxCapacity) >= 1)) return 'Capacity must be 1 or more'
     }
     if (step === 3) {
@@ -226,7 +298,9 @@ export default function CreateEvent() {
         is_free: form.isFree,
         price: form.isFree ? null : Number(form.price),
         currency: sellOnWanda ? 'NGN' : form.currency,
-        payment_link: form.isFree || sellOnWanda ? null : form.paymentLink.trim(),
+        // organiser-collected: structured bank details (shown in the app with copy buttons); the text copy is for older app versions
+        payment_link: form.isFree || sellOnWanda ? null : `${form.bankName.trim()} · ${form.accountNumber.replace(/\s/g, '')} · ${form.accountName.trim()}${form.payNote.trim() ? `\n${form.payNote.trim()}` : ''}`,
+        ...(form.isFree || sellOnWanda ? {} : { pay_details: { bank: form.bankName.trim(), account_number: form.accountNumber.replace(/\s/g, ''), account_name: form.accountName.trim(), note: form.payNote.trim() || null } }),
         max_capacity: form.maxCapacity ? parseInt(form.maxCapacity, 10) : null,
         visibility: form.visibility,
         aso_ebi_details: form.asoEbiDetails.trim() || null,
@@ -244,7 +318,7 @@ export default function CreateEvent() {
       }
       let { error: e } = await supabase.from('events').insert(row)
       // before the 18 October update there are no links or pass designs: publish without them
-      if (e && /links|pass_style/i.test(e.message)) { delete row.links; delete row.pass_style; ({ error: e } = await supabase.from('events').insert(row)) }
+      if (e && /links|pass_style|pay_details/i.test(e.message)) { delete row.links; delete row.pass_style; delete row.pay_details; ({ error: e } = await supabase.from('events').insert(row)) }
       if (e) {
         if (/registration_fields|pay_in_app|require_approval|column/i.test(e.message)) throw new Error('Questions and ticket sales are being switched on. Try again shortly, or publish without them.')
         throw e
@@ -338,9 +412,15 @@ export default function CreateEvent() {
                   {sales.enabled && <em>Recommended</em>}
                 </button>
                 <button type="button" className={`ce-card ${form.payMode === 'self' || !sales.enabled ? 'on' : ''}`} onClick={() => update('payMode', 'self')}>
-                  <b>I’ll collect it</b><small>Share your account or a link. You confirm who has paid.</small>
+                  <b>To my bank account</b><small>Guests transfer to you and send their receipt in the app. You confirm each one.</small>
                 </button>
               </div>
+              {sales.enabled && form.payMode === 'self' && (
+                <p className="ce-pay-why"><b>Selling on Wanda is easier for you and your guests</b>
+                  <span>Guests pay in seconds without leaving the app, get their pass straight away, and you never have to check receipts. Money goes to your bank.</span>
+                  <button type="button" className="ce-text-btn" onClick={() => update('payMode', 'wanda')}>Switch to selling on Wanda</button>
+                </p>
+              )}
               <div className="ce-two">
                 <label className="ce-f">
                   <span>Price per ticket</span>
@@ -360,7 +440,18 @@ export default function CreateEvent() {
               )}
               {sellOnWanda && payout !== undefined && <EventPayoutSetup payout={payout} commission={sales.commission} onConnected={setPayout} />}
               {!sellOnWanda && (
-                <label className="ce-f"><span>How to pay you</span><textarea className="ce-in" rows={3} maxLength={500} placeholder="Bank name, account number and name, or a payment link" value={form.paymentLink} onChange={(e) => update('paymentLink', e.target.value)} /><small>Guests see this after they RSVP.</small></label>
+                <div className="ce-bank">
+                  <label className="ce-f"><span>Bank</span>
+                    <input className="ce-in" list="ce-banks" maxLength={60} placeholder="e.g. GTBank, Opay, Moniepoint" value={form.bankName} onChange={(e) => update('bankName', e.target.value)} />
+                    <datalist id="ce-banks">{banks.map((b) => <option key={b} value={b} />)}</datalist>
+                  </label>
+                  <div className="ce-two">
+                    <label className="ce-f"><span>Account number</span><input className="ce-in" inputMode="numeric" maxLength={10} placeholder="0123456789" value={form.accountNumber} onChange={(e) => update('accountNumber', e.target.value.replace(/\D/g, '').slice(0, 10))} /></label>
+                    <label className="ce-f"><span>Account name</span><input className="ce-in" maxLength={80} value={form.accountName} onChange={(e) => update('accountName', e.target.value)} /></label>
+                  </div>
+                  <label className="ce-f"><span>Note for guests (optional)</span><input className="ce-in" maxLength={160} placeholder="e.g. Use your full name as the narration" value={form.payNote} onChange={(e) => update('payNote', e.target.value)} /></label>
+                  <small className="ce-hint">Guests see these in the app with copy buttons, send their receipt, and you confirm each payment from your guest list.</small>
+                </div>
               )}
             </>
           )}
@@ -375,7 +466,7 @@ export default function CreateEvent() {
           <h1>Registration form</h1>
           <p className="ce-lead">Guests give their name{!form.isFree && sellOnWanda ? ' and email' : ''} already. Ask anything else you need, like a form.</p>
           {fields.map((f, i) => (
-            <QuestionEditor key={f.id} field={f} index={i} count={fields.length}
+            <QuestionEditor key={f.id} field={f} index={i} count={fields.length} earlier={fields.slice(0, i)}
               onChange={(nf) => setFields(fields.map((x) => (x.id === f.id ? nf : x)))}
               onRemove={() => setFields(fields.filter((x) => x.id !== f.id))}
               onMove={(dir) => moveField(i, dir)} />
@@ -385,7 +476,7 @@ export default function CreateEvent() {
               <button type="button" className="ui-btn ui-btn--primary" onClick={() => setFields([...fields, newField()])}><AddRegular /> Add a question</button>
               <div className="ce-presets">
                 {PRESETS.filter((p) => !fields.some((f) => f.label === p.label)).map((p) => (
-                  <button key={p.label} type="button" onClick={() => setFields([...fields, { ...newField(p.type), ...p, options: p.options ? [...p.options] : undefined }])}><AddRegular /> {p.label}</button>
+                  <button key={p.label} type="button" onClick={() => { const q = { ...p }; delete q.presetName; setFields([...fields, { ...newField(q.type), ...q, options: q.options ? [...q.options] : undefined }]) }}><AddRegular /> {p.presetName || p.label}</button>
                 ))}
               </div>
             </div>
@@ -419,7 +510,7 @@ export default function CreateEvent() {
             <label className="ce-logo">{logoUrl ? <img src={logoUrl} alt="Logo preview" /> : <ImageRegular />}<input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; const ed = f && await editImage(f, { title: 'Organiser logo', ratios: ['1:1'], ratio: '1:1', fit: true, round: true, maxSize: 640 }); if (ed) setLogo(ed) }} /></label>
             <input className="ce-in" placeholder="Brand or organiser name" maxLength={80} value={form.organizerName} onChange={(e) => update('organizerName', e.target.value)} />
           </div>
-          <div className="ce-subhead">Website and socials (optional)</div>
+          <div className="ce-subhead">Organiser’s website and socials (optional)</div>
           <LinksEditor value={form.links} onChange={(v) => update('links', v)} />
           <div className="ce-subhead">Sponsors (optional)</div>
           <SponsorsEditor value={form.sponsors} onChange={(v) => update('sponsors', v)} />

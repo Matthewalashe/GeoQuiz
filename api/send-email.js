@@ -241,14 +241,14 @@ function buildAccessCard(ev, rsvp, name, mode) {
     '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"></head>',
     '<body style="margin:0;padding:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif">',
     '<div style="max-width:520px;margin:0 auto;padding:24px 16px">',
-    '<p style="margin:0 0 14px;color:#0f1419;font-size:15px;line-height:1.6">Hi ' + esc(name) + ',<br>' + (approved ? 'Good news: the host approved your request.' : rsvp.payment_status === 'paid' ? 'Your ticket is confirmed.' : 'You’re on the list.') + ' Here is your access card. Show the code at the door.</p>',
+    '<p style="margin:0 0 14px;color:#0f1419;font-size:15px;line-height:1.6">Hi ' + esc(name) + ',<br>' + (approved ? 'Good news: the host approved your request.' : mode === 'paid' ? 'The organiser confirmed your payment.' : rsvp.payment_status === 'paid' ? 'Your ticket is confirmed.' : 'You’re on the list.') + ' Here is your access card. Show the code at the door.</p>',
     // the organiser's own design, when they uploaded one
     ev.pass_style && ev.pass_style.mode === 'custom' && ev.pass_style.image ? '<img src="' + esc(ev.pass_style.image) + '" alt="" width="520" style="display:block;width:100%;border-radius:20px;margin:0 0 14px">' : '',
     // the card
     '<div style="background:#0f1419;border-radius:20px;overflow:hidden;color:#ffffff">',
     ev.image_url ? '<img src="' + esc(ev.image_url) + '" alt="" width="520" style="display:block;width:100%;max-height:220px;object-fit:cover">' : '',
     '<div style="padding:20px 22px 8px">',
-    '<div style="display:inline-block;background:#F5C518;color:#0f1419;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700">' + (approved ? 'Approved' : rsvp.payment_status === 'paid' ? 'Ticket' : 'Pass') + ' · ' + (rsvp.qty > 1 ? 'Admits ' + rsvp.qty : 'Admit one') + '</div>',
+    '<div style="display:inline-block;background:#F5C518;color:#0f1419;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700">' + (approved ? 'Approved' : mode === 'paid' || rsvp.payment_status === 'paid' ? 'Paid' : 'Pass') + ' · ' + (rsvp.qty > 1 ? 'Admits ' + rsvp.qty : 'Admit one') + '</div>',
     '<h1 style="margin:12px 0 4px;font-size:22px;line-height:1.25">' + esc(ev.title) + '</h1>',
     '<p style="margin:0;color:rgba(255,255,255,0.7);font-size:14px">' + esc(fmtWhen(ev)) + '</p>',
     '</div>',
@@ -295,7 +295,7 @@ async function sendAccessCard(req, res, body, mode) {
   var rsvp = rows && rows[0];
   var ev = rsvp && rsvp.events;
   if (!ev) { res.status(404).json({ error: 'Not found' }); return; }
-  if (mode === 'approved') {
+  if (mode === 'approved' || mode === 'paid') {
     var host = await userFromToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
     var staff = host && (ev.organizer_id === host.id || ((await serviceRest('event_team?event_id=eq.' + ev.id + '&user_id=eq.' + host.id + '&status=eq.active&role=eq.admin&select=id').catch(function () { return []; })) || []).length > 0);
     if (!staff) { res.status(403).json({ error: 'Only the host can send this' }); return; }
@@ -355,6 +355,42 @@ async function sendTeamInvite(req, res, body) {
   else res.status(result.status || 500).json({ error: (result.data && result.data.message) || 'Failed' });
 }
 
+// ─── Booking confirmed: to the person who booked (fresh bookings only, once) ───
+async function sendBooking(req, res, body) {
+  if (!supabaseConfigured()) { res.status(500).json({ error: 'Server not configured' }); return; }
+  var id = String(body.bookingId || '');
+  if (!/^[0-9a-f-]{36}$/i.test(id)) { res.status(400).json({ error: 'Bad booking' }); return; }
+  var claimed = await serviceRest('bookings?id=eq.' + id + '&emailed_at=is.null&created_at=gt.' + new Date(Date.now() - 15 * 60e3).toISOString(), { method: 'PATCH', body: { emailed_at: new Date().toISOString() } });
+  var b = Array.isArray(claimed) ? claimed[0] : null;
+  if (!b) { res.status(200).json({ success: false, reason: 'already_sent_or_old' }); return; }
+  var to = b.email || (b.user_id ? await serviceUserEmail(b.user_id) : null);
+  if (!to) { res.status(200).json({ success: false, reason: 'no_email' }); return; }
+  var pages = await serviceRest('booking_pages?id=eq.' + b.page_id + '&select=title,slug,location,location_type,owner_id');
+  var p = pages && pages[0];
+  var hp = await serviceRest('profiles?id=eq.' + p.owner_id + '&select=full_name,username');
+  var host = (hp && hp[0] && (hp[0].full_name || hp[0].username)) || 'your host';
+  var start = new Date(b.starts_at), end = new Date(b.ends_at);
+  var day = start.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Lagos' });
+  var tm = function (d) { return d.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' }); };
+  var link = SITE_URL + '/book/' + p.slug + '?b=' + b.id;
+  var where = p.location_type === 'online' ? 'Online' + (p.location ? ': ' + p.location : '') : p.location_type === 'phone' ? 'Phone call' + (p.location ? ' · ' + p.location : '') : (p.location || 'Details from your host');
+  var html = [
+    '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="margin:0;padding:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif">',
+    '<div style="max-width:520px;margin:0 auto;padding:24px 16px">',
+    '<div style="background:#0f1419;border-radius:20px;padding:24px;color:#fff">',
+    '<div style="display:inline-block;background:#F5C518;color:#0f1419;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700">Booked</div>',
+    '<h1 style="margin:12px 0 4px;font-size:22px;line-height:1.25">' + esc(p.title) + ' with ' + esc(host) + '</h1>',
+    '<p style="margin:0;color:#d1d5db;font-size:15px;line-height:1.6"><b style="color:#fff">' + esc(day) + '</b><br>' + esc(tm(start)) + ' to ' + esc(tm(end)) + ' (Lagos time)<br>' + esc(where) + '</p>',
+    '</div>',
+    '<div style="text-align:center;padding:20px 0 6px"><a href="' + link + '" style="display:inline-block;background:#F5C518;color:#0f1419;padding:13px 26px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px">Add to calendar or cancel</a></div>',
+    '<p style="text-align:center;color:#9ca3af;font-size:12px;margin:14px 0 0">Wanda · Experience Nigeria</p>',
+    '</div></body></html>'
+  ].join('\n');
+  var result = await postResend({ from: FROM_EMAIL, to: [to], subject: 'Booked: ' + p.title + ', ' + day, html: html });
+  if (result.ok) res.status(200).json({ success: true });
+  else res.status(result.status || 500).json({ error: (result.data && result.data.message) || 'Failed' });
+}
+
 export default function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
@@ -380,14 +416,19 @@ export default function handler(req, res) {
   var to = body.to;
   var data = body.data || {};
 
+  if (type === 'booking') {
+    if (!RESEND_API_KEY) { res.status(500).json({ error: 'RESEND_API_KEY not set' }); return; }
+    sendBooking(req, res, body).catch(function(err) { console.error('[send-email] booking: ' + err.message); res.status(500).json({ error: err.message }); });
+    return;
+  }
   if (type === 'team_invite') {
     if (!RESEND_API_KEY) { res.status(500).json({ error: 'RESEND_API_KEY not set' }); return; }
     sendTeamInvite(req, res, body).catch(function(err) { console.error('[send-email] team invite: ' + err.message); res.status(500).json({ error: err.message }); });
     return;
   }
-  if (type === 'rsvp_approved' || type === 'rsvp_pass') {
+  if (type === 'rsvp_approved' || type === 'rsvp_pass' || type === 'rsvp_paid') {
     if (!RESEND_API_KEY) { res.status(500).json({ error: 'RESEND_API_KEY not set' }); return; }
-    sendAccessCard(req, res, body, type === 'rsvp_approved' ? 'approved' : 'pass').catch(function(err) { console.error('[send-email] access card: ' + err.message); res.status(500).json({ error: err.message }); });
+    sendAccessCard(req, res, body, type === 'rsvp_approved' ? 'approved' : type === 'rsvp_paid' ? 'paid' : 'pass').catch(function(err) { console.error('[send-email] access card: ' + err.message); res.status(500).json({ error: err.message }); });
     return;
   }
 

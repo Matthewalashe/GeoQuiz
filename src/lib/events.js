@@ -84,18 +84,65 @@ export const FIELD_TYPES = [
 ]
 export const newField = (type = 'text') => ({ id: `q${Math.random().toString(36).slice(2, 8)}`, label: '', type, required: false, ...(type === 'choice' || type === 'multi' ? { options: ['', ''] } : {}) })
 
-/** Questions ready to save: labelled, with at least two options where needed. */
+/** Questions ready to save: labelled, with at least two options where needed, plus their rules. */
 export function cleanFields(fields) {
-  return (fields || []).map((f) => ({
-    id: f.id, label: f.label.trim().slice(0, 120), type: f.type, required: !!f.required,
-    ...(f.type === 'choice' || f.type === 'multi' ? { options: [...new Set(f.options.map((o) => o.trim().slice(0, 80)).filter(Boolean))].slice(0, 20) } : {}),
-  })).filter((f) => f.label && (!f.options || f.options.length >= 2)).slice(0, 20)
+  const out = (fields || []).map((f) => {
+    const options = f.type === 'choice' || f.type === 'multi' ? [...new Set(f.options.map((o) => o.trim().slice(0, 80)).filter(Boolean))].slice(0, 20) : undefined
+    const rule = cleanRule(f, options)
+    return {
+      id: f.id, label: f.label.trim().slice(0, 120), type: f.type, required: !!f.required,
+      ...(options ? { options } : {}), ...(rule ? { rule } : {}),
+      ...(f.show_if?.id && f.show_if.in?.length ? { show_if: { id: f.show_if.id, in: f.show_if.in.filter(Boolean) } } : {}),
+    }
+  }).filter((f) => f.label && (!f.options || f.options.length >= 2)).slice(0, 20)
+  // a condition can only point at an earlier question that still exists
+  return out.map((f, i) => (f.show_if && !out.slice(0, i).some((p) => p.id === f.show_if.id) ? (({ show_if, ...rest }) => rest)(f) : f)) // eslint-disable-line no-unused-vars
+}
+
+/**
+ * Eligibility rules: { op: 'gte'|'lte' (numbers) | 'age_gte'|'age_lte' (date of birth) | 'in' (choices), value, values, message }.
+ * The default message is kind but clear.
+ */
+export const DEFAULT_RULE_MESSAGE = 'Sorry, this event isn’t open to you.'
+function cleanRule(f, options) {
+  const r = f.rule
+  if (!r?.op) return null
+  const message = (r.message || '').trim().slice(0, 200) || DEFAULT_RULE_MESSAGE
+  if ((r.op === 'gte' || r.op === 'lte') && f.type === 'number' && Number.isFinite(Number(r.value)) && r.value !== '') return { op: r.op, value: Number(r.value), message }
+  if ((r.op === 'age_gte' || r.op === 'age_lte') && f.type === 'date' && Number(r.value) > 0) return { op: r.op, value: Math.round(Number(r.value)), message }
+  if (r.op === 'in' && options && r.values?.length) { const values = r.values.filter((v) => options.includes(v)); return values.length ? { op: 'in', values, message } : null }
+  return null
+}
+
+const asList = (v) => (Array.isArray(v) ? v : v == null || v === '' ? [] : [String(v)])
+/** The questions a guest sees, given their answers so far ("show only if…"). */
+export function visibleFields(fields, answers) {
+  return (fields || []).filter((f) => !f.show_if?.id || asList(answers?.[f.show_if.id]).some((a) => f.show_if.in?.includes(a)))
+}
+
+/** The organiser's "sorry" message if an answer rules the guest out, else null. */
+export function ruleProblem(field, value) {
+  const r = field.rule
+  if (!r?.op || value == null || value === '' || (Array.isArray(value) && !value.length)) return null
+  let ok = true
+  if (r.op === 'gte' || r.op === 'lte') { const n = Number(value); ok = Number.isFinite(n) && (r.op === 'gte' ? n >= r.value : n <= r.value) }
+  else if (r.op === 'age_gte' || r.op === 'age_lte') {
+    const d = new Date(value), now = new Date()
+    let age = now.getFullYear() - d.getFullYear()
+    if (now.getMonth() < d.getMonth() || (now.getMonth() === d.getMonth() && now.getDate() < d.getDate())) age--
+    ok = Number.isFinite(age) && (r.op === 'age_gte' ? age >= r.value : age <= r.value)
+  } else if (r.op === 'in') ok = asList(value).some((a) => r.values?.includes(a))
+  return ok ? null : r.message || DEFAULT_RULE_MESSAGE
+}
+export const eligibilityProblem = (fields, answers) => {
+  for (const f of visibleFields(fields, answers)) { const m = ruleProblem(f, answers?.[f.id]); if (m) return m }
+  return null
 }
 
 const filled = (v) => (Array.isArray(v) ? v.length > 0 : String(v ?? '').trim() !== '')
 /** The first problem with the answers, as a message, or null. */
 export function checkAnswers(fields, answers) {
-  for (const f of fields || []) {
+  for (const f of visibleFields(fields, answers)) {
     const v = answers?.[f.id]
     if (!filled(v)) { if (f.required) return `Answer “${f.label}”`; continue }
     if (f.type === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v).trim())) return `Check the email in “${f.label}”`
@@ -119,6 +166,9 @@ const REASONS = {
   bad_email: 'Check your email address.',
   payment_required: 'Get a ticket to say you’re going.',
 }
+const reasonError = (data) => (data?.reason === 'ineligible'
+  ? Object.assign(new Error(data.message || 'Sorry, this event isn’t open to you.'), { ineligible: true })
+  : new Error(data?.reason === 'missing_answer' ? `Answer “${data.field}”` : REASONS[data?.reason] || 'That didn’t save. Try again.'))
 
 /**
  * Say you're going (or maybe / can't). Signed-in people and guests alike; answers to the
@@ -128,7 +178,7 @@ export async function rsvpEvent(event, status, { answers = {}, guest = null, use
   const { data, error } = await supabase.rpc('event_register', { p_event: event.id, p_status: status, p_answers: answers, p_guest: guest })
   if (error && !missingFn(error)) throw new Error(/full/i.test(error.message) ? REASONS.full : 'That didn’t save. Check your connection and try again.')
   if (!error) {
-    if (!data?.success) throw new Error(data?.reason === 'missing_answer' ? `Answer “${data.field}”` : REASONS[data?.reason] || 'That didn’t save. Try again.')
+    if (!data?.success) throw reasonError(data)
     return { id: data.id, status: data.status }
   }
   // before the 13 October database update: write the RSVP directly

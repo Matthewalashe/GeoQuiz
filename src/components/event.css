@@ -296,3 +296,26 @@ body:has(.ed-bar) .ui-toast { bottom: calc(150px + env(safe-area-inset-bottom, 0
 .tj-go { width: 100%; min-height: 50px; justify-content: center; margin-top: 6px; }
 .tj-link { color: var(--text-secondary); font-weight: 700; font-size: 0.88rem; }
 .tj-err { margin: 0; color: #d93025; font-weight: 700; }
+
+/* paying the organiser inside Wanda (ManualPay.jsx) */
+.mp2 { display: grid; gap: 10px; padding: 14px; border-radius: 18px; border: 1px solid var(--border); background: var(--surface); text-align: left; }
+.mp2-title { font-weight: 900; }
+.mp2-bank { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 0; padding: 12px; border-radius: 14px; background: var(--surface-container); }
+.mp2-bank .wide { grid-column: 1 / -1; }
+.mp2-bank dt { display: flex; align-items: center; gap: 4px; color: var(--text-secondary); font-size: 0.74rem; font-weight: 700; }
+.mp2-bank dd { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; font-weight: 800; overflow-wrap: anywhere; }
+.mp2-bank dd button { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--bg); color: var(--text); cursor: pointer; flex: none; }
+.mp2-mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: 0.04em; font-size: 1.05rem; }
+.mp2-free { margin: 0; white-space: pre-line; }
+.mp2-hint { margin: 0; color: var(--text-secondary); font-size: 0.8rem; }
+.mp2-steps { display: flex; gap: 8px; flex-wrap: wrap; }
+.mp2-steps .ui-btn { flex: 1; min-height: 46px; justify-content: center; }
+.mp2-receipt { cursor: pointer; }
+.mp2-receipt.on { border-color: #188038; color: #188038; }
+.mp2--done, .mp2--wait { display: flex; align-items: center; gap: 10px; }
+.mp2--done > svg { color: #188038; font-size: 26px; flex: none; }
+.mp2--wait > svg { color: #e37400; font-size: 24px; flex: none; }
+.mp2--done span, .mp2--wait span { display: grid; }
+.mp2--done small, .mp2--wait small { color: var(--text-secondary); }
+.ce-pay-why { display: grid; gap: 4px; margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--wanda-gold-soft, rgba(245, 197, 24, 0.18)); font-size: 0.86rem; }
+.ce-bank { display: grid; gap: 10px; }

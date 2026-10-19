@@ -63,7 +63,7 @@ export function EventLinks({ links }) {
 
 // ── Sponsors with logos ──
 export function SponsorsEditor({ value, onChange }) {
-  const list = value?.length ? value : [{ name: '', link: '', logo: null }]
+  const list = value?.length ? value : [{ name: '', logo: null }]
   const [busy, setBusy] = useState(null)
   const set = (i, patch) => onChange(list.map((s, j) => (j === i ? { ...s, ...patch } : s)))
   async function pickLogo(i, file) {
@@ -82,13 +82,12 @@ export function SponsorsEditor({ value, onChange }) {
             <input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; pickLogo(i, f) }} />
           </label>
           <div className="ex-sp-fields">
-            <input className="ce-in" placeholder="Sponsor name" maxLength={60} value={s.name || ''} onChange={(e) => set(i, { name: e.target.value })} />
-            <input className="ce-in" placeholder="Website (optional)" maxLength={200} value={s.link || ''} onChange={(e) => set(i, { link: e.target.value })} />
+            <input className="ce-in" placeholder="Sponsor name" maxLength={60} aria-label="Sponsor name" value={s.name || ''} onChange={(e) => set(i, { name: e.target.value })} />
           </div>
           {(list.length > 1 || s.name || s.logo) && <button type="button" className="ce-icon" aria-label="Remove sponsor" onClick={() => onChange(list.filter((_, j) => j !== i))}><DismissRegular /></button>}
         </div>
       ))}
-      {list.length < 12 && <button type="button" className="ce-text-btn" onClick={() => onChange([...list, { name: '', link: '', logo: null }])}><AddRegular /> Add sponsor</button>}
+      {list.length < 12 && <button type="button" className="ce-text-btn" onClick={() => onChange([...list, { name: '', logo: null }])}><AddRegular /> Add sponsor</button>}
     </div>
   )
 }
@@ -102,9 +101,7 @@ export function SponsorsStrip({ sponsors, title = 'Sponsors' }) {
       <h3>{title}</h3>
       <div className="ex-strip-row">
         {list.map((s, i) => {
-          const inner = s.logo ? <img src={img(s.logo, 200)} alt={s.name || 'Sponsor'} loading="lazy" /> : <b>{s.name}</b>
-          const href = s.link ? linkHref('website', s.link) : null
-          return href ? <a key={i} href={href} target="_blank" rel="noopener noreferrer" className="ex-sp" title={s.name}>{inner}</a> : <span key={i} className="ex-sp" title={s.name}>{inner}</span>
+          return <span key={i} className="ex-sp" title={s.name}>{s.logo ? <img src={img(s.logo, 200)} alt={s.name || 'Sponsor'} loading="lazy" /> : <b>{s.name}</b>}</span>
         })}
       </div>
     </section>

@@ -15,11 +15,14 @@ import { qrPng } from '../lib/qr.js'
 import EventRegister from './EventRegister.jsx'
 import EventPayoutSetup from './EventPayoutSetup.jsx'
 import { EventLinks, SponsorsStrip, TeamPanel } from './EventExtras.jsx'
+import ManualPay from './ManualPay.jsx'
+import { openPrivateDoc } from '../lib/upload.js'
 import {
   CalendarRegular, LocationRegular, ShareRegular, CopyRegular, CheckmarkCircleFilled, ArrowLeftRegular,
   VideoRegular, MoneyRegular, ImageRegular, ChatRegular, CalendarAddRegular, DirectionsRegular,
   TicketDiagonalRegular, PeopleRegular, ChevronDownRegular, DismissRegular, ArrowDownloadRegular, QrCodeRegular,
   WarningRegular, PersonAvailableRegular,
+ ReceiptRegular,
 } from '@fluentui/react-icons'
 import {
   eventWindow, eventStatus, money, naira, paysInApp, downloadIcs, eventLink, passPath, answerText,
@@ -53,7 +56,7 @@ function exportCsv(event, rsvps) {
   const fields = Array.isArray(event.registration_fields) ? event.registration_fields : []
   const head = ['Name', 'Email', 'Phone', 'Status', 'Tickets', 'Paid', 'Checked in', 'Registered', ...fields.map((f) => f.label)]
   const rows = rsvps.filter((r) => r.status !== 'not_interested').map((r) => [
-    guestName(r), r.guest_email || '', r.guest_phone || '', r.status === 'interested' ? 'Going' : r.status === 'pending' ? 'Paying' : 'Maybe',
+    guestName(r), r.guest_email || '', r.guest_phone || '', r.status === 'interested' ? 'Going' : r.status === 'pending' ? 'Paying' : 'Not going',
     r.qty || 1, r.payment_status === 'paid' ? `₦${r.amount}` : r.has_paid ? (r.organizer_confirmed ? 'Confirmed' : 'Says paid') : '',
     r.checked_in_at ? new Date(r.checked_in_at).toLocaleString('en-NG') : '', new Date(r.created_at).toLocaleString('en-NG'),
     ...fields.map((f) => answerText(r.answers?.[f.id])),
@@ -180,7 +183,6 @@ export default function EventDetail() {
 
   const fields = Array.isArray(event.registration_fields) ? event.registration_fields : []
   const going = Number(stats?.going || 0)
-  const maybes = Number(stats?.maybe || 0)
   const left = stats?.left ?? (event.max_capacity ? Math.max(0, event.max_capacity - going) : null)
   const full = left === 0
   const status = eventStatus(event, now)
@@ -201,7 +203,7 @@ export default function EventDetail() {
   const inApp = paysInApp(event)
   const canBuy = inApp && sales.enabled
   const myPass = mine?.guest ? passPath(slug, mine.id) : passPath(slug)
-  const list = rsvps.filter((r) => r.status !== 'not_interested')
+  const list = rsvps.filter((r) => r.status === 'interested' || r.status === 'pending')
   const revenue = rsvps.filter((r) => r.payment_status === 'paid').reduce((s, r) => s + (r.amount || 0), 0)
   const checkedIn = rsvps.filter((r) => r.checked_in_at).length
 
@@ -211,21 +213,11 @@ export default function EventDetail() {
     try {
       await rsvpEvent(event, statusValue, { userId: me })
       trackFeature('event.rsvp', { status: statusValue })
-      toast(statusValue === 'maybe' ? 'Saved as maybe' : 'Got it. You’re not going')
+      toast('Got it. You’re not going')
       setChanging(false)
       refresh(event, me)
     } catch (e) { toast(e.message) }
     setBusy(false)
-  }
-
-  async function markPaid() {
-    if (!mine?.id || busy) return
-    setBusy(true)
-    const { error } = await supabase.from('event_rsvps').update({ has_paid: true, paid_at: new Date().toISOString() }).eq('id', mine.id)
-    setBusy(false)
-    if (error) { toast('That didn’t save. Try again.'); return }
-    setMine((m) => ({ ...m, has_paid: true }))
-    toast('Thanks. The organiser will confirm your payment.')
   }
 
   function share() {
@@ -313,10 +305,23 @@ export default function EventDetail() {
     } catch (e) { setScanResult({ at, tone: 'bad', title: e.message }) }
   }
 
-  async function confirmPayment(r) {
-    const { error } = await supabase.from('event_rsvps').update({ organizer_confirmed: true }).eq('id', r.id)
-    if (error) { toast('That didn’t save. Try again.'); return }
-    setRsvps((list) => list.map((x) => (x.id === r.id ? { ...x, organizer_confirmed: true } : x)))
+  // the organiser checks their bank and confirms (the guest is notified and gets their pass by email), or says it hasn't arrived
+  async function openReceipt(value) {
+    const tab = window.open('', '_blank')
+    try { const url = await openPrivateDoc(value); if (tab) tab.location.href = url; else window.location.href = url }
+    catch (e) { tab?.close(); toast(e.message) }
+  }
+
+  async function confirmPayment(r, received = true) {
+    let { data, error } = await supabase.rpc('event_confirm_payment', { p_rsvp: r.id, p_received: received })
+    if (error && /function|does not exist/i.test(error.message)) { ({ error } = await supabase.from('event_rsvps').update({ organizer_confirmed: received }).eq('id', r.id)); data = { success: !error } }
+    if (error || !data?.success) { toast('That didn’t save. Try again.'); return }
+    setRsvps((list) => list.map((x) => (x.id === r.id ? { ...x, organizer_confirmed: received, has_paid: received } : x)))
+    if (received) {
+      const token = (await supabase.auth.getSession()).data?.session?.access_token
+      fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ type: 'rsvp_paid', to: 'guest', rsvpId: r.id }) }).catch(() => {})
+    }
+    toast(received ? 'Payment confirmed. We’ve sent them their pass.' : 'Marked as not received. They’ve been told.')
   }
 
   // the main button at the bottom
@@ -412,26 +417,17 @@ export default function EventDetail() {
           </div>
         </div>
 
-        {(going > 0 || maybes > 0) && (
+        {going > 0 && (
           <div className="ed-crowd">
             {stats?.faces?.length > 0 && (
               <span className="ed-stack">{stats.faces.slice(0, 5).map((f, i) => <Avatar key={i} src={f.avatar_url} name={f.name} size={32} />)}</span>
             )}
-            <span><b>{going}</b> going{maybes > 0 && <> · {maybes} maybe</>}{stats?.faces?.[0]?.name && <> · including {stats.faces[0].name}</>}</span>
+            <span><b>{going}</b> going{stats?.faces?.[0]?.name && <> · including {stats.faces[0].name}</>}</span>
           </div>
         )}
 
-        {isGoing && !event.is_free && !inApp && event.payment_link && !status.ended && (
-          <div className="ed-card ed-pay">
-            <b>{mine.has_paid ? (mine.organizer_confirmed ? 'Payment confirmed' : 'Payment sent: waiting for the organiser') : `Pay ${money(event)} to hold your spot`}</b>
-            {!mine.has_paid && (
-              <>
-                <p className="ed-about"><Linkified text={event.payment_link} /></p>
-                {mine.id && !mine.guest && <div className="ed-row"><button className="ui-btn ui-btn--gold" disabled={busy} onClick={markPaid}>I’ve paid</button></div>}
-              </>
-            )}
-            {mine.has_paid && mine.organizer_confirmed && <CheckmarkCircleFilled className="ed-ok" />}
-          </div>
+        {isGoing && !event.is_free && !inApp && (event.pay_details || event.payment_link) && !status.ended && (
+          <ManualPay event={event} rsvp={mine} onReported={(p) => setMine((m) => ({ ...m, ...p }))} />
         )}
 
         {about && (
@@ -455,7 +451,7 @@ export default function EventDetail() {
 
         {event.links && Object.values(event.links).some(Boolean) && (
           <section className="ed-sec">
-            <h2>Website and socials</h2>
+            <h2>Organiser’s website and socials</h2>
             <EventLinks links={event.links} />
           </section>
         )}
@@ -478,7 +474,7 @@ export default function EventDetail() {
         {isOrganizer && (
           <section className="ed-sec" id="ed-tools">
             <button type="button" className="ed-tools-head" aria-expanded={tools} onClick={() => setTools((v) => !v)}>
-              <span><b>{isOwner ? 'Organiser tools' : teamRole === 'admin' ? 'Co-admin tools' : 'Door tools'}</b><small>{going} going · {maybes} maybe{checkedIn ? ` · ${checkedIn} checked in` : ''}{revenue ? ` · ${naira(revenue)} sold` : ''}</small></span>
+              <span><b>{isOwner ? 'Organiser tools' : teamRole === 'admin' ? 'Co-admin tools' : 'Door tools'}</b><small>{going} going{checkedIn ? ` · ${checkedIn} checked in` : ''}{revenue ? ` · ${naira(revenue)} sold` : ''}</small></span>
               <ChevronDownRegular style={{ transform: tools ? 'rotate(180deg)' : 'none' }} />
             </button>
             {tools && (
@@ -491,7 +487,6 @@ export default function EventDetail() {
                 )}
                 <div className="ed-kpis">
                   <span><b>{going}</b><small>Going</small></span>
-                  <span><b>{maybes}</b><small>Maybe</small></span>
                   <span><b>{checkedIn}</b><small>Checked in</small></span>
                   {inApp ? <span><b>{naira(revenue)}</b><small>Ticket sales</small></span> : <span><b>{left ?? '∞'}</b><small>Places left</small></span>}
                 </div>
@@ -533,7 +528,7 @@ export default function EventDetail() {
                         <button type="button" className="ed-guest-row" onClick={() => setOpenGuest(open ? null : r.id)} aria-expanded={open} disabled={!hasDetail}>
                           <Avatar src={r.profiles?.avatar_url} name={name} size={34} />
                           <span><b>{name}{r.qty > 1 ? ` +${r.qty - 1}` : ''}</b><small>{new Date(r.created_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}{r.checked_in_at ? ' · checked in' : ''}</small></span>
-                          <em className={asks ? 'pending' : r.approval_status === 'declined' ? 'off' : r.status}>{asks ? 'Request' : r.approval_status === 'declined' ? 'Declined' : r.status === 'interested' ? 'Going' : r.status === 'pending' ? 'Paying' : 'Maybe'}</em>
+                          <em className={asks ? 'pending' : r.approval_status === 'declined' ? 'off' : r.status}>{asks ? 'Request' : r.approval_status === 'declined' ? 'Declined' : r.status === 'interested' ? 'Going' : r.status === 'pending' ? 'Paying' : 'Not going'}</em>
                           {!event.is_free && (
                             <em className={r.payment_status === 'paid' || r.organizer_confirmed ? 'paid' : ''}>
                               {r.payment_status === 'paid' ? naira(r.amount) : r.has_paid ? (r.organizer_confirmed ? 'Paid' : 'Says paid') : 'Unpaid'}
@@ -551,7 +546,8 @@ export default function EventDetail() {
                               {r.status === 'interested' && r.approval_status !== 'pending' && r.approval_status !== 'declined' && (r.checked_in_at
                                 ? <button className="ui-btn" onClick={() => checkIn(r.id, true)}>Undo check-in</button>
                                 : <button className="ui-btn ui-btn--gold" onClick={() => checkIn(r.id)}><PersonAvailableRegular /> Check in</button>)}
-                              {!event.is_free && !inApp && r.has_paid && !r.organizer_confirmed && <button className="ui-btn" onClick={() => confirmPayment(r)}>Confirm payment</button>}
+                              {!event.is_free && !inApp && r.payment_proof_url && canAdmin && <button className="ui-btn" onClick={() => openReceipt(r.payment_proof_url)}><ReceiptRegular /> Receipt</button>}
+                              {!event.is_free && !inApp && r.has_paid && !r.organizer_confirmed && canAdmin && <><button className="ui-btn ui-btn--gold" onClick={() => confirmPayment(r)}>Confirm payment</button><button className="ui-btn" onClick={() => confirmPayment(r, false)}>Not received</button></>}
                             </div>
                           </div>
                         )}
@@ -565,10 +561,10 @@ export default function EventDetail() {
       </div>
 
       <div className="ed-bar">
-        {(isGoing || mine?.status === 'maybe') && !status.ended && !isOrganizer && !mine?.guest ? (
+        {isGoing && !status.ended && !isOrganizer && !mine?.guest ? (
           <button type="button" className="ed-bar-state" onClick={() => setChanging(true)}>
-            {isGoing ? <CheckmarkCircleFilled /> : <span className="ed-maybe" aria-hidden="true">?</span>}
-            <span>{isGoing ? 'You’re going' : 'You said maybe'}<small>Change</small></span>
+            <CheckmarkCircleFilled />
+            <span>You’re going<small>Change</small></span>
           </button>
         ) : waiting && !status.ended ? (
           <span className="ed-bar-state"><span className="ed-maybe" aria-hidden="true">…</span><span>Waiting for the host<small>You’ll get your pass by email</small></span></span>
@@ -584,8 +580,6 @@ export default function EventDetail() {
         <div className="ed-sheet" role="dialog" aria-modal="true" aria-label="Change your RSVP" onClick={() => setChanging(false)}>
           <div className="ed-sheet-panel" onClick={(e) => e.stopPropagation()}>
             <div className="ed-sheet-head"><b>Change your RSVP</b><button type="button" className="cv-icon" aria-label="Close" onClick={() => setChanging(false)}><DismissRegular /></button></div>
-            {mine?.status === 'maybe' && <button className="ui-btn ui-btn--primary ed-wide" onClick={() => { setChanging(false); setRegister(true) }}>{canBuy ? 'Get tickets' : 'I’m going'}</button>}
-            {mine?.status !== 'maybe' && !(inApp && mine?.payment_status === 'paid') && <button className="ui-btn ed-wide" disabled={busy} onClick={() => quickRsvp('maybe')}>Maybe</button>}
             <button className="ui-btn ed-wide" disabled={busy} onClick={() => quickRsvp('not_interested')}>I can’t make it</button>
             {inApp && mine?.payment_status === 'paid' && <small className="ed-muted">For a refund, message the organiser.</small>}
           </div>

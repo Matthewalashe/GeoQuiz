@@ -16,4 +16,4 @@ export function linkHref(k, v) {
 }
 
 /** Sponsors ready to save: named or with a logo. */
-export const cleanSponsors = (list) => (list || []).filter((s) => (s.name || '').trim() || s.logo).map((s) => ({ name: (s.name || '').trim(), link: (s.link || '').trim() || null, logo: s.logo || null }))
+export const cleanSponsors = (list) => (list || []).filter((s) => (s.name || '').trim() || s.logo).map((s) => ({ name: (s.name || '').trim(), logo: s.logo || null }))

@@ -12,6 +12,7 @@ import EventPayoutSetup from '../EventPayoutSetup.jsx'
 import { LinksEditor, SponsorsEditor, PassDesigner, TeamBadge } from '../EventExtras.jsx'
 import { cleanSponsors } from '../../lib/eventExtras.js'
 import { normalizePassStyle } from '../../lib/passThemes.js'
+import BookingManager from '../BookingManager.jsx'
 
 const fmt = (d) => d.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 const localDate = (iso) => { if (!iso) return ''; const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
@@ -79,10 +80,10 @@ function EditEvent({ ev, onSaved, onCancel }) {
           <span><b>I approve guests</b><small>New RSVPs wait for you to approve them. Approved guests get their pass by email.</small></span>
         </label>
       )}
-      <button type="button" className="mev-more" onClick={() => setMore((v) => !v)} aria-expanded={more}>{more ? 'Hide' : 'Show'} website, sponsors and access card</button>
+      <button type="button" className="mev-more" onClick={() => setMore((v) => !v)} aria-expanded={more}>{more ? 'Hide' : 'Show'} organiser links, sponsors and access card</button>
       {more && (
         <div className="mev-extras">
-          <span className="mev-sub">Website and socials</span>
+          <span className="mev-sub">Organiser’s website and socials</span>
           <LinksEditor value={f.links} onChange={(v) => setF((p) => ({ ...p, links: v }))} />
           <span className="mev-sub">Sponsors</span>
           <SponsorsEditor value={f.sponsors} onChange={(v) => setF((p) => ({ ...p, sponsors: v }))} />
@@ -150,7 +151,7 @@ export default function MyEvents({ session }) {
     ;(async () => {
       const [{ data: org }, { data: rs }] = await Promise.all([
         supabase.from('events').select('*, event_rsvps(count)').eq('organizer_id', uid).order('start_date', { ascending: false }),
-        supabase.from('event_rsvps').select('*, events(*)').eq('user_id', uid).in('status', ['interested', 'maybe', 'pending']),
+        supabase.from('event_rsvps').select('*, events(*)').eq('user_id', uid).in('status', ['interested', 'pending']),
       ])
       if (!live) return
       // events you help run as a co-admin or door staff
@@ -270,6 +271,8 @@ export default function MyEvents({ session }) {
         })}
       </section>
 
+      <BookingManager me={uid} />
+
       <section className="mev-sec">
         <h3>Going ({going.length})</h3>
         {going.length === 0 ? <p className="de-empty">No plans yet. <Link to="/pass">See what’s on</Link></p> : going.map((r) => {
@@ -283,7 +286,7 @@ export default function MyEvents({ session }) {
                 <span>
                   <b>{ev.title}</b>
                   <small>{start ? fmt(start) : ''}{ev.venue_name ? ` · ${ev.venue_name.split(',')[0]}` : ''}</small>
-                  <small><em className={`mev-chip ${r.status === 'interested' ? 'live' : ''}`}>{r.status === 'interested' ? (r.approval_status === 'pending' ? 'Waiting for host' : r.approval_status === 'declined' ? 'Not accepted' : r.payment_status === 'paid' ? 'Ticket' : 'Going') : r.status === 'pending' ? 'Payment unfinished' : 'Maybe'}</em>{ended ? 'Ended' : r.status === 'interested' ? 'Open pass' : 'Open event'}</small>
+                  <small><em className={`mev-chip ${r.status === 'interested' ? 'live' : ''}`}>{r.status === 'interested' ? (r.approval_status === 'pending' ? 'Waiting for host' : r.approval_status === 'declined' ? 'Not accepted' : r.payment_status === 'paid' ? 'Ticket' : 'Going') : 'Payment unfinished'}</em>{ended ? 'Ended' : r.status === 'interested' ? 'Open pass' : 'Open event'}</small>
                 </span>
                 <ArrowRightRegular className="mev-go" />
               </div>

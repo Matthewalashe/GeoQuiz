@@ -135,3 +135,15 @@ body:has(.ce-foot) .ui-toast { bottom: calc(150px + env(safe-area-inset-bottom, 
 .ce-share .ui-btn, .ce-next .ui-btn { min-height: 48px; justify-content: center; }
 .ce-next { display: grid; gap: 8px; width: 100%; margin-top: 6px; }
 @media (max-width: 420px) { .ce-share { grid-template-columns: 1fr 1fr; } .ce-share .ui-btn:first-child { grid-column: 1 / -1; } .ce-cards { grid-template-columns: 1fr; } }
+
+/* question rules (age limits, who can continue, show only if) */
+.cq-logic-btn { justify-self: start; margin-top: 4px; padding: 4px 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.84rem; font-weight: 800; text-decoration: underline; cursor: pointer; }
+.cq-logic { display: grid; gap: 10px; padding: 12px; border-radius: 14px; background: var(--surface-container); }
+.cq-rule { display: grid; gap: 8px; }
+.cq-rule > b { font-size: 0.84rem; }
+.cq-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.86rem; }
+.cq-inline select, .cq-inline input, .cq-msg { padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; }
+.cq-inline input { width: 84px; }
+.cq-msg { width: 100%; box-sizing: border-box; }
+.cq-allowed { display: flex; flex-wrap: wrap; gap: 6px; }
+.cq-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); font-size: 0.84rem; cursor: pointer; }

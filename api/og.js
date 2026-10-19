@@ -32,6 +32,8 @@ const firstPhoto = (p) => {
   return p || null
 }
 // a light JPEG copy so previews load (WhatsApp skips images over about 300KB)
+/** Plain text for previews: no WhatsApp _*formatting*_ marks. */
+const plain = (s) => String(s || '').replace(/(^|\s)[*_~]+(?=\S)|(?<=\S)[*_~]+(?=\s|$|[.,!?])/g, '$1').replace(/\s+/g, ' ').trim()
 const previewImage = (url) => {
   if (!url || !/^(https?:\/\/|\/)/.test(url)) return null // some profiles store an emoji, not a picture
   const abs = url.startsWith('http') ? url : `${SITE_URL}${url.startsWith('/') ? '' : '/'}${url}`
@@ -102,13 +104,31 @@ async function dynamicRoute(path, query) {
       return { title: `${name} on Wanda`, description: clip(u.bio || `Updates and shops from ${name} on Wanda.`), image: u.avatar_url }
     }
   }
-  m = path.match(/^\/pass\/([a-zA-Z0-9_-]+)$/)
-  if (m && m[1] !== 'create') {
+  // events, and their pass and team-invite links
+  m = path.match(/^\/pass\/([a-zA-Z0-9_-]+)(?:\/(ticket|team))?$/)
+  if (m && m[1] !== 'create' && m[1] !== 'calendar') {
     const e = await one(`events?slug=eq.${encodeURIComponent(m[1])}&select=title,description,image_url,venue_name,start_date`)
     if (e) {
-      const when = e.start_date ? new Date(e.start_date).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' }) : ''
-      return { title: `${e.title} | Wanda`, description: clip([when, e.venue_name].filter(Boolean).join(' · ') + (e.description ? `. ${e.description}` : '')), image: e.image_url, large: true }
+      const when = e.start_date ? new Date(e.start_date).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Lagos' }) : ''
+      const lead = m[2] === 'team' ? 'You’re invited to help run this event. ' : m[2] === 'ticket' ? 'Your pass. ' : ''
+      return { title: `${m[2] === 'team' ? 'Join the team: ' : ''}${e.title} | Wanda`, description: clip(lead + [when, e.venue_name].filter(Boolean).join(' · ') + (e.description ? `. ${e.description}` : '')), image: e.image_url, large: true }
     }
+  }
+  // bookable appointments
+  m = path.match(/^\/book\/([a-z0-9-]+)$/)
+  if (m) {
+    const b = await one(`booking_pages?slug=eq.${encodeURIComponent(m[1])}&active=eq.true&select=title,description,duration_min,owner_id`)
+    if (b) {
+      const host = await one(`profiles?id=eq.${b.owner_id}&select=full_name,username,avatar_url`)
+      const name = (host?.full_name || host?.username || '').trim()
+      return { title: `${b.title}${name ? ` with ${name}` : ''} | Book on Wanda`, description: clip(b.description || `${b.duration_min} minutes. Pick a free time and book it in seconds.`), image: host?.avatar_url }
+    }
+  }
+  // "Own this business?" claim links
+  m = path.match(/^\/explore\/([a-z0-9_-]+)\/claim$/i)
+  if (m) {
+    const l = await one(`cms_listings?id=eq.${encodeURIComponent(m[1])}&select=name,photos`)
+    if (l) return { title: `Claim ${l.name} on Wanda`, description: 'Run this place? Claim it to update its details, reply to customers and take payments.', image: firstPhoto(l.photos), large: true }
   }
   return null
 }
@@ -128,6 +148,8 @@ function page({ title, description, image, url, large }) {
 <meta property="og:description" content="${esc(description)}" />
 <meta property="og:url" content="${esc(url)}" />
 <meta property="og:image" content="${esc(image)}" />
+<meta property="og:image:secure_url" content="${esc(image)}" />
+<meta property="og:image:type" content="image/jpeg" />${image === PREVIEW ? '\n<meta property="og:image:width" content="1200" />\n<meta property="og:image:height" content="630" />' : ''}
 <meta property="og:image:alt" content="${esc(title)}" />
 <meta name="twitter:card" content="${card}" />
 <meta name="twitter:title" content="${esc(title)}" />
@@ -150,5 +172,5 @@ export default async function handler(req, res) {
   const image = previewImage(meta.image) || PREVIEW
   res.setHeader('Content-Type', 'text/html; charset=utf-8')
   res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=600, stale-while-revalidate=86400')
-  res.status(200).send(page({ ...meta, image, url, large: image === PREVIEW || !!meta.large }))
+  res.status(200).send(page({ ...meta, description: plain(meta.description), image, url, large: image === PREVIEW || !!meta.large }))
 }

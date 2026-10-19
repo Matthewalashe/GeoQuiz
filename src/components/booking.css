@@ -1,0 +1,61 @@
+/* Bookable appointments (BookingPage.jsx, BookingManager.jsx) */
+.bk { max-width: 620px; margin: 0 auto; padding: 12px 16px 120px; display: grid; gap: 14px; color: var(--text); }
+.bk-skel { height: 320px; border-radius: 24px; background: var(--surface-container); }
+.bk-head { position: relative; display: flex; gap: 14px; align-items: flex-start; padding: 18px; border-radius: 24px; border: 1px solid var(--border); background: var(--surface); }
+.bk-host { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; overflow: hidden; background: var(--wanda-gold); color: #0f1419; font-weight: 900; font-size: 1.4rem; }
+.bk-host img { width: 100%; height: 100%; object-fit: cover; }
+.bk-head > div { display: grid; gap: 4px; min-width: 0; padding-right: 30px; }
+.bk-head small { color: var(--text-secondary); font-weight: 700; }
+.bk-head h1 { margin: 0; font-size: 1.45rem; font-weight: 900; letter-spacing: -0.02em; line-height: 1.15; }
+.bk-meta { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--text-secondary); font-size: 0.88rem; }
+.bk-meta span { display: inline-flex; align-items: center; gap: 4px; }
+.bk-desc { margin: 6px 0 0; line-height: 1.5; white-space: pre-line; }
+.bk-share { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--surface-container); color: var(--text); cursor: pointer; }
+.bk-h { margin: 6px 0 0; font-size: 1.05rem; font-weight: 900; }
+.bk-h small { color: var(--text-secondary); font-weight: 600; }
+.bk-days { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+.bk-day { flex: none; display: grid; justify-items: center; gap: 1px; width: 58px; padding: 8px 0; border-radius: 16px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; cursor: pointer; }
+.bk-day b { font-size: 1.25rem; font-weight: 900; }
+.bk-day small { font-size: 0.7rem; color: var(--text-secondary); font-weight: 700; }
+.bk-day.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+.bk-day.on small { color: inherit; opacity: 0.75; }
+.bk-day:disabled { opacity: 0.35; cursor: default; }
+.bk-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+.bk-slot { min-height: 46px; border-radius: 14px; border: 1.5px solid var(--text); background: none; color: var(--text); font: inherit; font-weight: 800; cursor: pointer; }
+.bk-slot:hover { background: var(--wanda-gold); border-color: var(--wanda-gold); color: #0f1419; }
+.bk-slot.skel { border: 0; background: var(--surface-container); }
+.bk-empty { margin: 0; padding: 16px; border-radius: 16px; background: var(--surface-container); color: var(--text-secondary); text-align: center; }
+.bk-fine { margin: 0; color: var(--text-secondary); font-size: 0.8rem; }
+.bk-fine a { color: var(--text); font-weight: 700; }
+.bk-form { display: grid; gap: 12px; padding: 16px; border-radius: 22px; border: 1px solid var(--border); background: var(--surface); }
+.bk-back { justify-self: start; display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--text); font: inherit; font-weight: 800; cursor: pointer; padding: 0; }
+.bk-picked { display: grid; padding: 12px 14px; border-radius: 14px; background: var(--wanda-gold-soft, rgba(245, 197, 24, 0.18)); }
+.bk-go { min-height: 50px; justify-content: center; }
+.bk-done { display: grid; justify-items: center; gap: 10px; padding: 28px 18px; border-radius: 24px; border: 1px solid var(--border); background: var(--surface); text-align: center; }
+.bk-done h1 { margin: 0; font-size: 1.5rem; font-weight: 900; }
+.bk-done-ico { font-size: 56px; color: #188038; line-height: 1; }
+.bk-done-ico.off { color: var(--text-secondary); }
+.bk-when { margin: 0; font-size: 1.05rem; line-height: 1.5; }
+.bk-sub { margin: 0; color: var(--text-secondary); max-width: 440px; line-height: 1.5; }
+.bk-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.bk-link { border: 0; background: none; color: var(--text); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+/* host side */
+.bm { display: grid; gap: 12px; }
+.bm-page { display: grid; gap: 8px; padding: 14px; border-radius: 18px; border: 1px solid var(--border); background: var(--surface); }
+.bm-page-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.bm-page-top > div { display: grid; gap: 2px; min-width: 0; }
+.bm-page small { color: var(--text-secondary); }
+.bm-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.bm-actions .ui-btn { min-height: 36px; padding: 0 12px; font-size: 0.85rem; }
+.bm-form { display: grid; gap: 10px; padding: 14px; border-radius: 18px; background: var(--surface-container); }
+.bm-form label { display: grid; gap: 4px; font-weight: 700; font-size: 0.86rem; }
+.bm-form input, .bm-form select, .bm-form textarea { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; }
+.bm-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bm-hours { display: grid; gap: 6px; }
+.bm-day { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 700; font-size: 0.86rem; }
+.bm-day > label:first-child { display: flex; flex-direction: row; align-items: center; gap: 6px; width: 70px; }
+.bm-day input[type=time] { padding: 7px 8px; }
+.bm-booking { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--surface-container); }
+.bm-booking > div { display: grid; min-width: 0; }
+.bm-booking small { color: var(--text-secondary); overflow-wrap: anywhere; }

@@ -75,7 +75,7 @@ export default function EventCalendar() {
   const [me, setMe] = useState(() => (supabase ? undefined : null))
   const [publicEvents, setPublicEvents] = useState(() => (supabase ? null : []))
   const [reload, setReload] = useState(0)
-  const [mine, setMine] = useState({ organised: [], going: [], appointments: [] })
+  const [mine, setMine] = useState({ organised: [], going: [], appointments: [], bookings: [] })
   const [local, setLocal] = useState(localAppointments)
   const [sheet, setSheet] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -114,12 +114,17 @@ export default function EventCalendar() {
       const { data: going } = goingIds.length
         ? await supabase.from('events').select(cols).in('id', goingIds).gte('start_date', since).lte('start_date', to)
         : { data: [] }
+      // bookings: ones people made with you, and ones you made
+      const { data: bks } = await supabase.from('bookings').select('id, name, starts_at, ends_at, owner_id, user_id, booking_pages(title, slug, location)')
+        .eq('status', 'confirmed').or(`owner_id.eq.${me},user_id.eq.${me}`).gte('starts_at', since).lte('starts_at', to).limit(300)
+        .then((x) => x, () => ({ data: [] }))
       if (!live) return
       setPublicEvents(p || [])
       setMine({
         organised: (own || []).filter((e) => e.kind !== 'appointment' && e.status !== 'cancelled'),
         appointments: (own || []).filter((e) => e.kind === 'appointment'),
         going: going || [],
+        bookings: bks || [],
       })
     })()
     return () => { live = false }
@@ -140,11 +145,17 @@ export default function EventCalendar() {
       mine.going.forEach((e) => addEvent(e, 'going'))
       mine.organised.forEach((e) => addEvent(e, 'hosting'))
       mine.appointments.forEach((e) => addEvent(e, 'appointment'))
+      ;(mine.bookings || []).forEach((b) => {
+        const s = new Date(b.starts_at)
+        const hhmm = s.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lagos' })
+        const key = new Date(s.getTime() + 3600e3).toISOString().slice(0, 10)
+        put(key, { type: 'booking', e: { id: b.id, title: b.owner_id === me ? `${b.booking_pages?.title || 'Booking'} with ${b.name}` : b.booking_pages?.title || 'Booking', start_time: hhmm, venue_name: b.booking_pages?.location, slug: b.booking_pages?.slug } })
+      })
       local.forEach((a) => put(a.date, { type: 'appointment', e: { id: a.id, title: a.title, start_time: a.time, venue_name: a.place, description: a.note, local: true, start_date: parseKey(a.date).toISOString() } }))
     }
     if (filter === 'all' || filter === 'events') (publicEvents || []).forEach((e) => addEvent(e, 'event'))
     return map
-  }, [publicEvents, mine, local, filter])
+  }, [publicEvents, mine, local, filter, me])
 
   const seedsFor = useCallback((d) => (filter === 'all' || filter === 'holidays' ? seedsOn(d) : []), [filter])
 
@@ -248,7 +259,7 @@ export default function EventCalendar() {
                   <span className="cal-num">{d.getDate()}</span>
                   <span className="cal-dots">
                     {(has('going') || has('hosting')) && <i className="dot mine" />}
-                    {has('appointment') && <i className="dot appt" />}
+                    {(has('appointment') || has('booking')) && <i className="dot appt" />}
                     {has('event') && <i className="dot ev" />}
                     {sd.some((s) => s.kind !== 'holiday') && <i className="dot seed" />}
                   </span>
@@ -284,7 +295,13 @@ export default function EventCalendar() {
           ))}
 
           {publicEvents === null && <div className="cal-item cal-skel" />}
-          {items.map(({ type, e }) => (type === 'appointment' ? (
+          {items.map(({ type, e }) => (type === 'booking' ? (
+            <Link key={`b${e.id}`} to={`/book/${e.slug}?b=${e.id}`} className="cal-item appt">
+              <span className="cal-tag">Booking</span>
+              <b>{e.title}</b>
+              <small className="cal-meta"><ClockRegular /> {timeLabel(e.start_time)}{e.venue_name && <><LocationRegular /> {e.venue_name}</>}</small>
+            </Link>
+          ) : type === 'appointment' ? (
             <div key={`a${e.id}`} className="cal-item appt">
               <span className="cal-tag">Appointment</span>
               <b>{e.title}</b>
