@@ -207,3 +207,327 @@ begin
   end loop;
   return new;
 end; $$;
+
+-- ═══════════════════════════════════════════════════════════════
+-- 6. Events: reminders on your phone, emailed passes, and notification types
+-- ═══════════════════════════════════════════════════════════════
+-- claim decisions and reminders were missing from the allowed types (their notifications were dropped)
+alter table public.notifications drop constraint if exists notifications_type_check;
+alter table public.notifications add constraint notifications_type_check check (type in (
+  'streak', 'level_up', 'achievement', 'listing', 'deal', 'community', 'daily_reward', 'info', 'challenge',
+  'business_update', 'listing_approved', 'new_listing', 'order', 'payment', 'message', 'like', 'comment', 'rsvp',
+  'billing', 'brand', 'event', 'claim', 'reminder'
+)) not valid;
+
+-- a guest's pass is emailed once, right after they RSVP or buy (see /api/send-email rsvp_pass)
+alter table public.event_rsvps add column if not exists pass_emailed_at timestamptz;
+-- appointments: minutes before to remind you (null = no reminder)
+alter table public.events add column if not exists remind_before integer check (remind_before is null or remind_before between 0 and 10080);
+
+create table if not exists public.event_reminders_sent (
+  event_id uuid not null references public.events(id) on delete cascade,
+  user_id  uuid not null,
+  kind     text not null,
+  sent_at  timestamptz not null default now(),
+  primary key (event_id, user_id, kind)
+);
+alter table public.event_reminders_sent enable row level security; -- server only
+
+-- when it starts, in Lagos: the local day of start_date plus start_time (all-day events count from 9 AM)
+create or replace function public.event_starts_at(e events) returns timestamptz
+language sql stable as $$
+  select ((((e).start_date at time zone 'Africa/Lagos')::date
+           + coalesce(case when (e).start_time ~ '^\d{1,2}:\d{2}' then substring((e).start_time from '^\d{1,2}:\d{2}')::time end, time '09:00'))
+          at time zone 'Africa/Lagos')
+$$;
+
+-- every 5 minutes: appointments at the time you chose; events you're going to a day and an hour before
+create or replace function public.send_event_reminders() returns integer
+language plpgsql security definer set search_path = public as $$
+declare r record; n integer := 0; v_when text;
+begin
+  -- appointments
+  for r in
+    select e.*, event_starts_at(e) as at from events e
+     where e.kind = 'appointment' and e.status = 'published' and e.remind_before is not null
+       and e.start_date > now() - interval '2 days' and e.start_date < now() + interval '9 days'
+  loop
+    if r.at - make_interval(mins => r.remind_before) <= now() and r.at > now() - interval '15 minutes' then
+      insert into event_reminders_sent (event_id, user_id, kind) values (r.id, r.organizer_id, 'appt') on conflict do nothing;
+      if found then
+        v_when := case when r.remind_before = 0 or r.at <= now() then 'Now'
+                       when r.remind_before >= 1440 then 'Tomorrow, ' || to_char(r.at at time zone 'Africa/Lagos', 'FMHH12:MI AM')
+                       else 'At ' || to_char(r.at at time zone 'Africa/Lagos', 'FMHH12:MI AM') end;
+        insert into notifications (user_id, type, title, body, link)
+        values (r.organizer_id, 'reminder', left(r.title, 120), v_when || coalesce(' · ' || r.venue_name, ''), '/pass/calendar');
+        n := n + 1;
+      end if;
+    end if;
+  end loop;
+
+  -- events you're going to (approved, signed-in guests)
+  for r in
+    select e.id, e.title, e.slug, e.venue_name, event_starts_at(e) as at, v.user_id
+      from events e join event_rsvps v on v.event_id = e.id
+     where e.kind = 'event' and e.status = 'published' and v.status = 'interested' and v.user_id is not null
+       and coalesce(v.approval_status, 'approved') = 'approved'
+       and e.start_date > now() - interval '2 days' and e.start_date < now() + interval '3 days'
+  loop
+    if r.at - interval '24 hours' <= now() and r.at > now() + interval '3 hours' then
+      insert into event_reminders_sent (event_id, user_id, kind) values (r.id, r.user_id, '1d') on conflict do nothing;
+      if found then
+        insert into notifications (user_id, type, title, body, link)
+        values (r.user_id, 'reminder', left('Tomorrow: ' || r.title, 120), 'Starts ' || to_char(r.at at time zone 'Africa/Lagos', 'FMHH12:MI AM') || coalesce(' · ' || split_part(r.venue_name, ',', 1), '') || '. Your pass is ready.', '/pass/' || r.slug || '/ticket');
+        n := n + 1;
+      end if;
+    elsif r.at - interval '1 hour' <= now() and r.at > now() - interval '15 minutes' then
+      insert into event_reminders_sent (event_id, user_id, kind) values (r.id, r.user_id, '1h') on conflict do nothing;
+      if found then
+        insert into notifications (user_id, type, title, body, link)
+        values (r.user_id, 'reminder', left('Starting soon: ' || r.title, 120), 'At ' || to_char(r.at at time zone 'Africa/Lagos', 'FMHH12:MI AM') || coalesce(' · ' || split_part(r.venue_name, ',', 1), '') || '. Tap for your pass.', '/pass/' || r.slug || '/ticket');
+        n := n + 1;
+      end if;
+    end if;
+  end loop;
+  return n;
+end $$;
+revoke execute on function public.send_event_reminders() from public, anon, authenticated;
+
+-- run it every 5 minutes (pg_cron)
+create extension if not exists pg_cron;
+select cron.unschedule(jobid) from cron.job where jobname = 'wanda-event-reminders';
+select cron.schedule('wanda-event-reminders', '*/5 * * * *', 'select public.send_event_reminders()');
+
+-- moving an event or appointment (or changing its reminder) arms its reminders again
+create or replace function public.rearm_event_reminders() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.start_date is distinct from old.start_date or new.start_time is distinct from old.start_time or new.remind_before is distinct from old.remind_before then
+    delete from event_reminders_sent where event_id = new.id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists trg_rearm_event_reminders on public.events;
+create trigger trg_rearm_event_reminders after update on public.events for each row execute function public.rearm_event_reminders();
+
+-- ═══════════════════════════════════════════════════════════════
+-- 7. Event teams, links and pass designs
+--    The organiser can invite co-admins (manage guests, approve, edit the event) and door staff
+--    (check guests in) by Wanda username, or by a link sent over email or WhatsApp.
+--    Events can list their website and socials, sponsors can have logos (in sponsors jsonb), and the
+--    access card can use one of Wanda's designs or the organiser's own artwork with the QR placed on it.
+-- ═══════════════════════════════════════════════════════════════
+alter table public.events add column if not exists links jsonb;       -- { website, instagram, x, tiktok, facebook, whatsapp }
+alter table public.events add column if not exists pass_style jsonb;  -- { mode: 'theme'|'custom', theme, image, qr: { x, y, s } }
+
+create table if not exists public.event_team (
+  id           uuid primary key default gen_random_uuid(),
+  event_id     uuid not null references public.events(id) on delete cascade,
+  user_id      uuid references auth.users(id) on delete cascade,
+  role         text not null default 'admin' check (role in ('admin', 'door')),
+  status       text not null default 'invited' check (status in ('invited', 'active')),
+  invite_code  text unique default replace(gen_random_uuid()::text, '-', ''),
+  invited_label text,
+  invited_by   uuid,
+  created_at   timestamptz not null default now()
+);
+create unique index if not exists event_team_one_each on public.event_team (event_id, user_id) where user_id is not null;
+alter table public.event_team enable row level security;
+
+-- the organiser, or an active team member (door staff count only where door is enough)
+create or replace function public.is_event_staff(p_event uuid, p_need text default 'admin') returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from events where id = p_event and organizer_id = auth.uid())
+      or exists (select 1 from event_team where event_id = p_event and user_id = auth.uid() and status = 'active'
+                 and (role = 'admin' or p_need = 'door'))
+$$;
+grant execute on function public.is_event_staff(uuid, text) to authenticated;
+
+drop policy if exists "team sees the team" on public.event_team;
+create policy "team sees the team" on public.event_team for select to authenticated
+  using (user_id = auth.uid() or public.is_event_staff(event_id, 'door'));
+
+-- invite: by username (they get a notification) or as a link to send on email/WhatsApp
+create or replace function public.event_team_invite(p_event uuid, p_role text, p_username text default null, p_label text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare e events; v_user uuid; v_row event_team;
+begin
+  select * into e from events where id = p_event;
+  if e.id is null or e.organizer_id is distinct from auth.uid() then return jsonb_build_object('success', false, 'reason', 'not_allowed'); end if;
+  if p_role not in ('admin', 'door') then return jsonb_build_object('success', false, 'reason', 'bad_role'); end if;
+  if (select count(*) from event_team where event_id = p_event) >= 20 then return jsonb_build_object('success', false, 'reason', 'too_many'); end if;
+  if nullif(btrim(p_username), '') is not null then
+    select id into v_user from profiles where lower(username) = lower(btrim(ltrim(p_username, '@')));
+    if v_user is null then return jsonb_build_object('success', false, 'reason', 'no_user'); end if;
+    if v_user = e.organizer_id then return jsonb_build_object('success', false, 'reason', 'is_you'); end if;
+    insert into event_team (event_id, user_id, role, status, invited_label, invited_by)
+    values (p_event, v_user, p_role, 'invited', '@' || ltrim(btrim(p_username), '@'), auth.uid())
+    on conflict (event_id, user_id) where user_id is not null do update set role = excluded.role
+    returning * into v_row;
+    begin
+      insert into notifications (user_id, type, title, body, link)
+      values (v_user, 'event', left('Join the team: ' || e.title, 120),
+              display_name(auth.uid()) || ' invited you to help ' || case when p_role = 'admin' then 'run' else 'check guests in at' end || ' this event.',
+              '/pass/' || e.slug || '/team?code=' || v_row.invite_code);
+    exception when others then null; end;
+  else
+    insert into event_team (event_id, role, status, invited_label, invited_by)
+    values (p_event, p_role, 'invited', left(nullif(btrim(p_label), ''), 120), auth.uid())
+    returning * into v_row;
+  end if;
+  return jsonb_build_object('success', true, 'id', v_row.id, 'code', v_row.invite_code, 'slug', e.slug);
+end $$;
+grant execute on function public.event_team_invite(uuid, text, text, text) to authenticated;
+
+-- accept an invite (the code is the secret); a username invite can only be taken by that person
+create or replace function public.event_team_accept(p_code text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare t event_team; e events;
+begin
+  if auth.uid() is null then return jsonb_build_object('success', false, 'reason', 'sign_in'); end if;
+  select * into t from event_team where invite_code = p_code for update;
+  if t.id is null then return jsonb_build_object('success', false, 'reason', 'not_found'); end if;
+  select * into e from events where id = t.event_id;
+  if t.user_id is not null and t.user_id <> auth.uid() then return jsonb_build_object('success', false, 'reason', 'not_yours'); end if;
+  if e.organizer_id = auth.uid() then return jsonb_build_object('success', true, 'slug', e.slug, 'role', 'organiser'); end if;
+  if t.user_id is null and exists (select 1 from event_team where event_id = t.event_id and user_id = auth.uid()) then
+    delete from event_team where id = t.id; -- already on the team
+  else
+    update event_team set user_id = auth.uid(), status = 'active', invite_code = null where id = t.id;
+  end if;
+  begin
+    insert into notifications (user_id, type, title, body, link)
+    values (e.organizer_id, 'event', left(display_name(auth.uid()) || ' joined your team', 120), e.title, '/pass/' || e.slug);
+  exception when others then null; end;
+  return jsonb_build_object('success', true, 'slug', e.slug, 'role', t.role, 'title', e.title);
+end $$;
+grant execute on function public.event_team_accept(text) to authenticated;
+
+-- what an invite link is for (shown before accepting)
+create or replace function public.event_team_peek(p_code text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('title', e.title, 'slug', e.slug, 'role', t.role, 'image_url', e.image_url, 'by', display_name(e.organizer_id))
+    from event_team t join events e on e.id = t.event_id where t.invite_code = p_code
+$$;
+grant execute on function public.event_team_peek(text) to anon, authenticated;
+
+create or replace function public.event_team_remove(p_id uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare t event_team;
+begin
+  select * into t from event_team where id = p_id;
+  if t.id is null then return jsonb_build_object('success', false); end if;
+  -- the organiser removes anyone; members can leave
+  if not exists (select 1 from events where id = t.event_id and organizer_id = auth.uid()) and t.user_id is distinct from auth.uid() then
+    return jsonb_build_object('success', false, 'reason', 'not_allowed');
+  end if;
+  delete from event_team where id = p_id;
+  return jsonb_build_object('success', true);
+end $$;
+grant execute on function public.event_team_remove(uuid) to authenticated;
+
+-- the team can see and manage guests; admins can edit the event
+drop policy if exists "read own or organised rsvps" on public.event_rsvps;
+create policy "read own or organised rsvps" on public.event_rsvps for select
+  using (user_id = auth.uid() or public.is_event_staff(event_id, 'door'));
+drop policy if exists "organiser manages rsvps" on public.event_rsvps;
+create policy "organiser manages rsvps" on public.event_rsvps for update to authenticated
+  using (public.is_event_staff(event_id, 'admin'));
+drop policy if exists "team reads its events" on public.events;
+create policy "team reads its events" on public.events for select to authenticated
+  using (public.is_event_staff(id, 'door'));
+drop policy if exists "team admins edit events" on public.events;
+create policy "team admins edit events" on public.events for update to authenticated
+  using (public.is_event_staff(id, 'admin'));
+
+-- check-in, approvals and payment confirmation: the organiser or their team
+create or replace function public.guard_event_rsvp() returns trigger
+language plpgsql as $$
+declare
+  e record;
+  is_org boolean;
+begin
+  if current_user not in ('anon', 'authenticated') then return new; end if;
+  select organizer_id, pay_in_app, is_free, max_capacity into e from events where id = coalesce(new.event_id, old.event_id);
+  is_org := public.is_event_staff(coalesce(new.event_id, old.event_id), 'admin');
+  if tg_op = 'INSERT' then
+    new.payment_status := 'none'; new.pay_reference := null; new.amount := null; new.commission := null;
+    new.checked_in_at := null; new.organizer_confirmed := false; new.qty := 1;
+    if new.status not in ('interested', 'maybe', 'not_interested') then new.status := 'interested'; end if;
+    if e.pay_in_app and not coalesce(e.is_free, true) then
+      new.has_paid := false; new.paid_at := null;
+      if new.status = 'interested' then raise exception 'Pay for your ticket to say you are going' using errcode = 'P0001'; end if;
+    end if;
+    if new.status = 'interested' and e.max_capacity is not null and public.event_places_taken(new.event_id) >= e.max_capacity then
+      raise exception 'This event is full' using errcode = 'P0001';
+    end if;
+    return new;
+  end if;
+  new.event_id := old.event_id; new.user_id := old.user_id;
+  new.payment_status := old.payment_status; new.pay_reference := old.pay_reference;
+  new.amount := old.amount; new.commission := old.commission; new.qty := old.qty;
+  if not is_org then
+    new.organizer_confirmed := old.organizer_confirmed; new.checked_in_at := old.checked_in_at;
+    if new.status not in ('interested', 'maybe', 'not_interested') then new.status := old.status; end if;
+    if e.pay_in_app and not coalesce(e.is_free, true) then
+      new.has_paid := old.has_paid; new.paid_at := old.paid_at;
+      if new.status = 'interested' and old.payment_status <> 'paid' then new.status := old.status; end if;
+    end if;
+    if new.status = 'interested' and old.status <> 'interested' and e.max_capacity is not null
+       and public.event_places_taken(new.event_id, old.id) + new.qty > e.max_capacity then
+      raise exception 'This event is full' using errcode = 'P0001';
+    end if;
+  end if;
+  return new;
+end $$;
+
+create or replace function public.event_check_in(p_rsvp uuid, p_undo boolean default false)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  r event_rsvps;
+  v_before timestamptz;
+begin
+  select * into r from event_rsvps where id = p_rsvp for update;
+  if r.id is null or not public.is_event_staff(r.event_id, 'door') then
+    return jsonb_build_object('success', false, 'reason', 'not_allowed');
+  end if;
+  if not p_undo and r.approval_status <> 'approved' then
+    return jsonb_build_object('success', false, 'reason', 'not_approved', 'approval_status', r.approval_status);
+  end if;
+  v_before := r.checked_in_at;
+  update event_rsvps set checked_in_at = case when p_undo then null else coalesce(checked_in_at, now()) end where id = r.id;
+  return jsonb_build_object('success', true, 'already', v_before is not null and not p_undo, 'checked_in_at', case when p_undo then null else coalesce(v_before, now()) end);
+end $$;
+grant execute on function public.event_check_in(uuid, boolean) to authenticated;
+
+create or replace function public.event_review_rsvp(p_rsvp uuid, p_decision text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  r event_rsvps;
+  e events;
+begin
+  if p_decision not in ('approved', 'declined', 'pending') then return jsonb_build_object('success', false, 'reason', 'bad_decision'); end if;
+  select * into r from event_rsvps where id = p_rsvp for update;
+  select * into e from events where id = r.event_id;
+  if r.id is null or not public.is_event_staff(e.id, 'admin') then return jsonb_build_object('success', false, 'reason', 'not_allowed'); end if;
+  if p_decision = 'approved' and r.approval_status <> 'approved' and r.status = 'interested' and e.max_capacity is not null
+     and event_places_taken(e.id, r.id) + r.qty > e.max_capacity then
+    return jsonb_build_object('success', false, 'reason', 'full');
+  end if;
+  perform set_config('wanda.review', '1', true);
+  update event_rsvps set approval_status = p_decision, reviewed_at = case when p_decision = 'pending' then null else now() end where id = r.id;
+  perform set_config('wanda.review', '', true);
+  if r.user_id is not null and p_decision <> 'pending' and r.approval_status <> p_decision then
+    begin
+      insert into notifications (user_id, type, title, body, icon, link)
+      values (r.user_id, 'rsvp',
+        left(case when p_decision = 'approved' then 'You’re in: ' else 'Request not accepted: ' end || e.title, 120),
+        case when p_decision = 'approved' then 'The host approved your request. Your pass is ready.' else 'The host couldn’t take your request this time.' end,
+        '', case when p_decision = 'approved' then '/pass/' || e.slug || '/ticket' else '/pass/' || e.slug end);
+    exception when others then null;
+    end;
+  end if;
+  return jsonb_build_object('success', true, 'approval_status', p_decision);
+end $$;
+revoke execute on function public.event_review_rsvp(uuid, text) from public, anon;
+grant execute on function public.event_review_rsvp(uuid, text) to authenticated;

@@ -1,0 +1,60 @@
+/* Event links, sponsors, access card designer and team (EventExtras.jsx) */
+.ex-links { display: grid; gap: 8px; }
+.ex-link-in { display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); }
+.ex-link-in input { flex: 1; min-width: 0; padding: 12px 0; border: 0; outline: none; background: none; color: var(--text); font: inherit; }
+.ex-ico { display: grid; place-items: center; width: 22px; color: var(--text-secondary); font-size: 18px; flex: none; }
+.ex-linkrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.ex-linkrow a { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--border); color: var(--text); font-size: 18px; transition: background 0.15s; }
+.ex-linkrow a:hover { background: var(--surface-container); }
+
+.ex-sponsors { display: grid; gap: 10px; }
+.ex-sponsor { display: flex; align-items: center; gap: 10px; }
+.ex-sp-logo { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 14px; border: 2px dashed var(--border-strong, var(--border)); color: var(--text-secondary); font-size: 22px; cursor: pointer; overflow: hidden; background: var(--bg); }
+.ex-sp-logo.has { border-style: solid; border-width: 1px; background: #fff; }
+.ex-sp-logo img { width: 100%; height: 100%; object-fit: contain; padding: 6px; box-sizing: border-box; }
+.ex-sp-fields { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.ex-spin { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--text); animation: ex-spin 0.8s linear infinite; }
+@keyframes ex-spin { to { transform: rotate(360deg); } }
+
+.ex-strip { display: grid; gap: 10px; }
+.ex-strip h3 { margin: 0; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); }
+.ex-strip-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ex-sp { display: grid; place-items: center; height: 54px; min-width: 54px; max-width: 140px; padding: 6px 12px; border-radius: 12px; background: #fff; border: 1px solid var(--border); color: #0f1419; text-decoration: none; box-sizing: border-box; }
+.ex-sp img { max-height: 40px; max-width: 116px; object-fit: contain; }
+.ex-sp b { font-size: 0.85rem; font-weight: 800; text-align: center; }
+
+.ex-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.ex-theme { display: grid; gap: 6px; padding: 6px; border-radius: 16px; border: 2px solid transparent; background: none; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+.ex-theme.on { border-color: var(--text); }
+.ex-theme small { display: grid; color: var(--text-secondary); font-size: 0.72rem; line-height: 1.3; padding: 0 2px; }
+.ex-theme small b { color: var(--text); font-size: 0.82rem; }
+.ex-mini { position: relative; display: grid; align-content: space-between; aspect-ratio: 3 / 4; padding: 10px; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18); }
+.ex-mini i { width: 22px; height: 4px; border-radius: 2px; }
+.ex-mini b { font-size: 0.72rem; font-weight: 900; line-height: 1.1; }
+.ex-mini-qr { justify-self: end; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 6px; background: #fff; color: #0f1419; font-size: 20px; border: 1px solid transparent; }
+.ex-mini--upload { place-items: center; align-content: center; background: var(--surface-container); color: var(--text-secondary); font-size: 26px; box-shadow: none; border: 2px dashed var(--border-strong, var(--border)); }
+.ex-upload { cursor: pointer; }
+.ex-custom { display: grid; gap: 8px; margin-top: 12px; }
+.ex-art { position: relative; width: 100%; max-width: 360px; justify-self: center; border-radius: 16px; overflow: hidden; touch-action: none; cursor: crosshair; background: var(--surface-container); }
+.ex-art img { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; pointer-events: none; }
+.ex-qr { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); display: grid; place-items: center; background: #fff; color: #0f1419; border-radius: 8px; box-shadow: 0 0 0 3px #F5C518, 0 6px 16px rgba(0, 0, 0, 0.35); font-size: 28px; pointer-events: none; }
+.ex-size { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.86rem; justify-self: center; width: 100%; max-width: 360px; }
+.ex-size input { flex: 1; accent-color: #0f1419; }
+.ex-fine { color: var(--text-secondary); font-size: 0.78rem; text-align: center; }
+
+.ex-team { display: grid; gap: 10px; }
+.ex-team h3 { display: flex; align-items: center; gap: 6px; margin: 0; }
+.ex-team-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ex-team-list li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: var(--surface-container); }
+.ex-av { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: var(--wanda-gold-soft, rgba(245, 197, 24, 0.2)); font-weight: 800; }
+.ex-av img { width: 100%; height: 100%; object-fit: cover; }
+.ex-who { flex: 1; min-width: 0; display: grid; }
+.ex-who small { color: var(--text-secondary); font-size: 0.78rem; }
+.ex-invite { display: grid; gap: 8px; padding: 12px; border-radius: 16px; border: 1px solid var(--border); }
+.ex-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.ex-seg button { display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border-strong, var(--border)); background: none; color: var(--text); font: inherit; font-size: 0.84rem; font-weight: 700; cursor: pointer; }
+.ex-seg button.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+.ex-seg svg { font-size: 15px; }
+.ex-invite-row { display: flex; gap: 8px; }
+.ex-invite-row .ce-in { flex: 1; min-width: 0; margin: 0; }
+.ex-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: var(--wanda-gold-soft, rgba(245, 197, 24, 0.2)); font-size: 0.74rem; font-weight: 800; }

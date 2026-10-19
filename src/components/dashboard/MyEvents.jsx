@@ -9,6 +9,9 @@ import { img } from '../../lib/imageOptimizer.js'
 import { shareLink, toast } from '../../lib/share.js'
 import { eventWindow, eventStatus, eventLink, money, naira, passPath, ticketSales, myEventPayout, reviewRsvp, canScreen, answerText } from '../../lib/events.js'
 import EventPayoutSetup from '../EventPayoutSetup.jsx'
+import { LinksEditor, SponsorsEditor, PassDesigner, TeamBadge } from '../EventExtras.jsx'
+import { cleanSponsors } from '../../lib/eventExtras.js'
+import { normalizePassStyle } from '../../lib/passThemes.js'
 
 const fmt = (d) => d.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 const localDate = (iso) => { if (!iso) return ''; const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
@@ -20,13 +23,17 @@ function EditEvent({ ev, onSaved, onCancel }) {
     start_date: localDate(ev.start_date), start_time: ev.start_time || '', end_date: localDate(ev.end_date), end_time: ev.end_time || '',
     price: ev.price || '', payment_link: ev.payment_link || '', max_capacity: ev.max_capacity || '', visibility: ev.visibility || 'public',
     require_approval: !!ev.require_approval,
+    links: ev.links || {}, sponsors: Array.isArray(ev.sponsors) ? ev.sponsors : [], passStyle: ev.pass_style || { mode: 'theme', theme: 'wanda' },
   }))
+  const [more, setMore] = useState(false)
   const [saving, setSaving] = useState(false)
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }))
   async function save() {
     if (f.title.trim().length < 3 || !f.start_date) { toast('Add a name and a start date'); return }
     setSaving(true)
-    const { error } = await supabase.from('events').update({
+    const links = Object.fromEntries(Object.entries(f.links || {}).map(([k, v]) => [k, String(v || '').trim()]).filter(([, v]) => v))
+    const extras = { links: Object.keys(links).length ? links : null, sponsors: cleanSponsors(f.sponsors).length ? cleanSponsors(f.sponsors) : null, pass_style: normalizePassStyle(f.passStyle) }
+    const write = (x) => supabase.from('events').update({ ...x,
       title: f.title.trim(), description: f.description.trim() || null, category: f.category.trim() || null,
       venue_type: f.venue_type, venue_name: f.venue_name.trim() || null, venue_address: f.venue_address.trim() || null, meeting_link: f.meeting_link.trim() || null,
       start_date: new Date(`${f.start_date}T${f.start_time || '00:00'}`).toISOString(), start_time: f.start_time || null,
@@ -35,6 +42,9 @@ function EditEvent({ ev, onSaved, onCancel }) {
       max_capacity: f.max_capacity ? parseInt(f.max_capacity, 10) : null, visibility: f.visibility, updated_at: new Date().toISOString(),
       ...(canScreen(ev) && f.require_approval !== !!ev.require_approval ? { require_approval: f.require_approval } : {}),
     }).eq('id', ev.id)
+    let { error } = await write(extras)
+    // before the 18 October update: save without links and pass design
+    if (error && /links|pass_style/i.test(error.message)) ({ error } = await write({ sponsors: extras.sponsors }))
     setSaving(false)
     if (error) { toast('That didn’t save. Try again.'); return }
     toast('Event updated')
@@ -68,6 +78,17 @@ function EditEvent({ ev, onSaved, onCancel }) {
           <input type="checkbox" checked={f.require_approval} onChange={(e) => setF((p) => ({ ...p, require_approval: e.target.checked }))} />
           <span><b>I approve guests</b><small>New RSVPs wait for you to approve them. Approved guests get their pass by email.</small></span>
         </label>
+      )}
+      <button type="button" className="mev-more" onClick={() => setMore((v) => !v)} aria-expanded={more}>{more ? 'Hide' : 'Show'} website, sponsors and access card</button>
+      {more && (
+        <div className="mev-extras">
+          <span className="mev-sub">Website and socials</span>
+          <LinksEditor value={f.links} onChange={(v) => setF((p) => ({ ...p, links: v }))} />
+          <span className="mev-sub">Sponsors</span>
+          <SponsorsEditor value={f.sponsors} onChange={(v) => setF((p) => ({ ...p, sponsors: v }))} />
+          <span className="mev-sub">Access card design</span>
+          <PassDesigner value={f.passStyle} onChange={(v) => setF((p) => ({ ...p, passStyle: v }))} title={f.title} />
+        </div>
       )}
       <div className="mev-row">
         <button className="ui-btn" onClick={onCancel}>Cancel</button>
@@ -132,7 +153,10 @@ export default function MyEvents({ session }) {
         supabase.from('event_rsvps').select('*, events(*)').eq('user_id', uid).in('status', ['interested', 'maybe', 'pending']),
       ])
       if (!live) return
-      const mineHosted = (org || []).filter((e) => e.kind !== 'appointment')
+      // events you help run as a co-admin or door staff
+      const { data: teamRows } = await supabase.from('event_team').select('role, events(*)').eq('user_id', uid).eq('status', 'active').then((x) => x, () => ({ data: [] }))
+      const helping = (teamRows || []).filter((x) => x.events).map((x) => ({ ...x.events, _team: x.role }))
+      const mineHosted = [...(org || []).filter((e) => e.kind !== 'appointment'), ...helping.filter((e) => !(org || []).some((o) => o.id === e.id))]
       setHosting(mineHosted)
       if (mineHosted.length) {
         const ids = mineHosted.map((e) => e.id)
@@ -221,7 +245,7 @@ export default function MyEvents({ session }) {
               <div className="mev-main">
                 {ev.image_url ? <img src={img(ev.image_url, 160)} alt="" /> : <span className="mev-thumb"><TicketDiagonalRegular /></span>}
                 <span>
-                  <b>{ev.title}</b>
+                  <b>{ev.title}{ev._team && <> <TeamBadge role={ev._team} /></>}</b>
                   <small>{start ? fmt(start) : ''} · {money(ev)}{ev.visibility === 'private' ? ' · Invite only' : ''}</small>
                   <small>
                     <em className={`mev-chip ${ev.status === 'cancelled' ? 'off' : st.ended ? 'past' : 'live'}`}>{ev.status === 'cancelled' ? 'Cancelled' : st.ended ? 'Ended' : st.label || 'Upcoming'}</em>
@@ -233,11 +257,11 @@ export default function MyEvents({ session }) {
               <div className="mev-actions">
                 {reqs.length > 0 && <button className="ui-btn ui-btn--gold" onClick={() => setReviewing(reviewing === ev.id ? null : ev.id)}><ShieldCheckmarkRegular /> Review {reqs.length}</button>}
                 <Link to={`/pass/${ev.slug}`} className="ui-btn ui-btn--primary"><PeopleRegular /> Manage</Link>
-                <button className="ui-btn" onClick={() => setEditing(editing === ev.id ? null : ev.id)}><EditRegular /> Edit</button>
+                {ev._team !== 'door' && <button className="ui-btn" onClick={() => setEditing(editing === ev.id ? null : ev.id)}><EditRegular /> Edit</button>}
                 <button className="ui-btn" onClick={() => shareLink({ title: ev.title, text: 'RSVP on Wanda:', url: eventLink(ev.slug) })}><ShareRegular /> Share</button>
-                {ev.status === 'published' && !st.ended && <button className="ui-btn mev-quiet" onClick={() => setStatus(ev, 'cancelled')}>Cancel event</button>}
-                {ev.status === 'cancelled' && <button className="ui-btn" onClick={() => setStatus(ev, 'published')}>Republish</button>}
-                {(ev.status === 'cancelled' || st.ended) && <button className="ui-btn mev-quiet" onClick={() => remove(ev)}><DeleteRegular /> Delete</button>}
+                {!ev._team && ev.status === 'published' && !st.ended && <button className="ui-btn mev-quiet" onClick={() => setStatus(ev, 'cancelled')}>Cancel event</button>}
+                {!ev._team && ev.status === 'cancelled' && <button className="ui-btn" onClick={() => setStatus(ev, 'published')}>Republish</button>}
+                {!ev._team && (ev.status === 'cancelled' || st.ended) && <button className="ui-btn mev-quiet" onClick={() => remove(ev)}><DeleteRegular /> Delete</button>}
               </div>
               {reviewing === ev.id && reqs.length > 0 && <Requests ev={ev} guests={reqs} onChange={decided} />}
               {editing === ev.id && <EditEvent ev={ev} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); refresh() }} />}

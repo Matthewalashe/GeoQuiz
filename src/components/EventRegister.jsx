@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   DismissRegular, CheckmarkCircleFilled, TicketDiagonalRegular, CalendarAddRegular, ShareRegular,
-  AddRegular, SubtractRegular, LockClosedRegular, PersonRegular,
+  AddRegular, SubtractRegular, LockClosedRegular, PersonRegular, HourglassHalfRegular,
 } from '@fluentui/react-icons'
 import QRCode from './ui/QRCode.jsx'
 import { img } from '../lib/imageOptimizer.js'
 import {
-  rsvpEvent, buyTickets, checkAnswers, paysInApp, money, naira, eventWindow, downloadIcs, passPath, checkLink, rememberPass,
+  rsvpEvent, buyTickets, checkAnswers, paysInApp, money, naira, eventWindow, downloadIcs, passPath, checkLink, rememberPass, canScreen, emailPass,
 } from '../lib/events.js'
 import { trackFeature } from '../lib/analytics.js'
 
@@ -55,6 +55,9 @@ export function FieldInput({ field, value, onChange, preview = false }) {
 export default function EventRegister({ event, me, myName, placesLeft, salesOn, onClose, onDone, onShare }) {
   const fields = Array.isArray(event.registration_fields) ? event.registration_fields : []
   const paid = paysInApp(event) && salesOn
+  // the host approves each guest: they get a request, not a pass (and need an email to hear back)
+  const screened = !!event.require_approval && canScreen(event)
+  const needEmail = paid || screened
   const [guest, setGuest] = useState({ name: '', email: '', phone: '' })
   const [answers, setAnswers] = useState({})
   const [qty, setQty] = useState(1)
@@ -70,7 +73,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
     setError(null)
     if (!me) {
       if (guest.name.trim().length < 2) return setError('Enter your name')
-      if ((paid || guest.email.trim()) && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(guest.email.trim())) return setError(paid ? 'Enter your email for the receipt' : 'Check your email address')
+      if ((needEmail || guest.email.trim()) && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(guest.email.trim())) return setError(paid ? 'Enter your email for the receipt' : screened ? 'Enter your email so the host can send your pass' : 'Check your email address')
     }
     const problem = checkAnswers(fields, answers)
     if (problem) return setError(problem)
@@ -87,9 +90,10 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
         trackFeature('event.rsvp', { status: 'interested', questions: fields.length })
       }
       if (!me && id) rememberPass(event.slug, id)
+      if (!screened) emailPass(id) // a copy of the pass by email, so a lost phone isn't a lost pass
       setResult({ id })
       setState('done')
-      onDone?.({ id, status: 'interested', guest: !me, has_paid: paid })
+      onDone?.({ id, status: 'interested', guest: !me, has_paid: paid, ...(screened ? { approval_status: 'pending' } : {}) })
     } catch (err) {
       setState('form')
       if (!err.cancelled) setError(err.message)
@@ -98,6 +102,29 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
 
   const busy = state === 'saving' || state === 'paying'
   const total = Number(event.price) * qty
+
+  if (state === 'done' && screened) {
+    return (
+      <div className="er" role="dialog" aria-modal="true" aria-label="Request sent" onClick={onClose}>
+        <div className="er-panel er-done" onClick={(e) => e.stopPropagation()}>
+          <button type="button" className="er-x" aria-label="Close" onClick={onClose}><DismissRegular /></button>
+          <span className="er-burst er-burst--wait" aria-hidden="true"><HourglassHalfRegular /></span>
+          <h2>Request sent</h2>
+          <p className="er-sub">{event.title}{when && <><br />{when}</>}</p>
+          <div className="er-note">
+            <b>The host reviews every guest</b>
+            <small>Once you’re approved, your pass appears here and we email it{!me && guest.email.trim() ? ` to ${guest.email.trim()}` : ''}. You’ll also get a notification.</small>
+          </div>
+          <div className="er-done-actions">
+            <div className="er-row">
+              {start && <button type="button" className="ui-btn" onClick={() => downloadIcs(event)}><CalendarAddRegular /> Calendar</button>}
+              <button type="button" className="ui-btn" onClick={onShare}><ShareRegular /> Share event</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   if (state === 'done') {
     const manualPay = !event.is_free && !paid
@@ -132,6 +159,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
               <button type="button" className="ui-btn" onClick={onShare}><ShareRegular /> Invite friends</button>
             </div>
           </div>
+          {result?.id && (me || guest.email.trim()) && <p className="er-fine er-mailed">We’ve emailed you a copy too{!me && guest.email.trim() ? ` (${guest.email.trim()})` : ''}.</p>}
           {!me && result?.id && <p className="er-fine">Your pass is saved on this device. <Link to={`/auth?redirect=${encodeURIComponent(`/pass/${event.slug}`)}`}>Create an account</Link> to keep all your passes in one place.</p>}
         </div>
       </div>
@@ -154,7 +182,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
             <section className="er-sec">
               <h3>Your details</h3>
               <label className="er-q"><span>Full name<em aria-hidden="true"> *</em></span><input autoFocus autoComplete="name" maxLength={60} value={guest.name} onChange={(e) => setGuest({ ...guest, name: e.target.value })} /></label>
-              <label className="er-q"><span>Email{paid && <em aria-hidden="true"> *</em>}</span><input type="email" autoComplete="email" inputMode="email" maxLength={120} value={guest.email} onChange={(e) => setGuest({ ...guest, email: e.target.value })} placeholder={paid ? 'For your receipt' : 'Optional'} /></label>
+              <label className="er-q"><span>Email{needEmail && <em aria-hidden="true"> *</em>}</span><input type="email" autoComplete="email" inputMode="email" maxLength={120} value={guest.email} onChange={(e) => setGuest({ ...guest, email: e.target.value })} placeholder={paid ? 'For your receipt and pass' : screened ? 'The host sends your pass here' : 'We’ll email your pass'} /></label>
               <label className="er-q"><span>Phone</span><input type="tel" autoComplete="tel" inputMode="tel" maxLength={30} value={guest.phone} onChange={(e) => setGuest({ ...guest, phone: e.target.value })} placeholder="Optional" /></label>
               <p className="er-fine">Have an account? <Link to={`/auth?redirect=${encodeURIComponent(`/pass/${event.slug}`)}`}>Sign in</Link> to keep your pass and get updates.</p>
             </section>
@@ -185,8 +213,9 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
 
         <footer className="er-foot">
           {paid && <span className="er-total"><small>Total</small><b>{naira(total)}</b></span>}
+          {screened && !paid && <small className="er-secure">The host approves each guest before you get a pass.</small>}
           <button className="ui-btn ui-btn--primary er-go" disabled={busy}>
-            {state === 'paying' ? 'Waiting for payment…' : state === 'saving' ? 'Saving…' : paid ? <><LockClosedRegular /> Pay {naira(total)}</> : 'Confirm RSVP'}
+            {state === 'paying' ? 'Waiting for payment…' : state === 'saving' ? 'Saving…' : paid ? <><LockClosedRegular /> Pay {naira(total)}</> : screened ? 'Request to join' : 'Confirm RSVP'}
           </button>
           {paid && <small className="er-secure">Secure payment by Paystack. Card, transfer or USSD.</small>}
         </footer>

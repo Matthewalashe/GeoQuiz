@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  ArrowLeftRegular, ChevronLeftRegular, ChevronRightRegular, AddRegular, CalendarAddRegular, DismissRegular,
-  LocationRegular, ClockRegular, DeleteRegular, TicketDiagonalRegular, CalendarTodayRegular,
+  ArrowLeftRegular, ChevronLeftRegular, ChevronRightRegular, AddRegular, CalendarAddRegular, DismissRegular, LocationRegular, ClockRegular, DeleteRegular, TicketDiagonalRegular, CalendarTodayRegular, EditRegular, AlertRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { eventWindow, downloadIcs } from '../lib/events.js'
@@ -35,14 +34,18 @@ function daysOf(e) {
   return out
 }
 
-function AppointmentSheet({ date, onClose, onSave, busy }) {
-  const [f, setF] = useState({ title: '', time: '', place: '', note: '' })
+const REMIND = [['', 'No reminder'], ['0', 'At the time'], ['15', '15 min before'], ['60', '1 hour before'], ['1440', '1 day before']]
+
+function AppointmentSheet({ date, initial, onClose, onSave, busy }) {
+  const [f, setF] = useState(() => initial
+    ? { title: initial.title || '', time: initial.start_time || '', place: initial.venue_name || '', note: initial.description || '', remind: initial.remind_before == null ? '' : String(initial.remind_before) }
+    : { title: '', time: '', place: '', note: '', remind: '60' })
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   return (
     <div className="cal-sheet" role="dialog" aria-modal="true" aria-label="New appointment" onClick={onClose}>
       <form className="cal-sheet-panel" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (f.title.trim()) onSave(f) }}>
         <div className="cal-sheet-head">
-          <span><small>New appointment</small><b>{date.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' })}</b></span>
+          <span><small>{initial ? 'Edit appointment' : 'New appointment'}</small><b>{date.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' })}</b></span>
           <button type="button" className="cal-icon" aria-label="Close" onClick={onClose}><DismissRegular /></button>
         </div>
         <label className="cal-field"><span>What</span><input autoFocus required maxLength={80} placeholder="Lunch with Tolu, dentist, viewing…" value={f.title} onChange={set('title')} /></label>
@@ -50,9 +53,12 @@ function AppointmentSheet({ date, onClose, onSave, busy }) {
           <label className="cal-field"><span>Time</span><input type="time" value={f.time} onChange={set('time')} /></label>
           <label className="cal-field"><span>Where (optional)</span><input maxLength={80} value={f.place} onChange={set('place')} /></label>
         </div>
+        <label className="cal-field"><span>Remind me</span>
+          <select value={f.remind} onChange={set('remind')}>{REMIND.map(([v, l]) => <option key={v} value={v}>{l}{v !== '' && !f.time && v !== '1440' ? ' (9 AM if no time)' : ''}</option>)}</select>
+        </label>
         <label className="cal-field"><span>Note (optional)</span><textarea rows={2} maxLength={300} value={f.note} onChange={set('note')} /></label>
-        <button className="ui-btn ui-btn--primary cal-wide" disabled={busy || !f.title.trim()}>{busy ? 'Saving…' : 'Save to my calendar'}</button>
-        <small className="cal-muted">Only you can see your appointments.</small>
+        <button className="ui-btn ui-btn--primary cal-wide" disabled={busy || !f.title.trim()}>{busy ? 'Saving…' : initial ? 'Save changes' : 'Save to my calendar'}</button>
+        <small className="cal-muted">Only you can see your appointments.{f.remind !== '' ? ' The reminder comes as a notification on this phone if notifications are on.' : ''}</small>
       </form>
     </div>
   )
@@ -99,7 +105,7 @@ export default function EventCalendar() {
       const ownQuery = (c) => supabase.from('events').select(c).eq('organizer_id', me).gte('start_date', since).lte('start_date', to).limit(400)
       const [{ data: p }, ownRes, { data: rs }] = await Promise.all([
         pub,
-        ownQuery(`${cols}, kind, status`),
+        ownQuery(`${cols}, kind, status, remind_before`).then((res) => (res.error ? ownQuery(`${cols}, kind, status`) : res)),
         supabase.from('event_rsvps').select('event_id').eq('user_id', me).eq('status', 'interested').limit(400),
       ])
       // before the 13 October update there are no appointments (no kind column)
@@ -159,17 +165,30 @@ export default function EventCalendar() {
   async function saveAppointment(f) {
     setBusy(true)
     const date = selKey
+    const editing = sheet && typeof sheet === 'object' ? sheet : null
     try {
-      if (!me) throw new Error('local')
-      const { error } = await supabase.from('events').insert({
-        organizer_id: me, kind: 'appointment', title: f.title.trim(), slug: `appt-${Math.random().toString(36).slice(2, 10)}`,
-        start_date: new Date(`${date}T00:00`).toISOString(), start_time: f.time || null, venue_name: f.place.trim() || null,
-        description: f.note.trim() || null, visibility: 'private', status: 'published', is_free: true,
-      })
+      if (!me || editing?.local) throw new Error('local')
+      const fields = {
+        title: f.title.trim(), start_time: f.time || null, venue_name: f.place.trim() || null, description: f.note.trim() || null,
+        remind_before: f.remind === '' ? null : Number(f.remind),
+        ...(editing ? {} : { start_date: new Date(`${date}T00:00`).toISOString() }),
+      }
+      const write = (row) => (editing
+        ? supabase.from('events').update(row).eq('id', editing.id)
+        : supabase.from('events').insert({ ...row, organizer_id: me, kind: 'appointment', slug: `appt-${Math.random().toString(36).slice(2, 10)}`, visibility: 'private', status: 'published', is_free: true }))
+      let { error } = await write(fields)
+      if (error && /remind_before|column/i.test(error.message)) { delete fields.remind_before; ({ error } = await write(fields)) }
       if (error) throw error
-      toast('Saved to your calendar')
+      toast(editing ? 'Appointment updated' : f.remind !== '' ? 'Saved. We’ll remind you.' : 'Saved to your calendar')
       load()
     } catch {
+      if (editing?.local) {
+        const next = local.map((a) => (a.id === editing.id ? { ...a, title: f.title.trim(), time: f.time, place: f.place.trim(), note: f.note.trim() } : a))
+        setLocal(next); saveLocal(next)
+        toast('Appointment updated')
+        setBusy(false); setSheet(false)
+        return
+      }
       // signed out (or the account calendar isn't ready): keep it on this device
       const next = [...local, { id: `local-${Date.now()}`, date, title: f.title.trim(), time: f.time, place: f.place.trim(), note: f.note.trim() }]
       setLocal(next); saveLocal(next)
@@ -271,8 +290,10 @@ export default function EventCalendar() {
               <b>{e.title}</b>
               {(e.start_time || e.venue_name) && <small className="cal-meta">{e.start_time && <><ClockRegular /> {timeLabel(e.start_time)}</>}{e.venue_name && <><LocationRegular /> {e.venue_name}</>}</small>}
               {e.description && <small>{e.description}</small>}
+              {e.remind_before != null && <small className="cal-meta"><AlertRegular /> {REMIND.find(([v]) => v === String(e.remind_before))?.[1] || 'Reminder on'}</small>}
               <div className="cal-item-actions">
                 {!e.local && <button className="cal-link" onClick={() => downloadIcs(e)}><CalendarAddRegular /> Phone calendar</button>}
+                <button className="cal-link" onClick={() => setSheet(e)}><EditRegular /> Edit</button>
                 <button className="cal-link" onClick={() => removeAppointment(e)}><DeleteRegular /> Delete</button>
               </div>
             </div>
@@ -307,7 +328,7 @@ export default function EventCalendar() {
         </div>
       </div>
 
-      {sheet && <AppointmentSheet date={selected} busy={busy} onClose={() => setSheet(false)} onSave={saveAppointment} />}
+      {sheet && <AppointmentSheet date={selected} initial={typeof sheet === 'object' ? sheet : null} busy={busy} onClose={() => setSheet(false)} onSave={saveAppointment} />}
     </section>
   )
 }

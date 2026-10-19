@@ -82,3 +82,30 @@
 .ps-actions .ui-btn { min-height: 48px; justify-content: center; padding: 0 10px; }
 .ps-actions .ui-btn:first-child { grid-column: 1 / -1; min-height: 52px; }
 .ps-note { margin: 12px 0 0; text-align: center; color: var(--text-secondary); font-size: 0.84rem; }
+
+/* chosen designs: the theme's colours instead of the poster tint */
+.ps-themed { background: var(--tk-bg) !important; color: var(--tk-ink); border: 1px solid rgba(0, 0, 0, 0.08); }
+.ps-themed .ps-glow { display: none; }
+.ps-themed .ps-poster::after { background: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.75) 100%); }
+.ps-themed dt, .ps-themed .ps-strip dd small, .ps-themed .ps-venue dd small, .ps-themed .ps-qr small { color: var(--tk-sub) !important; }
+.ps-themed .ps-strip { background: color-mix(in srgb, var(--tk-ink) 7%, transparent); border-color: color-mix(in srgb, var(--tk-ink) 12%, transparent); }
+.ps-themed .ps-strip > div + div { border-left-color: color-mix(in srgb, var(--tk-ink) 12%, transparent); }
+.ps-themed .ps-no dd, .ps-themed .ps-paid { color: var(--tk-accent); }
+.ps-themed .ps-tear i { background: radial-gradient(circle, var(--tk-sub) 1px, transparent 1.5px) 0 0 / 9px 2px repeat-x; }
+.ps-themed .ps-tear::before, .ps-themed .ps-tear::after { box-shadow: none; }
+.ps-theme-paper .ps-sheen, .ps-theme-gold .ps-sheen { opacity: 0.25; }
+
+/* the organiser's own design with the QR on it */
+.ps-custom { position: relative; overflow: hidden; border-radius: 24px; background: #0f1419; color: #fff; box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.55); animation: ps-in 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+.ps-art { position: relative; width: 100%; }
+.ps-art > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ps-art-qr { position: absolute; transform: translate(-50%, -50%); padding: 4%; box-sizing: content-box; border-radius: 10px; background: #fff; line-height: 0; }
+.ps-art-qr svg { width: 100% !important; height: auto !important; display: block; }
+.ps-art-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 18px 18px; }
+.ps-art-foot span { display: grid; gap: 2px; min-width: 0; }
+.ps-art-foot b { font-weight: 900; font-size: 1.05rem; overflow-wrap: anywhere; }
+.ps-art-foot small { color: rgba(255, 255, 255, 0.6); font-size: 0.78rem; }
+.ps-art-foot .ps-no { text-align: right; flex: none; }
+.ps-art-foot .ps-no b { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #F5C518; letter-spacing: 0.08em; font-size: 0.95rem; }
+.ps-stamp--art { top: 14px; right: 14px; }
+.ps-themed .ps-title h2, .ps-themed .ps-brand { color: #fff; }

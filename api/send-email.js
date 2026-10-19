@@ -232,7 +232,8 @@ function fmtWhen(ev) {
   return day + ' · ' + time;
 }
 
-function buildAccessCard(ev, rsvp, name) {
+function buildAccessCard(ev, rsvp, name, mode) {
+  var approved = mode === 'approved';
   var pass = SITE_URL + '/pass/' + ev.slug + '/ticket?t=' + rsvp.id;
   var where = ev.venue_type === 'virtual' ? 'Online (the link is on your pass)' : [ev.venue_name, ev.venue_address].filter(Boolean).join(', ') || 'Venue on the event page';
   var row = function(k, v) { return '<tr><td style="padding:6px 0;color:#6b7280;font-size:13px;width:90px;vertical-align:top">' + k + '</td><td style="padding:6px 0;color:#0f1419;font-size:14px;font-weight:600">' + v + '</td></tr>'; };
@@ -240,12 +241,14 @@ function buildAccessCard(ev, rsvp, name) {
     '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"></head>',
     '<body style="margin:0;padding:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif">',
     '<div style="max-width:520px;margin:0 auto;padding:24px 16px">',
-    '<p style="margin:0 0 14px;color:#0f1419;font-size:15px;line-height:1.6">Hi ' + esc(name) + ',<br>Good news: the host approved your request. Here is your access card. Show the code at the door.</p>',
+    '<p style="margin:0 0 14px;color:#0f1419;font-size:15px;line-height:1.6">Hi ' + esc(name) + ',<br>' + (approved ? 'Good news: the host approved your request.' : rsvp.payment_status === 'paid' ? 'Your ticket is confirmed.' : 'You’re on the list.') + ' Here is your access card. Show the code at the door.</p>',
+    // the organiser's own design, when they uploaded one
+    ev.pass_style && ev.pass_style.mode === 'custom' && ev.pass_style.image ? '<img src="' + esc(ev.pass_style.image) + '" alt="" width="520" style="display:block;width:100%;border-radius:20px;margin:0 0 14px">' : '',
     // the card
     '<div style="background:#0f1419;border-radius:20px;overflow:hidden;color:#ffffff">',
     ev.image_url ? '<img src="' + esc(ev.image_url) + '" alt="" width="520" style="display:block;width:100%;max-height:220px;object-fit:cover">' : '',
     '<div style="padding:20px 22px 8px">',
-    '<div style="display:inline-block;background:#F5C518;color:#0f1419;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700">Approved · ' + (rsvp.qty > 1 ? rsvp.qty + ' guests' : '1 guest') + '</div>',
+    '<div style="display:inline-block;background:#F5C518;color:#0f1419;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700">' + (approved ? 'Approved' : rsvp.payment_status === 'paid' ? 'Ticket' : 'Pass') + ' · ' + (rsvp.qty > 1 ? 'Admits ' + rsvp.qty : 'Admit one') + '</div>',
     '<h1 style="margin:12px 0 4px;font-size:22px;line-height:1.25">' + esc(ev.title) + '</h1>',
     '<p style="margin:0;color:rgba(255,255,255,0.7);font-size:14px">' + esc(fmtWhen(ev)) + '</p>',
     '</div>',
@@ -279,18 +282,31 @@ function buildAccessCard(ev, rsvp, name) {
   };
 }
 
-async function sendAccessCard(req, res, body) {
+// mode 'approved': the host approved a request (needs the host's session).
+// mode 'pass': right after someone RSVPs or buys a ticket. No session needed, but only for a fresh,
+// confirmed RSVP, only to that RSVP's own email, and only once (pass_emailed_at).
+async function sendAccessCard(req, res, body, mode) {
   if (!supabaseConfigured()) { res.status(500).json({ error: 'Server not configured' }); return; }
-  var token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  var host = await userFromToken(token);
-  if (!host) { res.status(401).json({ error: 'Sign in again' }); return; }
   var id = String(body.rsvpId || '');
   if (!/^[0-9a-f-]{36}$/i.test(id)) { res.status(400).json({ error: 'Bad RSVP' }); return; }
-  var rows = await serviceRest('event_rsvps?id=eq.' + id + '&select=id,user_id,guest_name,guest_email,qty,status,approval_status,events(id,title,slug,start_date,start_time,venue_type,venue_name,venue_address,description,image_url,organizer_id)');
+  var cols = 'id,user_id,guest_name,guest_email,qty,status,approval_status,payment_status,created_at,updated_at,events(id,title,slug,start_date,start_time,venue_type,venue_name,venue_address,description,image_url,organizer_id';
+  // pass_style arrives with the 18 October update; before that, ask without it
+  var rows = await serviceRest('event_rsvps?id=eq.' + id + '&select=' + cols + ',pass_style)').catch(function () { return serviceRest('event_rsvps?id=eq.' + id + '&select=' + cols + ')'); });
   var rsvp = rows && rows[0];
   var ev = rsvp && rsvp.events;
-  if (!ev || ev.organizer_id !== host.id) { res.status(403).json({ error: 'Only the host can send this' }); return; }
-  if (rsvp.approval_status !== 'approved') { res.status(409).json({ error: 'Not approved' }); return; }
+  if (!ev) { res.status(404).json({ error: 'Not found' }); return; }
+  if (mode === 'approved') {
+    var host = await userFromToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
+    var staff = host && (ev.organizer_id === host.id || ((await serviceRest('event_team?event_id=eq.' + ev.id + '&user_id=eq.' + host.id + '&status=eq.active&role=eq.admin&select=id').catch(function () { return []; })) || []).length > 0);
+    if (!staff) { res.status(403).json({ error: 'Only the host can send this' }); return; }
+  } else {
+    var fresh = Date.now() - new Date(rsvp.updated_at || rsvp.created_at).getTime() < 30 * 60e3;
+    if (!fresh || rsvp.status !== 'interested') { res.status(409).json({ error: 'Not a new pass' }); return; }
+    // claim the one send (no row back means it was already emailed)
+    var claimed = await serviceRest('event_rsvps?id=eq.' + id + '&pass_emailed_at=is.null', { method: 'PATCH', body: { pass_emailed_at: new Date().toISOString() } }).catch(function () { return [rsvp]; });
+    if (Array.isArray(claimed) && !claimed.length) { res.status(200).json({ success: false, reason: 'already_sent' }); return; }
+  }
+  if (rsvp.approval_status && rsvp.approval_status !== 'approved') { res.status(409).json({ error: 'Not approved' }); return; }
   var to = rsvp.guest_email || (rsvp.user_id ? await serviceUserEmail(rsvp.user_id) : null);
   if (!to) { res.status(200).json({ success: false, reason: 'no_email' }); return; }
   var name = rsvp.guest_name;
@@ -298,8 +314,43 @@ async function sendAccessCard(req, res, body) {
     var p = await serviceRest('profiles?id=eq.' + rsvp.user_id + '&select=full_name,username');
     name = p && p[0] && (p[0].full_name || p[0].username);
   }
-  var email = buildAccessCard(ev, rsvp, name || 'there');
+  var email = buildAccessCard(ev, rsvp, name || 'there', mode);
   var result = await postResend({ from: FROM_EMAIL, to: [to], subject: email.subject, html: email.html, attachments: email.attachments });
+  if (result.ok) res.status(200).json({ success: true });
+  else res.status(result.status || 500).json({ error: (result.data && result.data.message) || 'Failed' });
+}
+
+// ─── Team invite: the organiser invites someone to help run an event ───
+async function sendTeamInvite(req, res, body) {
+  if (!supabaseConfigured()) { res.status(500).json({ error: 'Server not configured' }); return; }
+  var host = await userFromToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
+  if (!host) { res.status(401).json({ error: 'Sign in again' }); return; }
+  var to = String(body.to || '').trim();
+  var code = String(body.code || '');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to) || !/^[0-9a-f]{16,64}$/i.test(code)) { res.status(400).json({ error: 'Bad request' }); return; }
+  var rows = await serviceRest('event_team?invite_code=eq.' + code + '&select=role,events(title,slug,image_url,organizer_id)');
+  var tm = rows && rows[0];
+  var ev = tm && tm.events;
+  if (!ev || ev.organizer_id !== host.id) { res.status(403).json({ error: 'Only the organiser can invite' }); return; }
+  var p = await serviceRest('profiles?id=eq.' + host.id + '&select=full_name,username');
+  var by = (p && p[0] && (p[0].full_name || p[0].username)) || 'An organiser';
+  var link = SITE_URL + '/pass/' + ev.slug + '/team?code=' + code;
+  var job = tm.role === 'admin' ? 'help run' : 'check guests in at';
+  var html = [
+    '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="margin:0;padding:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif">',
+    '<div style="max-width:520px;margin:0 auto;padding:24px 16px">',
+    '<div style="background:#0f1419;border-radius:20px;overflow:hidden;color:#fff">',
+    ev.image_url ? '<img src="' + esc(ev.image_url) + '" alt="" width="520" style="display:block;width:100%;max-height:200px;object-fit:cover">' : '',
+    '<div style="padding:22px">',
+    '<div style="display:inline-block;background:#F5C518;color:#0f1419;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700">' + (tm.role === 'admin' ? 'Co-admin' : 'Door staff') + '</div>',
+    '<h1 style="margin:12px 0 6px;font-size:22px;line-height:1.25">' + esc(by) + ' invited you to ' + job + ' ' + esc(ev.title) + '</h1>',
+    '<p style="margin:0 0 18px;color:#b9bcc0;font-size:14px;line-height:1.5">Accept with your Wanda account. ' + (tm.role === 'admin' ? 'You will be able to manage guests, approve requests and edit the event.' : 'You will be able to scan passes and check guests in.') + '</p>',
+    '<a href="' + link + '" style="display:inline-block;background:#F5C518;color:#0f1419;padding:13px 26px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px">Accept invite</a>',
+    '</div></div>',
+    '<p style="text-align:center;color:#9ca3af;font-size:12px;margin:18px 0 0">Wanda · Experience Nigeria</p>',
+    '</div></body></html>'
+  ].join('\n');
+  var result = await postResend({ from: FROM_EMAIL, to: [to], subject: 'Join the team: ' + ev.title, html: html });
   if (result.ok) res.status(200).json({ success: true });
   else res.status(result.status || 500).json({ error: (result.data && result.data.message) || 'Failed' });
 }
@@ -329,9 +380,14 @@ export default function handler(req, res) {
   var to = body.to;
   var data = body.data || {};
 
-  if (type === 'rsvp_approved') {
+  if (type === 'team_invite') {
     if (!RESEND_API_KEY) { res.status(500).json({ error: 'RESEND_API_KEY not set' }); return; }
-    sendAccessCard(req, res, body).catch(function(err) { console.error('[send-email] access card: ' + err.message); res.status(500).json({ error: err.message }); });
+    sendTeamInvite(req, res, body).catch(function(err) { console.error('[send-email] team invite: ' + err.message); res.status(500).json({ error: err.message }); });
+    return;
+  }
+  if (type === 'rsvp_approved' || type === 'rsvp_pass') {
+    if (!RESEND_API_KEY) { res.status(500).json({ error: 'RESEND_API_KEY not set' }); return; }
+    sendAccessCard(req, res, body, type === 'rsvp_approved' ? 'approved' : 'pass').catch(function(err) { console.error('[send-email] access card: ' + err.message); res.status(500).json({ error: err.message }); });
     return;
   }
 

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react'
 import { editImage } from '../lib/editImage.jsx'
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { goBack } from '../lib/nav.js'
@@ -14,6 +14,7 @@ import QRCode from './ui/QRCode.jsx'
 import { qrPng } from '../lib/qr.js'
 import EventRegister from './EventRegister.jsx'
 import EventPayoutSetup from './EventPayoutSetup.jsx'
+import { EventLinks, SponsorsStrip, TeamPanel } from './EventExtras.jsx'
 import {
   CalendarRegular, LocationRegular, ShareRegular, CopyRegular, CheckmarkCircleFilled, ArrowLeftRegular,
   VideoRegular, MoneyRegular, ImageRegular, ChatRegular, CalendarAddRegular, DirectionsRegular,
@@ -26,6 +27,8 @@ import {
   reviewRsvp,
 } from '../lib/events.js'
 import './event.css'
+
+const PassScanner = lazy(() => import('./PassScanner.jsx'))
 
 const longDate = (d) => d.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })
 const time = (d) => d.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })
@@ -83,15 +86,26 @@ export default function EventDetail() {
   const [tools, setTools] = useState(false)
   const [openGuest, setOpenGuest] = useState(null)
   const [scanned, setScanned] = useState(null) // the pass an organiser just scanned
+  const [scanner, setScanner] = useState(false) // the in-app door scanner
+  const [scanResult, setScanResult] = useState(null)
+  const [guestQuery, setGuestQuery] = useState('')
   const [sales, setSales] = useState({ enabled: false })
   const [payout, setPayout] = useState(undefined)
   const [now, setNow] = useState(() => Date.now())
+  const [teamRole, setTeamRole] = useState(null) // 'admin' | 'door' when you help run this event
   const imageInput = useRef(null)
 
   const refresh = useCallback(async (ev, uid) => {
     const s = await eventStats(ev.id)
     if (s) setStats(s)
-    if (uid && uid === ev.organizer_id) {
+    // the organiser and their team see the guest list
+    let staff = !!uid && uid === ev.organizer_id
+    if (uid && !staff) {
+      const { data: tr } = await supabase.from('event_team').select('role').eq('event_id', ev.id).eq('user_id', uid).eq('status', 'active').maybeSingle().then((x) => x, () => ({ data: null }))
+      setTeamRole(tr?.role || null)
+      staff = !!tr
+    }
+    if (staff) {
       const { data } = await supabase.from('event_rsvps').select('*, profiles:user_id(username,full_name,avatar_url)').eq('event_id', ev.id).order('created_at', { ascending: false })
       setRsvps(data || [])
       if (!s) { // before the 13 October update: count from the list
@@ -136,7 +150,10 @@ export default function EventDetail() {
   }, [slug, refresh])
 
   // an organiser scanning a pass at the door
-  const isOrganizer = !!me && !!event && me === event.organizer_id
+  const isOwner = !!me && !!event && me === event.organizer_id
+  // the organiser and co-admins run everything; door staff get the scanner and guest list
+  const isOrganizer = isOwner || !!teamRole
+  const canAdmin = isOwner || teamRole === 'admin'
   useEffect(() => {
     if (!isOrganizer || !ticketId) return
     let live = true
@@ -272,6 +289,30 @@ export default function EventDetail() {
     } catch (e) { toast(e.message) }
   }
 
+  // one scan at the door: look the pass up, check valid guests in straight away, explain anything else
+  async function doorScan(id) {
+    const t = await getTicket(id)
+    const row = rsvps.find((r) => r.id === id)
+    const p = t && t.event_id === event.id ? { ...row, ...t } : row ? { ...row, name: guestName(row) } : null
+    const at = Date.now()
+    const timeOf = (iso) => new Date(iso).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })
+    if (!p) { setScanResult({ at, tone: 'bad', title: 'Not on your guest list', sub: 'This pass is for another event or was removed.' }); return }
+    const who = `${p.name || 'Guest'}${p.qty > 1 ? ` · admits ${p.qty}` : ''}`
+    if (p.status !== 'interested') { setScanResult({ at, tone: 'bad', title: `${p.name || 'This guest'} isn’t going`, sub: p.status === 'pending' ? 'Their payment didn’t go through.' : 'They changed their RSVP.' }); return }
+    if (p.approval_status === 'declined') { setScanResult({ at, tone: 'bad', title: `${p.name} was declined`, sub: 'You turned down this request.' }); return }
+    if (p.approval_status === 'pending') {
+      setScanResult({ at, tone: 'warn', title: `${p.name} is waiting for approval`, sub: 'Approve to let them in.', action: { label: 'Approve and check in', run: async () => { await review(p, 'approved'); doorScan(id) } } })
+      return
+    }
+    const unpaid = !event.is_free && p.payment_status !== 'paid' && !p.organizer_confirmed
+    if (p.checked_in_at) { setScanResult({ at, tone: 'warn', title: `Already checked in at ${timeOf(p.checked_in_at)}`, sub: who }); return }
+    try {
+      const r = await checkInGuest(id)
+      setRsvps((list) => list.map((x) => (x.id === id ? { ...x, checked_in_at: r.checked_in_at } : x)))
+      setScanResult({ at, tone: unpaid ? 'warn' : 'ok', title: `Welcome, ${who}`, sub: unpaid ? (p.has_paid ? 'Checked in. They say they’ve paid: confirm it in your account.' : 'Checked in, but not paid yet.') : event.is_free ? 'Checked in' : 'Checked in · paid' })
+    } catch (e) { setScanResult({ at, tone: 'bad', title: e.message }) }
+  }
+
   async function confirmPayment(r) {
     const { error } = await supabase.from('event_rsvps').update({ organizer_confirmed: true }).eq('id', r.id)
     if (error) { toast('That didn’t save. Try again.'); return }
@@ -305,10 +346,12 @@ export default function EventDetail() {
 
       <div className="ed-body">
         {scan && (
-          <div className={`ed-scan ${scan !== 'none' && scan.status === 'interested' ? (scan.checked_in_at && scan.already ? 'warn' : 'ok') : 'bad'}`} role="status">
+          <div className={`ed-scan ${scan !== 'none' && scan.status === 'interested' && (!scan.approval_status || scan.approval_status === 'approved') ? (scan.checked_in_at && scan.already ? 'warn' : 'ok') : 'bad'}`} role="status">
             <button type="button" className="ed-scan-x" aria-label="Close" onClick={() => setParams({}, { replace: true })}><DismissRegular /></button>
             {scan === 'none' ? <><b>Not on your guest list</b><small>This pass doesn’t match anyone who registered.</small></>
               : scan.status !== 'interested' ? <><b>{scan.name} isn’t going</b><small>{scan.status === 'pending' ? 'Their payment didn’t go through.' : 'They changed their RSVP.'}</small></>
+              : scan.approval_status === 'pending' ? <><b>{scan.name} is waiting for approval</b><small>Approve them first, then check them in.</small><button className="ui-btn ui-btn--primary" onClick={() => review(scan, 'approved').then(() => setScanned((s) => ({ ...s, approval_status: 'approved' })))}>Approve</button></>
+              : scan.approval_status === 'declined' ? <><b>{scan.name} was declined</b><small>You turned down this request.</small></>
                 : (
                   <>
                     <small>{scan.checked_in_at ? `Checked in ${new Date(scan.checked_in_at).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}` : 'Valid pass'}</small>
@@ -410,15 +453,15 @@ export default function EventDetail() {
           </div>
         </section>
 
-        {Array.isArray(event.sponsors) && event.sponsors.length > 0 && (
+        {event.links && Object.values(event.links).some(Boolean) && (
           <section className="ed-sec">
-            <h2>Sponsors</h2>
-            <div className="ed-tags">
-              {event.sponsors.map((s, i) => (s.link
-                ? <a key={i} href={s.link.startsWith('http') ? s.link : `https://${s.link}`} target="_blank" rel="noopener noreferrer">{s.name}</a>
-                : <span key={i}>{s.name}</span>))}
-            </div>
+            <h2>Website and socials</h2>
+            <EventLinks links={event.links} />
           </section>
+        )}
+
+        {Array.isArray(event.sponsors) && event.sponsors.length > 0 && (
+          <section className="ed-sec"><SponsorsStrip sponsors={event.sponsors} title="Sponsored by" /></section>
         )}
 
         {(event.aso_ebi_details || event.aso_ebi_link) && (
@@ -435,12 +478,12 @@ export default function EventDetail() {
         {isOrganizer && (
           <section className="ed-sec" id="ed-tools">
             <button type="button" className="ed-tools-head" aria-expanded={tools} onClick={() => setTools((v) => !v)}>
-              <span><b>Organiser tools</b><small>{going} going · {maybes} maybe{checkedIn ? ` · ${checkedIn} checked in` : ''}{revenue ? ` · ${naira(revenue)} sold` : ''}</small></span>
+              <span><b>{isOwner ? 'Organiser tools' : teamRole === 'admin' ? 'Co-admin tools' : 'Door tools'}</b><small>{going} going · {maybes} maybe{checkedIn ? ` · ${checkedIn} checked in` : ''}{revenue ? ` · ${naira(revenue)} sold` : ''}</small></span>
               <ChevronDownRegular style={{ transform: tools ? 'rotate(180deg)' : 'none' }} />
             </button>
             {tools && (
               <div className="ed-tools">
-                {inApp && payout === null && sales.enabled && (
+                {isOwner && inApp && payout === null && sales.enabled && (
                   <>
                     <div className="ed-card ed-warn"><WarningRegular /><span><b>Connect your bank to sell tickets</b><small>People can’t buy tickets until you add the account Paystack pays into.</small></span></div>
                     <EventPayoutSetup commission={sales.commission} onConnected={setPayout} />
@@ -452,6 +495,11 @@ export default function EventDetail() {
                   <span><b>{checkedIn}</b><small>Checked in</small></span>
                   {inApp ? <span><b>{naira(revenue)}</b><small>Ticket sales</small></span> : <span><b>{left ?? '∞'}</b><small>Places left</small></span>}
                 </div>
+
+                <button type="button" className="ui-btn ui-btn--gold ed-wide ed-scan-btn" onClick={() => { setScanResult(null); setScanner(true) }}><QrCodeRegular /> Scan passes at the door</button>
+                <p className="ed-muted">Scanning inside Wanda keeps you signed in and checks guests in instantly. No signal? Search a name below.</p>
+
+                <TeamPanel event={event} isOwner={isOwner} />
 
                 <div className="ed-card ed-share">
                   <QRCode value={eventLink(event.slug)} size={132} label="QR code for the event page" />
@@ -467,15 +515,15 @@ export default function EventDetail() {
                 </div>
 
                 <div className="ed-row">
-                  <button className="ui-btn" onClick={() => imageInput.current?.click()}><ImageRegular /> Change image</button>
+                  {canAdmin && <button className="ui-btn" onClick={() => imageInput.current?.click()}><ImageRegular /> Change image</button>}
                   {list.length > 0 && <button className="ui-btn" onClick={() => exportCsv(event, rsvps)}><ArrowDownloadRegular /> Export guest list</button>}
                   <input ref={imageInput} type="file" accept="image/*" hidden onChange={(e) => { changeImage(e.target.files?.[0]); e.target.value = '' }} />
                 </div>
-                <p className="ed-muted"><QrCodeRegular /> At the door, scan a guest’s pass with your phone camera to check them in.</p>
 
                 <h3><PeopleRegular /> Guest list</h3>
+                {list.length > 6 && <input className="ed-search" type="search" placeholder="Search guests by name, email or phone" value={guestQuery} onChange={(e) => setGuestQuery(e.target.value)} />}
                 {list.length === 0 ? <p className="ed-muted">No one yet. Share the event to get people in.</p>
-                  : list.map((r) => {
+                  : list.filter((r) => !guestQuery.trim() || [guestName(r), r.guest_email, r.guest_phone].join(' ').toLowerCase().includes(guestQuery.trim().toLowerCase())).map((r) => {
                     const name = guestName(r)
                     const open = openGuest === r.id
                     const asks = r.status === 'interested' && r.approval_status === 'pending'
@@ -498,7 +546,7 @@ export default function EventDetail() {
                             {r.guest_phone && <small><b>Phone</b> <a href={`tel:${r.guest_phone}`}>{r.guest_phone}</a></small>}
                             {fields.map((f) => <small key={f.id}><b>{f.label}</b> {answerText(r.answers?.[f.id]) || 'No answer'}</small>)}
                             <div className="ed-row">
-                              {asks && <><button className="ui-btn ui-btn--primary" onClick={() => review(r, 'approved')}>Approve</button><button className="ui-btn" onClick={() => review(r, 'declined')}>Decline</button></>}
+                              {asks && canAdmin && <><button className="ui-btn ui-btn--primary" onClick={() => review(r, 'approved')}>Approve</button><button className="ui-btn" onClick={() => review(r, 'declined')}>Decline</button></>}
                               {r.approval_status === 'declined' && <button className="ui-btn" onClick={() => review(r, 'approved')}>Approve after all</button>}
                               {r.status === 'interested' && r.approval_status !== 'pending' && r.approval_status !== 'declined' && (r.checked_in_at
                                 ? <button className="ui-btn" onClick={() => checkIn(r.id, true)}>Undo check-in</button>
@@ -549,6 +597,7 @@ export default function EventDetail() {
           onDone={(r) => { setMine((m) => ({ ...(m || {}), ...r })); refresh(event, me) }} />
       )}
       {viewer && <FullscreenViewer images={[img(event.image_url, 1600)]} startIndex={0} onClose={() => setViewer(false)} />}
+      {scanner && <Suspense fallback={null}><PassScanner onPass={doorScan} result={scanResult} onClose={() => { setScanner(false); refresh(event, me) }} /></Suspense>}
     </div>
   )
 }

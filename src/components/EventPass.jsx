@@ -8,6 +8,7 @@ import { EmptyState } from './ui/index.jsx'
 import QRCode from './ui/QRCode.jsx'
 import { drawQR } from '../lib/qr.js'
 import { eventWindow, checkLink, eventLink, getTicket, savedPass, downloadIcs, naira, money } from '../lib/events.js'
+import { normalizePassStyle, themeOf, themeVars } from '../lib/passThemes.js'
 import './pass.css'
 
 const fmtDate = (d) => d.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
@@ -24,17 +25,50 @@ function loadImage(src) {
 }
 
 /** The pass as a PNG, drawn on this device (works without data once the page is open). */
+async function customPassImage(event, pass, style) {
+  const art = await loadImage(style.image)
+  const W = 900
+  const artH = art ? Math.round((art.height / art.width) * W) : 1125
+  const H = artH + 190
+  const c = document.createElement('canvas')
+  c.width = W; c.height = H
+  const ctx = c.getContext('2d')
+  const font = (w, s) => `${w} ${s}px "Public Sans", system-ui, sans-serif`
+  ctx.fillStyle = '#0f1419'; ctx.beginPath(); ctx.roundRect(0, 0, W, H, 36); ctx.fill()
+  ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, W, artH, [36, 36, 0, 0]); ctx.clip()
+  if (art) ctx.drawImage(art, 0, 0, W, artH)
+  ctx.restore()
+  const q = Math.round(style.qr.s * W), pad = Math.round(q * 0.08)
+  const qx = Math.round(style.qr.x * W - q / 2), qy = Math.round(style.qr.y * artH - q / 2)
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(qx - pad, qy - pad, q + pad * 2, q + pad * 2, Math.round(pad * 1.4)); ctx.fill()
+  drawQR(ctx, checkLink(event.slug, pass.id), qx, qy, q)
+  ctx.fillStyle = '#fff'; ctx.font = font(900, 40); ctx.textAlign = 'left'
+  ctx.fillText(pass.name.slice(0, 28), 48, artH + 78)
+  ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.font = font(700, 24)
+  ctx.fillText(`${pass.qty > 1 ? `Admits ${pass.qty}` : 'Admit one'} · ${event.title}`.slice(0, 52), 48, artH + 122)
+  ctx.textAlign = 'right'; ctx.fillStyle = '#F5C518'; ctx.font = font(800, 28)
+  ctx.fillText(`${pass.id.slice(0, 4).toUpperCase()} ${pass.id.slice(4, 8).toUpperCase()}`, W - 48, artH + 78)
+  ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.font = font(600, 20)
+  ctx.fillText('Wanda Pass · visitnaija.online', W - 48, artH + 122)
+  return c
+}
+
 async function passImage(event, pass) {
+  const style = normalizePassStyle(event.pass_style)
+  if (style.mode === 'custom') return customPassImage(event, pass, style)
+  const th = themeOf(style)
+  const isWanda = th.id === 'wanda'
+  const flat = th.flat || th.bg
   const W = 720, H = 1180
   const c = document.createElement('canvas')
   c.width = W; c.height = H
   const ctx = c.getContext('2d')
   const font = (w, s) => `${w} ${s}px "Public Sans", system-ui, sans-serif`
-  ctx.fillStyle = '#0f1419'
+  if (th.id === 'sunset') { const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#ff6a3d'); g.addColorStop(0.7, '#ffb347'); g.addColorStop(1, '#ffd56b'); ctx.fillStyle = g } else ctx.fillStyle = flat
   ctx.beginPath(); ctx.roundRect(0, 0, W, H, 40); ctx.fill()
   const posterH = 300
   const poster = event.image_url ? await loadImage(img(event.image_url, 960)) : null
-  if (poster && 'filter' in ctx) {
+  if (isWanda && poster && 'filter' in ctx) {
     // like the screen: a blurred copy of the poster tints the whole ticket
     ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, W, H, 40); ctx.clip()
     ctx.filter = 'blur(60px) saturate(1.5)'
@@ -49,17 +83,17 @@ async function passImage(event, pass) {
     const r = Math.max(W / poster.width, posterH / poster.height)
     ctx.drawImage(poster, (W - poster.width * r) / 2, (posterH - poster.height * r) / 2, poster.width * r, poster.height * r)
     const g = ctx.createLinearGradient(0, posterH * 0.4, 0, posterH)
-    g.addColorStop(0, 'rgba(15,20,25,0)'); g.addColorStop(1, 'rgba(15,20,25,1)')
+    g.addColorStop(0, isWanda ? 'rgba(15,20,25,0)' : `${flat}00`); g.addColorStop(1, isWanda ? 'rgba(15,20,25,1)' : flat)
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, posterH)
     ctx.restore()
   } else {
-    ctx.fillStyle = '#F5C518'; ctx.fillRect(0, 0, W, 10)
+    ctx.fillStyle = th.accent; ctx.fillRect(0, 0, W, 10)
   }
   let y = poster ? posterH + 10 : 90
-  ctx.fillStyle = '#F5C518'; ctx.font = font(800, 22); ctx.textAlign = 'left'
+  ctx.fillStyle = th.accent; ctx.font = font(800, 22); ctx.textAlign = 'left'
   ctx.fillText('WANDA PASS', 56, y)
   y += 52
-  ctx.fillStyle = '#fff'; ctx.font = font(900, 44)
+  ctx.fillStyle = th.ink; ctx.font = font(900, 44)
   const words = event.title.split(' ')
   let line = '', lines = 0
   for (const w of words) {
@@ -68,7 +102,7 @@ async function passImage(event, pass) {
   }
   if (lines < 2 && line) { ctx.fillText(line, 56, y); y += 52 }
   const { start } = eventWindow(event)
-  const label = (t, v, x, yy) => { ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = font(700, 18); ctx.fillText(t, x, yy); ctx.fillStyle = '#fff'; ctx.font = font(800, 26); ctx.fillText(v, x, yy + 34) }
+  const label = (t, v, x, yy) => { ctx.fillStyle = th.sub; ctx.font = font(700, 18); ctx.fillText(t, x, yy); ctx.fillStyle = th.ink; ctx.font = font(800, 26); ctx.fillText(v, x, yy + 34) }
   y += 10
   if (start) { label('DATE', fmtDate(start), 56, y); if (event.start_time) label('TIME', fmtTime(start), 420, y) }
   y += 86
@@ -77,7 +111,7 @@ async function passImage(event, pass) {
   label('GUEST', pass.name.slice(0, 26), 56, y)
   label(pass.qty > 1 ? 'ADMITS' : 'TICKET', pass.qty > 1 ? String(pass.qty) : pass.id.slice(0, 8).toUpperCase(), 420, y)
   y += 80
-  ctx.setLineDash([12, 10]); ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 2
+  ctx.setLineDash([12, 10]); ctx.strokeStyle = th.sub; ctx.lineWidth = 2
   ctx.beginPath(); ctx.moveTo(40, y); ctx.lineTo(W - 40, y); ctx.stroke(); ctx.setLineDash([])
   ctx.globalCompositeOperation = 'destination-out'
   ctx.beginPath(); ctx.arc(0, y, 22, 0, Math.PI * 2); ctx.arc(W, y, 22, 0, Math.PI * 2); ctx.fill()
@@ -85,9 +119,9 @@ async function passImage(event, pass) {
   const q = 300
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect((W - q) / 2 - 18, y + 36, q + 36, q + 36, 24); ctx.fill()
   drawQR(ctx, checkLink(event.slug, pass.id), (W - q) / 2, y + 54, q)
-  ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.font = font(600, 20); ctx.textAlign = 'center'
+  ctx.fillStyle = th.sub; ctx.font = font(600, 20); ctx.textAlign = 'center'
   ctx.fillText('Show this code at the door', W / 2, y + q + 110)
-  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.font = font(600, 18)
+  ctx.fillStyle = th.sub; ctx.font = font(600, 18)
   ctx.fillText('visitnaija.online', W / 2, H - 34)
   return c
 }
@@ -203,6 +237,7 @@ export default function EventPass() {
   }
 
   const { start, end } = eventWindow(event)
+  const passStyle = normalizePassStyle(event.pass_style)
   const paidLine = event.is_free ? 'Free entry' : pass.payment_status === 'paid' ? `Paid ${naira(pass.amount)}` : pass.has_paid ? (pass.organizer_confirmed ? 'Payment confirmed' : 'Payment awaiting confirmation') : `${money(event)} · pay the organiser`
   const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([event.venue_name, event.venue_address].filter(Boolean).join(', '))}`
 
@@ -213,8 +248,23 @@ export default function EventPass() {
         <h1>Your pass</h1>
       </header>
 
-      <article className={`ps-ticket ${pass.checked_in_at ? 'is-in' : ''}`} ref={ticketRef}
-        onPointerMove={tilt} onPointerLeave={untilt} style={{ '--poster': event.image_url ? `url("${img(event.image_url, 480)}")` : 'none' }}>
+      {passStyle.mode === 'custom' ? (
+        <article className={`ps-custom ${pass.checked_in_at ? 'is-in' : ''}`}>
+          <div className="ps-art" style={{ aspectRatio: passStyle.w && passStyle.h ? `${passStyle.w} / ${passStyle.h}` : '4 / 5' }}>
+            <img src={passStyle.image} alt={`${event.title} access card`} />
+            <div className="ps-art-qr" style={{ left: `${passStyle.qr.x * 100}%`, top: `${passStyle.qr.y * 100}%`, width: `${passStyle.qr.s * 100}%` }}>
+              <QRCode value={checkLink(event.slug, pass.id)} size={220} label="Pass QR code" />
+            </div>
+            {pass.checked_in_at && <span className="ps-stamp ps-stamp--art"><b>Checked in</b><small>{new Date(pass.checked_in_at).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</small></span>}
+          </div>
+          <div className="ps-art-foot">
+            <span><b>{pass.name}</b><small>{pass.qty > 1 ? `Admits ${pass.qty}` : 'Admit one'}{start ? ` · ${start.toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}` : ''}</small></span>
+            <span className="ps-no"><b>{pass.id.slice(0, 4).toUpperCase()} {pass.id.slice(4, 8).toUpperCase()}</b><small>Wanda Pass</small></span>
+          </div>
+        </article>
+      ) : (
+      <article className={`ps-ticket ${pass.checked_in_at ? 'is-in' : ''} ${passStyle.theme !== 'wanda' ? `ps-themed ps-theme-${passStyle.theme}` : ''}`} ref={ticketRef}
+        onPointerMove={tilt} onPointerLeave={untilt} style={{ '--poster': event.image_url ? `url("${img(event.image_url, 480)}")` : 'none', ...themeVars(passStyle) }}>
         <span className="ps-glow" aria-hidden="true" />
         <span className="ps-sheen" aria-hidden="true" />
         <div className="ps-poster">
@@ -262,6 +312,7 @@ export default function EventPass() {
           </span>
         )}
       </article>
+      )}
 
       <div className="ps-actions">
         <button className="ui-btn ui-btn--gold" onClick={save}><ArrowDownloadRegular /> Save pass</button>

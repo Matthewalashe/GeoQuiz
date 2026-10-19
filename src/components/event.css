@@ -261,3 +261,38 @@ body:has(.ed-bar) .ui-toast { bottom: calc(150px + env(safe-area-inset-bottom, 0
 .epo--done { display: flex; align-items: center; gap: 12px; }
 .epo--done > span { flex: 1; min-width: 0; }
 .epo-ok { flex: none; font-size: 26px; color: #16a34a; }
+
+/* in-app door scanner (PassScanner.jsx) */
+.psc { position: fixed; inset: 0; z-index: 100000; background: #000; color: #fff; display: grid; }
+.psc-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.psc-frame { position: absolute; left: 50%; top: 46%; width: min(68vw, 300px); aspect-ratio: 1; transform: translate(-50%, -50%); box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45); border-radius: 22px; }
+.psc-frame i { position: absolute; width: 40px; height: 40px; border: 4px solid #F5C518; }
+.psc-frame i:nth-child(1) { left: -2px; top: -2px; border-right: 0; border-bottom: 0; border-radius: 22px 0 0 0; }
+.psc-frame i:nth-child(2) { right: -2px; top: -2px; border-left: 0; border-bottom: 0; border-radius: 0 22px 0 0; }
+.psc-frame i:nth-child(3) { left: -2px; bottom: -2px; border-right: 0; border-top: 0; border-radius: 0 0 0 22px; }
+.psc-frame i:nth-child(4) { right: -2px; bottom: -2px; border-left: 0; border-top: 0; border-radius: 0 0 22px 0; }
+.psc-top { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: space-between; padding: calc(12px + env(safe-area-inset-top)) 14px 12px; background: linear-gradient(rgba(0, 0, 0, 0.6), transparent); }
+.psc-top b { font-weight: 900; }
+.psc-btn { display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.16); color: #fff; font-size: 20px; cursor: pointer; }
+.psc-btn.on { background: #F5C518; color: #0f1419; }
+.psc-hint { position: absolute; left: 16px; right: 16px; bottom: calc(28px + env(safe-area-inset-bottom)); margin: 0; text-align: center; font-weight: 700; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); }
+.psc-result { position: absolute; left: 14px; right: 14px; bottom: calc(20px + env(safe-area-inset-bottom)); display: grid; gap: 4px; padding: 16px 18px; border-radius: 20px; background: #16a34a; color: #fff; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4); animation: psc-pop 0.25s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.psc-result.warn { background: #F5C518; color: #0f1419; }
+.psc-result.bad { background: #dc2626; }
+.psc-result b { font-size: 1.15rem; font-weight: 900; }
+.psc-result small { font-size: 0.9rem; opacity: 0.92; }
+.psc-result .ui-btn { justify-self: start; margin-top: 6px; background: #0f1419; color: #fff; border-color: #0f1419; }
+@keyframes psc-pop { from { transform: translateY(16px) scale(0.96); opacity: 0; } }
+.ed-scan-btn { min-height: 50px; }
+.ed-search { width: 100%; box-sizing: border-box; margin: 4px 0 8px; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; }
+
+/* team invite (TeamJoin.jsx) */
+.tj { max-width: 480px; margin: 0 auto; padding: 16px 16px 120px; }
+.tj-card { display: grid; justify-items: center; gap: 10px; padding: 24px 20px; border-radius: 24px; border: 1px solid var(--border); background: var(--surface); text-align: center; }
+.tj-img { width: 100%; max-height: 200px; object-fit: cover; border-radius: 16px; }
+.tj-role { padding: 4px 12px; border-radius: 999px; background: var(--wanda-gold); color: #0f1419; font-weight: 800; font-size: 0.78rem; }
+.tj-card h1 { margin: 0; font-size: 1.35rem; font-weight: 900; letter-spacing: -0.02em; line-height: 1.2; }
+.tj-card p { margin: 0; color: var(--text-secondary); line-height: 1.5; }
+.tj-go { width: 100%; min-height: 50px; justify-content: center; margin-top: 6px; }
+.tj-link { color: var(--text-secondary); font-weight: 700; font-size: 0.88rem; }
+.tj-err { margin: 0; color: #d93025; font-weight: 700; }

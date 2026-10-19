@@ -232,6 +232,12 @@ export async function buyTickets({ eventId, qty, answers, guest }) {
   return { rsvpId: rsvp_id }
 }
 
+/** Email the access card for a fresh RSVP or ticket (the server checks it's new and sends once). */
+export function emailPass(rsvpId) {
+  if (!rsvpId) return
+  fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'rsvp_pass', to: 'guest', rsvpId }) }).catch(() => {})
+}
+
 // ═══ GUEST SCREENING ═══
 
 /** Screening applies to free events and events paid outside the app. */

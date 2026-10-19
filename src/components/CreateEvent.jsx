@@ -13,6 +13,9 @@ import { uploadFile } from '../lib/cms.js'
 import { shareLink, copyText, toast } from '../lib/share.js'
 import { trackFeature } from '../lib/analytics.js'
 import { FIELD_TYPES, newField, cleanFields, eventLink, ticketSales, myEventPayout, naira } from '../lib/events.js'
+import { LinksEditor, SponsorsEditor, PassDesigner } from './EventExtras.jsx'
+import { cleanSponsors } from '../lib/eventExtras.js'
+import { normalizePassStyle } from '../lib/passThemes.js'
 import QRCode from './ui/QRCode.jsx'
 import { qrPng } from '../lib/qr.js'
 import { FieldInput } from './EventRegister.jsx'
@@ -35,7 +38,8 @@ const BLANK = {
   startDate: '', endDate: '', startTime: '', endTime: '',
   isFree: true, price: '', currency: 'NGN', payMode: 'wanda', paymentLink: '', maxCapacity: '',
   fields: [], visibility: 'public', requireApproval: false,
-  asoEbiDetails: '', asoEbiLink: '', organizerName: '', sponsors: [{ name: '', link: '' }],
+  asoEbiDetails: '', asoEbiLink: '', organizerName: '', sponsors: [{ name: '', link: '', logo: null }],
+  links: {}, passStyle: { mode: 'theme', theme: 'wanda' },
 }
 
 function slugify(title) {
@@ -201,7 +205,8 @@ export default function CreateEvent() {
         await supabase.from('event_categories').upsert({ name: cat, is_custom: true, created_by: session.user.id }, { onConflict: 'name' })
       }
       const slug = slugify(form.title)
-      const sponsors = form.sponsors.filter((s) => s.name.trim()).map((s) => ({ name: s.name.trim(), link: s.link.trim() || null }))
+      const sponsors = cleanSponsors(form.sponsors)
+      const links = Object.fromEntries(Object.entries(form.links || {}).map(([k, v]) => [k, String(v || '').trim()]).filter(([, v]) => v))
       const questions = cleanFields(fields)
       const row = {
         organizer_id: session.user.id,
@@ -234,8 +239,12 @@ export default function CreateEvent() {
         ...(questions.length ? { registration_fields: questions } : {}),
         ...(sellOnWanda ? { pay_in_app: true } : {}),
         ...(form.requireApproval && !sellOnWanda ? { require_approval: true } : {}),
+        ...(Object.keys(links).length ? { links } : {}),
+        pass_style: normalizePassStyle(form.passStyle),
       }
-      const { error: e } = await supabase.from('events').insert(row)
+      let { error: e } = await supabase.from('events').insert(row)
+      // before the 18 October update there are no links or pass designs: publish without them
+      if (e && /links|pass_style/i.test(e.message)) { delete row.links; delete row.pass_style; ({ error: e } = await supabase.from('events').insert(row)) }
       if (e) {
         if (/registration_fields|pay_in_app|require_approval|column/i.test(e.message)) throw new Error('Questions and ticket sales are being switched on. Try again shortly, or publish without them.')
         throw e
@@ -410,15 +419,13 @@ export default function CreateEvent() {
             <label className="ce-logo">{logoUrl ? <img src={logoUrl} alt="Logo preview" /> : <ImageRegular />}<input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; const ed = f && await editImage(f, { title: 'Organiser logo', ratios: ['1:1'], ratio: '1:1', fit: true, round: true, maxSize: 640 }); if (ed) setLogo(ed) }} /></label>
             <input className="ce-in" placeholder="Brand or organiser name" maxLength={80} value={form.organizerName} onChange={(e) => update('organizerName', e.target.value)} />
           </div>
+          <div className="ce-subhead">Website and socials (optional)</div>
+          <LinksEditor value={form.links} onChange={(v) => update('links', v)} />
           <div className="ce-subhead">Sponsors (optional)</div>
-          {form.sponsors.map((s, i) => (
-            <div key={i} className="ce-sponsor">
-              <input className="ce-in" placeholder="Sponsor" maxLength={60} value={s.name} onChange={(e) => update('sponsors', form.sponsors.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
-              <input className="ce-in" placeholder="Website (optional)" maxLength={200} value={s.link} onChange={(e) => update('sponsors', form.sponsors.map((x, j) => (j === i ? { ...x, link: e.target.value } : x)))} />
-              {form.sponsors.length > 1 && <button type="button" className="ce-icon" aria-label="Remove sponsor" onClick={() => update('sponsors', form.sponsors.filter((_, j) => j !== i))}><DismissRegular /></button>}
-            </div>
-          ))}
-          {form.sponsors.length < 10 && <button type="button" className="ce-text-btn" onClick={() => update('sponsors', [...form.sponsors, { name: '', link: '' }])}><AddRegular /> Add sponsor</button>}
+          <SponsorsEditor value={form.sponsors} onChange={(v) => update('sponsors', v)} />
+          <div className="ce-subhead">Access card design</div>
+          <p className="ce-hint">Pick a design for your guests’ passes, or upload your own artwork and place the QR code on it.</p>
+          <PassDesigner value={form.passStyle} onChange={(v) => update('passStyle', v)} title={form.title} />
           <div className="ce-subhead">Aso-ebi or souvenirs (optional)</div>
           <textarea className="ce-in" rows={3} maxLength={1500} placeholder="Colours, fabric, prices, dress code…" value={form.asoEbiDetails} onChange={(e) => update('asoEbiDetails', e.target.value)} />
           <input className="ce-in" placeholder="Where to order: link or WhatsApp number" maxLength={200} value={form.asoEbiLink} onChange={(e) => update('asoEbiLink', e.target.value)} />
@@ -443,6 +450,7 @@ export default function CreateEvent() {
             <div><dt>Questions</dt><dd>{cleanFields(fields).length || 'None'}</dd></div>
             <div><dt>Visibility</dt><dd>{form.visibility === 'public' ? 'Public' : 'Invite only'}</dd></div>
             <div><dt>Guests</dt><dd>{form.requireApproval && !sellOnWanda ? 'You approve each one' : 'Anyone who RSVPs'}</dd></div>
+            <div><dt>Access card</dt><dd>{form.passStyle?.mode === 'custom' ? 'Your own design' : `${(form.passStyle?.theme || 'wanda').replace(/^./, (c) => c.toUpperCase())} design`}</dd></div>
           </dl>
           {error && <p className="ce-err" role="alert">{error}</p>}
         </section>
