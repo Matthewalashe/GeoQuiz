@@ -73,10 +73,16 @@ export const isImageUrl = (url) => typeof url === 'string' && /^(https?:\/\/|\/|
  */
 export function img(url, width = 640) {
   if (!isImageUrl(url)) return ''
-  if (!url.includes(STORAGE) || import.meta.env.DEV) return url
   const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1
+  // Wikimedia Commons photos (imported places): ask Commons for one of its standard thumbnail sizes
+  if (url.includes('commons.wikimedia.org/wiki/Special:FilePath/')) {
+    const w = COMMONS_WIDTHS.find((s) => s >= width * dpr) || 1280
+    return url.replace(/([?&])width=\d+/, `$1width=${w}`).replace(/^([^?]+)$/, `$1?width=${w}`)
+  }
+  if (!url.includes(STORAGE) || import.meta.env.DEV) return url
   return `/api/img?w=${Math.round(width * dpr)}&u=${encodeURIComponent(url)}`
 }
+const COMMONS_WIDTHS = [250, 330, 500, 960, 1280]
 
 /**
  * Safety net for every <img> in the app: if a resized copy fails, try the original once;

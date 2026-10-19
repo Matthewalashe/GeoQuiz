@@ -15,6 +15,7 @@ import { trackFeature } from '../lib/analytics.js'
 import { img } from '../lib/imageOptimizer.js'
 import PhotoGallery, { FullscreenViewer } from './PhotoGallery.jsx'
 import { EmptyState } from './ui/index.jsx'
+import PlaceTile from './PlaceTile.jsx'
 import './business.css'
 
 // a quick game that fits each kind of place
@@ -116,7 +117,7 @@ export default function ListingDetail() {
       <div className={`ld-hero ${photos.length ? '' : 'bz-hero--plain'}`}>
         {photos.length > 0
           ? <PhotoGallery photos={photos} name={listing.name} onPhotoClick={setFullscreenIdx} />
-          : <div className="bd-brandhero"><span className="bd-brandhero-ini">{listing.name.charAt(0).toUpperCase()}</span></div>}
+          : <div className="bd-brandhero pt-hero"><PlaceTile category={listing.category} label={listing.subcategory || listing.category} size="lg" /></div>}
         <div className="ld-hero-overlay">
           <button className="ld-back-btn" onClick={() => goBack(navigate, '/explore')} aria-label="Back"><ArrowLeftRegular fontSize={20} /></button>
           <div className="ld-hero-actions">
@@ -183,7 +184,7 @@ export default function ListingDetail() {
               <div className="bz-similar">
                 {similar.map((s) => (
                   <Link key={s.id} to={`/explore/${s.id}`} className="bz-similar-card">
-                    {s.photos?.[0] ? <img src={img(s.photos[0], 320)} alt="" loading="lazy" decoding="async" /> : <span className="bz-similar-ph">{s.name.charAt(0)}</span>}
+                    <span className="bz-similar-img"><PlaceTile category={s.category} size="sm" />{s.photos?.[0] && <img src={img(s.photos[0], 320)} alt="" loading="lazy" decoding="async" />}</span>
                     <b>{s.name}</b>
                     <small>{s.area}</small>
                   </Link>

@@ -11,6 +11,7 @@ import { copyText, toast } from '../lib/share.js'
 import { PASS_THEMES, normalizePassStyle } from '../lib/passThemes.js'
 import { linkHref } from '../lib/eventExtras.js'
 import { WhatsAppIcon } from './PlaceParts.jsx'
+import './create.css' // shared field styles (ce-in, ce-hint…): the team panel also shows on the event page
 import './eventExtras.css'
 
 // ── Links: the event's or organiser's website and socials ──

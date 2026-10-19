@@ -208,6 +208,7 @@ function CrudSection({ table, profile }) {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
+  const [show, setShow] = useState('all') // listings: all | published | draft | nophoto | imported
   const [modal, setModal] = useState(null) // null | 'create' | row object
   const [form, setForm] = useState({})
   const [saving, setSaving] = useState(false)
@@ -362,14 +363,30 @@ function CrudSection({ table, profile }) {
     setForm(f => ({ ...f, photos: [...existing, url.trim()] }))
   }
 
+  const hasPhoto = (r) => (Array.isArray(r.photos) ? r.photos.length > 0 : !!r.photos && r.photos !== '[]' && r.photos !== '{}')
+  const SHOW = {
+    published: (r) => r.status === 'published',
+    draft: (r) => r.status === 'draft',
+    nophoto: (r) => !hasPhoto(r),
+    imported: (r) => String(r.id).startsWith('osm-'),
+  }
   const filtered = rows.filter(r =>
-    !search || Object.values(r).some(v => String(v).toLowerCase().includes(search.toLowerCase()))
+    (show === 'all' || !SHOW[show] || SHOW[show](r)) &&
+    (!search || Object.values(r).some(v => String(v).toLowerCase().includes(search.toLowerCase())))
   )
 
   return (
     <>
       <div className="admin-toolbar">
         <input className="admin-search" placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} />
+        {table === 'cms_listings' && (
+          <select className="admin-search admin-show" value={show} onChange={e => setShow(e.target.value)} aria-label="Show">
+            <option value="all">All ({rows.length})</option>
+            {[['published', 'Published'], ['draft', 'Drafts'], ['nophoto', 'No photo yet'], ['imported', 'Imported from map']].map(([k, label]) => (
+              <option key={k} value={k}>{label} ({rows.filter(SHOW[k]).length})</option>
+            ))}
+          </select>
+        )}
         {canCreate && <button className="admin-btn admin-btn-primary" onClick={openCreate}>+ Add New</button>}
       </div>
 

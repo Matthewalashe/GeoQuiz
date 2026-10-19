@@ -1,6 +1,7 @@
 /* Create event (CreateEvent.jsx) */
 .ce { max-width: 640px; margin: 0 auto; padding: 6px 16px calc(150px + env(safe-area-inset-bottom)); color: var(--text); }
-.ce span, .ce small, .ce b { font-size: inherit; }
+/* zero specificity, so the shared editors (links, sponsors, card designs) keep their own sizes */
+:where(.ce) span, :where(.ce) small, :where(.ce) b { font-size: inherit; }
 .ce-top { display: flex; align-items: center; gap: 10px; padding: 6px 0 10px; }
 .ce-top > span { display: flex; flex-direction: column; }
 .ce-top small { color: var(--text-secondary); font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; }
@@ -59,8 +60,10 @@ textarea.ce-in { resize: vertical; min-height: 84px; }
 .ce-card em { position: absolute; top: 12px; right: 12px; padding: 2px 8px; border-radius: 999px; background: var(--wanda-gold); color: var(--on-gold); font-style: normal; font-weight: 800; font-size: 0.68rem; }
 .ce-card.on { border-color: var(--text); box-shadow: inset 0 0 0 1.5px var(--text); }
 .ce-card:disabled { opacity: 0.55; cursor: not-allowed; }
-.ce-money { display: flex; align-items: stretch; gap: 6px; }
+.ce-money, .ce-f > .ce-money { display: flex; align-items: stretch; gap: 6px; }
+.ce-money .ce-in { flex: 1; min-width: 0; }
 .ce-money i, .ce-money select { flex: none; display: grid; place-items: center; min-width: 48px; border-radius: 14px; border: 1px solid var(--border-strong); background: var(--surface-container); color: var(--text); font: inherit; font-style: normal; font-weight: 800; }
+.ce-money select { appearance: none; -webkit-appearance: none; height: auto; padding: 0 10px; text-align: center; text-align-last: center; cursor: pointer; }
 .ce-hint { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--wanda-gold-soft); font-size: 0.9rem; line-height: 1.5; }
 
 /* question builder */
@@ -142,9 +145,12 @@ body:has(.ce-foot) .ui-toast { bottom: calc(150px + env(safe-area-inset-bottom, 
 .cq-rule { display: grid; gap: 8px; }
 .cq-rule > b { font-size: 0.84rem; }
 .cq-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.86rem; }
-.cq-inline select, .cq-inline input, .cq-msg { padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; }
-.cq-inline input { width: 84px; }
-.cq-msg { width: 100%; box-sizing: border-box; }
+.cq-inline select, .cq-inline input, .cq-msg { box-sizing: border-box; min-height: 44px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 0.95rem; }
+.cq-inline select { flex: 1 1 180px; min-width: 0; }
+.cq-inline input { flex: 0 0 88px; width: 88px; }
+.cq-inline > span { color: var(--text-secondary); }
+.cq-msg-f { display: grid; gap: 6px; font-size: 0.84rem; font-weight: 700; }
+.cq-msg { width: 100%; resize: vertical; line-height: 1.4; font-weight: 500; }
 .cq-allowed { display: flex; flex-wrap: wrap; gap: 6px; }
 .cq-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); font-size: 0.84rem; cursor: pointer; }
 

@@ -13,6 +13,7 @@ import { trackFeature } from '../lib/analytics.js'
 import { isLive } from '../lib/plans.js'
 import TransitLayers from './TransitLayers.jsx'
 import { EmptyState } from './ui/index.jsx'
+import PlaceTile from './PlaceTile.jsx'
 import './explore.css'
 
 const LAGOS_CENTER = [6.52, 3.4]
@@ -79,7 +80,9 @@ async function loadPlaces() {
       isBusiness: true,
     }
   })
-  return [...places, ...businesses]
+  // places with a photo first (most imported places have none yet); the order within each stays as loaded
+  const all = [...places, ...businesses]
+  return [...all.filter((l) => l.photos.length), ...all.filter((l) => !l.photos.length)]
 }
 
 export default function Explore() {
@@ -204,7 +207,8 @@ export default function Explore() {
                 {filtered.map((l) => (
                   <Link key={`${l.isBusiness ? 'b' : 'p'}-${l.id}`} to={l.path} className="xp-card">
                     <div className="xp-card-img">
-                      {l.photos?.[0] ? <img src={img(l.photos[0], 320)} alt="" loading="lazy" decoding="async" /> : <span className="xp-card-ini">{l.name.charAt(0)}</span>}
+                      <PlaceTile category={l.category} label={l.subcategory || l.category} />
+                      {l.photos?.[0] && <img src={img(l.photos[0], 320)} alt="" loading="lazy" decoding="async" />}
                       {l.is_wanda_pick && <span className="xp-badge xp-badge--gold">Wanda pick</span>}
                       {l.accepts_payments && <span className="xp-badge"><CheckmarkCircleFilled /> Pays on Wanda</span>}
                     </div>

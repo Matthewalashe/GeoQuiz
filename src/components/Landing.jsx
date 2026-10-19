@@ -12,6 +12,7 @@ import {
   FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular, WrenchRegular,
   StoreMicrosoftRegular, CheckmarkStarburstFilled,
 } from '@fluentui/react-icons'
+import PlaceTile from './PlaceTile.jsx'
 import './home.css'
 
 /**
@@ -57,11 +58,12 @@ function Section({ title, link, linkText = 'See all', children }) {
 const Skeletons = ({ n = 3, className }) => Array.from({ length: n }, (_, i) => <div key={i} className={`${className} ho-skel`} aria-hidden="true" />)
 
 /** A place, event or shop picture card. */
-function Card({ to, image, title, meta, badge }) {
+function Card({ to, image, title, meta, badge, category }) {
   return (
     <Link to={to} className="ho-card">
       <div className="ho-card-img">
-        {image ? <img src={img(image, 480)} alt="" loading="lazy" decoding="async" onError={hide} /> : <StoreMicrosoftRegular className="ho-card-ph" />}
+        {category ? <PlaceTile category={category} /> : !image && <StoreMicrosoftRegular className="ho-card-ph" />}
+        {image && <img src={img(image, 480)} alt="" loading="lazy" decoding="async" onError={hide} />}
         {badge}
       </div>
       <b>{title}</b>
@@ -134,8 +136,10 @@ export default function Landing({ session, profile }) {
   // popular places: a fresh pick from the well-rated ones every day
   const popular = useMemo(() => {
     if (!places) return null
-    const good = places.filter((p) => (p.rating || 0) >= 4)
-    const pool = good.length >= 20 ? good : [...places].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 60)
+    // only places with a photo make the front page
+    const pictured = places.filter((p) => parseStringArray(p.photos).length)
+    const good = pictured.filter((p) => (p.rating || 0) >= 4)
+    const pool = good.length >= 20 ? good : [...pictured].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 60)
     return dailyShuffle(pool, 'places').slice(0, 10)
   }, [places])
 
@@ -232,7 +236,7 @@ export default function Landing({ session, profile }) {
         <div className="ho-row">
           {popular === null ? <Skeletons className="ho-card" />
             : popular.map((l) => (
-              <Card key={l.id} to={`/explore/${l.id}`} image={l.photos?.[0]} title={l.name}
+              <Card key={l.id} to={`/explore/${l.id}`} image={l.photos?.[0]} title={l.name} category={l.category}
                 meta={[l.subcategory || l.category, l.area].filter(Boolean).join(' · ')}
                 badge={l.rating > 0 && <span className="ho-badge"><StarFilled /> {Number(l.rating).toFixed(1)}</span>} />
             ))}

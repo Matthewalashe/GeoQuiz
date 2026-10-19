@@ -49,9 +49,18 @@
 .bm-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .bm-actions .ui-btn { min-height: 36px; padding: 0 12px; font-size: 0.85rem; }
 .bm-form { display: grid; gap: 10px; padding: 14px; border-radius: 18px; background: var(--surface-container); }
-.bm-form label { display: grid; gap: 4px; font-weight: 700; font-size: 0.86rem; }
-.bm-form input, .bm-form select, .bm-form textarea { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; }
-.bm-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* only the editor's own fields: the payment toggle and question editor inside keep their own layout */
+.bm-form { min-width: 0; }
+.bm-form > label, .bm-two > label { display: grid; gap: 4px; min-width: 0; font-weight: 700; font-size: 0.86rem; }
+.bm-form > label > :is(input, select, textarea), .bm-two > label > :is(input, select) {
+  box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-weight: 500;
+}
+.bm-form > label > small { color: var(--text-secondary); font-weight: 600; overflow-wrap: anywhere; }
+.bm-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.bm-day input[type=time] { box-sizing: border-box; min-height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; }
+.bm-pay > .bk-fine { font-size: 0.8rem; }
+.bm-form .cq { background: var(--bg); }
 .bm-hours { display: grid; gap: 6px; }
 .bm-day { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 700; font-size: 0.86rem; }
 .bm-day > label:first-child { display: flex; flex-direction: row; align-items: center; gap: 6px; width: 70px; }

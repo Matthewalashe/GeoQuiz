@@ -460,3 +460,5 @@ a.act-time:hover { color: #F5C518; }
 .pr-row label { display: flex; flex-direction: column; gap: 4px; color: #94a3b8; font-size: 0.78rem; }
 .pr-row input { padding: 0.5rem 0.65rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: #e2e8f0; font: inherit; font-size: 0.9rem; }
 @media (max-width: 640px) { .pr-row { grid-template-columns: 1fr 1fr; } }
+.admin-show { flex: 0 0 auto; width: auto; max-width: 220px; cursor: pointer; }
+.admin-show option { background: #0f1419; color: #e2e8f0; }

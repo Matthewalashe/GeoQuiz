@@ -1,0 +1,20 @@
+/* PlaceTile.jsx: category tile behind place photos */
+.pt {
+  position: absolute; inset: 0; z-index: 0; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 10px;
+  background: radial-gradient(circle at 30% 20%, var(--wanda-gold-soft, rgba(245, 197, 24, 0.18)), transparent 60%), var(--surface-container);
+  color: var(--text); text-align: center;
+}
+.pt i { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--bg); font-size: 26px; font-style: normal; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+.pt small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+.pt--sm i { width: 40px; height: 40px; font-size: 20px; }
+.pt--lg i { width: 76px; height: 76px; font-size: 38px; }
+.pt--lg small { font-size: 0.8rem; }
+/* the photo sits above the tile */
+.pt ~ img, .pt + img { position: relative; z-index: 1; }
+/* place page header when there is no photo yet */
+.bz-hero--plain .bd-brandhero.pt-hero { position: relative; display: block; height: 220px; padding: 0; overflow: hidden; }
+/* "Similar places" thumbnails */
+.bz-similar-img { position: relative; display: block; aspect-ratio: 4 / 3; margin-bottom: 6px; border-radius: 12px; overflow: hidden; }
+.bz-similar-card .bz-similar-img img { width: 100%; height: 100%; margin: 0; border-radius: 0; }
+/* badges on the photo stay on top */
+.xp-card-img .xp-badge, .ho-card-img .ho-badge { z-index: 2; }

@@ -47,9 +47,19 @@ const BLANK = {
 }
 const localDate = (iso) => { if (!iso) return ''; const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
+/** Bank details from events saved before they were stored as fields ("Bank · 0123456789 · Name\nnote", or free text). */
+function legacyPay(link) {
+  if (!link || /^https?:\/\//i.test(link.trim())) return {}
+  const [first, ...rest] = String(link).split('\n')
+  const parts = first.split(' · ')
+  if (parts.length === 3) return { bank: parts[0], account_number: parts[1], account_name: parts[2], note: rest.join('\n') }
+  const m = first.match(/^(.*?)[\s,:-]*(\d{10})[\s,:-]*(.*)$/)
+  return m ? { bank: m[1].trim(), account_number: m[2], account_name: m[3].trim(), note: rest.join('\n') } : { note: link }
+}
+
 /** An event row as the wizard's form (for editing). */
 function formFromEvent(ev) {
-  const pd = ev.pay_details || {}
+  const pd = ev.pay_details || legacyPay(ev.payment_link)
   return {
     ...BLANK,
     category: ev.category || '', title: ev.title || '', description: ev.description || '',
@@ -146,7 +156,12 @@ export function QuestionEditor({ field, index, count, onChange, onRemove, onMove
                   ))}
                 </div>
               )}
-              {rule?.op && <input className="cq-msg" maxLength={200} value={rule.message || ''} placeholder="Message for people who can’t continue, e.g. Sorry, this event is for 18+" onChange={(e) => setRule({ message: e.target.value })} />}
+              {rule?.op && (
+                <label className="cq-msg-f">
+                  <span>What people who can’t continue see</span>
+                  <textarea className="cq-msg" rows={2} maxLength={200} value={rule.message || ''} placeholder="e.g. Sorry, this event is only for people aged 18 and over." onChange={(e) => setRule({ message: e.target.value })} />
+                </label>
+              )}
             </div>
           )}
           {conditionals.length > 0 && (
