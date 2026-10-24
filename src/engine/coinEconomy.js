@@ -2,14 +2,14 @@
  * WANDA MONEY
  *  - Wanda Coins (wallets.coins): the game currency. Earned in games, bought with Naira at
  *    ₦1 = 10 coins, spent in games. Coins never turn back into Naira.
- *  - Naira (wallets.naira): real money, added with Paystack, spent on Wanda services
+ *  - Naira (wallets.naira): real money, added with Flutterwave, spent on Wanda services
  *    (coins, ads, billboards, shops). No withdrawals. Paying a business goes through
- *    Paystack straight to that business, not through this wallet.
+ *    Flutterwave straight to that business, not through this wallet.
  *
  * Signed in: the server wallet is the source of truth. Coin changes apply locally at once so
  * the UI stays snappy, then the server answers with the real balance and we reconcile to it.
  * Rewards go through wallet_reward (capped per day on the server), spending through
- * wallet_spend, top-ups only through Paystack + /api/paystack-verify.
+ * wallet_spend, top-ups only through Flutterwave + /api/wallet-verify.
  *
  * Guests: a local play balance of coins that is replaced by the server balance on sign-in.
  */
@@ -212,7 +212,7 @@ export function resetGuestWallet() {
   if (before !== GUEST_START) announce(GUEST_START, GUEST_START - before, 'signed_out')
 }
 
-// ── Top-ups (real money via Paystack) ──
+// ── Top-ups (real money via Flutterwave) ──
 
 export const TOPUP_MIN = 100
 export const TOPUP_MAX = 200000
@@ -223,11 +223,11 @@ export async function topupAccount() {
   return s?.email ? { userId: s.userId, email: s.email, token: s.token } : null
 }
 
-/** After Paystack reports success, have our server confirm with Paystack and credit the wallet. */
+/** After the checkout reports success, have our server confirm with Flutterwave and credit the wallet. */
 export async function confirmTopup(reference) {
   const s = await serverUser()
   if (!s) throw new Error('Please sign in again')
-  const r = await fetch('/api/paystack-verify', {
+  const r = await fetch('/api/wallet-verify', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.token}` },
     body: JSON.stringify({ reference }),

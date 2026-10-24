@@ -85,7 +85,7 @@ export default function BookingPage() {
     if (problem) return setError(problem)
     setSaving(true)
     try {
-      // paid on Wanda (recommended): Paystack opens in the app; otherwise booked straight away
+      // paid on Wanda (recommended): the checkout opens in the app; otherwise booked straight away
       const paysNow = page.pay_online && page.price > 0
       const r = paysNow
         ? await payBooking({ pageId: page.id, start: slot, answers, guest: me ? null : guest, note }).then((x) => ({ id: x.bookingId }))
@@ -189,7 +189,7 @@ export default function BookingPage() {
           <label className="er-q"><span>Anything to share before the meeting?</span><textarea rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional" /></label>
           {error && <p className="er-err" role="alert">{error}</p>}
           <button className="ui-btn ui-btn--primary bk-go" disabled={saving}>{saving ? (page.pay_online && page.price > 0 ? 'Waiting for payment…' : 'Booking…') : page.pay_online && page.price > 0 ? `Pay ${naira(page.price)} and book` : 'Confirm booking'}</button>
-          {page.pay_online && page.price > 0 && <small className="bk-fine">Card, transfer or USSD, by Paystack. Your time is held while you pay.</small>}
+          {page.pay_online && page.price > 0 && <small className="bk-fine">Card, transfer or USSD, by Flutterwave. Your time is held while you pay.</small>}
           {!me && <p className="bk-fine">Have an account? <Link to={`/auth?redirect=${encodeURIComponent(`/book/${page.slug}`)}`}>Sign in</Link> to get reminders on your phone.</p>}
         </form>
       )}

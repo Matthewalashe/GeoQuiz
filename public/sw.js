@@ -41,7 +41,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request
   if (req.method !== 'GET') return
   const url = new URL(req.url)
-  if (url.origin !== self.location.origin) return // Supabase, Paystack, fonts, maps: browser default
+  if (url.origin !== self.location.origin) return // Supabase, Flutterwave, fonts, maps: browser default
   // resized images: immutable per URL, so cache-first and keep them
   if (url.pathname === '/api/img') {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => { if (res.ok && res.type === 'basic') put(MEDIA, req, res, 400); return res })))

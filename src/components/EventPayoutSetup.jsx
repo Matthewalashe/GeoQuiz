@@ -6,7 +6,7 @@ import './event.css'
 
 /**
  * Where an organiser's ticket money goes. Connected once, used for all their events:
- * Paystack pays each sale into this account and Wanda keeps its commission.
+ * Flutterwave pays each sale into this account and Wanda keeps its commission.
  */
 export default function EventPayoutSetup({ payout, commission = 5, onConnected }) {
   const [open, setOpen] = useState(!payout)
@@ -52,7 +52,7 @@ export default function EventPayoutSetup({ payout, commission = 5, onConnected }
         <CheckmarkCircleFilled className="epo-ok" />
         <span>
           <b>Ticket money goes to {payout.bank_name || 'your bank'} ····{payout.account_last4}</b>
-          <small>{payout.account_name}. Wanda keeps {Number(payout.percentage_charge)}% of each sale; Paystack pays the rest to you.</small>
+          <small>{payout.account_name}. Wanda keeps {Number(payout.percentage_charge)}% of each sale; Flutterwave pays the rest to you.</small>
         </span>
         <button type="button" className="ui-btn" onClick={() => setOpen(true)}>Change</button>
       </div>
@@ -61,7 +61,7 @@ export default function EventPayoutSetup({ payout, commission = 5, onConnected }
 
   return (
     <div className="epo">
-      <div className="epo-head"><BuildingBankRegular /><span><b>Where should we pay you?</b><small>Ticket sales settle straight into this account through Paystack, usually the next working day. Wanda keeps {commission}%.</small></span></div>
+      <div className="epo-head"><BuildingBankRegular /><span><b>Where should we pay you?</b><small>Ticket sales settle straight into this account through Flutterwave, usually the next working day. Wanda keeps {commission}%.</small></span></div>
       <label className="epo-field">
         <span>Bank</span>
         <select value={bank} onChange={(e) => { setBank(e.target.value); setName(null); if (acct.length === 10) setState('resolving') }}>

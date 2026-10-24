@@ -484,7 +484,7 @@ export default function EventDetail() {
               <div className="ed-tools">
                 {isOwner && inApp && payout === null && sales.enabled && (
                   <>
-                    <div className="ed-card ed-warn"><WarningRegular /><span><b>Connect your bank to sell tickets</b><small>People can’t buy tickets until you add the account Paystack pays into.</small></span></div>
+                    <div className="ed-card ed-warn"><WarningRegular /><span><b>Connect your bank to sell tickets</b><small>People can’t buy tickets until you add the account Flutterwave pays into.</small></span></div>
                     <EventPayoutSetup commission={sales.commission} onConnected={setPayout} />
                   </>
                 )}

@@ -1,17 +1,17 @@
-// /api/event-payments?action=…: tickets paid in the app, settled by Paystack straight to the
+// /api/event-payments?action=…: tickets paid in the app, settled by Flutterwave straight to the
 // organiser's bank. Wanda keeps WANDA_COMMISSION_PERCENT (default 5%) of each sale.
 //   GET  status                                        → { enabled, commission }
 //   GET  banks                                         → Nigerian banks for the payout form
 //   POST resolve  { bank_code, account_number }        → the account name (organiser confirms it)
-//   POST connect  { bank_code, account_number }        → creates/updates the organiser's Paystack subaccount
-//   POST checkout { event_id, qty, answers, guest? }   → holds the places + Paystack access code
-//   POST confirm  { reference }                        → verifies with Paystack and issues the pass
-//   POST book_checkout { page_id, start, answers, guest?, note } → holds the slot + Paystack access code
-//   POST book_confirm  { reference }                   → verifies with Paystack and confirms the booking
+//   POST connect  { bank_code, account_number }        → creates/updates the organiser's Flutterwave subaccount
+//   POST checkout { event_id, qty, answers, guest? }   → holds the places + what the app needs to open the checkout
+//   POST confirm  { reference }                        → verifies with Flutterwave and issues the pass
+//   POST book_checkout { page_id, start, answers, guest?, note } → holds the slot + the checkout
+//   POST book_confirm  { reference }                   → verifies with Flutterwave and confirms the booking
 // resolve and connect need Authorization: Bearer <Supabase access token>; checkout works for
 // guests too (they give a name and email).
 import { supabaseConfigured, userFromToken, serviceRest, serviceRpc } from './_supabase.js'
-import { paystack, paystackConfigured, banks, resolveAccount, markTicketPaid, markBookingPaid, COMMISSION_PERCENT, ORDER_MIN, ORDER_MAX } from './_payments.js'
+import { paymentsConfigured, verifyTransaction, checkoutFor, upsertSubaccount, profilePhone, banks, resolveAccount, markTicketPaid, markBookingPaid, COMMISSION_PERCENT, ORDER_MIN, ORDER_MAX } from './_payments.js'
 
 const bad = (res, code, error) => res.status(code).json({ error })
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -29,7 +29,7 @@ const HOLD_ERRORS = {
 
 export default async function handler(req, res) {
   const action = String(req.query?.action || '')
-  const enabled = supabaseConfigured() && paystackConfigured()
+  const enabled = supabaseConfigured() && paymentsConfigured()
   if (req.method === 'GET' && action === 'status') {
     res.setHeader('Cache-Control', 'public, max-age=300')
     return res.status(200).json({ enabled, commission: COMMISSION_PERCENT })
@@ -51,19 +51,15 @@ export default async function handler(req, res) {
       if (action === 'resolve') return res.status(200).json({ account_number, account_name })
       const bank = (await banks()).find((b) => b.code === String(body.bank_code))
       const [profile] = await serviceRest(`profiles?id=eq.${user.id}&select=full_name,username`)
-      const [existing] = await serviceRest(`event_payouts?organizer_id=eq.${user.id}&select=subaccount_code`)
-      const payload = {
-        business_name: `${profile?.full_name || profile?.username || account_name} (Wanda events)`.slice(0, 100),
-        settlement_bank: String(body.bank_code), account_number, percentage_charge: COMMISSION_PERCENT, primary_contact_email: user.email,
-      }
-      const sub = existing
-        ? await paystack(`/subaccount/${existing.subaccount_code}`, { method: 'PUT', body: payload })
-        : await paystack('/subaccount', { method: 'POST', body: payload })
+      const subaccount = await upsertSubaccount({
+        bankCode: body.bank_code, accountNumber: account_number, email: user.email,
+        name: `${profile?.full_name || profile?.username || account_name} (Wanda events)`, phone: (await profilePhone(user.id)) || body.phone,
+      })
       await serviceRest('event_payouts', {
         method: 'POST',
         body: {
           organizer_id: user.id, bank_code: String(body.bank_code), bank_name: bank?.name || null, account_last4: account_number.slice(-4),
-          account_name, subaccount_code: sub.subaccount_code || existing.subaccount_code, percentage_charge: COMMISSION_PERCENT, updated_at: new Date().toISOString(),
+          account_name, subaccount_code: subaccount, percentage_charge: COMMISSION_PERCENT, updated_at: new Date().toISOString(),
         },
       })
       return res.status(200).json({ ok: true, account_name, bank_name: bank?.name, account_last4: account_number.slice(-4), commission: COMMISSION_PERCENT })
@@ -102,27 +98,18 @@ export default async function handler(req, res) {
           : hold?.reason === 'full' && hold.left > 0 ? `Only ${hold.left} ${hold.left === 1 ? 'place' : 'places'} left` : HOLD_ERRORS[hold?.reason] || 'Could not reserve your place'
         return bad(res, 400, msg)
       }
-      let tx
-      try {
-        tx = await paystack('/transaction/initialize', {
-          method: 'POST',
-          body: {
-            email, amount: amount * 100, currency: 'NGN', reference,
-            subaccount: payout.subaccount_code, bearer: 'subaccount',
-            metadata: { purpose: 'ticket', event_id: ev.id, rsvp_id: hold.id, user_id: user?.id || null, qty },
-          },
-        })
-      } catch (e) {
-        await serviceRpc('event_mark_failed', { p_reference: reference }).catch(() => null)
-        throw e
-      }
-      return res.status(200).json({ access_code: tx.access_code, reference, rsvp_id: hold.id, amount })
+      const checkout = checkoutFor({
+        reference, amount, email, name: guest?.name, phone: guest?.phone, subaccount: payout.subaccount_code, title: ev.title,
+        meta: { purpose: 'ticket', event_id: ev.id, rsvp_id: hold.id, user_id: user?.id || null, qty },
+      })
+      return res.status(200).json({ checkout, reference, rsvp_id: hold.id, amount })
     }
 
     if (action === 'confirm') {
       const reference = String(body.reference || '')
       if (!/^wev_[a-z0-9_]{6,60}$/i.test(reference)) return bad(res, 400, 'Payment not found')
-      const tx = await paystack(`/transaction/verify/${encodeURIComponent(reference)}`)
+      const tx = await verifyTransaction(reference)
+      if (!tx) return bad(res, 400, 'Payment not found yet')
       const r = await markTicketPaid(tx)
       return res.status(200).json({ ok: true, rsvp_id: r.id, reference })
     }
@@ -157,24 +144,18 @@ export default async function handler(req, res) {
         const msg = { taken: 'Someone just booked that time. Pick another.', too_soon: 'That time is too soon.', too_far: 'That’s too far ahead.', outside_hours: 'That time isn’t available.', name_required: 'Enter your name', bad_email: 'Enter a valid email', ineligible: hold?.message || 'Sorry, this isn’t open to you.' }[hold?.reason]
         return bad(res, 400, hold?.reason === 'missing_answer' ? `Answer “${hold.field}” first` : msg || 'Could not hold that time')
       }
-      let tx
-      try {
-        tx = await paystack('/transaction/initialize', {
-          method: 'POST',
-          body: { email, amount: amount * 100, currency: 'NGN', reference, subaccount: payout.subaccount_code, bearer: 'subaccount',
-            metadata: { purpose: 'booking', page_id: pg.id, booking_id: hold.id, user_id: user?.id || null } },
-        })
-      } catch (e) {
-        await serviceRpc('booking_mark_failed', { p_reference: reference }).catch(() => null)
-        throw e
-      }
-      return res.status(200).json({ access_code: tx.access_code, reference, booking_id: hold.id, amount })
+      const checkout = checkoutFor({
+        reference, amount, email, name: guest.name, phone: guest.phone, subaccount: payout.subaccount_code, title: pg.title,
+        meta: { purpose: 'booking', page_id: pg.id, booking_id: hold.id, user_id: user?.id || null },
+      })
+      return res.status(200).json({ checkout, reference, booking_id: hold.id, amount })
     }
 
     if (action === 'book_confirm') {
       const reference = String(body.reference || '')
       if (!/^wbk_[a-z0-9_]{6,60}$/i.test(reference)) return bad(res, 400, 'Payment not found')
-      const tx = await paystack(`/transaction/verify/${encodeURIComponent(reference)}`)
+      const tx = await verifyTransaction(reference)
+      if (!tx) return bad(res, 400, 'Payment not found yet')
       const r = await markBookingPaid(tx)
       return res.status(200).json({ ok: true, booking_id: r.id, reference })
     }

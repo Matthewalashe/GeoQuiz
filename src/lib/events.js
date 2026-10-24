@@ -1,6 +1,6 @@
 // Events: timing, RSVPs, registration questions, passes and paid tickets.
 import { supabase } from './supabase.js'
-import { loadPaystack, PAYSTACK_PUBLIC_KEY } from './paystack.js'
+import { openCheckout, PAY_PUBLIC_KEY } from './flutterwave.js'
 
 export const SITE = 'https://visitnaija.online'
 export const eventLink = (slug) => `${SITE}/pass/${slug}`
@@ -66,7 +66,7 @@ export function money(event) {
   if (!p) return 'Ask the organiser'
   return `${SYMBOL[event.currency] || '₦'}${p.toLocaleString('en-NG')}`
 }
-/** Tickets are bought inside Wanda (Paystack), not arranged with the organiser. */
+/** Tickets are bought inside Wanda (Flutterwave), not arranged with the organiser. */
 export const paysInApp = (e) => !!e?.pay_in_app && !e.is_free && Number(e.price) > 0
 
 /** A calendar file people can add to their phone's calendar. */
@@ -240,7 +240,7 @@ export function savedPass(slug) {
   try { return JSON.parse(localStorage.getItem(PASSES) || '{}')[slug] || null } catch { return null }
 }
 
-// ── Paid tickets (Paystack straight to the organiser; Wanda keeps a commission) ──
+// ── Paid tickets (Flutterwave straight to the organiser; Wanda keeps a commission) ──
 
 const PAY_API = '/api/event-payments'
 async function accessToken() {
@@ -260,7 +260,7 @@ async function payCall(action, body, { auth = true } = {}) {
 let statusPromise = null
 /** { enabled, commission }: whether tickets can be sold in the app right now. */
 export function ticketSales() {
-  if (!PAYSTACK_PUBLIC_KEY) return Promise.resolve({ enabled: false, commission: 5 })
+  if (!PAY_PUBLIC_KEY) return Promise.resolve({ enabled: false, commission: 5 })
   if (!statusPromise) statusPromise = payCall('status').catch(() => ({ enabled: false, commission: 5 }))
   return statusPromise
 }
@@ -273,19 +273,12 @@ export async function myEventPayout() {
 }
 
 /**
- * Buy tickets: reserves the places, opens Paystack, then has our server confirm the charge.
- * Resolves with { rsvpId }; rejects with { cancelled: true } if the buyer closes Paystack.
+ * Buy tickets: reserves the places, opens the checkout, then has our server confirm the charge.
+ * Resolves with { rsvpId }; rejects with { cancelled: true } if the buyer closes the checkout.
  */
 export async function buyTickets({ eventId, qty, answers, guest }) {
-  const { access_code, reference, rsvp_id } = await payCall('checkout', { event_id: eventId, qty, answers, guest })
-  const PaystackPop = await loadPaystack()
-  await new Promise((resolve, reject) => {
-    new PaystackPop().resumeTransaction(access_code, {
-      onSuccess: resolve,
-      onCancel: () => reject(Object.assign(new Error('Payment cancelled'), { cancelled: true })),
-      onError: (e) => reject(new Error(e?.message || 'Payment could not start')),
-    })
-  })
+  const { checkout, reference, rsvp_id } = await payCall('checkout', { event_id: eventId, qty, answers, guest })
+  await openCheckout(checkout)
   // the webhook also confirms it, so a dropped connection here still ends with a valid pass
   for (let i = 0; i < 3; i++) {
     try { const r = await payCall('confirm', { reference }, { auth: false }); return { rsvpId: r.rsvp_id || rsvp_id } } catch (e) {
@@ -302,17 +295,10 @@ export function emailPass(rsvpId) {
   fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'rsvp_pass', to: 'guest', rsvpId }) }).catch(() => {})
 }
 
-/** Pay for a booking on Paystack, then confirm it. Resolves { bookingId }. */
+/** Pay for a booking (Flutterwave checkout), then confirm it. Resolves { bookingId }. */
 export async function payBooking({ pageId, start, answers, guest, note }) {
-  const { access_code, reference, booking_id } = await payCall('book_checkout', { page_id: pageId, start: start.toISOString(), answers, guest, note })
-  const PaystackPop = await loadPaystack()
-  await new Promise((resolve, reject) => {
-    new PaystackPop().resumeTransaction(access_code, {
-      onSuccess: resolve,
-      onCancel: () => reject(Object.assign(new Error('Payment cancelled'), { cancelled: true })),
-      onError: (e) => reject(new Error(e?.message || 'Payment could not start')),
-    })
-  })
+  const { checkout, reference, booking_id } = await payCall('book_checkout', { page_id: pageId, start: start.toISOString(), answers, guest, note })
+  await openCheckout(checkout)
   for (let i = 0; i < 3; i++) {
     try { const r = await payCall('book_confirm', { reference }, { auth: false }); return { bookingId: r.booking_id || booking_id } } catch (e) {
       if (i === 2) throw new Error(`${e.message}. If you were charged, your booking is confirmed shortly.`, { cause: e })

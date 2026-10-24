@@ -3,7 +3,7 @@ import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { Link } from 'react-router-dom'
 import { DismissRegular, CheckmarkCircleRegular, LockClosedRegular, ChatRegular, AddRegular, SubtractRegular } from '@fluentui/react-icons'
 import { payBusiness } from '../lib/payments.js'
-import { PAYSTACK_PUBLIC_KEY } from '../lib/paystack.js'
+import { PAY_PUBLIC_KEY } from '../lib/flutterwave.js'
 import { trackFeature } from '../lib/analytics.js'
 import './WalletSheet.css'
 
@@ -11,7 +11,7 @@ const naira = (n) => `₦${Number(n || 0).toLocaleString('en-NG')}`
 const priceOf = (p) => Math.round(Number(String(p.price ?? '').replace(/[^\d.]/g, '')) || 0)
 
 /**
- * Pay a business on Wanda. Money goes through Paystack straight to the business's bank.
+ * Pay a business on Wanda. Money goes through Flutterwave straight to the business's bank.
  * After paying, the buyer is pointed to Wanda messages (not WhatsApp) for follow-up.
  */
 export default function PayBusiness({ listing, signedIn, onMessage, onClose }) {
@@ -51,7 +51,7 @@ export default function PayBusiness({ listing, signedIn, onMessage, onClose }) {
   const step = (i, d) => setQty((q) => ({ ...q, [i]: Math.max(0, Math.min(99, (q[i] || 0) + d)) }))
 
   let body
-  if (!PAYSTACK_PUBLIC_KEY) body = <p className="wt-note">Payments are not switched on yet. You can message {listing.name} on Wanda.</p>
+  if (!PAY_PUBLIC_KEY) body = <p className="wt-note">Payments are not switched on yet. You can message {listing.name} on Wanda.</p>
   else if (!signedIn) {
     body = (
       <>
@@ -98,7 +98,7 @@ export default function PayBusiness({ listing, signedIn, onMessage, onClose }) {
         <button className="btn-gold wt-pay" disabled={!valid || state === 'paying'} onClick={pay}>
           {state === 'paying' ? 'Waiting for payment…' : `Pay ${naira(amount)}`}
         </button>
-        <p className="wt-fine"><LockClosedRegular /> Paid through Paystack straight to {listing.name}'s bank account. Card, transfer or USSD.</p>
+        <p className="wt-fine"><LockClosedRegular /> Paid through Flutterwave straight to {listing.name}'s bank account. Card, transfer or USSD.</p>
       </>
     )
   }

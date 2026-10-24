@@ -1,17 +1,17 @@
-// /api/business-payments?action=…: paying businesses through Paystack, straight to their bank.
+// /api/business-payments?action=…: paying businesses through Flutterwave, straight to their bank.
 //   GET  banks                                    → Nigerian banks for the payout form
 //   POST resolve  { bank_code, account_number }   → the account name (owner confirms it)
-//   POST connect  { listing_id, bank_code, account_number } → creates/updates the Paystack subaccount
-//   POST checkout { listing_id, amount, items?, note? }      → order + Paystack access code
-//   POST confirm  { reference }                   → verifies with Paystack and marks the order paid
+//   POST connect  { listing_id, bank_code, account_number } → creates/updates the Flutterwave subaccount
+//   POST checkout { listing_id, amount, items?, note? }      → order + what the app needs to open the checkout
+//   POST confirm  { reference }                   → verifies with Flutterwave and marks the order paid
 // All POSTs need Authorization: Bearer <Supabase access token>.
 import { supabaseConfigured, userFromToken, serviceRest } from './_supabase.js'
-import { paystack, paystackConfigured, markOrderPaid, banks, resolveAccount, COMMISSION_PERCENT, ORDER_MIN, ORDER_MAX } from './_payments.js'
+import { paymentsConfigured, verifyTransaction, checkoutFor, upsertSubaccount, profilePhone, markOrderPaid, banks, resolveAccount, COMMISSION_PERCENT, ORDER_MIN, ORDER_MAX } from './_payments.js'
 
 const bad = (res, code, error) => res.status(code).json({ error })
 
 export default async function handler(req, res) {
-  if (!supabaseConfigured() || !paystackConfigured()) return bad(res, 503, 'Payments are not switched on yet')
+  if (!supabaseConfigured() || !paymentsConfigured()) return bad(res, 503, 'Payments are not switched on yet')
   const action = String(req.query?.action || '')
   try {
     if (req.method === 'GET' && action === 'banks') {
@@ -33,16 +33,15 @@ export default async function handler(req, res) {
       if (!listing || listing.submitted_by !== user.id) return bad(res, 403, 'Only the owner of this business can set up payments')
       const { account_number, account_name } = await resolveAccount(body.bank_code, body.account_number)
       const bank = (await banks()).find((b) => b.code === String(body.bank_code))
-      const [existing] = await serviceRest(`business_payouts?listing_id=eq.${listing.id}&select=subaccount_code`)
-      const payload = { business_name: listing.name.slice(0, 100), settlement_bank: String(body.bank_code), account_number, percentage_charge: COMMISSION_PERCENT, primary_contact_email: user.email }
-      const sub = existing
-        ? await paystack(`/subaccount/${existing.subaccount_code}`, { method: 'PUT', body: payload })
-        : await paystack('/subaccount', { method: 'POST', body: payload })
+      const subaccount = await upsertSubaccount({
+        bankCode: body.bank_code, accountNumber: account_number, name: listing.name, email: user.email,
+        phone: (await profilePhone(user.id)) || body.phone,
+      })
       await serviceRest('business_payouts', {
         method: 'POST',
         body: {
           listing_id: listing.id, owner_id: user.id, bank_code: String(body.bank_code), bank_name: bank?.name || null,
-          account_last4: account_number.slice(-4), account_name, subaccount_code: sub.subaccount_code || existing.subaccount_code,
+          account_last4: account_number.slice(-4), account_name, subaccount_code: subaccount,
           percentage_charge: COMMISSION_PERCENT, updated_at: new Date().toISOString(),
         },
       })
@@ -69,22 +68,19 @@ export default async function handler(req, res) {
           commission: Math.round((amount * COMMISSION_PERCENT) / 100), items, note: body.note ? String(body.note).slice(0, 500) : null,
         },
       })
-      const tx = await paystack('/transaction/initialize', {
-        method: 'POST',
-        body: {
-          email: user.email, amount: amount * 100, currency: 'NGN', reference,
-          subaccount: payout.subaccount_code, bearer: 'subaccount',
-          metadata: { purpose: 'order', order_id: order.id, listing_id: listing.id, user_id: user.id },
-        },
+      const checkout = checkoutFor({
+        reference, amount, email: user.email, subaccount: payout.subaccount_code, title: listing.name,
+        meta: { purpose: 'order', order_id: order.id, listing_id: listing.id, user_id: user.id },
       })
-      return res.status(200).json({ access_code: tx.access_code, reference, order_id: order.id })
+      return res.status(200).json({ checkout, reference, order_id: order.id })
     }
 
     if (action === 'confirm') {
       const reference = String(body.reference || '')
       const [order] = await serviceRest(`business_orders?reference=eq.${encodeURIComponent(reference)}&select=buyer_id`)
       if (!order || order.buyer_id !== user.id) return bad(res, 404, 'Order not found')
-      const tx = await paystack(`/transaction/verify/${encodeURIComponent(reference)}`)
+      const tx = await verifyTransaction(reference)
+      if (!tx) return bad(res, 400, 'Payment not found yet. If you were charged, your order updates shortly.')
       const paid = await markOrderPaid(tx)
       return res.status(200).json({ ok: true, order: { id: paid.id, status: paid.status, amount: paid.amount, reference } })
     }

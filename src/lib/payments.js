@@ -1,9 +1,9 @@
 /**
- * Paying businesses with real money. Paystack settles straight to the business's bank
+ * Paying businesses with real money. Flutterwave settles straight to the business's bank
  * (a subaccount), Wanda keeps a commission and never holds the money. See api/business-payments.js.
  */
 import { supabase } from './supabase.js'
-import { loadPaystack } from './paystack.js'
+import { openCheckout } from './flutterwave.js'
 
 const API = '/api/business-payments'
 
@@ -35,19 +35,12 @@ export async function getPayout(listingId) {
 }
 
 /**
- * Pay a business. Opens Paystack and resolves with the confirmed order once our server has
+ * Pay a business. Opens the checkout and resolves with the confirmed order once our server has
  * verified the charge; rejects with { cancelled: true } if the buyer closes the checkout.
  */
 export async function payBusiness({ listingId, amount, items, note }) {
-  const { access_code, reference } = await call('checkout', { listing_id: listingId, amount, items, note })
-  const PaystackPop = await loadPaystack()
-  await new Promise((resolve, reject) => {
-    new PaystackPop().resumeTransaction(access_code, {
-      onSuccess: resolve,
-      onCancel: () => reject(Object.assign(new Error('Payment cancelled'), { cancelled: true })),
-      onError: (e) => reject(new Error(e?.message || 'Payment could not start')),
-    })
-  })
+  const { checkout, reference } = await call('checkout', { listing_id: listingId, amount, items, note })
+  await openCheckout(checkout)
   const { order } = await call('confirm', { reference })
   return order
 }

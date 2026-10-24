@@ -1,24 +1,59 @@
-// Paystack helpers for paying businesses (files starting with "_" are not routes).
-// Env: PAYSTACK_SECRET_KEY, WANDA_COMMISSION_PERCENT (Wanda's share of each order, default 5).
+// Flutterwave helpers for every real-money payment (files starting with "_" are not routes).
+// Env: FLW_SECRET_KEY, FLW_SECRET_HASH (webhook check), WANDA_COMMISSION_PERCENT (Wanda's share of each sale, default 5).
+// Transactions come back in one shape (see normalize), so the rest of the app doesn't depend on the provider.
 import { serviceRest, serviceRpc } from './_supabase.js'
 
-const SECRET = process.env.PAYSTACK_SECRET_KEY || ''
+const SECRET = process.env.FLW_SECRET_KEY || ''
 export const COMMISSION_PERCENT = Math.min(50, Math.max(0, Number(process.env.WANDA_COMMISSION_PERCENT ?? 5)))
 export const ORDER_MIN = 100           // ₦
 export const ORDER_MAX = 5000000       // ₦
 
-export const paystackConfigured = () => !!SECRET
+export const paymentsConfigured = () => !!SECRET
 
-/** Call the Paystack API; returns `data` or throws with Paystack's message. */
-export async function paystack(path, { method = 'GET', body } = {}) {
-  const r = await fetch(`https://api.paystack.co${path}`, {
+/** Call the Flutterwave API; returns `data` or throws with Flutterwave's message. */
+export async function flw(path, { method = 'GET', body } = {}) {
+  const r = await fetch(`https://api.flutterwave.com/v3${path}`, {
     method,
     headers: { Authorization: `Bearer ${SECRET}`, 'Content-Type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
   })
   const j = await r.json().catch(() => null)
-  if (!r.ok || !j?.status) throw new Error(j?.message || `Paystack ${path.split('?')[0]} failed (${r.status})`)
+  if (!r.ok || j?.status !== 'success') {
+    throw Object.assign(new Error(j?.message || `Flutterwave ${path.split('?')[0]} failed (${r.status})`), { status: r.status >= 500 ? 502 : 400 })
+  }
   return j.data
+}
+
+/**
+ * A Flutterwave transaction as the app expects it: status 'success' | 'failed' | other,
+ * amount in kobo, reference = our tx_ref, channel = how they paid, metadata = what we sent.
+ */
+export function normalize(d) {
+  if (!d) return null
+  const status = d.status === 'successful' ? 'success' : d.status === 'failed' || d.status === 'cancelled' ? 'failed' : d.status
+  return {
+    id: d.id, reference: d.tx_ref, status, amount: Math.round(Number(d.amount) * 100), currency: d.currency,
+    channel: d.payment_type || null, metadata: d.meta || {}, email: d.customer?.email || null,
+  }
+}
+
+/** Ask Flutterwave about a payment by our reference; never trust the browser's word for it. Null if unknown. */
+export async function verifyTransaction(reference) {
+  try { return normalize(await flw(`/transactions/verify_by_reference?tx_ref=${encodeURIComponent(reference)}`)) } catch { return null }
+}
+
+/**
+ * What the app needs to open Flutterwave's checkout inside Wanda (no redirect). The amount here is
+ * only shown to the payer; the server checks what was actually paid before confirming anything.
+ */
+export function checkoutFor({ reference, amount, email, name, phone, subaccount, meta, title }) {
+  return {
+    tx_ref: reference, amount, currency: 'NGN', payment_options: 'card,banktransfer,ussd',
+    customer: { email, ...(name ? { name } : {}), ...(phone ? { phone_number: phone } : {}) },
+    ...(subaccount ? { subaccounts: [{ id: subaccount }] } : {}),
+    meta: meta || {},
+    customizations: { title: title || 'Wanda', logo: 'https://visitnaija.online/icon-192.png' },
+  }
 }
 
 // ── Banks and accounts (business and event payouts) ──
@@ -28,8 +63,10 @@ const digits = (s, n) => String(s || '').replace(/\D/g, '').slice(0, n)
 /** Nigerian banks for payout forms (cached for a day). */
 export async function banks() {
   if (bankCache && Date.now() - bankCache.at < 864e5) return bankCache.list
-  const data = await paystack('/bank?country=nigeria&perPage=200&use_cursor=false')
-  const list = data.filter((b) => b.active && !b.is_deleted).map((b) => ({ name: b.name, code: b.code })).sort((a, b) => a.name.localeCompare(b.name))
+  const data = await flw('/banks/NG')
+  const seen = new Set()
+  const list = data.filter((b) => b.code && !seen.has(String(b.code)) && seen.add(String(b.code)))
+    .map((b) => ({ name: String(b.name).trim(), code: String(b.code) })).sort((a, b) => a.name.localeCompare(b.name))
   bankCache = { at: Date.now(), list }
   return list
 }
@@ -37,12 +74,44 @@ export async function banks() {
 /** The account holder's name, so the owner can confirm it before connecting. */
 export async function resolveAccount(bankCode, accountNumber) {
   const acct = digits(accountNumber, 10)
-  if (acct.length !== 10 || !/^\d{3,6}$/.test(String(bankCode))) throw Object.assign(new Error('Enter a 10-digit account number and pick the bank'), { status: 400 })
-  const data = await paystack(`/bank/resolve?account_number=${acct}&bank_code=${encodeURIComponent(bankCode)}`)
+  if (acct.length !== 10 || !/^[A-Za-z0-9]{2,12}$/.test(String(bankCode))) throw Object.assign(new Error('Enter a 10-digit account number and pick the bank'), { status: 400 })
+  const data = await flw('/accounts/resolve', { method: 'POST', body: { account_number: acct, account_bank: String(bankCode) } })
+    .catch(() => { throw Object.assign(new Error('We could not find that account. Check the number and the bank.'), { status: 400 }) })
   return { account_number: acct, account_name: data.account_name }
 }
 
-/** Ticket payment confirmed by Paystack (verify or webhook). Idempotent. */
+/** The phone number on a Wanda profile (a private column, read with the service key). */
+export async function profilePhone(userId) {
+  const [p] = await serviceRest(`profiles?id=eq.${userId}&select=phone`).catch(() => [])
+  return p?.phone || null
+}
+
+/**
+ * The payee's Flutterwave subaccount: each sale settles straight to their bank and Wanda keeps
+ * COMMISSION_PERCENT. Reuses the subaccount Flutterwave already has for the same bank account.
+ * Returns its code (RS_…).
+ */
+export async function upsertSubaccount({ bankCode, accountNumber, name, email, phone }) {
+  const mobile = digits(phone, 15) || digits(process.env.WANDA_SUPPORT_PHONE, 15)
+  if (!mobile) throw Object.assign(new Error('Add your phone number to your Wanda profile first. Flutterwave needs it for payouts.'), { status: 400 })
+  const body = {
+    account_bank: String(bankCode), account_number: accountNumber, business_name: name.slice(0, 100), business_email: email,
+    business_mobile: mobile, country: 'NG', split_type: 'percentage', split_value: COMMISSION_PERCENT / 100,
+  }
+  try {
+    return (await flw('/subaccounts', { method: 'POST', body })).subaccount_id
+  } catch (e) {
+    if (!/exist/i.test(e.message)) throw e
+    // this bank account is already a subaccount: use it, with today's commission
+    const list = await flw(`/subaccounts?account_bank=${encodeURIComponent(bankCode)}&account_number=${accountNumber}`)
+    const sub = (Array.isArray(list) ? list : []).find((s) => s.account_number === accountNumber)
+    if (!sub) throw e
+    await flw(`/subaccounts/${sub.id}`, { method: 'PUT', body: { business_name: body.business_name, business_email: email, split_type: 'percentage', split_value: body.split_value } }).catch(() => null)
+    return sub.subaccount_id
+  }
+}
+
+/** Ticket payment confirmed by Flutterwave (verify or webhook). Idempotent. */
 export async function markTicketPaid(tx) {
   if (!tx?.reference) throw new Error('No reference')
   if (tx.status !== 'success' || tx.currency !== 'NGN') {
@@ -54,7 +123,7 @@ export async function markTicketPaid(tx) {
   return r
 }
 
-/** Confirm a booking paid on Paystack (idempotent). */
+/** Confirm a booking paid on Flutterwave (idempotent). */
 export async function markBookingPaid(tx) {
   if (!tx?.reference) throw new Error('No reference')
   if (tx.status !== 'success' || tx.currency !== 'NGN') {
@@ -69,7 +138,7 @@ export async function markBookingPaid(tx) {
 const notify = (userId, n) => serviceRest('notifications', { method: 'POST', body: { user_id: userId, icon: '', ...n } }).catch(() => null)
 
 /**
- * Mark an order paid after Paystack confirms the charge. Idempotent: a second call
+ * Mark an order paid after Flutterwave confirms the charge. Idempotent: a second call
  * (verify + webhook) changes nothing. Returns the order row.
  */
 export async function markOrderPaid(tx) {

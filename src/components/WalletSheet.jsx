@@ -7,7 +7,7 @@ import {
 } from '../engine/coinEconomy.js'
 import { Coins, CoinIcon } from './Coins.jsx'
 import { trackFeature } from '../lib/analytics.js'
-import { loadPaystack, PAYSTACK_PUBLIC_KEY } from '../lib/paystack.js'
+import { openCheckout, PAY_PUBLIC_KEY } from '../lib/flutterwave.js'
 import './WalletSheet.css'
 
 const NAIRA_PRESETS = [500, 1000, 2000, 5000]
@@ -61,7 +61,7 @@ function CoinsTab({ account, nairaBal, onNeedNaira, onBought, onClose }) {
   )
 }
 
-/** Add real money with Paystack. Our server confirms with Paystack before anything is credited. */
+/** Add real money with Flutterwave. Our server confirms with Flutterwave before anything is credited. */
 function NairaTab({ account, preset, onAdded, onClose }) {
   const [amount, setAmount] = useState(preset || 1000)
   const [custom, setCustom] = useState(preset && !NAIRA_PRESETS.includes(preset) ? String(preset) : '')
@@ -77,37 +77,32 @@ function NairaTab({ account, preset, onAdded, onClose }) {
     setState('paying'); setMessage('')
     trackFeature('wallet.topup_start', { amount: value })
     try {
-      const PaystackPop = await loadPaystack()
-      const reference = `wanda_${account.userId.slice(0, 8)}_${Date.now().toString(36)}`
-      new PaystackPop().newTransaction({
-        key: PAYSTACK_PUBLIC_KEY,
-        email: account.email,
-        amount: value * 100, // kobo
-        currency: 'NGN',
-        reference,
-        metadata: { user_id: account.userId, purpose: 'wallet_topup' },
-        onSuccess: async (tx) => {
-          setState('confirming')
-          try {
-            const r = await confirmTopup(tx.reference || reference)
-            setMessage(r.alreadyCredited ? 'This payment was already in your wallet.' : `${naira(r.amount)} added to your wallet.`)
-            setState('done')
-            trackFeature('wallet.topup', { amount: r.amount })
-            onAdded()
-          } catch (e) {
-            setMessage(`${e.message}. Your reference is ${tx.reference || reference}.`)
-            setState('error')
-          }
-        },
-        onCancel: () => setState('idle'),
-        onError: (e) => { setMessage(e?.message || 'Payment could not start'); setState('error') },
+      // the reference carries the whole user id, so the server knows whose wallet to credit
+      const reference = `wt_${account.userId}_${Date.now().toString(36)}`
+      await openCheckout({
+        tx_ref: reference, amount: value, currency: 'NGN', payment_options: 'card,banktransfer,ussd',
+        customer: { email: account.email },
+        meta: { user_id: account.userId, purpose: 'wallet_topup' },
+        customizations: { title: 'Wanda wallet', logo: 'https://visitnaija.online/icon-192.png' },
       })
+      setState('confirming')
+      try {
+        const r = await confirmTopup(reference)
+        setMessage(r.alreadyCredited ? 'This payment was already in your wallet.' : `${naira(r.amount)} added to your wallet.`)
+        setState('done')
+        trackFeature('wallet.topup', { amount: r.amount })
+        onAdded()
+      } catch (e) {
+        setMessage(`${e.message}. Your reference is ${reference}.`)
+        setState('error')
+      }
     } catch (e) {
+      if (e.cancelled) { setState('idle'); return }
       setMessage(e.message); setState('error')
     }
   }
 
-  if (!PAYSTACK_PUBLIC_KEY) return <p className="wt-note">Adding money is not switched on yet.</p>
+  if (!PAY_PUBLIC_KEY) return <p className="wt-note">Adding money is not switched on yet.</p>
   if (account === undefined) return <p className="wt-note">Checking your account…</p>
   if (!account) {
     return (
@@ -136,9 +131,9 @@ function NairaTab({ account, preset, onAdded, onClose }) {
       {custom && !valid && <p className="wt-err">Enter between {naira(TOPUP_MIN)} and {naira(TOPUP_MAX)}.</p>}
       {state === 'error' && <p className="wt-err">{message}</p>}
       <button className="btn-gold wt-pay" disabled={!valid || busy} onClick={pay}>
-        {state === 'paying' ? 'Opening Paystack…' : state === 'confirming' ? 'Confirming payment…' : `Pay ${naira(value)}`}
+        {state === 'paying' ? 'Opening checkout…' : state === 'confirming' ? 'Confirming payment…' : `Pay ${naira(value)}`}
       </button>
-      <p className="wt-fine"><LockClosedRegular /> Card, bank transfer or USSD through Paystack. Use your Naira for Wanda Coins, ads, billboards and your shop. It can't be withdrawn.</p>
+      <p className="wt-fine"><LockClosedRegular /> Card, bank transfer or USSD through Flutterwave. Use your Naira for Wanda Coins, ads, billboards and your shop. It can't be withdrawn.</p>
     </>
   )
 }

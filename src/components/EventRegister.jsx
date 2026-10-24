@@ -314,7 +314,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
           <button className="ui-btn ui-btn--primary er-go" disabled={busy}>
             {state === 'paying' ? 'Waiting for payment…' : state === 'saving' ? 'Saving…' : paid ? <><LockClosedRegular /> Pay {naira(total)}</> : waitlisting ? 'Join the waitlist' : screened ? 'Request to join' : 'Confirm RSVP'}
           </button>
-          {paid && <small className="er-secure">Secure payment by Paystack. Card, transfer or USSD.</small>}
+          {paid && <small className="er-secure">Secure payment by Flutterwave. Card, transfer or USSD.</small>}
         </footer>
       </form>
     </div>

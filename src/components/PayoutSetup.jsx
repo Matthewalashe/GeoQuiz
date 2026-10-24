@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { BuildingBankRegular, CheckmarkCircleFilled } from '@fluentui/react-icons'
 import { getBanks, resolveAccount, connectPayouts, getPayout } from '../lib/payments.js'
-import { PAYSTACK_PUBLIC_KEY } from '../lib/paystack.js'
+import { PAY_PUBLIC_KEY } from '../lib/flutterwave.js'
 import { trackFeature } from '../lib/analytics.js'
 import './business.css'
 
 /**
  * "Get paid on Wanda", the owner connects a bank account once. Customers' payments then
- * settle through Paystack straight into that account; Wanda never holds the money.
+ * settle through Flutterwave straight into that account; Wanda never holds the money.
  */
 export default function PayoutSetup({ listingId, accepting, onConnected }) {
   const [payout, setPayout] = useState(null)
@@ -41,7 +41,7 @@ export default function PayoutSetup({ listingId, accepting, onConnected }) {
     return () => { live = false }
   }, [bank, acct])
 
-  if (!PAYSTACK_PUBLIC_KEY) return null
+  if (!PAY_PUBLIC_KEY) return null
 
   async function connect() {
     setState('connecting'); setError(null)
@@ -107,7 +107,7 @@ export default function PayoutSetup({ listingId, accepting, onConnected }) {
           {state === 'connecting' ? 'Connecting…' : 'Connect account'}
         </button>
       </div>
-      <small className="bz-muted">Payments are processed by Paystack. Wanda keeps a small commission on each sale and never holds your money.</small>
+      <small className="bz-muted">Payments are processed by Flutterwave. Wanda keeps a small commission on each sale and never holds your money.</small>
     </div>
   )
 }
