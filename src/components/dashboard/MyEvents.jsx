@@ -7,10 +7,11 @@ import {
 import { supabase } from '../../lib/supabase.js'
 import { img } from '../../lib/imageOptimizer.js'
 import { shareLink, toast } from '../../lib/share.js'
-import { eventWindow, eventStatus, eventLink, money, naira, passPath, ticketSales, myEventPayout, reviewRsvp, answerText } from '../../lib/events.js'
+import { eventWindow, eventStatus, eventLink, money, naira, passPath, ticketSales, myEventPayout, reviewRsvp } from '../../lib/events.js'
 import EventPayoutSetup from '../EventPayoutSetup.jsx'
 import { TeamBadge } from '../EventExtras.jsx'
 import BookingManager from '../BookingManager.jsx'
+import { AnswerValue } from '../FormFile.jsx'
 
 const fmt = (d) => d.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -37,7 +38,7 @@ function Requests({ ev, guests, onChange }) {
           <div>
             <b>{guestName(g)}{g.qty > 1 ? ` +${g.qty - 1}` : ''}</b>
             <small>Asked {new Date(g.created_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}{g.guest_email ? ` · ${g.guest_email}` : ''}</small>
-            {fields.map((f) => g.answers?.[f.id] !== undefined && <small key={f.id}><em>{f.label}:</em> {answerText(g.answers[f.id])}</small>)}
+            {fields.map((f) => g.answers?.[f.id] !== undefined && <small key={f.id}><em>{f.label}:</em> <AnswerValue value={g.answers[f.id]} /></small>)}
           </div>
           <span className="mev-req-act">
             <button className="ui-btn ui-btn--primary" disabled={busy === g.id} onClick={() => decide(g, 'approved')} aria-label={`Approve ${guestName(g)}`}><CheckmarkRegular /> Approve</button>

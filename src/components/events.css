@@ -1,8 +1,8 @@
 .ev { max-width: 1180px; margin: 0 auto; padding: 8px 16px 32px; }
 @media (min-width: 769px) { .ev { padding: 8px 0 32px; } }
-.ev .ui-seg { margin-bottom: 18px; }
+.ev .ui-seg { margin-bottom: 22px; }
 .ev span, .ev small, .ev b { font-size: inherit; }
-.ev-h { margin: 28px 0 12px; font-size: 1.15rem; font-weight: 900; }
+.ev-h { margin: 40px 0 14px; font-size: 1.15rem; font-weight: 900; }
 .ev-layout { display: grid; gap: 24px; }
 @media (min-width: 1000px) { .ev-layout { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; } .ev-cal { position: sticky; top: 84px; } }
 .ev-cal-btn span { display: none; }
@@ -10,7 +10,7 @@
 
 /* the next seven days (opens the calendar page) */
 .ev-week {
-  display: grid; gap: 12px; margin-bottom: 16px; padding: 14px; border-radius: 22px; background: #0f1419; color: #fff !important;
+  display: grid; gap: 12px; margin-bottom: 20px; padding: 16px; border-radius: 22px; background: #0f1419; color: #fff !important;
   text-decoration: none !important; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
 }
 .ev-week-head { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 8px; }
@@ -31,7 +31,7 @@
 .ev-wd.holiday:not(.today) { background: rgba(245, 197, 24, 0.18); }
 @media (min-width: 1000px) { .ev-week { display: none; } }
 
-.ev-quick { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 16px; padding-bottom: 2px; scrollbar-width: none; }
+.ev-quick { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 22px; padding-bottom: 2px; scrollbar-width: none; }
 .ev-quick::-webkit-scrollbar { display: none; }
 .ev-quick button {
   flex: none; padding: 8px 15px; border-radius: 999px; border: 1px solid var(--border-strong); background: transparent;
@@ -40,7 +40,7 @@
 .ev-quick button.on { background: var(--text); border-color: var(--text); color: var(--bg); }
 
 /* event cards */
-.ev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }
+.ev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 28px 18px; }
 .evc {
   display: flex; flex-direction: column; overflow: hidden; border-radius: 24px; border: 1px solid var(--border); background: var(--surface);
   color: var(--text) !important; text-decoration: none !important; transition: transform 0.2s ease, box-shadow 0.2s ease;

@@ -51,8 +51,8 @@
 .ho-shortcut:hover > span { background: var(--wanda-gold-soft); transform: translateY(-2px); }
 
 /* sections */
-.ho-sec { margin-top: 26px; }
-.ho-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 16px; margin-bottom: 12px; }
+.ho-sec { margin-top: 40px; }
+.ho-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 16px; margin-bottom: 14px; }
 .ho-sec-head h2 { margin: 0; font-size: 1.25rem; font-weight: 900; letter-spacing: -0.02em; color: var(--text); }
 .ho-sec-head a { display: inline-flex; align-items: center; gap: 2px; color: var(--text-secondary); font-weight: 700; font-size: 0.88rem; text-decoration: none; }
 .ho-sec-head a:hover { color: var(--text); }
@@ -104,7 +104,7 @@
 }
 
 /* picture cards */
-.ho-row { grid-auto-columns: 168px; gap: 12px; }
+.ho-row { grid-auto-columns: 168px; gap: 14px; }
 .ho-card { display: flex; flex-direction: column; gap: 3px; min-width: 0; color: var(--text); text-decoration: none; }
 .ho-card-img { position: relative; aspect-ratio: 4 / 5; margin-bottom: 6px; overflow: hidden; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); }
 .ho-card-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease; }

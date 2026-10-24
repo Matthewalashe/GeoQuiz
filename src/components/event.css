@@ -326,3 +326,14 @@ body:has(.ed-bar) .ui-toast { bottom: calc(150px + env(safe-area-inset-bottom, 0
 .er-acct small { color: var(--text-secondary); font-size: 0.8rem; line-height: 1.4; }
 .er-nudge { margin: 6px 0 0; color: var(--text-secondary); font-size: 0.78rem; text-align: center; line-height: 1.6; }
 .er-nudge a { color: var(--text); font-weight: 700; text-decoration: none; border-bottom: 1px solid var(--border-strong, var(--border)); }
+
+/* "File upload" questions (FormFile.jsx) */
+.er-file-box { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px; border-radius: 14px; border: 1.5px dashed var(--border-strong); background: var(--surface); }
+.er-file-box .ui-btn { flex: 1; justify-content: center; min-height: 44px; cursor: pointer; }
+.er-file-box .ui-btn.is-busy { opacity: 0.7; pointer-events: none; }
+.er-file-box.on { border-style: solid; border-color: var(--border); padding: 8px 8px 8px 14px; }
+.er-file-ok { flex: none; font-size: 22px; color: #188038; }
+.er-file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.er-file-x { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--surface-container); color: var(--text); cursor: pointer; }
+.er-q .er-file-note { color: var(--text-secondary); font-size: 0.8rem; font-weight: 500; }
+.er-file-open { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 10px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--bg); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }

@@ -177,8 +177,7 @@ export default function PassLanding() {
     <section className="ev">
       <PageHeader title="Events" subtitle="Concerts, festivals, food fairs and meetups across Lagos."
         actions={<>
-          <Link to="/pass/calendar" className="ui-btn ev-cal-btn" aria-label="Calendar"><CalendarLtrRegular /><span>Calendar</span></Link>
-          <Link to="/dashboard?tab=events" className="ui-btn ev-cal-btn" aria-label="My events dashboard"><DataBarVerticalRegular /><span>My events</span></Link>
+          <Link to="/dashboard?tab=events" className="ui-btn"><DataBarVerticalRegular /> My events</Link>
           <Link to="/pass/create" className="ui-btn ui-btn--primary"><AddRegular /> Create event</Link>
         </>} />
       <Segmented value={tab} onChange={setTab} label="Events or Wanda Pass" options={[['events', 'Events'], ['pass', 'Wanda Pass']]} />

@@ -1,12 +1,14 @@
 /* Play page (CategorySelector.jsx) */
-.pz { max-width: 960px; margin: 0 auto; padding: 8px 16px 40px; color: var(--text); display: grid; gap: 14px; }
+/* align-content: the page has a min-height, so without it the spare height was spread between the rows as random gaps */
+.pz { max-width: 960px; margin: 0 auto; padding: 8px 16px 48px; color: var(--text); display: grid; align-content: start; gap: 18px; }
 .pz span, .pz small, .pz b { font-size: inherit; }
 .pz-top { display: flex; align-items: flex-start; gap: 12px; padding-top: 6px; }
 .pz-top > div:first-child { flex: 1; min-width: 0; }
 .pz-top h1 { margin: 0; font-size: clamp(1.8rem, 6vw, 2.4rem); font-weight: 900; letter-spacing: -0.03em; }
 .pz-top p { margin: 4px 0 0; color: var(--text-secondary); line-height: 1.45; }
 .pz-top-actions { display: flex; gap: 6px; }
-.pz-top-actions .gk-icon { color: var(--text); }
+.pz-top-actions .gk-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 20px; cursor: pointer; text-decoration: none; }
+.pz-top-actions .gk-icon:hover { background: var(--wanda-gold-soft); }
 
 .pz-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .pz-stat {
@@ -37,7 +39,7 @@
 .pz-daily-text span { color: rgba(255, 255, 255, 0.65); font-size: 0.85rem; }
 .pz-daily-go { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 9px 14px; border-radius: 999px; background: #fff; color: #0f1419; font-weight: 900; }
 
-.pz-h { margin: 8px 0 -2px; font-size: 1.2rem; font-weight: 900; }
+.pz-h { margin: 14px 0 -6px; font-size: 1.2rem; font-weight: 900; }
 .pz-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (min-width: 760px) { .pz-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .pz-game {
@@ -73,15 +75,15 @@
 .pz-album-bar { grid-column: 1 / -1; height: 6px; border-radius: 6px; background: var(--surface-container); overflow: hidden; }
 .pz-album-bar i { display: block; height: 100%; background: var(--wanda-gold); border-radius: 6px; }
 
-.pz-how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pz-how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding-top: 8px; }
 @media (max-width: 560px) { .pz-how { grid-template-columns: 1fr; } }
-.pz-how > div { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; padding: 12px 14px; border-radius: 16px; background: var(--surface-container); }
-.pz-how svg { grid-row: span 2; font-size: 20px; }
+.pz-how > div { display: grid; grid-template-columns: 36px 1fr; gap: 2px 12px; align-items: start; padding: 4px 0; }
+.pz-how svg { grid-row: span 2; width: 36px; height: 36px; padding: 8px; box-sizing: border-box; border-radius: 50%; background: var(--surface-container); font-size: 20px; }
 .pz-how b { font-weight: 900; }
 .pz-how span { color: var(--text-secondary); font-size: 0.84rem; line-height: 1.4; }
 
 /* GeoQuiz setup */
-.gq { max-width: 720px; margin: 0 auto; padding: 6px 16px 120px; display: grid; gap: 12px; color: var(--text); }
+.gq { max-width: 720px; margin: 0 auto; padding: 6px 16px 120px; display: grid; align-content: start; gap: 12px; color: var(--text); }
 .gq span, .gq small, .gq b { font-size: inherit; }
 .gq-top { display: flex; align-items: flex-start; gap: 10px; }
 .gq-top h1 { margin: 0; font-size: 1.8rem; font-weight: 900; letter-spacing: -0.03em; }

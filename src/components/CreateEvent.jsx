@@ -27,6 +27,7 @@ const VENUES = [['physical', 'In person', LocationRegular], ['virtual', 'Online'
 const PRESETS = [
   { label: 'How old are you?', type: 'number', required: true, rule: { op: 'gte', value: 18, message: 'Sorry, this event is only for people aged 18 and over.' }, presetName: 'Age check (18+)' },
   { label: 'Phone number', type: 'phone', required: true },
+  { label: 'Upload your ID (NIN slip, driver’s licence or passport)', type: 'file', required: true, presetName: 'ID or document upload' },
   { label: 'How did you hear about this event?', type: 'choice', options: ['Instagram', 'WhatsApp', 'A friend', 'Wanda', 'Other'] },
   { label: 'Dietary needs', type: 'text' },
   { label: 'T-shirt size', type: 'choice', options: ['S', 'M', 'L', 'XL', 'XXL'] },
@@ -514,7 +515,7 @@ export default function CreateEvent() {
                 <label className="ce-f"><span><PeopleRegular /> Capacity (optional)</span><input className="ce-in" type="number" inputMode="numeric" min="1" placeholder="Unlimited" value={form.maxCapacity} onChange={(e) => update('maxCapacity', e.target.value)} /></label>
               </div>
               {sellOnWanda && Number(form.price) > 0 && (
-                <p className="ce-hint">You receive about <b>{naira(Number(form.price) * (1 - sales.commission / 100))}</b> per ticket after Wanda’s {sales.commission}%. Flutterwave’s fee comes out of each payout.</p>
+                <p className="ce-hint">You receive about <b>{naira(Number(form.price) * (1 - sales.commission / 100))}</b> per ticket after Wanda’s {sales.commission}%. Guests cover Flutterwave’s small processing fee at checkout.</p>
               )}
               {sellOnWanda && payout !== undefined && <EventPayoutSetup payout={payout} commission={sales.commission} onConnected={setPayout} />}
               {!sellOnWanda && (

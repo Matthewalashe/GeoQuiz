@@ -31,6 +31,7 @@ import {
   reviewRsvp, currentPrice, priceNote,
 } from '../lib/events.js'
 import './event.css'
+import { AnswerValue } from './FormFile.jsx'
 
 const PassScanner = lazy(() => import('./PassScanner.jsx'))
 
@@ -364,7 +365,7 @@ export default function EventDetail() {
                     <small>{scan.checked_in_at ? `Checked in ${new Date(scan.checked_in_at).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}` : 'Valid pass'}</small>
                     <b>{scan.name}{scan.qty > 1 ? ` · admits ${scan.qty}` : ''}</b>
                     <small>{event.is_free ? 'Free event' : scan.payment_status === 'paid' ? `Paid ${naira(scan.amount)} on Wanda` : scan.has_paid ? (scan.organizer_confirmed ? 'Payment confirmed' : 'Says they’ve paid: check your account') : 'Not paid yet'}</small>
-                    {fields.length > 0 && scan.answers && fields.map((f) => answerText(scan.answers[f.id]) && <small key={f.id}>{f.label}: {answerText(scan.answers[f.id])}</small>)}
+                    {fields.length > 0 && scan.answers && fields.map((f) => answerText(scan.answers[f.id]) && <small key={f.id}>{f.label}: <AnswerValue value={scan.answers[f.id]} /></small>)}
                     {scan.checked_in_at
                       ? <button className="ui-btn" onClick={() => checkIn(scan.id, true)}>Undo check-in</button>
                       : <button className="ui-btn ui-btn--gold" onClick={() => checkIn(scan.id)}><PersonAvailableRegular /> Check in</button>}
@@ -543,7 +544,7 @@ export default function EventDetail() {
                           <div className="ed-guest-more">
                             {r.guest_email && <small><b>Email</b> <a href={`mailto:${r.guest_email}`}>{r.guest_email}</a></small>}
                             {r.guest_phone && <small><b>Phone</b> <a href={`tel:${r.guest_phone}`}>{r.guest_phone}</a></small>}
-                            {fields.map((f) => <small key={f.id}><b>{f.label}</b> {answerText(r.answers?.[f.id]) || 'No answer'}</small>)}
+                            {fields.map((f) => <small key={f.id}><b>{f.label}</b> <AnswerValue value={r.answers?.[f.id]} empty="No answer" /></small>)}
                             <div className="ed-row">
                               {asks && canAdmin && <><button className="ui-btn ui-btn--primary" onClick={() => review(r, 'approved')}>Approve</button><button className="ui-btn" onClick={() => review(r, 'declined')}>Decline</button></>}
                               {r.approval_status === 'declined' && <button className="ui-btn" onClick={() => review(r, 'approved')}>Approve after all</button>}

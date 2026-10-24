@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase.js'
 import { shareLink, copyText, toast } from '../lib/share.js'
 import { newField, cleanFields, myEventPayout, ticketSales } from '../lib/events.js'
 import EventPayoutSetup from './EventPayoutSetup.jsx'
+import { AnswerValue } from './FormFile.jsx'
 import { DAYS, DURATIONS, LOCATIONS, DEFAULT_HOURS, slugify, fmtDay, fmtSlot, cancelBooking } from '../lib/bookings.js'
 import { QuestionEditor } from './CreateEvent.jsx'
 import './booking.css'
@@ -163,7 +164,8 @@ export default function BookingManager({ me }) {
             const s = new Date(b.starts_at)
             return (
               <div key={b.id} className="bm-booking">
-                <div><b>{b.name} · {fmtSlot(s)}</b><small>{fmtDay(s)} · {p?.title}{b.email ? ` · ${b.email}` : ''}{b.phone ? ` · ${b.phone}` : ''}</small>{b.note && <small>“{b.note}”</small>}</div>
+                <div><b>{b.name} · {fmtSlot(s)}</b><small>{fmtDay(s)} · {p?.title}{b.email ? ` · ${b.email}` : ''}{b.phone ? ` · ${b.phone}` : ''}</small>{b.note && <small>“{b.note}”</small>}
+                  {(p?.questions || []).map((q) => b.answers?.[q.id] !== undefined && <small key={q.id}><em>{q.label}:</em> <AnswerValue value={b.answers[q.id]} /></small>)}</div>
                 <button className="ce-icon" aria-label="Cancel booking" onClick={() => cancel(b)}><DismissRegular /></button>
               </div>
             )

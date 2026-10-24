@@ -185,7 +185,7 @@ export default function BookingPage() {
               <label className="er-q"><span>Phone</span><input type="tel" autoComplete="tel" maxLength={30} value={guest.phone} onChange={(e) => setGuest({ ...guest, phone: e.target.value })} placeholder="Optional" /></label>
             </>
           )}
-          {visibleFields(fields, answers).map((f) => <FieldInput key={f.id} field={f} value={answers[f.id]} onChange={(v) => setAnswers((a) => ({ ...a, [f.id]: v }))} />)}
+          {visibleFields(fields, answers).map((f) => <FieldInput key={f.id} field={f} value={answers[f.id]} onChange={(v) => setAnswers((a) => ({ ...a, [f.id]: v }))} scopeId={page.id} />)}
           <label className="er-q"><span>Anything to share before the meeting?</span><textarea rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional" /></label>
           {error && <p className="er-err" role="alert">{error}</p>}
           <button className="ui-btn ui-btn--primary bk-go" disabled={saving}>{saving ? (page.pay_online && page.price > 0 ? 'Waiting for payment…' : 'Booking…') : page.pay_online && page.price > 0 ? `Pay ${naira(page.price)} and book` : 'Confirm booking'}</button>

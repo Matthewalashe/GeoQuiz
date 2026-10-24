@@ -1,6 +1,7 @@
 /* Updates: feed, composer, post cards, comments (SellerPosts.jsx, Updates.jsx) */
 
-.up-feed { display: flex; flex-direction: column; gap: 12px; }
+/* posts as rows divided by hairlines, like X, not a stack of boxes */
+.up-feed { display: flex; flex-direction: column; gap: 0; border-top: 1px solid var(--border); }
 .up-feed span, .up-page span, .up-sheet span { font-size: inherit; }
 
 /* avatars */
@@ -52,7 +53,7 @@
 .up-error { margin: 0; padding: 8px 12px; border-radius: 10px; background: rgba(220, 38, 38, 0.1); color: #b91c1c; font-size: 0.85rem; }
 
 /* card */
-.up-card { padding: 14px 16px 6px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); }
+.up-card { padding: 18px 2px 8px; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; }
 .up-head { display: flex; align-items: center; gap: 10px; }
 .up-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .up-name { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; color: var(--text); font-weight: 800; font-size: 0.97rem; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

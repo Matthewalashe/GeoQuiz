@@ -92,7 +92,7 @@ export function downloadIcs(e) {
 
 export const FIELD_TYPES = [
   ['text', 'Short answer'], ['long', 'Paragraph'], ['choice', 'One choice'], ['multi', 'Checkboxes'],
-  ['email', 'Email'], ['phone', 'Phone number'], ['number', 'Number'], ['date', 'Date'],
+  ['email', 'Email'], ['phone', 'Phone number'], ['number', 'Number'], ['date', 'Date'], ['file', 'File upload (photo or PDF)'],
 ]
 export const newField = (type = 'text') => ({ id: `q${Math.random().toString(36).slice(2, 8)}`, label: '', type, required: false, ...(type === 'choice' || type === 'multi' ? { options: ['', ''] } : {}) })
 
@@ -164,8 +164,28 @@ export function checkAnswers(fields, answers) {
   return null
 }
 
+/** An uploaded file answer: "documents/forms/<event or booking page>/<random>/<name>". */
+export const isFileAnswer = (v) => typeof v === 'string' && v.startsWith('documents/forms/')
 /** An answer as text, for the organiser's guest list and exports. */
-export const answerText = (v) => (Array.isArray(v) ? v.join(', ') : v == null ? '' : String(v))
+export const answerText = (v) => (Array.isArray(v) ? v.join(', ') : isFileAnswer(v) ? 'File uploaded (open it in Wanda)' : v == null ? '' : String(v))
+
+export const FORM_FILE_MAX = 10 * 1024 * 1024
+const FORM_FILE_TYPES = /^(image\/(jpe?g|png|webp|heic|heif)|application\/pdf)$/
+/**
+ * Upload a respondent's file (ID, certificate, photo) to the private bucket, under the event or
+ * booking page it's for. Only that organiser or host (and the person who sent it) can open it.
+ * Works for guests without an account. Resolves the answer to save.
+ */
+export async function uploadFormFile(scopeId, file) {
+  if (!supabase) throw new Error('Wanda is not connected right now.')
+  if (!FORM_FILE_TYPES.test(file.type)) throw new Error('Upload a photo (JPG, PNG, HEIC) or a PDF.')
+  if (file.size > FORM_FILE_MAX) throw new Error('That file is over 10 MB. Try a smaller photo or PDF.')
+  const name = file.name.toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-+|-+$/g, '').slice(-60) || 'file'
+  const path = `forms/${scopeId}/${crypto.randomUUID()}/${name}`
+  const { error } = await supabase.storage.from('documents').upload(path, file, { contentType: file.type, upsert: false })
+  if (error) throw new Error(/policy|row-level|unauthori/i.test(error.message) ? 'File uploads aren’t switched on for this form yet. Ask the organiser.' : 'The file didn’t upload. Check your connection and try again.')
+  return `documents/${path}`
+}
 
 // ── RSVPs ──
 

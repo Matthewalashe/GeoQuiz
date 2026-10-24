@@ -2775,205 +2775,148 @@ a.stats-bar-item {
    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
 .lyb-page {
-  max-width: 600px; margin: 0 auto; padding: 0 1rem 6rem;
+  max-width: 600px; margin: 0 auto; padding: 8px 20px 6rem;
 }
 
+/* Open a Shop: airy, few boxes (the hero, the stats and the dark card are the only panels) */
 .lyb-hero {
-  text-align: center; padding: 2.5rem 1rem 2rem;
-  background: var(--surface);
-  border-radius: var(--radius-xl); margin-bottom: 1.5rem;
-  border: 1px solid rgba(0,0,0,0.04);
+  text-align: center; padding: 2.75rem 1.25rem 2.25rem;
+  background: radial-gradient(520px 200px at 50% 0%, var(--wanda-gold-soft), transparent 70%), var(--surface);
+  border-radius: 24px; margin-bottom: 1.25rem; border: 1px solid var(--border);
 }
 .lyb-hero-badge {
-  display: inline-block; font-family: var(--font-head); font-weight: 700;
-  font-size: 0.6rem; letter-spacing: 0.12em;
-  background: var(--teal); color: #fff; padding: 0.25rem 0.75rem;
-  border-radius: var(--radius-full); margin-bottom: 0.75rem;
+  display: inline-block; font-weight: 800; font-size: 0.72rem; letter-spacing: 0.1em;
+  background: #0f1419; color: #fff; padding: 0.3rem 0.8rem; border-radius: 999px; margin-bottom: 1rem;
 }
 .lyb-hero-title {
-  font-family: var(--font-head); font-size: 1.8rem; font-weight: 800;
-  margin: 0 0 0.5rem; letter-spacing: -0.03em; line-height: 1.15;
-  background: var(--primary);
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-  background-clip: text;
+  font-size: 2rem; font-weight: 900; margin: 0 0 0.75rem; letter-spacing: -0.03em; line-height: 1.1; color: var(--text);
 }
 .lyb-hero-sub {
-  font-size: 0.9rem; color: var(--text-secondary); margin: 0;
-  line-height: 1.5; max-width: 440px; margin: 0 auto;
+  font-size: 1rem; color: var(--text-secondary); line-height: 1.55; max-width: 420px; margin: 0 auto;
 }
 
 /* Stats */
 .lyb-stats {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem;
-  margin-bottom: 1.5rem;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 2.75rem;
 }
 .lyb-stat {
-  text-align: center; padding: 0.75rem 0.5rem;
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  text-align: center; padding: 1rem 0.5rem; background: var(--surface-container); border-radius: 18px;
 }
 .lyb-stat-num {
-  display: block; font-family: var(--font-head); font-size: 1.2rem;
-  font-weight: 800; color: var(--primary);
+  display: block; font-size: 1.3rem; font-weight: 900; color: var(--text);
 }
 .lyb-stat-label {
-  display: block; font-size: 0.62rem; color: var(--text-secondary);
-  text-transform: uppercase; letter-spacing: 0.04em; margin-top: 0.1rem;
+  display: block; font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0.2rem;
 }
 
 /* Sections */
 .lyb-section {
-  margin-bottom: 1.75rem;
+  margin-bottom: 3rem;
 }
 .lyb-h2 {
-  font-family: var(--font-head); font-size: 1.15rem; font-weight: 800;
-  margin: 0 0 0.75rem; letter-spacing: -0.01em;
+  font-size: 1.35rem; font-weight: 900; margin: 0 0 1.1rem; letter-spacing: -0.02em;
 }
 .lyb-section-sub {
-  font-size: 0.85rem; color: var(--text-secondary); margin: -0.4rem 0 0.75rem;
+  font-size: 0.95rem; color: var(--text-secondary); margin: -0.6rem 0 1.1rem; line-height: 1.5;
 }
 
-/* Benefits */
-.lyb-benefits {
-  display: flex; flex-direction: column; gap: 0.65rem;
+/* Benefits and steps: a numbered list with room to breathe, no box per item */
+.lyb-benefits, .lyb-steps {
+  display: grid; gap: 1.4rem;
 }
-.lyb-benefit {
-  display: flex; align-items: flex-start; gap: 0.75rem;
-  padding: 0.85rem; background: var(--surface);
-  border: 1px solid var(--border); border-radius: var(--radius-md);
-  transition: all var(--transition);
+.lyb-benefit, .lyb-step {
+  display: grid; grid-template-columns: 36px 1fr; gap: 14px; align-items: start;
 }
-.lyb-benefit:hover {
-  border-color: var(--primary); transform: translateX(3px);
+.lyb-benefit-icon, .lyb-step-num {
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  font-weight: 900; font-size: 0.95rem;
 }
-.lyb-benefit-icon {
-  font-size: 1.5rem; flex-shrink: 0; margin-top: 0.1rem;
+.lyb-benefit-icon { background: var(--wanda-gold-soft); color: var(--text); }
+.lyb-step-num { background: #0f1419; color: #fff; }
+.lyb-benefit h3, .lyb-step h3 {
+  font-size: 1rem; font-weight: 800; margin: 6px 0 4px;
 }
-.lyb-benefit h3 {
-  font-family: var(--font-head); font-size: 0.88rem; font-weight: 700;
-  margin: 0 0 0.15rem;
-}
-.lyb-benefit p {
-  font-size: 0.78rem; color: var(--text-secondary); margin: 0;
-  line-height: 1.45;
+.lyb-benefit p, .lyb-step p {
+  font-size: 0.92rem; color: var(--text-secondary); margin: 0; line-height: 1.55;
 }
 
-/* Checklist */
+/* Checklist: plain rows */
 .lyb-checklist {
-  display: flex; flex-direction: column; gap: 0.4rem;
+  display: grid; gap: 0.85rem;
 }
 .lyb-check-item {
-  display: flex; align-items: center; gap: 0.5rem;
-  font-size: 0.85rem; padding: 0.5rem 0.65rem;
-  background: var(--surface); border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+  display: flex; align-items: baseline; gap: 0.75rem; font-size: 0.98rem; line-height: 1.4;
 }
 .lyb-check {
-  font-weight: 700; font-size: 0.8rem; color: var(--teal);
-  width: 20px; text-align: center; flex-shrink: 0;
+  font-weight: 900; font-size: 0.9rem; color: var(--text); width: 20px; text-align: center; flex-shrink: 0;
 }
 .lyb-optional {
-  font-size: 0.7rem; color: var(--text-secondary); opacity: 0.7;
+  font-size: 0.85rem; color: var(--text-secondary);
 }
 
-/* Steps */
-.lyb-steps {
-  display: flex; flex-direction: column; gap: 0.65rem;
+/* Handymen card */
+.lyb-handy {
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; padding: 1.4rem;
+  border-radius: 20px; background: #0f1419; color: #fff;
 }
-.lyb-step {
-  display: flex; align-items: flex-start; gap: 0.75rem;
-  padding: 0.85rem; background: var(--surface);
-  border: 1px solid var(--border); border-radius: var(--radius-md);
-}
-.lyb-step-num {
-  width: 32px; height: 32px; border-radius: 50%;
-  background: var(--primary);
-  color: #fff; display: grid; place-items: center;
-  font-family: var(--font-head); font-weight: 800; font-size: 0.9rem;
-  flex-shrink: 0;
-}
-.lyb-step h3 {
-  font-family: var(--font-head); font-size: 0.88rem; font-weight: 700;
-  margin: 0 0 0.15rem;
-}
-.lyb-step p {
-  font-size: 0.78rem; color: var(--text-secondary); margin: 0;
-  line-height: 1.45;
-}
+.lyb-handy > div { flex: 1; min-width: 200px; }
+.lyb-handy h3 { margin: 0 0 0.35rem; font-size: 1.05rem; font-weight: 800; color: #fff; }
+.lyb-handy p { margin: 0; font-size: 0.92rem; line-height: 1.5; color: rgba(255, 255, 255, 0.72); }
+.lyb-page .lyb-handy .lyb-cta-btn { padding: 0.7rem 1.25rem; font-size: 0.9rem; white-space: nowrap; background: var(--wanda-gold); color: #0f1419; }
 
 /* Categories */
 .lyb-categories {
-  display: flex; flex-wrap: wrap; gap: 0.35rem;
+  display: flex; flex-wrap: wrap; gap: 8px;
 }
 .lyb-cat-chip {
-  padding: 0.35rem 0.65rem; background: var(--surface);
-  border: 1px solid var(--border); border-radius: var(--radius-full);
-  font-size: 0.75rem; font-weight: 500; color: var(--text);
-  transition: all var(--transition);
-}
-.lyb-cat-chip:hover {
-  border-color: var(--primary); background: var(--primary-light);
+  padding: 0.45rem 0.85rem; background: var(--surface-container); border-radius: 999px;
+  font-size: 0.85rem; font-weight: 600; color: var(--text);
 }
 
-/* FAQ */
+/* FAQ: divided rows */
 .lyb-faq {
-  display: flex; flex-direction: column; gap: 0.4rem;
+  display: grid; border-top: 1px solid var(--border);
 }
 .lyb-faq-item {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--radius-md); overflow: hidden;
+  border-bottom: 1px solid var(--border);
 }
 .lyb-faq-item summary {
-  padding: 0.75rem 0.85rem; font-family: var(--font-head);
-  font-weight: 600; font-size: 0.85rem; cursor: pointer;
-  list-style: none; display: flex; align-items: center;
-  justify-content: space-between;
+  padding: 1.05rem 0; font-weight: 800; font-size: 0.98rem; cursor: pointer;
+  list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px;
 }
 .lyb-faq-item summary::after {
-  content: '+'; font-size: 1.1rem; color: var(--primary); font-weight: 700;
-  transition: transform 0.2s;
+  content: '+'; flex: none; font-size: 1.3rem; font-weight: 600; line-height: 1; color: var(--text-secondary);
 }
 .lyb-faq-item[open] summary::after {
-  content: 'âˆ’';
+  content: '\2212';
 }
 .lyb-faq-item summary::-webkit-details-marker { display: none; }
 .lyb-faq-item p {
-  padding: 0 0.85rem 0.75rem; font-size: 0.8rem;
-  color: var(--text-secondary); line-height: 1.55; margin: 0;
+  padding: 0 0 1.1rem; font-size: 0.92rem; color: var(--text-secondary); line-height: 1.6; margin: 0;
 }
 
 /* CTA */
 .lyb-cta-section {
-  text-align: center; padding: 2rem 1rem;
-  background: var(--surface);
-  border: 1px solid var(--border); border-radius: var(--radius-xl);
+  text-align: center; padding: 2.5rem 1.25rem; background: var(--surface-container); border-radius: 24px;
 }
 .lyb-cta-title {
-  font-family: var(--font-head); font-size: 1.3rem; font-weight: 800;
-  margin: 0 0 0.35rem; letter-spacing: -0.02em;
+  font-size: 1.45rem; font-weight: 900; margin: 0 0 0.5rem; letter-spacing: -0.02em;
 }
 .lyb-cta-sub {
-  font-size: 0.85rem; color: var(--text-secondary); margin: 0 0 1.25rem;
+  font-size: 0.95rem; color: var(--text-secondary); margin: 0 0 1.5rem; line-height: 1.5;
 }
 .lyb-cta-btn {
-  display: inline-block; padding: 0.85rem 2rem;
-  background: var(--primary);
-  color: #fff; border: none; border-radius: var(--radius-md);
-  font-family: var(--font-head); font-weight: 700; font-size: 0.95rem;
-  cursor: pointer; transition: all var(--transition);
-  box-shadow: 0 4px 15px rgba(0,200,150,0.25);
+  display: inline-block; padding: 0.95rem 2.2rem; background: #0f1419; color: #fff; border: none; border-radius: 999px;
+  font-weight: 800; font-size: 1rem; cursor: pointer; text-decoration: none; transition: transform 0.15s ease;
 }
-.lyb-cta-btn:hover:not(:disabled) {
-  transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,200,150,0.35);
-}
+.lyb-cta-btn:hover:not(:disabled) { transform: translateY(-1px); }
 .lyb-cta-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .lyb-cta-note {
-  margin: 0.75rem 0 0; font-size: 0.78rem; color: var(--text-secondary);
+  margin: 1rem 0 0; font-size: 0.88rem; color: var(--text-secondary);
 }
 .lyb-cta-note a {
-  color: var(--teal); font-weight: 600; text-decoration: none;
+  color: var(--text); font-weight: 800; text-decoration: underline;
 }
-.lyb-cta-note a:hover { text-decoration: underline; }
 
 /* ============================================
    NEOGLASSMORPHISM DESIGN SYSTEM

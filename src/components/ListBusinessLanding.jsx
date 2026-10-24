@@ -132,12 +132,12 @@ export default function ListBusinessLanding() {
         <p className="lyb-section-sub">We welcome businesses and tradespeople across all categories:</p>
 
         {/* Handyman highlight */}
-        <div className="lyb-handyman-highlight" style={{ background: '#0F1419', border: '1px solid rgba(34,197,94,0.25)', borderRadius: '12px', padding: '1.25rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-          <div style={{ flex: 1, minWidth: '200px' }}>
-            <h3 style={{ margin: '0 0 0.25rem', fontSize: '1rem' }}>Handymen & Artisans</h3>
-            <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Plumbers, electricians, carpenters, mechanics, tailors and 13 more trades can open a shop.</p>
+        <div className="lyb-handy">
+          <div>
+            <h3>Handymen & Artisans</h3>
+            <p>Plumbers, electricians, carpenters, mechanics, tailors and 13 more trades can open a shop.</p>
           </div>
-          <Link to="/list-your-business/form?type=handyman" className="lyb-cta-btn" style={{ padding: '0.6rem 1.25rem', fontSize: '0.85rem', whiteSpace: 'nowrap' }}>List as Handyman →</Link>
+          <Link to="/list-your-business/form?type=handyman" className="lyb-cta-btn">List as a handyman →</Link>
         </div>
 
         <div className="lyb-categories">
@@ -177,7 +177,7 @@ export default function ListBusinessLanding() {
       {/* CTA */}
       <div className="lyb-cta-section">
         <h2 className="lyb-cta-title">Ready to get discovered?</h2>
-        <p className="lyb-cta-sub">It takes less than 3 minutes to open a shop. No fees, no contracts.</p>
+        <p className="lyb-cta-sub">It takes about 3 minutes. ₦5,000 a year, no contracts.</p>
         <button className="lyb-cta-btn" onClick={handleContinue} disabled={checking}>
           {checking ? 'Loading...' : session ? 'Continue to listing form \u2192' : 'Sign up & open a shop \u2192'}
         </button>

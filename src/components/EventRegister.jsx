@@ -7,6 +7,7 @@ import {
 import QRCode from './ui/QRCode.jsx'
 import Mascot from './Mascot.jsx'
 import ManualPay from './ManualPay.jsx'
+import { FileField } from './FormFile.jsx'
 import { supabase } from '../lib/supabase.js'
 
 import { img } from '../lib/imageOptimizer.js'
@@ -25,9 +26,10 @@ function HostNudge() {
 }
 
 /** One answer box for an organiser's question. */
-export function FieldInput({ field, value, onChange, preview = false }) {
+export function FieldInput({ field, value, onChange, preview = false, scopeId }) {
   const id = `f-${field.id}`
   const label = <span>{field.label || 'Untitled question'}{field.required && <em aria-hidden="true"> *</em>}</span>
+  if (field.type === 'file') return <FileField field={field} value={value} onChange={onChange} scopeId={scopeId} label={label} preview={preview} />
   if (field.type === 'choice' || field.type === 'multi') {
     const opts = (field.options || []).filter((o) => preview || o.trim())
     const multi = field.type === 'multi'
@@ -288,7 +290,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
           {fields.length > 0 && (
             <section className="er-sec">
               <h3>A few questions from the organiser</h3>
-              {shown.map((f) => <FieldInput key={f.id} field={f} value={answers[f.id]} onChange={(v) => answer(f, v)} />)}
+              {shown.map((f) => <FieldInput key={f.id} field={f} value={answers[f.id]} onChange={(v) => answer(f, v)} scopeId={event.id} />)}
             </section>
           )}
 
