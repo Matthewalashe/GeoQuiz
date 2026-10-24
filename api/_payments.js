@@ -60,13 +60,18 @@ export function checkoutFor({ reference, amount, email, name, phone, subaccount,
 let bankCache = null
 const digits = (s, n) => String(s || '').replace(/\D/g, '').slice(0, n)
 
-/** Nigerian banks for payout forms (cached for a day). */
+// the banks most people use, shown first (Flutterwave lists 700+ banks and payment companies)
+const POPULAR = { '044': 'Access Bank', '058': 'GTBank', '057': 'Zenith Bank', '033': 'UBA', '011': 'First Bank', '214': 'FCMB', '070': 'Fidelity Bank', '232': 'Sterling Bank', '035': 'Wema Bank', '076': 'Polaris Bank', '221': 'Stanbic IBTC', '032': 'Union Bank', '050': 'Ecobank', '082': 'Keystone Bank', '101': 'Providus Bank', '100004': 'Opay', '100033': 'PalmPay', '090267': 'Kuda', '090405': 'Moniepoint' }
+
+/** Nigerian banks for payout forms, popular ones first (cached for a day). */
 export async function banks() {
   if (bankCache && Date.now() - bankCache.at < 864e5) return bankCache.list
   const data = await flw('/banks/NG')
   const seen = new Set()
-  const list = data.filter((b) => b.code && !seen.has(String(b.code)) && seen.add(String(b.code)))
-    .map((b) => ({ name: String(b.name).trim(), code: String(b.code) })).sort((a, b) => a.name.localeCompare(b.name))
+  const all = data.filter((b) => b.code && !seen.has(String(b.code)) && seen.add(String(b.code)))
+    .map((b) => ({ name: POPULAR[b.code] || String(b.name).trim(), code: String(b.code), ...(POPULAR[b.code] ? { popular: true } : {}) }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+  const list = [...all.filter((b) => b.popular), ...all.filter((b) => !b.popular)]
   bankCache = { at: Date.now(), list }
   return list
 }

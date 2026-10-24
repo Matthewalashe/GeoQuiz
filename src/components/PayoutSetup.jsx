@@ -90,7 +90,8 @@ export default function PayoutSetup({ listingId, accepting, onConnected }) {
         <span>Bank</span>
         <select value={bank} onChange={(e) => { setBank(e.target.value); setName(null); if (acct.length === 10) setState('resolving') }}>
           <option value="">{banks.length ? 'Choose your bank' : 'Loading banks…'}</option>
-          {banks.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
+          <optgroup label="Popular">{banks.filter((b) => b.popular).map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}</optgroup>
+          <optgroup label="All banks">{banks.filter((b) => !b.popular).map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}</optgroup>
         </select>
       </label>
       <label>
