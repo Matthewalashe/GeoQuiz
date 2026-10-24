@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase.js'
 
 const BENEFITS = [
   ['Get discovered', 'Your shop appears in Explore, on the map and as a storefront in Wanda World, seen by people planning where to go in Lagos.'],
-  ['Chat and get paid on Wanda', 'Customers message you on Wanda and can pay by card, transfer or USSD. Money goes straight to your bank account; a small fee applies only when you are paid.'],
+  ['Chat and get paid on Wanda', 'Customers message you on Wanda and can pay by card, transfer or USSD. Money goes straight to your bank account; a 5% fee applies only when you are paid.'],
   ['Orders in one place', 'Every paid order lands in your dashboard with the customer note, next to the conversation, no screenshots of transfers to chase.'],
   ['Real foot traffic', 'Players earn rewards for visiting places and answering quizzes about them, which sends curious people to your door.'],
   ['Billboards and ads', 'Promote your shop on billboards, buses and walls in Wanda World and across the app.'],
@@ -46,7 +46,7 @@ export default function ListBusinessLanding() {
     <section className="lyb-page">
       {/* Hero */}
       <div className="lyb-hero">
-        <div className="lyb-hero-badge">₦5,000 A YEAR</div>
+        <div className="lyb-hero-badge">FREE TO LIST</div>
         <h1 className="lyb-hero-title">Open a Shop</h1>
         <p className="lyb-hero-sub">
           Get found by people exploring Lagos, in Explore, on the map and inside Wanda World, then chat and get paid on Wanda.
@@ -60,8 +60,8 @@ export default function ListBusinessLanding() {
           <span className="lyb-stat-label">Places on Wanda</span>
         </div>
         <div className="lyb-stat">
-          <span className="lyb-stat-num">₦5k</span>
-          <span className="lyb-stat-label">A year</span>
+          <span className="lyb-stat-num">Free</span>
+          <span className="lyb-stat-label">To list</span>
         </div>
         <div className="lyb-stat">
           <span className="lyb-stat-num">Direct</span>
@@ -153,7 +153,7 @@ export default function ListBusinessLanding() {
         <div className="lyb-faq">
           <details className="lyb-faq-item">
             <summary>Is it really free?</summary>
-            <p>Yes, opening a shop on Wanda is completely free during our early access period. We may introduce premium features later, but basic listings will always remain free.</p>
+            <p>Yes. Listing your shop on Wanda is free. Optional extras, like a verified badge with shop stats or billboards in Wanda World, are paid. When customers pay you on Wanda, a 5% fee applies to that payment only.</p>
           </details>
           <details className="lyb-faq-item">
             <summary>How long until my listing goes live?</summary>
@@ -177,7 +177,7 @@ export default function ListBusinessLanding() {
       {/* CTA */}
       <div className="lyb-cta-section">
         <h2 className="lyb-cta-title">Ready to get discovered?</h2>
-        <p className="lyb-cta-sub">It takes about 3 minutes. ₦5,000 a year, no contracts.</p>
+        <p className="lyb-cta-sub">It takes about 3 minutes. Free to list, no contracts.</p>
         <button className="lyb-cta-btn" onClick={handleContinue} disabled={checking}>
           {checking ? 'Loading...' : session ? 'Continue to listing form \u2192' : 'Sign up & open a shop \u2192'}
         </button>

@@ -1,6 +1,7 @@
 /**
- * Business plans paid from the Naira wallet (see supabase/business-plans.sql):
- * shop (₦5,000 a year), verified (₦10,000 a month, unlocks stats), billboard (₦10,000 a week).
+ * Business plans paid from the Naira wallet (see supabase/business-plans.sql): verified (₦10,000 a month,
+ * unlocks stats) and billboard (₦10,000 a week). Listing a shop is free (since 2026-10-24: seeded places
+ * were listed free, so charging owners who list themselves was unfair).
  */
 import { supabase } from './supabase.js'
 import { getServerBalance } from '../engine/coinEconomy.js'
@@ -18,22 +19,12 @@ export async function getPrices() {
   return Object.fromEntries(data.map((p) => [p.key, p]))
 }
 
-const later = (a, b) => (!a ? b : !b ? a : new Date(a) > new Date(b) ? a : b)
-
-/**
- * Where a listing stands. Before business-plans.sql is applied the fields don't exist yet,
- * so the listing counts as live (nothing disappears early).
- */
+/** Where a listing stands: waiting for review, or live (listing is free, so an approved shop never expires). */
 export function shopStatus(l) {
-  if (!l || l.status !== 'approved') return { state: 'review' }
-  if (!('shop_paid_until' in l) && !('grace_until' in l)) return { state: 'live', until: null, legacy: true }
-  const until = later(l.shop_paid_until, l.grace_until)
-  if (!until || new Date(until) <= new Date()) return { state: 'expired', until }
-  const free = !l.shop_paid_until || (l.grace_until && new Date(l.grace_until) > new Date(l.shop_paid_until))
-  return { state: free ? 'grace' : 'live', until }
+  return !l || l.status !== 'approved' ? { state: 'review' } : { state: 'live' }
 }
 
-export const isLive = (l) => ['live', 'grace'].includes(shopStatus(l).state)
+export const isLive = (l) => shopStatus(l).state === 'live'
 export const isVerified = (l) => !!l?.verified_until && new Date(l.verified_until) > new Date()
 
 /**

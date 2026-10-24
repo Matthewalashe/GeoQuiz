@@ -77,12 +77,11 @@ export default function ShopPlan({ listing, onChange }) {
   const s = shopStatus(listing)
   const verified = isVerified(listing)
   const done = (service, r) => {
-    if (service === 'shop') onChange({ shop_paid_until: r.until })
     if (service === 'verified') onChange({ verified_until: r.until })
     if (service === 'billboard') setShowBoard(false)
   }
   const auto = (service, on) => setAutoRenew(listing.id, service, on)
-    .then(() => onChange(service === 'shop' ? { auto_renew_shop: on } : { auto_renew_verified: on }))
+    .then(() => onChange({ auto_renew_verified: on }))
     .catch((e) => toast(e.message))
 
   if (s.state === 'review') {
@@ -94,20 +93,9 @@ export default function ShopPlan({ listing, onChange }) {
       <div className="bz-card sp-card">
         <StoreMicrosoftRegular className="bz-bank" />
         <div>
-          <b>{s.state === 'expired' ? 'Your shop is not live' : s.state === 'grace' ? 'Your shop is live for free' : 'Your shop is live'}</b>
-          <small>
-            {s.legacy ? 'Plans start soon.'
-              : s.state === 'expired' ? `Activate it for ${naira(prices.shop.naira)} a year so people can find, message and pay you.`
-                : s.state === 'grace' ? `Free until ${fmtDate(s.until)}, then ${naira(prices.shop.naira)} a year.`
-                  : `Paid until ${fmtDate(s.until)}.`}
-          </small>
-          {!s.legacy && s.state !== 'expired' && <Toggle on={listing.auto_renew_shop !== false} onChange={(v) => auto('shop', v)} label="Renew from my wallet" />}
+          <b>Your shop is live</b>
+          <small>Listing on Wanda is free. People can find you in Explore, on the map and in Wanda World, message you and pay you.</small>
         </div>
-        {!s.legacy && (
-          <button className={`ui-btn ${s.state === 'expired' ? 'ui-btn--primary' : ''}`} disabled={busy === 'shop'} onClick={() => pay(listing, 'shop', 1, null, done, setBusy)}>
-            {busy === 'shop' ? 'Paying…' : s.state === 'expired' ? `Activate · ${naira(prices.shop.naira)}` : 'Pay a year ahead'}
-          </button>
-        )}
       </div>
 
       <div className="bz-card sp-card">
