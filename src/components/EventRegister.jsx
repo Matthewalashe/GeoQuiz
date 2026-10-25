@@ -15,6 +15,7 @@ import {
   rsvpEvent, buyTickets, checkAnswers, visibleFields, eligibilityProblem, currentPrice, priceNote, paysInApp, naira, eventWindow, downloadIcs, passPath, checkLink, rememberPass, canScreen, emailPass,
 } from '../lib/events.js'
 import { trackFeature } from '../lib/analytics.js'
+import JoinWanda from './JoinWanda.jsx'
 
 /** A quiet invitation to make something of their own, after they've RSVP'd. */
 function HostNudge() {
@@ -185,7 +186,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
           <h2>You’re on the waitlist</h2>
           <p className="er-sub">{event.title}{when && <><br />{when}</>}</p>
           <div className="er-note"><b>We’ll tell you if a place opens</b><small>The organiser lets people in from the waitlist. You’ll get a notification{!me && guest.email.trim() ? ' and an email' : ''} with your pass.</small></div>
-          <HostNudge />
+          {me ? <HostNudge /> : !made && <JoinWanda email={guest.email.trim()} back={`/pass/${event.slug}`} title="Get told the moment a place opens" />}
         </div>
       </div>
     )
@@ -209,6 +210,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
               <button type="button" className="ui-btn" onClick={onShare}><ShareRegular /> Share event</button>
             </div>
           </div>
+          {!me && !made && <JoinWanda email={guest.email.trim()} back={`/pass/${event.slug}`} title="Get your pass the moment you’re approved" />}
         </div>
       </div>
     )
@@ -244,8 +246,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
           </div>
           {result?.id && (event.is_free || paid) && (me || guest.email.trim()) && <p className="er-fine er-mailed">We’ve emailed you a copy too{!me && guest.email.trim() ? ` (${guest.email.trim()})` : ''}.</p>}
           {made && <p className="er-fine er-mailed">Your Wanda account is ready: confirm it from the email we sent.</p>}
-          <HostNudge />
-          {!me && result?.id && !made && <p className="er-fine">Your pass is saved on this device. <Link to={`/auth?redirect=${encodeURIComponent(`/pass/${event.slug}`)}`}>Create an account</Link> to keep all your passes in one place.</p>}
+          {me || made ? <HostNudge /> : <JoinWanda email={guest.email.trim()} back={result?.id ? passPath(event.slug, result.id) : `/pass/${event.slug}`} />}
         </div>
       </div>
     )

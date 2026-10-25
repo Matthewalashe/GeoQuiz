@@ -11,7 +11,7 @@ function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-function postResend(payload) {
+export function postResend(payload) {
   return new Promise(function(resolve, reject) {
     var body = JSON.stringify(payload);
     var opts = {
@@ -232,6 +232,37 @@ function fmtWhen(ev) {
   return day + ' · ' + time;
 }
 
+/** The day-after invitation for a guest who still has no account (sent by /api/cron, once per email). */
+export function buildJoinInvite(g) {
+  var html = [
+    '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"></head>',
+    '<body style="margin:0;padding:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif">',
+    '<div style="max-width:520px;margin:0 auto;padding:24px 16px">',
+    '<div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:20px;padding:24px 22px;color:#0f1419">',
+    '<img src="' + SITE_URL + '/wanda-logo.png" alt="Wanda" style="height:32px;margin-bottom:16px">',
+    '<p style="margin:0 0 12px;font-size:15px;line-height:1.6">Hi ' + esc(g.name || 'there') + ',</p>',
+    '<p style="margin:0 0 12px;font-size:15px;line-height:1.6">You’re on the list for <b>' + esc(g.title) + '</b>. Your pass is in your earlier email, and you can keep it safe in a free Wanda account.</p>',
+    '<p style="margin:0;font-size:15px;line-height:1.6">On Wanda you can also find events, places to eat and stay, shops and artisans across Lagos, book appointments and host your own events.</p>',
+    joinBlock(g.email, '/pass/' + g.slug + '/ticket?t=' + g.rsvp_id),
+    '</div>',
+    '<p style="text-align:center;color:#9ca3af;font-size:12px;margin:18px 0 0">Wanda · Experience Nigeria. We send this once.</p>',
+    '</div></body></html>'
+  ].join('\n');
+  return { subject: 'Keep your pass for ' + g.title + ' on Wanda', html: html };
+}
+
+/** "Keep your pass in Wanda": the sign-up invitation for guests, with their email filled in. */
+export function joinBlock(email, back) {
+  var link = SITE_URL + '/auth?mode=signup&email=' + encodeURIComponent(email) + '&redirect=' + encodeURIComponent(back);
+  return [
+    '<div style="margin:18px 0 0;padding:20px;border-radius:18px;background:#0f1419;color:#ffffff">',
+    '<p style="margin:0 0 6px;font-size:17px;font-weight:700">Keep this pass safe on Wanda</p>',
+    '<p style="margin:0 0 14px;color:#b9bcc0;font-size:14px;line-height:1.55">Create your free account with ' + esc(email) + ' and this pass moves in: all your passes on any phone, reminders before events, and one-tap RSVPs next time.</p>',
+    '<a href="' + link + '" style="display:inline-block;background:#F5C518;color:#0f1419;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px">Create my free account</a>',
+    '</div>'
+  ].join('\n');
+}
+
 function buildAccessCard(ev, rsvp, name, mode) {
   var approved = mode === 'approved';
   var pass = SITE_URL + '/pass/' + ev.slug + '/ticket?t=' + rsvp.id;
@@ -267,7 +298,9 @@ function buildAccessCard(ev, rsvp, name, mode) {
     '<div style="text-align:center;padding:20px 0 6px">',
     '<a href="' + pass + '" style="display:inline-block;background:#F5C518;color:#0f1419;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px">Open my pass</a>',
     '</div>',
-    '<p style="text-align:center;margin:8px 0 0;font-size:13px"><a href="' + SITE_URL + '/dashboard?tab=events" style="color:#0f1419">See all my RSVPs</a> · <a href="' + SITE_URL + '/pass/' + ev.slug + '" style="color:#0f1419">Event page</a></p>',
+    // guests without an account: the one clear invitation to join (their pass moves into it)
+    !rsvp.user_id && rsvp.guest_email ? joinBlock(rsvp.guest_email, '/pass/' + ev.slug + '/ticket?t=' + rsvp.id) :
+      '<p style="text-align:center;margin:8px 0 0;font-size:13px"><a href="' + SITE_URL + '/dashboard?tab=events" style="color:#0f1419">See all my RSVPs</a> · <a href="' + SITE_URL + '/pass/' + ev.slug + '" style="color:#0f1419">Event page</a></p>',
     '<p style="text-align:center;color:#9ca3af;font-size:12px;margin:18px 0 0">Wanda · Experience Nigeria</p>',
     '</div></body></html>'
   ].join('\n');

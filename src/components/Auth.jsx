@@ -31,7 +31,7 @@ export default function Auth() {
   const googleBtnRef = useRef(null)
   const gisInitialized = useRef(false)
   const [formData, setFormData] = useState({
-    email: '',
+    email: (searchParams.get('email') || '').trim().slice(0, 120), // from "join Wanda" links (event guests)
     password: '',
     newPassword: '',
     username: localStorage.getItem('geoquiz_player') || '',

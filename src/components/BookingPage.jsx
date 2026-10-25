@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useParams, useSearchParams, Link } from 'react-router-dom'
+import JoinWanda from './JoinWanda.jsx'
 import {
   ClockRegular, LocationRegular, VideoRegular, CallRegular, CalendarAddRegular, CheckmarkCircleFilled, ArrowLeftRegular, ShareRegular, DismissCircleRegular,
 } from '@fluentui/react-icons'
@@ -119,6 +120,7 @@ export default function BookingPage() {
             </div>
           )}
           {!cancelled && <small className="bk-fine">Keep this page’s link to manage your booking.{me ? ' You’ll get a reminder an hour before.' : ' We’ve emailed you the details.'}</small>}
+          {!me && !cancelled && <JoinWanda compact email={guest.email.trim()} back={window.location.pathname + window.location.search} title="See all your bookings in one place: join Wanda free" />}
           <button type="button" className="bk-link" onClick={() => setParams({}, { replace: true })}>Book another time</button>
         </div>
       </section>

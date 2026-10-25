@@ -308,3 +308,74 @@ begin
   return jsonb_build_object('success', true, 'code', v_code, 'title', v_title);
 end $$;
 grant execute on function public.claim_deal(uuid) to authenticated;
+
+-- ═══════════════════════════════════════════════════════════════
+-- Event guests become Wanda users
+--   When someone confirms an account (or signs in with Google), every pass and booking they made
+--   as a guest with that email moves into it. Only confirmed emails, so nobody can take someone
+--   else's passes by signing up with their address.
+--   A day after a guest RSVPs, if they still have no account, they get one invitation email
+--   (once per email address, ever; sent by the daily job, /api/cron).
+-- ═══════════════════════════════════════════════════════════════
+
+alter table public.event_rsvps add column if not exists signup_nudged_at timestamptz;
+
+create or replace function public.link_guest_history(p_user uuid, p_email text) returns integer
+language plpgsql security definer set search_path = public as $$
+declare n integer := 0; m integer := 0;
+begin
+  if p_user is null or coalesce(btrim(p_email), '') = '' then return 0; end if;
+  update event_rsvps r set user_id = p_user
+   where r.user_id is null and lower(btrim(r.guest_email)) = lower(btrim(p_email))
+     and not exists (select 1 from event_rsvps x where x.event_id = r.event_id and x.user_id = p_user);
+  get diagnostics n = row_count;
+  update bookings b set user_id = p_user where b.user_id is null and lower(btrim(b.email)) = lower(btrim(p_email));
+  get diagnostics m = row_count;
+  return n + m;
+end $$;
+revoke execute on function public.link_guest_history(uuid, text) from public, anon, authenticated;
+
+create or replace function public.on_email_confirmed() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.email_confirmed_at is not null and (tg_op = 'INSERT' or old.email_confirmed_at is null) then
+    perform public.link_guest_history(new.id, new.email);
+  end if;
+  return new;
+exception when others then return new; -- never block a sign-up
+end $$;
+drop trigger if exists trg_link_guest_history on auth.users;
+create trigger trg_link_guest_history after insert or update of email_confirmed_at on auth.users
+  for each row execute function public.on_email_confirmed();
+
+-- people who already have a confirmed account get their earlier guest passes now
+do $$
+declare u record;
+begin
+  for u in select id, email from auth.users where email_confirmed_at is not null and email is not null
+             and exists (select 1 from event_rsvps r where r.user_id is null and lower(btrim(r.guest_email)) = lower(btrim(auth.users.email))) loop
+    perform public.link_guest_history(u.id, u.email);
+  end loop;
+end $$;
+
+-- guests to invite today: RSVP'd at least 20 hours ago (within 30 days), still no account, never invited
+create or replace function public.signup_nudges(p_limit integer default 100)
+returns table (rsvp_id uuid, email text, name text, title text, slug text)
+language plpgsql security definer set search_path = public as $$
+begin
+  return query
+  with c as (
+    select distinct on (lower(btrim(r.guest_email))) r.id, btrim(r.guest_email) as em, r.guest_name, e.title as et, e.slug as es
+      from event_rsvps r join events e on e.id = r.event_id
+     where r.user_id is null and r.guest_email like '%@%' and r.signup_nudged_at is null
+       and r.created_at < now() - interval '20 hours' and r.created_at > now() - interval '30 days'
+       and not exists (select 1 from auth.users u where lower(u.email) = lower(btrim(r.guest_email)))
+       and not exists (select 1 from event_rsvps r2 where lower(btrim(r2.guest_email)) = lower(btrim(r.guest_email)) and r2.signup_nudged_at is not null)
+     order by lower(btrim(r.guest_email)), r.created_at desc
+     limit p_limit
+  ), marked as (
+    update event_rsvps set signup_nudged_at = now() where id in (select c.id from c) returning id
+  )
+  select c.id, c.em, c.guest_name, c.et, c.es from c where c.id in (select marked.id from marked);
+end $$;
+revoke execute on function public.signup_nudges(integer) from public, anon, authenticated;

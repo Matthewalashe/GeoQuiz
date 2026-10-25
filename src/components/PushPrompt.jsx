@@ -5,7 +5,7 @@ import { trackFeature } from '../lib/analytics.js'
 import Mascot from './Mascot.jsx'
 
 const KEY = 'wanda_push_prompt'
-const AGAIN = 14 * 864e5 // ask again after two weeks, never nag
+const AGAIN = 3 * 864e5 // ask again after three days if they said "Not now"
 
 /**
  * Phone notifications, the X way: once someone is signed in and has looked around, ask once with a
@@ -26,7 +26,7 @@ export default function PushPrompt({ signedIn }) {
       // the install card already asked something this visit: wait for the next one
       try { if (sessionStorage.getItem('wanda_prompted')) return } catch { /* storage blocked */ }
       setShow(state)
-    }, 25000)
+    }, 10000)
     return () => clearTimeout(t)
   }, [signedIn])
 

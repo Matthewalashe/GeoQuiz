@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom'
+import JoinWanda from './JoinWanda.jsx'
 import { supabase } from '../lib/supabase.js'
 import { ArrowLeftRegular, ArrowDownloadRegular, ShareRegular, TicketDiagonalRegular, CalendarAddRegular, DirectionsRegular } from '@fluentui/react-icons'
 import { shareLink, toast } from '../lib/share.js'
@@ -141,6 +142,7 @@ export default function EventPass() {
   const [event, setEvent] = useState(null)
   const [pass, setPass] = useState(null)
   const [state, setState] = useState('loading') // loading | ready | missing | not_going | sign_in | organiser
+  const [signedIn, setSignedIn] = useState(true)
 
   useEffect(() => {
     if (!supabase) return
@@ -154,6 +156,7 @@ export default function EventPass() {
       if (!ev) { setState('missing'); return }
       setEvent(ev)
       const uid = auth?.session?.user?.id
+      setSignedIn(!!uid)
       const id = t || (!uid ? savedPass(slug) : null)
       if (id) {
         const tk = await getTicket(id)
@@ -327,6 +330,8 @@ export default function EventPass() {
           <EventLinks links={event.links} />
         </div>
       )}
+
+      {!signedIn && !pass.user_id && <JoinWanda compact email={pass.guest_email} back={`/pass/${slug}/ticket?t=${pass.id}`} title="Keep this pass safe: create your free Wanda account" />}
 
       <div className="ps-actions">
         <button className="ui-btn ui-btn--gold" onClick={save}><ArrowDownloadRegular /> Save pass</button>
