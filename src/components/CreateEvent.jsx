@@ -12,7 +12,7 @@ import { supabase } from '../lib/supabase.js'
 import { uploadFile } from '../lib/cms.js'
 import { shareLink, copyText, toast } from '../lib/share.js'
 import { trackFeature } from '../lib/analytics.js'
-import { FIELD_TYPES, newField, cleanFields, eventLink, ticketSales, myEventPayout, naira, getPayoutBanks } from '../lib/events.js'
+import { FIELD_TYPES, OPTION_TYPES, NUMERIC_TYPES, MAX_FIELDS, typeDefaults, newField, cleanFields, eventLink, ticketSales, myEventPayout, naira, getPayoutBanks } from '../lib/events.js'
 import { LinksEditor, SponsorsEditor, PassDesigner } from './EventExtras.jsx'
 import { cleanSponsors } from '../lib/eventExtras.js'
 import { normalizePassStyle } from '../lib/passThemes.js'
@@ -86,12 +86,41 @@ function slugify(title) {
 const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
 /** One question in the organiser's registration form. */
-export function QuestionEditor({ field, index, count, onChange, onRemove, onMove, earlier = [] }) {
+export function QuestionEditor({ field, index, count, onChange, onRemove, onMove, onDuplicate, earlier = [] }) {
   const set = (k, v) => onChange({ ...field, [k]: v })
-  const hasOptions = field.type === 'choice' || field.type === 'multi'
+  const hasOptions = OPTION_TYPES.includes(field.type)
   const [logic, setLogic] = useState(!!(field.rule || field.show_if))
-  const canRule = field.type === 'number' || field.type === 'date' || hasOptions
-  const conditionals = earlier.filter((q) => (q.type === 'choice' || q.type === 'multi') && q.options?.some((o) => o.trim()))
+  const [showHelp, setShowHelp] = useState(!!field.help)
+  const canRule = NUMERIC_TYPES.includes(field.type) || field.type === 'date' || hasOptions
+  const conditionals = earlier.filter((q) => OPTION_TYPES.includes(q.type) && q.options?.some((o) => o.trim()))
+  const changeType = (type) => {
+    const { options, min, max, minLabel, maxLabel, other, rule, ...rest } = field // eslint-disable-line no-unused-vars
+    onChange({ ...rest, type, ...typeDefaults(type, field), ...(type === 'section' ? { required: false } : {}) })
+  }
+  const tools = (
+    <div className="cq-tools">
+      <button type="button" aria-label="Move up" disabled={index === 0} onClick={() => onMove(-1)}><ArrowUpRegular /></button>
+      <button type="button" aria-label="Move down" disabled={index === count - 1} onClick={() => onMove(1)}><ArrowDownRegular /></button>
+      {onDuplicate && <button type="button" aria-label="Duplicate" onClick={onDuplicate}><CopyRegular /></button>}
+      <button type="button" aria-label="Delete" onClick={onRemove}><DeleteRegular /></button>
+    </div>
+  )
+  // a section starts a new page of the form: a title and a short description
+  if (field.type === 'section') {
+    return (
+      <div className="cq cq--section">
+        <div className="cq-sec-tag">New page</div>
+        <input className="cq-label" placeholder="Section title, e.g. About you" maxLength={160} value={field.label} onChange={(e) => set('label', e.target.value)} aria-label="Section title" />
+        <textarea className="cq-help" rows={2} maxLength={400} placeholder="Description (optional)" value={field.help || ''} onChange={(e) => set('help', e.target.value)} />
+        <div className="cq-row">
+          <select value={field.type} aria-label="Type" onChange={(e) => changeType(e.target.value)}>
+            {FIELD_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+        </div>
+        {tools}
+      </div>
+    )
+  }
   const rule = field.rule || null
   const setRule = (patch) => set('rule', patch === null ? null : { message: '', ...(rule || {}), ...patch })
   const dep = conditionals.find((q) => q.id === field.show_if?.id)
@@ -99,14 +128,13 @@ export function QuestionEditor({ field, index, count, onChange, onRemove, onMove
     <div className="cq">
       <div className="cq-top">
         <span className="cq-n">{index + 1}</span>
-        <input className="cq-label" placeholder="Question" maxLength={120} value={field.label} onChange={(e) => set('label', e.target.value)} aria-label={`Question ${index + 1}`} />
+        <input className="cq-label" placeholder="Question" maxLength={160} value={field.label} onChange={(e) => set('label', e.target.value)} aria-label={`Question ${index + 1}`} />
       </div>
+      {showHelp
+        ? <textarea className="cq-help" rows={2} maxLength={400} placeholder="Description (optional): help people answer" value={field.help || ''} onChange={(e) => set('help', e.target.value)} />
+        : <button type="button" className="cq-add-opt" onClick={() => setShowHelp(true)}><AddRegular /> Add a description</button>}
       <div className="cq-row">
-        <select value={field.type} aria-label="Answer type" onChange={(e) => {
-          const type = e.target.value
-          const opts = type === 'choice' || type === 'multi' ? (field.options?.length ? field.options : ['', '']) : undefined
-          onChange({ ...field, type, options: opts })
-        }}>
+        <select value={field.type} aria-label="Answer type" onChange={(e) => changeType(e.target.value)}>
           {FIELD_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
         <label className="cq-req"><input type="checkbox" checked={!!field.required} onChange={(e) => set('required', e.target.checked)} /> Required</label>
@@ -115,12 +143,41 @@ export function QuestionEditor({ field, index, count, onChange, onRemove, onMove
         <div className="cq-opts">
           {field.options.map((o, i) => (
             <div key={i} className="cq-opt">
-              <i className={field.type === 'multi' ? 'sq' : ''} aria-hidden="true" />
+              {field.type === 'select' ? <span className="cq-num" aria-hidden="true">{i + 1}.</span> : <i className={field.type === 'multi' ? 'sq' : ''} aria-hidden="true" />}
               <input placeholder={`Option ${i + 1}`} maxLength={80} value={o} onChange={(e) => set('options', field.options.map((x, j) => (j === i ? e.target.value : x)))} />
               {field.options.length > 2 && <button type="button" aria-label="Remove option" onClick={() => set('options', field.options.filter((_, j) => j !== i))}><DismissRegular /></button>}
             </div>
           ))}
-          {field.options.length < 20 && <button type="button" className="cq-add-opt" onClick={() => set('options', [...field.options, ''])}><AddRegular /> Add option</button>}
+          {field.other && (
+            <div className="cq-opt cq-opt--other">
+              <i className={field.type === 'multi' ? 'sq' : ''} aria-hidden="true" />
+              <span>Other: people type their own answer</span>
+              <button type="button" aria-label="Remove Other" onClick={() => set('other', false)}><DismissRegular /></button>
+            </div>
+          )}
+          <div className="cq-opt-adds">
+            {field.options.length < (field.type === 'select' ? 60 : 20) && <button type="button" className="cq-add-opt" onClick={() => set('options', [...field.options, ''])}><AddRegular /> Add option</button>}
+            {field.type !== 'select' && !field.other && <button type="button" className="cq-add-opt" onClick={() => set('other', true)}><AddRegular /> Add “Other”</button>}
+          </div>
+        </div>
+      )}
+      {field.type === 'scale' && (
+        <div className="cq-scale">
+          <div className="cq-inline">
+            <select value={field.min ?? 1} aria-label="From" onChange={(e) => set('min', Number(e.target.value))}>{[0, 1].map((n) => <option key={n} value={n}>{n}</option>)}</select>
+            <span>to</span>
+            <select value={field.max ?? 5} aria-label="To" onChange={(e) => set('max', Number(e.target.value))}>{[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <option key={n} value={n}>{n}</option>)}</select>
+          </div>
+          <div className="cq-scale-labels">
+            <label><span>{field.min ?? 1}</span><input maxLength={40} placeholder="Label (optional), e.g. Not likely" value={field.minLabel || ''} onChange={(e) => set('minLabel', e.target.value)} /></label>
+            <label><span>{field.max ?? 5}</span><input maxLength={40} placeholder="Label (optional), e.g. Very likely" value={field.maxLabel || ''} onChange={(e) => set('maxLabel', e.target.value)} /></label>
+          </div>
+        </div>
+      )}
+      {field.type === 'rating' && (
+        <div className="cq-inline">
+          <span>Stars</span>
+          <select value={field.max ?? 5} aria-label="Number of stars" onChange={(e) => set('max', Number(e.target.value))}>{[3, 4, 5, 6, 7, 8, 9, 10].map((n) => <option key={n} value={n}>{n}</option>)}</select>
         </div>
       )}
       {(canRule || conditionals.length > 0) && (
@@ -133,7 +190,7 @@ export function QuestionEditor({ field, index, count, onChange, onRemove, onMove
           {canRule && (
             <div className="cq-rule">
               <b>Who can continue</b>
-              {field.type === 'number' && (
+              {NUMERIC_TYPES.includes(field.type) && (
                 <div className="cq-inline">
                   <select value={rule?.op || ''} onChange={(e) => setRule(e.target.value ? { op: e.target.value, value: rule?.value ?? 18 } : null)} aria-label="Rule">
                     <option value="">Anyone</option><option value="gte">Answer is at least</option><option value="lte">Answer is at most</option>
@@ -185,11 +242,7 @@ export function QuestionEditor({ field, index, count, onChange, onRemove, onMove
           )}
         </div>
       )}
-      <div className="cq-tools">
-        <button type="button" aria-label="Move up" disabled={index === 0} onClick={() => onMove(-1)}><ArrowUpRegular /></button>
-        <button type="button" aria-label="Move down" disabled={index === count - 1} onClick={() => onMove(1)}><ArrowDownRegular /></button>
-        <button type="button" aria-label="Delete question" onClick={onRemove}><DeleteRegular /></button>
-      </div>
+      {tools}
     </div>
   )
 }
@@ -574,11 +627,15 @@ export default function CreateEvent() {
             <QuestionEditor key={f.id} field={f} index={i} count={fields.length} earlier={fields.slice(0, i)}
               onChange={(nf) => setFields(fields.map((x) => (x.id === f.id ? nf : x)))}
               onRemove={() => setFields(fields.filter((x) => x.id !== f.id))}
+              onDuplicate={fields.length < MAX_FIELDS ? () => setFields([...fields.slice(0, i + 1), { ...f, id: newField().id, label: f.label ? `${f.label} (copy)` : '', options: f.options ? [...f.options] : undefined }, ...fields.slice(i + 1)]) : undefined}
               onMove={(dir) => moveField(i, dir)} />
           ))}
-          {fields.length < 20 && (
+          {fields.length < MAX_FIELDS && (
             <div className="ce-addq">
-              <button type="button" className="ui-btn ui-btn--primary" onClick={() => setFields([...fields, newField()])}><AddRegular /> Add a question</button>
+              <div className="ce-addq-row">
+                <button type="button" className="ui-btn ui-btn--primary" onClick={() => setFields([...fields, newField()])}><AddRegular /> Add a question</button>
+                <button type="button" className="ui-btn" onClick={() => setFields([...fields, newField('section')])}><AddRegular /> Add a section</button>
+              </div>
               <div className="ce-presets">
                 {PRESETS.filter((p) => !fields.some((f) => f.label === p.label)).map((p) => (
                   <button key={p.label} type="button" onClick={() => { const q = { ...p }; delete q.presetName; setFields([...fields, { ...newField(q.type), ...q, options: q.options ? [...q.options] : undefined }]) }}><AddRegular /> {p.presetName || p.label}</button>

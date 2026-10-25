@@ -95,7 +95,7 @@ function PageEditor({ page, me, onSaved, onCancel }) {
           onRemove={() => setF((p) => ({ ...p, questions: p.questions.filter((x) => x.id !== q.id) }))}
           onMove={(dir) => setF((p) => { const qs = [...p.questions]; const [x] = qs.splice(i, 1); qs.splice(i + dir, 0, x); return { ...p, questions: qs } })} />
       ))}
-      {f.questions.length < 10 && <button type="button" className="ce-text-btn" onClick={() => setF((p) => ({ ...p, questions: [...p.questions, newField()] }))}><AddRegular /> Add a question</button>}
+      {f.questions.length < 20 && <button type="button" className="ce-text-btn" onClick={() => setF((p) => ({ ...p, questions: [...p.questions, newField()] }))}><AddRegular /> Add a question</button>}
       <div className="mev-row">
         <button className="ui-btn" onClick={onCancel}>Cancel</button>
         <button className="ui-btn ui-btn--primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : page ? 'Save changes' : 'Publish booking page'}</button>

@@ -5,6 +5,7 @@ import { img } from '../lib/imageOptimizer.js'
 import {
   AddRegular, ChevronLeftRegular, ChevronRightRegular, LocationRegular, TicketDiagonalRegular, QrCodeRegular,
   CheckmarkCircleFilled, CalendarLtrRegular, ClockRegular, ArrowRightRegular, VideoRegular, DataBarVerticalRegular,
+  CheckmarkStarburstFilled,
 } from '@fluentui/react-icons'
 import { PageHeader, EmptyState, Segmented } from './ui/index.jsx'
 import { eventWindow, eventStatus, paysInApp, currentPrice } from '../lib/events.js'
@@ -35,7 +36,7 @@ function EventCard({ ev, status }) {
         <span className={`evc-price ${ev.is_free ? 'free' : ''}`}>{priceLabel(ev)}</span>
       </div>
       <div className="evc-body">
-        {ev.category && <small className="evc-cat">{ev.category}</small>}
+        {(ev.category || ev.premium) && <small className="evc-cat">{ev.premium && <span className="evc-verified"><CheckmarkStarburstFilled /> Verified event</span>}{ev.premium && ev.category ? ' · ' : ''}{ev.category}</small>}
         <h3>{ev.title}</h3>
         <p><ClockRegular /> {start.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' })}{ev.start_time ? `, ${start.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}` : ''}</p>
         <p>{online ? <VideoRegular /> : <LocationRegular />} {online ? 'Online' : ev.venue_name ? ev.venue_name.split(',')[0] : 'Lagos'}</p>
@@ -160,7 +161,8 @@ export default function PassLanding() {
       free: (x) => x.ev.is_free,
     }[quick]
     return {
-      upcoming: all.filter((x) => !x.status.ended).filter(keep).sort((x, y) => Number(x.status.ongoing) - Number(y.status.ongoing)),
+      // Premium (verified) events first, then the usual order
+      upcoming: all.filter((x) => !x.status.ended).filter(keep).sort((x, y) => Number(!!y.ev.premium) - Number(!!x.ev.premium) || Number(x.status.ongoing) - Number(y.status.ongoing)),
       recent: all.filter((x) => x.status.ended).reverse().slice(0, 6),
     }
   }, [events, quick])

@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import {
   DismissRegular, CheckmarkCircleFilled, TicketDiagonalRegular, CalendarAddRegular, ShareRegular,
-  AddRegular, SubtractRegular, LockClosedRegular, PersonRegular, HourglassHalfRegular,
+  AddRegular, SubtractRegular, LockClosedRegular, PersonRegular, HourglassHalfRegular, StarFilled, StarRegular, ArrowLeftRegular,
 } from '@fluentui/react-icons'
 import QRCode from './ui/QRCode.jsx'
 import Mascot from './Mascot.jsx'
@@ -12,7 +12,7 @@ import { supabase } from '../lib/supabase.js'
 
 import { img } from '../lib/imageOptimizer.js'
 import {
-  rsvpEvent, buyTickets, checkAnswers, visibleFields, eligibilityProblem, currentPrice, priceNote, paysInApp, naira, eventWindow, downloadIcs, passPath, checkLink, rememberPass, canScreen, emailPass,
+  rsvpEvent, buyTickets, checkAnswers, visibleFields, eligibilityProblem, pagesOf, isOther, OTHER_PREFIX, currentPrice, priceNote, paysInApp, naira, eventWindow, downloadIcs, passPath, checkLink, rememberPass, canScreen, emailPass,
 } from '../lib/events.js'
 import { trackFeature } from '../lib/analytics.js'
 import JoinWanda from './JoinWanda.jsx'
@@ -26,18 +26,30 @@ function HostNudge() {
   )
 }
 
-/** One answer box for an organiser's question. */
+/** One answer box for an organiser's question (every Google Forms-style type). */
 export function FieldInput({ field, value, onChange, preview = false, scopeId }) {
   const id = `f-${field.id}`
   const label = <span>{field.label || 'Untitled question'}{field.required && <em aria-hidden="true"> *</em>}</span>
-  if (field.type === 'file') return <FileField field={field} value={value} onChange={onChange} scopeId={scopeId} label={label} preview={preview} />
+  const help = field.help ? <small className="er-help">{field.help}</small> : null
+  if (field.type === 'section') {
+    return <div className="er-section"><b>{field.label || 'Untitled section'}</b>{field.help && <p>{field.help}</p>}</div>
+  }
+  if (field.type === 'file') return <FileField field={field} value={value} onChange={onChange} scopeId={scopeId} label={<>{label}{help}</>} preview={preview} />
+
   if (field.type === 'choice' || field.type === 'multi') {
     const opts = (field.options || []).filter((o) => preview || o.trim())
     const multi = field.type === 'multi'
     const list = Array.isArray(value) ? value : []
+    const otherVal = multi ? list.find(isOther) : isOther(value) ? value : null
+    const otherOn = otherVal != null
+    const setOther = (text) => {
+      const v = OTHER_PREFIX + text
+      onChange(multi ? [...list.filter((x) => !isOther(x)), v] : v)
+    }
     return (
       <fieldset className="er-q">
         <legend>{label}</legend>
+        {help}
         <div className="er-opts">
           {opts.map((o, i) => {
             const on = multi ? list.includes(o) : value === o
@@ -48,17 +60,76 @@ export function FieldInput({ field, value, onChange, preview = false, scopeId })
               </button>
             )
           })}
+          {field.other && (
+            <button type="button" role={multi ? 'checkbox' : 'radio'} aria-checked={otherOn} className={`er-opt ${otherOn ? 'on' : ''}`}
+              onClick={() => (otherOn ? onChange(multi ? list.filter((x) => !isOther(x)) : '') : setOther(''))}>
+              <i className={multi ? 'sq' : ''} aria-hidden="true" />Other
+            </button>
+          )}
+        </div>
+        {field.other && otherOn && (
+          <input className="er-other" autoFocus maxLength={120} placeholder="Type your answer" aria-label={`${field.label}: other`}
+            value={otherVal.slice(OTHER_PREFIX.length)} onChange={(e) => setOther(e.target.value)} />
+        )}
+      </fieldset>
+    )
+  }
+
+  if (field.type === 'select') {
+    return (
+      <label className="er-q" htmlFor={id}>
+        {label}
+        {help}
+        <select id={id} value={value || ''} onChange={(e) => onChange(e.target.value)} className={value ? '' : 'is-empty'}>
+          <option value="">Choose</option>
+          {(field.options || []).filter((o) => preview || o.trim()).map((o, i) => <option key={i} value={o}>{o || `Option ${i + 1}`}</option>)}
+        </select>
+      </label>
+    )
+  }
+
+  if (field.type === 'scale') {
+    const lo = field.min ?? 1, hi = field.max ?? 5
+    const nums = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i)
+    return (
+      <fieldset className="er-q">
+        <legend>{label}</legend>
+        {help}
+        <div className="er-scale" role="radiogroup" aria-label={field.label}>
+          {nums.map((n) => (
+            <button key={n} type="button" role="radio" aria-checked={String(value) === String(n)} className={String(value) === String(n) ? 'on' : ''}
+              onClick={() => onChange(String(value) === String(n) ? '' : String(n))}>{n}</button>
+          ))}
+        </div>
+        {(field.minLabel || field.maxLabel) && <div className="er-scale-ends"><small>{field.minLabel}</small><small>{field.maxLabel}</small></div>}
+      </fieldset>
+    )
+  }
+
+  if (field.type === 'rating') {
+    const n = Number(value) || 0
+    return (
+      <fieldset className="er-q">
+        <legend>{label}</legend>
+        {help}
+        <div className="er-stars" role="radiogroup" aria-label={field.label}>
+          {Array.from({ length: field.max || 5 }, (_, i) => i + 1).map((s) => (
+            <button key={s} type="button" role="radio" aria-checked={n === s} aria-label={`${s} star${s === 1 ? '' : 's'}`} className={s <= n ? 'on' : ''}
+              onClick={() => onChange(n === s ? '' : String(s))}>{s <= n ? <StarFilled /> : <StarRegular />}</button>
+          ))}
         </div>
       </fieldset>
     )
   }
+
   const common = { id, value: value || '', onChange: (e) => onChange(e.target.value), required: field.required && !preview }
   return (
     <label className="er-q" htmlFor={id}>
       {label}
+      {help}
       {field.type === 'long' ? <textarea rows={3} maxLength={1000} {...common} />
         : <input maxLength={field.type === 'text' ? 300 : 120} {...common}
-            type={{ email: 'email', phone: 'tel', number: 'number', date: 'date' }[field.type] || 'text'}
+            type={{ email: 'email', phone: 'tel', number: 'number', date: 'date', time: 'time' }[field.type] || 'text'}
             inputMode={field.type === 'phone' ? 'tel' : field.type === 'number' ? 'decimal' : undefined} />}
     </label>
   )
@@ -94,20 +165,54 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
     supabase.from('profiles').select('phone').eq('id', me).maybeSingle().then(({ data }) => { if (data?.phone) setMine((m) => ({ ...m, phone: m.phone || data.phone })) }, () => {})
   }, [me])
   const shown = visibleFields(fields, answers)
+  // sections split the form into pages, like Google Forms: your details and the first questions come first
+  const pages = pagesOf(shown)
+  const [page, setPage] = useState(0)
+  const pg = Math.min(page, pages.length - 1)
+  const last = pg === pages.length - 1
+  const bodyRef = useRef(null)
   // an answer that rules someone out is shown straight away for choices (no need to finish the form)
   function answer(f, v) {
-    const next = { ...answers, [f.id]: v }
-    setAnswers(next)
-    if ((f.type === 'choice' || f.type === 'multi') && f.rule) { const m = eligibilityProblem(fields, next); if (m) setIneligible(m) }
+    // functional update: two quick taps in a row must both count
+    setAnswers((a) => ({ ...a, [f.id]: v }))
+    if (['choice', 'multi', 'select'].includes(f.type) && f.rule) { const m = eligibilityProblem([f], { [f.id]: v }); if (m) setIneligible(m) }
   }
   const maxQty = Math.max(1, Math.min(10, placesLeft ?? 10))
   const { start } = eventWindow(event)
   const when = start ? start.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' }) + (event.start_time ? `, ${start.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}` : '') : ''
 
+  const emailOk = (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim())
+  /** What's wrong with the name, email and phone part, or null. */
+  function contactProblem() {
+    if (!me) {
+      if (guest.name.trim().length < 2) return 'Enter your name'
+      if ((needEmail || collect.email || account.on || guest.email.trim()) && !emailOk(guest.email)) return paid ? 'Enter your email for the receipt' : screened ? 'Enter your email so the host can send your pass' : account.on ? 'Enter your email for your account' : 'Check your email address'
+      if (needPhone && guest.phone.replace(/\D/g, '').length < 7) return 'The organiser needs your phone number'
+      if (account.on && account.password.length < 8) return 'Choose a password of at least 8 characters'
+    } else {
+      if (collect.email && !emailOk(mine.email)) return 'The organiser needs your email'
+      if (needPhone && mine.phone.replace(/\D/g, '').length < 7) return 'The organiser needs your phone number'
+    }
+    return null
+  }
+  const toTop = () => { try { bodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' }) } catch { /* old browser */ } }
+  /** Next page: this page has to be complete first. */
+  function next() {
+    setError(null)
+    const problem = (pg === 0 && contactProblem()) || null
+    if (problem) return setError(problem)
+    const sorry = eligibilityProblem(pages[pg].fields, answers)
+    if (sorry) { setIneligible(sorry); return }
+    const missing = checkAnswers(pages[pg].fields, answers)
+    if (missing) return setError(missing)
+    setPage(pg + 1); toTop()
+  }
+  function back() { setError(null); setPage(Math.max(0, pg - 1)); toTop() }
+
   async function submit(e) {
     e.preventDefault()
     setError(null)
-    const emailOk = (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim())
+    if (!last) { next(); return }
     if (!me) {
       if (guest.name.trim().length < 2) return setError('Enter your name')
       if ((needEmail || collect.email || account.on || guest.email.trim()) && !emailOk(guest.email)) return setError(paid ? 'Enter your email for the receipt' : screened ? 'Enter your email so the host can send your pass' : account.on ? 'Enter your email for your account' : 'Check your email address')
@@ -261,8 +366,14 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
           <button type="button" className="er-x" aria-label="Close" onClick={onClose} disabled={busy}><DismissRegular /></button>
         </header>
 
-        <div className="er-body">
-          {me ? (
+        <div className="er-body" ref={bodyRef}>
+          {pages.length > 1 && (
+            <div className="er-progress" aria-label={`Page ${pg + 1} of ${pages.length}`}>
+              <span><i style={{ width: `${((pg + 1) / pages.length) * 100}%` }} /></span>
+              <small>Page {pg + 1} of {pages.length}</small>
+            </div>
+          )}
+          {pg > 0 ? null : me ? (
             <>
               <div className="er-who"><PersonRegular /><span><small>Going as</small><b>{myName || 'You'}</b></span></div>
               {(collect.email || collect.phone) && (
@@ -288,14 +399,14 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
             </section>
           )}
 
-          {fields.length > 0 && (
+          {pages[pg].fields.length > 0 || pages[pg].title ? (
             <section className="er-sec">
-              <h3>A few questions from the organiser</h3>
-              {shown.map((f) => <FieldInput key={f.id} field={f} value={answers[f.id]} onChange={(v) => answer(f, v)} scopeId={event.id} />)}
+              {pages[pg].title ? <div className="er-section"><b>{pages[pg].title}</b>{pages[pg].help && <p>{pages[pg].help}</p>}</div> : <h3>A few questions from the organiser</h3>}
+              {pages[pg].fields.map((f) => <FieldInput key={f.id} field={f} value={answers[f.id]} onChange={(v) => answer(f, v)} scopeId={event.id} />)}
             </section>
-          )}
+          ) : null}
 
-          {paid && (
+          {paid && last && (
             <section className="er-sec">
               <h3>Tickets</h3>
               <div className="er-tix">
@@ -312,10 +423,11 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
         </div>
 
         <footer className="er-foot">
-          {paid && <span className="er-total"><small>Total</small><b>{naira(total)}</b></span>}
+          {pg > 0 && <button type="button" className="ui-btn er-back" onClick={back} disabled={busy}><ArrowLeftRegular /> Back</button>}
+          {paid && last && <span className="er-total"><small>Total</small><b>{naira(total)}</b></span>}
           {screened && !paid && <small className="er-secure">The host approves each guest before you get a pass.</small>}
           <button className="ui-btn ui-btn--primary er-go" disabled={busy}>
-            {state === 'paying' ? 'Waiting for payment…' : state === 'saving' ? 'Saving…' : paid ? <><LockClosedRegular /> Pay {naira(total)}</> : waitlisting ? 'Join the waitlist' : screened ? 'Request to join' : 'Confirm RSVP'}
+            {!last ? 'Next' : state === 'paying' ? 'Waiting for payment…' : state === 'saving' ? 'Saving…' : paid ? <><LockClosedRegular /> Pay {naira(total)}</> : waitlisting ? 'Join the waitlist' : screened ? 'Request to join' : 'Confirm RSVP'}
           </button>
           {paid && <small className="er-secure">Secure payment by Flutterwave. Card, transfer or USSD.</small>}
         </footer>

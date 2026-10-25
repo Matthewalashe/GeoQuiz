@@ -160,3 +160,27 @@ body:has(.ce-foot) .ui-toast { bottom: calc(150px + env(safe-area-inset-bottom, 
 .ce-toggle small { color: var(--text-secondary); font-size: 0.8rem; }
 .ce-collect { display: flex; flex-wrap: wrap; gap: 6px; }
 .ce-hint--plain { background: none; padding: 0; color: var(--text-secondary); font-size: 0.8rem; }
+
+/* ── Google Forms-style builder ── */
+.cq-help { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: 0.92rem; resize: vertical; }
+.cq--section { border-top: 6px solid var(--wanda-gold); background: var(--surface-container); }
+.cq-sec-tag { justify-self: start; padding: 3px 10px; border-radius: 999px; background: #0f1419; color: #fff; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.cq--section .cq-label { font-size: 1.15rem; }
+.cq-num { flex: none; width: 22px; color: var(--text-secondary); font-weight: 700; font-size: 0.85rem; text-align: right; }
+.cq-opt--other span { flex: 1; color: var(--text-secondary); font-style: italic; font-size: 0.9rem; }
+.cq-opt-adds { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.cq-scale { display: grid; gap: 10px; }
+.cq-scale-labels { display: grid; gap: 8px; }
+.cq-scale-labels label { display: flex; align-items: center; gap: 10px; }
+.cq-scale-labels span { flex: none; width: 22px; font-weight: 800; text-align: center; }
+.cq-scale-labels input { flex: 1; min-width: 0; box-sizing: border-box; min-height: 42px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; }
+.ce-addq-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.ce-addq-row .ui-btn { min-height: 48px; justify-content: center; }
+/* a question card never grows wider than the screen, whatever is inside it */
+.cq { grid-template-columns: minmax(0, 1fr); }
+.cq > * { min-width: 0; }
+.cq-scale .cq-inline select, .cq > .cq-inline select { flex: 0 0 92px; width: 92px; }
+.cq-logic, .cq-rule { grid-template-columns: minmax(0, 1fr); }
+.cq-logic > *, .cq-rule > * { min-width: 0; }
+.cq-inline { min-width: 0; }
+.cq-inline select { max-width: 100%; text-overflow: ellipsis; }

@@ -82,6 +82,7 @@ const Flyer = lazy(() => import('./components/Flyer.jsx'))
 const CreateEvent = lazy(() => import('./components/CreateEvent.jsx'))
 const EventDetail = lazy(() => import('./components/EventDetail.jsx'))
 const EventPass = lazy(() => import('./components/EventPass.jsx'))
+const EventResponses = lazy(() => import('./components/EventResponses.jsx'))
 const EventCalendar = lazy(() => import('./components/EventCalendar.jsx'))
 const Messages = lazy(() => import('./components/Messages.jsx'))
 const Profile = lazy(() => import('./components/Profile.jsx'))
@@ -389,6 +390,7 @@ export default function App() {
             <Route path="/pass/create" element={<><SEO title="Create Event" description="Create and publish your event on Wanda." /><CreateEvent /></>} />
             <Route path="/book/:slug" element={<><SEO title="Book a time" description="Pick a free time and book it on Wanda." /><BookingPage /></>} />
             <Route path="/pass/:slug/team" element={<><SEO title="Join the team" description="Help run an event on Wanda." /><TeamJoin /></>} />
+            <Route path="/pass/:slug/responses" element={<><SEO title="Responses" description="Your event's responses on Wanda." /><EventResponses /></>} />
             <Route path="/pass/:slug/ticket" element={<><SEO title="Event Ticket" description="Your Wanda event ticket." /><EventPass /></>} />
             <Route path="/pass/:slug" element={<><SEO title="Event Details" description="View event details, get tickets, and RSVP on Wanda." /><EventDetail /></>} />
             <Route path="/pass" element={<><SEO {...SEO_PAGES.pass} /><PassLanding /></>} />

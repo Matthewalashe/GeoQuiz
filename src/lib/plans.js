@@ -12,6 +12,7 @@ export const FALLBACK_PRICES = {
   billboard: { label: 'Billboard in Wanda World (1 week)', naira: 10000, period_days: 7 },
   boost: { label: 'Boost in Explore (1 week)', naira: 3000, period_days: 7 },
   deal: { label: 'Deal on Wanda (1 week)', naira: 2000, period_days: 7 },
+  event_premium: { label: 'Premium event', naira: 5000, period_days: 365 },
 }
 
 export async function getPrices() {

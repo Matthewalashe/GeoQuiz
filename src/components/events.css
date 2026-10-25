@@ -129,3 +129,5 @@
 .ev-partner .ui-btn { justify-self: start; }
 .ev-err { color: var(--red) !important; }
 .evc-when.past { background: rgba(15, 20, 25, 0.8); color: #fff; }
+.evc-verified { display: inline-flex; align-items: center; gap: 3px; color: var(--text); font-weight: 800; }
+.evc-verified svg { color: #b8860b; }

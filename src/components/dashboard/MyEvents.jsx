@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import {
   AddRegular, CalendarLtrRegular, EditRegular, PeopleRegular, ShareRegular, DeleteRegular, TicketDiagonalRegular, ArrowRightRegular,
   CheckmarkRegular, DismissRegular, PersonAvailableRegular, MoneyRegular, ShieldCheckmarkRegular,
+  DataBarVerticalRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../../lib/supabase.js'
 import { img } from '../../lib/imageOptimizer.js'
@@ -175,6 +176,7 @@ export default function MyEvents({ session }) {
                 {reqs.length > 0 && <button className="ui-btn ui-btn--gold" onClick={() => setReviewing(reviewing === ev.id ? null : ev.id)}><ShieldCheckmarkRegular /> Review {reqs.length}</button>}
                 <Link to={`/pass/${ev.slug}`} className="ui-btn ui-btn--primary"><PeopleRegular /> Manage</Link>
                 {ev._team !== 'door' && <Link className="ui-btn" to={`/pass/create?edit=${ev.id}`}><EditRegular /> Edit</Link>}
+                {ev._team !== 'door' && <Link className="ui-btn" to={`/pass/${ev.slug}/responses`}><DataBarVerticalRegular /> Responses</Link>}
                 <button className="ui-btn" onClick={() => shareLink({ title: ev.title, text: 'RSVP on Wanda:', url: eventLink(ev.slug) })}><ShareRegular /> Share</button>
                 {!ev._team && ev.status === 'published' && !st.ended && <button className="ui-btn mev-quiet" onClick={() => setStatus(ev, 'cancelled')}>Cancel event</button>}
                 {!ev._team && ev.status === 'cancelled' && <button className="ui-btn" onClick={() => setStatus(ev, 'published')}>Republish</button>}

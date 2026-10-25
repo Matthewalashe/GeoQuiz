@@ -90,23 +90,45 @@ export function downloadIcs(e) {
 
 // ── Registration questions (the organiser's own form) ──
 
+// the question types, like Google Forms ("section" starts a new page of the form)
 export const FIELD_TYPES = [
-  ['text', 'Short answer'], ['long', 'Paragraph'], ['choice', 'One choice'], ['multi', 'Checkboxes'],
-  ['email', 'Email'], ['phone', 'Phone number'], ['number', 'Number'], ['date', 'Date'], ['file', 'File upload (photo or PDF)'],
+  ['text', 'Short answer'], ['long', 'Paragraph'], ['choice', 'Multiple choice'], ['multi', 'Checkboxes'], ['select', 'Dropdown'],
+  ['scale', 'Linear scale'], ['rating', 'Rating (stars)'], ['email', 'Email'], ['phone', 'Phone number'], ['number', 'Number'],
+  ['date', 'Date'], ['time', 'Time'], ['file', 'File upload (photo or PDF)'], ['section', 'Section (new page)'],
 ]
-export const newField = (type = 'text') => ({ id: `q${Math.random().toString(36).slice(2, 8)}`, label: '', type, required: false, ...(type === 'choice' || type === 'multi' ? { options: ['', ''] } : {}) })
+export const OPTION_TYPES = ['choice', 'multi', 'select']
+/** Questions whose answers are numbers (they take "at least / at most" rules and averages). */
+export const NUMERIC_TYPES = ['number', 'scale', 'rating']
+export const MAX_FIELDS = 40
+/** The settings each type starts with. */
+export function typeDefaults(type, f = {}) {
+  if (OPTION_TYPES.includes(type)) return { options: f.options?.length ? f.options : ['', ''] }
+  if (type === 'scale') return { min: f.min ?? 1, max: f.max ?? 5, minLabel: f.minLabel || '', maxLabel: f.maxLabel || '' }
+  if (type === 'rating') return { max: f.max && f.max <= 10 ? f.max : 5 }
+  return {}
+}
+export const newField = (type = 'text') => ({ id: `q${Math.random().toString(36).slice(2, 8)}`, label: '', type, required: false, ...typeDefaults(type) })
+/** "Other: their words" answers to multiple choice or checkboxes. */
+export const OTHER_PREFIX = 'Other: '
+export const isOther = (v) => typeof v === 'string' && v.startsWith(OTHER_PREFIX)
 
 /** Questions ready to save: labelled, with at least two options where needed, plus their rules. */
 export function cleanFields(fields) {
   const out = (fields || []).map((f) => {
-    const options = f.type === 'choice' || f.type === 'multi' ? [...new Set(f.options.map((o) => o.trim().slice(0, 80)).filter(Boolean))].slice(0, 20) : undefined
+    const options = OPTION_TYPES.includes(f.type) ? [...new Set((f.options || []).map((o) => o.trim().slice(0, 80)).filter(Boolean))].slice(0, f.type === 'select' ? 60 : 20) : undefined
     const rule = cleanRule(f, options)
+    const section = f.type === 'section'
+    const lo = Math.max(0, Math.min(1, Math.round(Number(f.min ?? 1)))), hi = Math.max(lo + 1, Math.min(10, Math.round(Number(f.max ?? 5))))
     return {
-      id: f.id, label: f.label.trim().slice(0, 120), type: f.type, required: !!f.required,
-      ...(options ? { options } : {}), ...(rule ? { rule } : {}),
+      id: f.id, label: f.label.trim().slice(0, 160), type: f.type, required: !section && !!f.required,
+      ...(f.help?.trim() ? { help: f.help.trim().slice(0, 400) } : {}),
+      ...(options ? { options } : {}), ...(rule && !section ? { rule } : {}),
+      ...((f.type === 'choice' || f.type === 'multi') && f.other ? { other: true } : {}),
+      ...(f.type === 'scale' ? { min: lo, max: hi, ...(f.minLabel?.trim() ? { minLabel: f.minLabel.trim().slice(0, 40) } : {}), ...(f.maxLabel?.trim() ? { maxLabel: f.maxLabel.trim().slice(0, 40) } : {}) } : {}),
+      ...(f.type === 'rating' ? { max: Math.max(3, Math.min(10, Math.round(Number(f.max) || 5))) } : {}),
       ...(f.show_if?.id && f.show_if.in?.length ? { show_if: { id: f.show_if.id, in: f.show_if.in.filter(Boolean) } } : {}),
     }
-  }).filter((f) => f.label && (!f.options || f.options.length >= 2)).slice(0, 20)
+  }).filter((f) => f.label && (!f.options || f.options.length >= 2)).slice(0, MAX_FIELDS)
   // a condition can only point at an earlier question that still exists
   return out.map((f, i) => (f.show_if && !out.slice(0, i).some((p) => p.id === f.show_if.id) ? (({ show_if, ...rest }) => rest)(f) : f)) // eslint-disable-line no-unused-vars
 }
@@ -120,16 +142,30 @@ function cleanRule(f, options) {
   const r = f.rule
   if (!r?.op) return null
   const message = (r.message || '').trim().slice(0, 200) || DEFAULT_RULE_MESSAGE
-  if ((r.op === 'gte' || r.op === 'lte') && f.type === 'number' && Number.isFinite(Number(r.value)) && r.value !== '') return { op: r.op, value: Number(r.value), message }
+  if ((r.op === 'gte' || r.op === 'lte') && NUMERIC_TYPES.includes(f.type) && Number.isFinite(Number(r.value)) && r.value !== '') return { op: r.op, value: Number(r.value), message }
   if ((r.op === 'age_gte' || r.op === 'age_lte') && f.type === 'date' && Number(r.value) > 0) return { op: r.op, value: Math.round(Number(r.value)), message }
   if (r.op === 'in' && options && r.values?.length) { const values = r.values.filter((v) => options.includes(v)); return values.length ? { op: 'in', values, message } : null }
   return null
 }
 
 const asList = (v) => (Array.isArray(v) ? v : v == null || v === '' ? [] : [String(v)])
-/** The questions a guest sees, given their answers so far ("show only if…"). */
+/** The questions a guest sees, given their answers so far ("show only if…"). Sections included. */
 export function visibleFields(fields, answers) {
   return (fields || []).filter((f) => !f.show_if?.id || asList(answers?.[f.show_if.id]).some((a) => f.show_if.in?.includes(a)))
+}
+/** Only the questions that take an answer (no section headers). */
+export const answerable = (fields) => (fields || []).filter((f) => f.type !== 'section')
+
+/** The form as pages: a new page starts at each section, like Google Forms. */
+export function pagesOf(fields) {
+  const pages = [{ title: null, help: null, fields: [] }]
+  for (const f of fields || []) {
+    if (f.type === 'section') pages.push({ id: f.id, title: f.label, help: f.help || null, fields: [] })
+    else pages[pages.length - 1].fields.push(f)
+  }
+  // a section right at the start names the first page instead of adding an empty one
+  if (pages.length > 1 && !pages[0].fields.length) pages.shift()
+  return pages
 }
 
 /** The organiser's "sorry" message if an answer rules the guest out, else null. */
@@ -154,9 +190,9 @@ export const eligibilityProblem = (fields, answers) => {
 const filled = (v) => (Array.isArray(v) ? v.length > 0 : String(v ?? '').trim() !== '')
 /** The first problem with the answers, as a message, or null. */
 export function checkAnswers(fields, answers) {
-  for (const f of visibleFields(fields, answers)) {
+  for (const f of answerable(visibleFields(fields, answers))) {
     const v = answers?.[f.id]
-    if (!filled(v)) { if (f.required) return `Answer “${f.label}”`; continue }
+    if (!filled(v) || (isOther(v) && !v.slice(OTHER_PREFIX.length).trim())) { if (f.required) return `Answer “${f.label}”`; continue }
     if (f.type === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v).trim())) return `Check the email in “${f.label}”`
     if (f.type === 'phone' && String(v).replace(/\D/g, '').length < 7) return `Check the phone number in “${f.label}”`
     if (f.type === 'number' && !Number.isFinite(Number(v))) return `“${f.label}” needs a number`
@@ -168,6 +204,8 @@ export function checkAnswers(fields, answers) {
 export const isFileAnswer = (v) => typeof v === 'string' && v.startsWith('documents/forms/')
 /** An answer as text, for the organiser's guest list and exports. */
 export const answerText = (v) => (Array.isArray(v) ? v.join(', ') : isFileAnswer(v) ? 'File uploaded (open it in Wanda)' : v == null ? '' : String(v))
+/** A file answer's name ("documents/forms/…/id-card.jpg" → "id-card.jpg"). */
+export const fileName = (v) => decodeURIComponent(String(v).split('/').pop() || 'file')
 
 export const FORM_FILE_MAX = 10 * 1024 * 1024
 const FORM_FILE_TYPES = /^(image\/(jpe?g|png|webp|heic|heif)|application\/pdf)$/

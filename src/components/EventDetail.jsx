@@ -24,6 +24,7 @@ import {
   WarningRegular, PersonAvailableRegular,
  ReceiptRegular,
  EditRegular,
+  CheckmarkStarburstFilled, DataBarVerticalRegular,
 } from '@fluentui/react-icons'
 import {
   eventWindow, eventStatus, money, naira, paysInApp, downloadIcs, eventLink, passPath, answerText,
@@ -378,7 +379,7 @@ export default function EventDetail() {
           {event.category && <span className="ed-chip">{event.category}</span>}
           {event.visibility === 'private' && <span className="ed-chip">Invite only</span>}
         </div>
-        <h1 className="ed-title">{event.title}</h1>
+        <h1 className="ed-title">{event.title}{event.premium && <CheckmarkStarburstFilled className="ed-verified" aria-label="Verified event" />}</h1>
 
         <div className="ed-facts">
           {start && (
@@ -516,6 +517,7 @@ export default function EventDetail() {
                 <div className="ed-row">
                   {canAdmin && <Link className="ui-btn ui-btn--primary" to={`/pass/create?edit=${event.id}`}><EditRegular /> Edit event</Link>}
                   {canAdmin && <button className="ui-btn" onClick={() => imageInput.current?.click()}><ImageRegular /> Change image</button>}
+                  {canAdmin && <Link className="ui-btn" to={`/pass/${event.slug}/responses`}><DataBarVerticalRegular /> Responses & charts</Link>}
                   {list.length > 0 && <button className="ui-btn" onClick={() => exportCsv(event, rsvps)}><ArrowDownloadRegular /> Export guest list</button>}
                   <input ref={imageInput} type="file" accept="image/*" hidden onChange={(e) => { changeImage(e.target.files?.[0]); e.target.value = '' }} />
                 </div>

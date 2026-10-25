@@ -348,3 +348,37 @@ body:has(.ed-bar) .ui-toast { bottom: calc(150px + env(safe-area-inset-bottom, 0
 .jw small { color: rgba(255, 255, 255, 0.6); font-size: 0.8rem; line-height: 1.45; }
 .jw--compact { padding: 14px 16px; }
 .jw .ui-btn.ui-btn--primary { color: #0f1419; background: var(--wanda-gold); border-color: var(--wanda-gold); }
+
+/* ── Google Forms-style questions (EventRegister FieldInput) ── */
+.er-q select { width: 100%; box-sizing: border-box; min-height: 50px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 1rem; }
+.er-q select.is-empty { color: var(--text-secondary); }
+.er-help { margin: -2px 0 2px; color: var(--text-secondary); font-size: 0.86rem; font-weight: 500; line-height: 1.45; white-space: pre-line; }
+.er-other { width: 100%; box-sizing: border-box; margin-top: 2px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 1rem; }
+/* linear scale: equal buttons that fill the row, end labels below */
+.er-scale { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.er-scale button { min-height: 48px; border-radius: 12px; border: 1.5px solid var(--border-strong); background: var(--bg); color: var(--text); font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
+.er-scale button.on { background: var(--text); border-color: var(--text); color: var(--bg); }
+.er-scale-ends { display: flex; justify-content: space-between; gap: 12px; color: var(--text-secondary); font-size: 0.8rem; }
+/* star rating */
+.er-stars { display: flex; flex-wrap: wrap; gap: 2px; }
+.er-stars button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--border-strong); font-size: 30px; cursor: pointer; transition: transform 0.12s ease; }
+.er-stars button.on { color: #e0a800; }
+.er-stars button:active { transform: scale(0.88); }
+/* a section heading (new page) */
+.er-section { display: grid; gap: 4px; padding: 14px 16px; border-radius: 16px; background: var(--surface-container); border-top: 4px solid var(--wanda-gold); }
+.er-section b { font-size: 1.12rem; font-weight: 900; }
+.er-section p { margin: 0; color: var(--text-secondary); font-size: 0.9rem; line-height: 1.5; white-space: pre-line; }
+/* pages */
+.er-progress { display: grid; gap: 6px; }
+.er-progress span { height: 6px; border-radius: 6px; background: var(--surface-container); overflow: hidden; }
+.er-progress i { display: block; height: 100%; border-radius: 6px; background: var(--wanda-gold); transition: width 0.3s ease; }
+.er-progress small { color: var(--text-secondary); font-size: 0.78rem; font-weight: 700; }
+.er-back { min-height: 52px; }
+.er-foot:has(.er-back):not(:has(.er-total)) .er-go { grid-column: auto; }
+.er-foot:has(.er-back):has(.er-total) { grid-template-columns: auto auto 1fr; }
+@media (prefers-reduced-motion: reduce) { .er-progress i, .er-scale button, .er-stars button { transition: none; } }
+.ed-verified { margin-left: 6px; vertical-align: -0.12em; color: #b8860b; font-size: 0.8em; }
+/* footer with Back: the note on top, then Back and the main button side by side */
+.er-foot:has(.er-back) .er-secure { order: -1; }
+.er-foot:has(.er-back):not(:has(.er-total)) { grid-template-columns: auto minmax(0, 1fr); }
+.er-foot:has(.er-back) .er-go { min-width: 0; }
