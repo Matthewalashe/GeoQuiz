@@ -13,7 +13,25 @@ if (PUB && PRIV) webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:he
 const ICON = '/icon-192.png'
 
 export default async function handler(req, res) {
-  if (req.method === 'GET') { res.status(200).json({ ok: true, push: !!(PUB && PRIV), db: supabaseConfigured() }); return }
+  if (req.method === 'GET') {
+    const out = { ok: true, push: !!(PUB && PRIV), db: supabaseConfigured(), key: PUB.slice(0, 12) }
+    // ?check=1: totals only (no names or messages), to see where phone notifications stop
+    if (req.query?.check && supabaseConfigured()) {
+      const since = new Date(Date.now() - 48 * 3600e3).toISOString()
+      const [subs, recent] = await Promise.all([
+        serviceRest('push_subscriptions?select=user_id,updated_at&order=updated_at.desc&limit=1000').catch((e) => ({ error: e.message })),
+        serviceRest(`notifications?created_at=gt.${since}&select=user_id,pushed_at&limit=2000`).catch((e) => ({ error: e.message })),
+      ])
+      const subUsers = new Set(Array.isArray(subs) ? subs.map((s) => s.user_id) : [])
+      const forSubscribed = Array.isArray(recent) ? recent.filter((n) => subUsers.has(n.user_id)) : []
+      Object.assign(out, {
+        devices: Array.isArray(subs) ? subs.length : subs, people: subUsers.size, lastSubscribed: Array.isArray(subs) ? subs[0]?.updated_at || null : null,
+        notifications48h: Array.isArray(recent) ? recent.length : recent,
+        forSubscribed48h: forSubscribed.length, pushed48h: forSubscribed.filter((n) => n.pushed_at).length,
+      })
+    }
+    res.status(200).json(out); return
+  }
   if (req.method !== 'POST') { res.status(405).json({ error: 'POST only' }); return }
   if (!PUB || !PRIV || !supabaseConfigured()) { res.status(503).json({ error: 'Push is not configured' }); return }
 
