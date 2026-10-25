@@ -13,6 +13,7 @@ import EventPayoutSetup from '../EventPayoutSetup.jsx'
 import { TeamBadge } from '../EventExtras.jsx'
 import BookingManager from '../BookingManager.jsx'
 import { AnswerValue } from '../FormFile.jsx'
+import { myDrafts } from '../../lib/drafts.js'
 
 const fmt = (d) => d.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -55,6 +56,8 @@ function Requests({ ev, guests, onChange }) {
 export default function MyEvents({ session }) {
   const [hosting, setHosting] = useState(null)
   const [going, setGoing] = useState([])
+  const [drafts, setDrafts] = useState([])
+  useEffect(() => { let live = true; myDrafts().then((d) => live && setDrafts(d)); return () => { live = false } }, [])
   const [sales, setSales] = useState({ enabled: false })
   const [payout, setPayout] = useState(undefined)
   const [reload, setReload] = useState(0)
@@ -189,6 +192,18 @@ export default function MyEvents({ session }) {
       </section>
 
       <BookingManager me={uid} />
+
+      {drafts.length > 0 && (
+        <section className="mev-sec">
+          <h3>Unfinished forms ({drafts.length})</h3>
+          {drafts.map((d) => (
+            <Link key={d.event_id} to={`/pass/${d.events.slug}?register=1`} className="mev-card mev-draft">
+              <span className="mev-draft-text"><b>{d.events.title}</b><small>Saved {new Date(d.updated_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}. Your answers are kept.</small></span>
+              <span className="ui-btn ui-btn--primary">Continue</span>
+            </Link>
+          ))}
+        </section>
+      )}
 
       <section className="mev-sec">
         <h3>Going ({going.length})</h3>

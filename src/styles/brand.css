@@ -211,3 +211,10 @@ input, select, textarea, button { font-family: inherit; }
 /* Updates: sign-in nudge in comments */
 /* images that failed to load (see installImageFallback) */
 img[data-broken] { visibility: hidden; }
+
+/* ── Phones: no sideways drift ───────────────────────────────────────
+   (iPhones' zoom-in on form taps is stopped in index.html.) Double-tap zoom is off for taps on
+   buttons (pinch zoom still works), text doesn't resize when the phone turns, and the page can't be
+   dragged sideways. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }
+html, body { overflow-x: clip; }

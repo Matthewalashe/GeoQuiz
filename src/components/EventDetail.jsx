@@ -13,6 +13,7 @@ import { EmptyState } from './ui/index.jsx'
 import QRCode from './ui/QRCode.jsx'
 import { qrPng } from '../lib/qr.js'
 import EventRegister from './EventRegister.jsx'
+import { hasDraft } from '../lib/drafts.js'
 import EventPayoutSetup from './EventPayoutSetup.jsx'
 import { EventLinks, SponsorsStrip, TeamPanel } from './EventExtras.jsx'
 import ManualPay from './ManualPay.jsx'
@@ -84,7 +85,9 @@ export default function EventDetail() {
   const [mine, setMine] = useState(null)
   const [organizer, setOrganizer] = useState(null)
   const [busy, setBusy] = useState(false)
-  const [register, setRegister] = useState(false)
+  // ?register=1 (from "Continue" on the dashboard) opens the form straight away
+  const [register, setRegister] = useState(() => params.get('register') === '1')
+  const [draft, setDraft] = useState(false)
   const [changing, setChanging] = useState(false)
   const [viewer, setViewer] = useState(false)
   const [moreText, setMoreText] = useState(false)
@@ -144,6 +147,7 @@ export default function EventDetail() {
       setNow(Date.now())
       if (!ev) return
       refresh(ev, uid)
+      hasDraft(ev.id, !!uid).then((d) => live && setDraft(d)) // an unfinished form: "Continue your registration"
       ticketSales().then((s) => live && setSales(s))
       if (uid) supabase.from('profiles').select('full_name, username').eq('id', uid).maybeSingle().then(({ data }) => live && setMyName(data?.full_name || data?.username || ''))
       if (uid && uid === ev.organizer_id && paysInApp(ev)) myEventPayout().then((p) => live && setPayout(p))
@@ -338,7 +342,7 @@ export default function EventDetail() {
   else if (full) cta = <button className="ui-btn ed-cta" disabled>Sold out</button>
   else if (pendingPay) cta = <button className="ui-btn ui-btn--gold ed-cta" onClick={() => setRegister(true)}>Finish payment</button>
   else if (inApp && !sales.enabled) cta = <button className="ui-btn ed-cta" disabled>Tickets open soon</button>
-  else cta = <button className="ui-btn ui-btn--primary ed-cta" onClick={() => { setRegister(true); trackFeature('event.rsvp_open') }}>{canBuy ? 'Get tickets' : 'RSVP'}</button>
+  else cta = <button className="ui-btn ui-btn--primary ed-cta" onClick={() => { setRegister(true); trackFeature('event.rsvp_open', { draft }) }}>{draft ? 'Continue your registration' : canBuy ? 'Get tickets' : 'RSVP'}</button>
 
   return (
     <div className="ed">
@@ -594,7 +598,7 @@ export default function EventDetail() {
       )}
       {register && (
         <EventRegister event={event} me={me} myName={myName} placesLeft={left} salesOn={sales.enabled}
-          onClose={() => setRegister(false)} onShare={share}
+          onClose={() => { setRegister(false); hasDraft(event.id, !!me).then(setDraft) }} onShare={share}
           onDone={(r) => { setMine((m) => ({ ...(m || {}), ...r })); refresh(event, me) }} />
       )}
       {viewer && <FullscreenViewer images={[img(event.image_url, 1600)]} startIndex={0} onClose={() => setViewer(false)} />}

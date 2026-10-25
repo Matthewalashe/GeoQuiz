@@ -125,3 +125,23 @@ begin
   return jsonb_build_object('success', true, 'naira', v_naira);
 end $$;
 grant execute on function public.buy_event_premium(uuid) to authenticated;
+
+-- ═══════════════════════════════════════════════════════════════
+-- Save a registration form and finish it later (signed-in people; guests save on their phone)
+--   One draft per person per event: the answers so far, their contact details and the page they
+--   were on. Only they can see it. It's removed when they submit.
+-- ═══════════════════════════════════════════════════════════════
+
+create table if not exists public.form_drafts (
+  user_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  event_id   uuid not null references public.events(id) on delete cascade,
+  answers    jsonb not null default '{}'::jsonb,
+  contact    jsonb,
+  page       integer not null default 0,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, event_id)
+);
+alter table public.form_drafts enable row level security;
+drop policy if exists "own form drafts" on public.form_drafts;
+create policy "own form drafts" on public.form_drafts for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());

@@ -382,3 +382,9 @@ body:has(.ed-bar) .ui-toast { bottom: calc(150px + env(safe-area-inset-bottom, 0
 .er-foot:has(.er-back) .er-secure { order: -1; }
 .er-foot:has(.er-back):not(:has(.er-total)) { grid-template-columns: auto minmax(0, 1fr); }
 .er-foot:has(.er-back) .er-go { min-width: 0; }
+/* save and finish later */
+.er-later { grid-column: 1 / -1; order: 10; justify-self: center; padding: 6px 10px; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.92rem; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.er-resumed { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--wanda-gold-soft); }
+.er-resumed span { flex: 1; display: grid; gap: 2px; }
+.er-resumed small { color: var(--text-secondary); font-size: 0.85rem; }
+.er-link { flex: none; padding: 4px 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.88rem; font-weight: 800; text-decoration: underline; cursor: pointer; }

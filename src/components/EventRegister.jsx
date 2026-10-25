@@ -16,6 +16,8 @@ import {
 } from '../lib/events.js'
 import { trackFeature } from '../lib/analytics.js'
 import JoinWanda from './JoinWanda.jsx'
+import { loadDraft, saveDraft, saveLocalDraft, clearDraft } from '../lib/drafts.js'
+import { toast } from '../lib/share.js'
 
 /** A quiet invitation to make something of their own, after they've RSVP'd. */
 function HostNudge() {
@@ -170,6 +172,39 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
   const [page, setPage] = useState(0)
   const pg = Math.min(page, pages.length - 1)
   const last = pg === pages.length - 1
+
+  // save and finish later: pick up where they left off, and keep everything on this device as they type
+  const [resumed, setResumed] = useState(false)
+  const [draftReady, setDraftReady] = useState(false)
+  useEffect(() => {
+    let live = true
+    loadDraft(event.id, !!me).then((d) => {
+      if (!live) return
+      if (d) {
+        setAnswers(d.answers || {})
+        if (d.contact) (me ? setMine((m) => ({ email: d.contact.email || m.email, phone: d.contact.phone || m.phone })) : setGuest((g) => ({ ...g, ...d.contact })))
+        setPage(d.page || 0)
+        setResumed(true)
+      }
+      setDraftReady(true)
+    }).catch(() => setDraftReady(true))
+    return () => { live = false }
+  }, [event.id, me])
+  const draftNow = () => ({ answers, contact: me ? { email: mine.email, phone: mine.phone } : { name: guest.name, email: guest.email, phone: guest.phone }, page: pg })
+  useEffect(() => {
+    if (draftReady && state === 'form') saveLocalDraft(event.id, draftNow())
+  }, [answers, guest, mine, pg, draftReady]) // eslint-disable-line react-hooks/exhaustive-deps
+  async function later() {
+    const where = await saveDraft(event.id, draftNow(), !!me)
+    trackFeature('event.form_saved', { where })
+    toast(where === 'account' ? 'Saved. Finish it anytime from your dashboard.' : 'Saved on this phone. Open this event again to finish.')
+    onClose()
+  }
+  async function startOver() {
+    await clearDraft(event.id, !!me)
+    setAnswers({}); setPage(0); setResumed(false)
+    if (!me) setGuest({ name: '', email: '', phone: '' })
+  }
   const bodyRef = useRef(null)
   // an answer that rules someone out is shown straight away for choices (no need to finish the form)
   function answer(f, v) {
@@ -253,6 +288,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
       if (!screened && !waitlist && (event.is_free || paid)) emailPass(id)
       setResult({ id, waitlist })
       setState('done')
+      clearDraft(event.id, !!me).catch(() => {}) // submitted: no unfinished form any more
       onDone?.({ id, status: 'interested', guest: !me, has_paid: paid, ...(screened || waitlist ? { approval_status: 'pending', waitlist } : {}) })
     } catch (err) {
       setState('form')
@@ -367,6 +403,12 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
         </header>
 
         <div className="er-body" ref={bodyRef}>
+          {resumed && (
+            <div className="er-resumed" role="status">
+              <span><b>Welcome back</b><small>We kept your answers. Carry on where you stopped.</small></span>
+              <button type="button" className="er-link" onClick={startOver}>Start over</button>
+            </div>
+          )}
           {pages.length > 1 && (
             <div className="er-progress" aria-label={`Page ${pg + 1} of ${pages.length}`}>
               <span><i style={{ width: `${((pg + 1) / pages.length) * 100}%` }} /></span>
@@ -426,6 +468,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
           {pg > 0 && <button type="button" className="ui-btn er-back" onClick={back} disabled={busy}><ArrowLeftRegular /> Back</button>}
           {paid && last && <span className="er-total"><small>Total</small><b>{naira(total)}</b></span>}
           {screened && !paid && <small className="er-secure">The host approves each guest before you get a pass.</small>}
+          {fields.length > 0 && !busy && <button type="button" className="er-later" onClick={later}>Save and finish later</button>}
           <button className="ui-btn ui-btn--primary er-go" disabled={busy}>
             {!last ? 'Next' : state === 'paying' ? 'Waiting for payment…' : state === 'saving' ? 'Saving…' : paid ? <><LockClosedRegular /> Pay {naira(total)}</> : waitlisting ? 'Join the waitlist' : screened ? 'Request to join' : 'Confirm RSVP'}
           </button>
