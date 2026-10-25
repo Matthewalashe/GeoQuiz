@@ -17,6 +17,17 @@ const FILTERS = [
 ]
 
 const CAC_KIND = { RC: 'Company', BN: 'Business name', IT: 'Trustees' }
+const ID_KIND = { nin: 'NIN', passport: 'International passport', drivers_licence: 'Driver’s licence', voters_card: 'Voter’s card' }
+/** What the automatic check found, in a line. */
+function checkText(c) {
+  if (!c.provider) return 'Not checked automatically (no Dojah keys yet): review the document.'
+  if (c.error) return `The lookup failed: ${c.error}`
+  if (c.method === 'identity') {
+    if (c.id_type !== 'nin') return 'Review the photo of the ID: only NIN is checked automatically.'
+    return c.found ? `NIN name: ${c.name_on_id} · ${c.score >= 0.99 ? 'matches' : 'does not match'} the owner's name on Wanda` : 'NIN not found'
+  }
+  return c.found ? `Registry: “${c.registered_name}”${c.status ? ` · ${c.status}` : ''} · name match ${Math.round((c.score || 0) * 100)}%` : 'Not found in the registry'
+}
 const slugOf = (name) => String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
 
 /**
@@ -87,8 +98,13 @@ export default function BrandReview({ onToast }) {
                       <a href={`/business/${l.id}`} target="_blank" rel="noreferrer" className="admin-btn">Open shop</a>
                     </header>
                     <dl>
-                      <div><dt>CAC</dt><dd>{m ? <>{m[1] || 'RC'} {m[2]} <small>({CAC_KIND[m[1] || 'RC']})</small></> : l.cac_number || 'Not given'}</dd></div>
-                      <div><dt>Certificate</dt><dd>{!l.cac_doc_url ? 'Not uploaded' : isPrivateDoc(l.cac_doc_url)
+                      {l.brand_method === 'identity' ? (
+                        <div><dt>Owner ID</dt><dd>{ID_KIND[l.brand_id_type] || 'ID'}{l.brand_id_last4 ? <> ending {l.brand_id_last4}</> : ''} <small>(no registration)</small></dd></div>
+                      ) : (
+                        <div><dt>Registration</dt><dd>{m ? <>{m[1] || 'RC'} {m[2]} <small>({CAC_KIND[m[1] || 'RC']})</small></> : l.cac_number || 'Not given'}</dd></div>
+                      )}
+                      {l.brand_check && <div><dt>Check</dt><dd>{checkText(l.brand_check)}</dd></div>}
+                      <div><dt>{l.brand_method === 'identity' ? 'ID photo' : 'Certificate'}</dt><dd>{!l.cac_doc_url ? 'Not uploaded' : isPrivateDoc(l.cac_doc_url)
                         ? <button type="button" className="admin-btn" onClick={() => openDoc(l.cac_doc_url)}>Open {isPdf ? 'PDF' : 'certificate'} (private)</button>
                         : <a href={l.cac_doc_url} target="_blank" rel="noreferrer">Open {isPdf ? 'PDF' : 'image'}</a>}</dd></div>
                       {l.brand_slug && <div><dt>Page</dt><dd><a href={`/brand/${l.brand_slug}`} target="_blank" rel="noreferrer">/brand/{l.brand_slug}</a></dd></div>}

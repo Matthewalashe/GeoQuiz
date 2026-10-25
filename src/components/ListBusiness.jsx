@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase, uploadBusinessFile } from '../lib/supabase.js'
 import { uploadError, uploadPrivateDoc } from '../lib/upload.js'
+import { verifyBrand } from '../lib/payments.js'
 import { reverseGeocode, searchAddress } from '../lib/geocode.js'
 import { editImage } from '../lib/editImage.jsx'
 import { CheckmarkRegular, StoreMicrosoftRegular, ImageAddRegular, AddRegular, DismissRegular, CheckmarkCircleFilled, WrenchRegular, EditRegular, CallRegular, GlobeRegular, CameraRegular, ClockRegular, LocationRegular,
@@ -141,7 +142,9 @@ export default function ListBusiness({ embedded = false }) {
   })
 
   // Registered business / brand (CAC), see BrandSection
-  const [brand, setBrand] = useState({ isBrand: searchParams.get('brand') === '1', cacType: 'RC', cacNumber: '', docUrl: null, coverUrl: null, catalog: [] })
+  // a brand is verified by its registration number (RC, BN, IT) or, without one, by the owner's ID
+  const [brand, setBrand] = useState({ isBrand: searchParams.get('brand') === '1', method: 'registration', cacType: 'RC', cacNumber: '', idType: 'nin', idNumber: '', docUrl: null, coverUrl: null, catalog: [] })
+  const [brandResult, setBrandResult] = useState(null) // what the check said, for the success screen
   const [brandStatus, setBrandStatus] = useState('none')
   // Wanda only sells and promotes things made in Nigeria or by Nigerians: every shop confirms it
   const [madeInNigeria, setMadeInNigeria] = useState(false)
@@ -251,10 +254,11 @@ export default function ListBusiness({ embedded = false }) {
         if (data.made_in_nigeria) setMadeInNigeria(true)
         // Brand fields (present once business-plans.sql has run)
         if (data.brand_status) setBrandStatus(data.brand_status)
-        if (data.cac_number || data.verified_brand || data.cover_url || data.catalog) {
+        if (data.cac_number || data.verified_brand || data.cover_url || data.catalog || data.brand_method) {
           const m = String(data.cac_number || '').match(/^(RC|BN|IT)?(\d+)$/)
           setBrand((b) => ({
             ...b, isBrand: true, cacType: m?.[1] || 'RC', cacNumber: m?.[2] || '', docUrl: data.cac_doc_url || null,
+            method: data.brand_method === 'identity' ? 'identity' : 'registration', idType: data.brand_id_type || 'nin',
             coverUrl: data.cover_url || null,
             catalog: Array.isArray(data.catalog) ? data.catalog.map((c) => ({ name: c.name || '', price: c.price ? String(c.price) : '' })) : [],
           }))
@@ -491,9 +495,14 @@ export default function ListBusiness({ embedded = false }) {
   // ─── Navigation ───
   function goNext() {
     if (step === 0 && listingType === 'business' && brand.isBrand && brandStatus !== 'approved') {
-      if (brand.cacNumber.length < 5) { setError('Enter your CAC registration number (at least 5 digits).'); return }
-      if (brand.docBusy) { setError('Your certificate is still uploading. One moment.'); return }
-      if (!brand.docUrl) { setError('Upload your CAC certificate so we can verify the brand.'); return }
+      if (brand.docBusy) { setError('Your document is still uploading. One moment.'); return }
+      if (brand.method === 'registration') {
+        if (brand.cacNumber.length < 4) { setError('Enter your registration number.'); return }
+      } else {
+        const ok = { nin: /^\d{11}$/, passport: /^[A-Z]\d{8}$/i, drivers_licence: /^[A-Z0-9]{6,20}$/i, voters_card: /^[A-Z0-9]{8,23}$/i }[brand.idType]
+        if (!ok?.test(brand.idNumber.replace(/\s/g, ''))) { setError(brand.idType === 'nin' ? 'Your NIN is 11 digits.' : brand.idType === 'passport' ? 'A Nigerian passport number is a letter and 8 digits, e.g. A12345678.' : 'Check the ID number.'); return }
+        if (!brand.docUrl) { setError('Add a clear photo of your ID so we can check it.'); return }
+      }
     }
     if (step === 0) {
       if (!form.name.trim() || !form.area.trim()) {
@@ -548,7 +557,12 @@ export default function ListBusiness({ embedded = false }) {
         // the catalogue (with photos) is managed on the shop page, not here
         brandFields = { cover_url: coverUrl || null }
         if (brandStatus !== 'approved') {
-          Object.assign(brandFields, { cac_number: `${brand.cacType}${brand.cacNumber}`, cac_doc_url: docUrl, brand_status: 'pending' })
+          const byId = brand.method === 'identity'
+          // the full ID number is never stored: only sent once to the check, and its last 4 kept
+          Object.assign(brandFields, {
+            cac_number: byId ? null : `${brand.cacType}${brand.cacNumber}`, cac_doc_url: docUrl || null, brand_status: 'pending',
+            brand_method: brand.method, brand_id_type: byId ? brand.idType : null, brand_id_last4: byId ? brand.idNumber.replace(/\s/g, '').slice(-4) : null,
+          })
         }
       }
 
@@ -557,6 +571,7 @@ export default function ListBusiness({ embedded = false }) {
       const products = form.products.map(p => p.trim()).filter(Boolean)
       const serviceAreas = form.serviceAreas.map(a => a.trim()).filter(Boolean)
 
+      let savedId = isEditMode ? editId : null
       const rowData = {
         listing_type: listingType,
         name: form.name.trim(),
@@ -585,8 +600,8 @@ export default function ListBusiness({ embedded = false }) {
       // until the location columns exist in the database, save everything else
       const withoutLocation = (e) => e && /column .*(lat|lng)|'(lat|lng)' column/i.test(e.message || '') && ('lat' in rowData)
       // before business-plans.sql runs there are no brand columns: save the listing, keep the brand for later
-      const BRAND_COLS = ['cac_number', 'cac_doc_url', 'brand_status', 'cover_url', 'catalog']
-      const withoutBrand = (e) => e && /cac_|brand_status|cover_url|catalog|made_in_nigeria/i.test(e.message || '') && [...BRAND_COLS, 'made_in_nigeria'].some((c) => c in rowData)
+      const BRAND_COLS = ['cac_number', 'cac_doc_url', 'brand_status', 'cover_url', 'catalog', 'brand_method', 'brand_id_type', 'brand_id_last4']
+      const withoutBrand = (e) => e && /cac_|brand_status|brand_method|brand_id|cover_url|catalog|made_in_nigeria/i.test(e.message || '') && [...BRAND_COLS, 'made_in_nigeria'].some((c) => c in rowData)
       const dropBrand = () => [...BRAND_COLS, 'made_in_nigeria'].forEach((c) => delete rowData[c])
 
       if (isEditMode) {
@@ -604,11 +619,18 @@ export default function ListBusiness({ embedded = false }) {
         // Insert new listing
         rowData.status = 'pending'
         rowData.submitted_by = session?.user?.id || null
-        const save = (row) => supabase.from('business_listings').insert([row])
-        let { error: insertError } = await save(rowData)
-        if (withoutLocation(insertError)) { delete rowData.lat; delete rowData.lng; ({ error: insertError } = await save(rowData)) }
-        if (withoutBrand(insertError)) { dropBrand(); ({ error: insertError } = await save(rowData)) }
+        const save = (row) => supabase.from('business_listings').insert([row]).select('id').single()
+        let { data: inserted, error: insertError } = await save(rowData)
+        if (withoutLocation(insertError)) { delete rowData.lat; delete rowData.lng; ({ data: inserted, error: insertError } = await save(rowData)) }
+        if (withoutBrand(insertError)) { dropBrand(); ({ data: inserted, error: insertError } = await save(rowData)) }
         if (insertError) throw new Error(insertError.message || 'Failed to submit.')
+        savedId = inserted?.id || null
+      }
+
+      // a brand's details are checked straight away (registration number or the owner's NIN); otherwise our team reviews them
+      if (savedId && rowData.brand_status === 'pending') {
+        setUploadProgress('Checking your brand…')
+        try { setBrandResult(await verifyBrand(savedId, brand)) } catch { setBrandResult({ approved: false, reason: 'manual' }) }
       }
 
       // If user added a custom category, save it so it appears for others
@@ -636,6 +658,13 @@ export default function ListBusiness({ embedded = false }) {
         <div className="lb-success">
         <span className="lb-success-icon"><CheckmarkCircleFilled /></span>
           <h2>{isEditMode ? 'Listing updated!' : 'Listing submitted!'}</h2>
+          {brandResult && (
+            <p className={`lb-brand-result ${brandResult.approved ? 'ok' : ''}`}>
+              {brandResult.approved ? 'Your brand is verified. Your gold mark is live.'
+                : brandResult.reason === 'name_differs' ? `The registry has this as “${brandResult.registered_name || 'another name'}”. Our team will confirm it’s yours, usually within a day.`
+                  : 'We’re checking your brand details. You’ll get a notification, usually within a day.'}
+            </p>
+          )}
           <p>{isEditMode
             ? "Your changes have been saved. They're live now!"
             : "We'll review your business and add it to Wanda within 24-48 hours."
