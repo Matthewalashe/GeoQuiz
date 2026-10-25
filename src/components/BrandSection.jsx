@@ -30,19 +30,18 @@ export default function BrandSection({ brand, setBrand, status, onPickDoc, onPic
           <input type="checkbox" checked={brand.isBrand} onChange={(e) => setBrand((b) => ({ ...b, isBrand: e.target.checked }))} />
           <span>
             <b>This is a brand</b>
-            <small>Get your own brand page and the gold mark. We verify it with your registration number or, if you don’t have one, your ID.</small>
+            <small>Add your registration number or, if you don’t have one, your ID. Then get your brand page and gold mark for ₦5,000 a month.</small>
           </span>
         </label>
       )}
-      {status === 'pending' && <p className="bs-note">We’re checking your details. You’ll get a notification.</p>}
-      {status === 'rejected' && <p className="bs-note bs-note--warn">We couldn’t verify the last details. Check them and try again.</p>}
+      {status === 'rejected' && <p className="bs-note bs-note--warn">We couldn’t accept the last details. Check them and try again.</p>}
 
       {(brand.isBrand || approved) && (
         <div className="bs-fields">
           {!approved && <>
             <div className="bs-methods" role="radiogroup" aria-label="How should we verify your brand?">
               <button type="button" role="radio" aria-checked={!byId} className={!byId ? 'on' : ''} onClick={() => setBrand((b) => ({ ...b, method: 'registration' }))}>
-                <BuildingRegular /><span><b>Registration number</b><small>RC, BN or IT. Checked with the registry in seconds.</small></span>
+                <BuildingRegular /><span><b>Registration number</b><small>RC, BN or IT, from your CAC papers.</small></span>
               </button>
               <button type="button" role="radio" aria-checked={byId} className={byId ? 'on' : ''} onClick={() => setBrand((b) => ({ ...b, method: 'identity' }))}>
                 <PersonRegular /><span><b>No registration yet</b><small>Verify with your NIN, passport or another ID.</small></span>
@@ -66,7 +65,7 @@ export default function BrandSection({ brand, setBrand, status, onPickDoc, onPic
                 </div>
                 <label className="bs-file">
                   <DocumentRegular />
-                  <span>{brand.docBusy ? 'Uploading…' : brand.docUrl ? <><b>Certificate added</b> · tap to replace</> : 'Certificate (optional): helps if the registry check needs a person to confirm'}</span>
+                  <span>{brand.docBusy ? 'Uploading…' : brand.docUrl ? <><b>Certificate added</b> · tap to replace</> : 'Certificate photo (optional)'}</span>
                   {brand.docUrl && !brand.docBusy && <CheckmarkCircleFilled className="bs-ok" />}
                   <input type="file" accept="image/*,application/pdf,.pdf" hidden disabled={brand.docBusy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onPickDoc(f) }} />
                 </label>
@@ -86,11 +85,11 @@ export default function BrandSection({ brand, setBrand, status, onPickDoc, onPic
                 </div>
                 <label className="bs-file">
                   <ImageAddRegular />
-                  <span>{brand.docBusy ? 'Uploading…' : brand.docUrl ? <><b>Photo of your ID added</b> · tap to replace</> : 'A clear photo of the ID *'}</span>
+                  <span>{brand.docBusy ? 'Uploading…' : brand.docUrl ? <><b>Photo of your ID added</b> · tap to replace</> : 'Photo of the ID (optional)'}</span>
                   {brand.docUrl && !brand.docBusy && <CheckmarkCircleFilled className="bs-ok" />}
                   <input type="file" accept="image/*,application/pdf,.pdf" hidden disabled={brand.docBusy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onPickDoc(f) }} />
                 </label>
-                <p className="bs-private"><LockClosedRegular /> Private. Only the Wanda team can see the photo, and we keep just the last 4 digits of the number. The name on the ID should match your name on Wanda.</p>
+                <p className="bs-private"><LockClosedRegular /> Private. Only the Wanda team can see a photo, and we keep just the last 4 digits of the number.</p>
               </>
             )}
           </>}

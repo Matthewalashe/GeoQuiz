@@ -41,7 +41,7 @@ export function groupsOf(l) {
   const cat = String(l.category || '').toLowerCase()
   const t = text(l)
   const out = GROUPS.filter((g) => {
-    if (g.id === 'brands') return !!(l.verified_brand && l.brand_slug)
+    if (g.id === 'brands') return !!(l.verified_brand && l.brand_slug && l.verified_until && new Date(l.verified_until) > new Date())
     if (g.id === 'artisans' && l.listing_type === 'handyman') return true
     // artisans are people and businesses listed on Wanda: an imported place ("Artisan Bakery") only by its category
     if (g.id === 'artisans' && !('listing_type' in l)) return g.cats.includes(cat)

@@ -53,7 +53,7 @@
 .ex-invite { display: grid; gap: 8px; padding: 12px; border-radius: 16px; border: 1px solid var(--border); }
 .ex-seg { display: flex; flex-wrap: wrap; gap: 6px; }
 .ex-seg button { display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border-strong, var(--border)); background: none; color: var(--text); font: inherit; font-size: 0.84rem; font-weight: 700; cursor: pointer; }
-.ex-seg button.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+.ex-seg button.on { background: var(--surface-container); color: var(--text); border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); font-weight: 800; }
 .ex-seg svg { font-size: 15px; }
 .ex-invite-row { display: flex; gap: 8px; }
 .ex-invite-row .ce-in { flex: 1; min-width: 0; margin: 0; }

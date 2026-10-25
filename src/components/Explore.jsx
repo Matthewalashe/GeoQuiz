@@ -25,7 +25,9 @@ const ICONS = {
   food: <FoodRegular />, stay: <BedRegular />, see: <CameraRegular />, night: <DrinkMargaritaRegular />, shop: <ShoppingBagRegular />,
   beauty: <SparkleRegular />, health: <HeartPulseRegular />, services: <BriefcaseRegular />, artisans: <WrenchRegular />, brands: <CheckmarkStarburstFilled />,
 }
-const GROUPS = [{ id: 'all', label: 'All', icon: <AppsRegular /> }, { id: 'deals', label: 'Deals', icon: <TagRegular /> }, ...CATEGORY_GROUPS.map((g) => ({ id: g.id, label: g.label, icon: ICONS[g.id] }))]
+// All, then Brands and the Marketplace up front, then Deals and the rest
+const asChip = (g) => ({ id: g.id, label: g.label, icon: ICONS[g.id] })
+const GROUPS = [{ id: 'all', label: 'All', icon: <AppsRegular /> }, asChip(CATEGORY_GROUPS.find((g) => g.id === 'brands')), { id: 'deals', label: 'Deals', icon: <TagRegular /> }, ...CATEGORY_GROUPS.filter((g) => g.id !== 'brands').map(asChip)]
 // old links used raw categories (?category=attraction)
 const initialGroup = (param) => (!param || param === 'all' ? 'all' : GROUPS.some((g) => g.id === param) ? param : groupOfCategory(param))
 
@@ -155,12 +157,12 @@ export default function Explore() {
       </div>
 
       <div className="xp-chips" role="tablist" aria-label="Categories">
-        <Link to="/market" className="xp-chip-link"><StoreMicrosoftRegular />Marketplace</Link>
-        {GROUPS.map((g) => (
+        {GROUPS.map((g, i) => [
           <button key={g.id} role="tab" aria-selected={group === g.id} className={group === g.id ? 'on' : ''} onClick={() => pickGroup(g.id)}>
             {g.icon}{g.label}
-          </button>
-        ))}
+          </button>,
+          i === 1 && <Link key="market" to="/market" className="xp-chip-link"><StoreMicrosoftRegular />Marketplace</Link>,
+        ])}
       </div>
 
       {locError && <p className="xp-note">{locError}</p>}

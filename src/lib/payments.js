@@ -26,14 +26,6 @@ async function call(action, body) {
 export const getBanks = () => call('banks').then((j) => j.banks)
 export const resolveAccount = (bankCode, accountNumber) => call('resolve', { bank_code: bankCode, account_number: accountNumber })
 export const connectPayouts = (listingId, bankCode, accountNumber) => call('connect', { listing_id: listingId, bank_code: bankCode, account_number: accountNumber })
-/**
- * Verify a brand by its registration number or the owner's ID (see api/business-payments.js verify_brand).
- * Resolves { approved, reason, registered_name }; anything not confirmed goes to the Wanda team.
- */
-export const verifyBrand = (listingId, b) => call('verify_brand', {
-  listing_id: listingId, method: b.method,
-  ...(b.method === 'identity' ? { id_type: b.idType, id_number: b.idNumber } : { reg_type: b.cacType, reg_number: b.cacNumber }),
-})
 
 /** The owner's payout details for a listing (bank name, last 4 digits), or null. */
 export async function getPayout(listingId) {

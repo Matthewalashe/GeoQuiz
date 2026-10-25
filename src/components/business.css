@@ -200,3 +200,6 @@
 .deal-code { display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 8px; padding: 8px 14px; border-radius: 14px; border: 1.5px dashed #0f1419; background: var(--bg); color: var(--text); font: inherit; cursor: pointer; text-align: left; }
 .deal-code small { grid-column: 1 / -1; color: var(--text-secondary); font-size: 0.7rem; font-weight: 700; }
 .deal-code b { font-size: 1.2rem; font-weight: 900; letter-spacing: 0.08em; }
+
+/* the gold-mark subscription, before it's taken */
+.sp-premium { border-color: var(--wanda-gold); background: linear-gradient(135deg, var(--wanda-gold-soft), transparent 60%), var(--surface); }

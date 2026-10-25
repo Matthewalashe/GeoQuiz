@@ -26,6 +26,7 @@ const DEFAULT_FEATURED = [
 ]
 
 const SHORTCUTS = [
+  { label: 'Brands', icon: <CheckmarkStarburstFilled />, to: '/explore?category=brands' },
   { label: 'Marketplace', icon: <StoreMicrosoftRegular />, to: '/market' },
   { label: 'Food', icon: <FoodRegular />, to: '/explore?category=food' },
   { label: 'Stay', icon: <BedRegular />, to: '/explore?category=stay' },
@@ -36,7 +37,6 @@ const SHORTCUTS = [
   { label: 'Health', icon: <HeartPulseRegular />, to: '/explore?category=health' },
   { label: 'Services', icon: <BriefcaseRegular />, to: '/explore?category=services' },
   { label: 'Artisans', icon: <WrenchRegular />, to: '/explore?category=artisans' },
-  { label: 'Brands', icon: <CheckmarkStarburstFilled />, to: '/explore?category=brands' },
 ]
 
 const hide = (e) => { e.currentTarget.style.visibility = 'hidden' }

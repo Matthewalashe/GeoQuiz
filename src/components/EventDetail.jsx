@@ -511,7 +511,7 @@ export default function EventDetail() {
                     <b>Share your event</b>
                     <small className="ed-url">{eventLink(event.slug).replace('https://', '')}</small>
                     <div className="ed-row">
-                      <button className="ui-btn ui-btn--primary" onClick={share}><ShareRegular /> Share</button>
+                      <button className="ui-btn" onClick={share}><ShareRegular /> Share</button>
                       <button className="ui-btn" onClick={copyInvite}><CopyRegular /> Copy invite</button>
                       <button className="ui-btn" onClick={downloadQr}><ArrowDownloadRegular /> QR code</button>
                     </div>

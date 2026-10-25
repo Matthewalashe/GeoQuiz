@@ -256,7 +256,7 @@ export function TeamPanel({ event, isOwner }) {
             <input className="ce-in" value={value} onChange={(e) => setValue(e.target.value)} maxLength={120}
               type={how === 'email' ? 'email' : how === 'whatsapp' ? 'tel' : 'text'}
               placeholder={how === 'username' ? 'Their Wanda username' : how === 'email' ? 'their@email.com' : 'Their WhatsApp number (optional)'} />
-            <button className="ui-btn ui-btn--primary" disabled={busy}>{busy ? '…' : how === 'whatsapp' ? 'Send' : 'Invite'}</button>
+            <button className="ui-btn ui-btn--soft" disabled={busy}>{busy ? '…' : how === 'whatsapp' ? 'Send' : 'Invite'}</button>
           </div>
         </form>
       )}

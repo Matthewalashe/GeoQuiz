@@ -149,18 +149,22 @@ export default function ShopPlan({ listing, onChange }) {
     return <div className="bz-card sp-card"><StoreMicrosoftRegular className="bz-bank" /><div><b>Waiting for approval</b><small>We review new shops within a day. You'll get a notification.</small></div></div>
   }
 
+  // like X Premium: subscribe for the gold mark; a shop that added its brand details also gets its brand page
+  const brandDetails = ['pending', 'approved'].includes(listing.brand_status)
   return (
     <div className="sp">
-      <div className="bz-card sp-card">
+      <div className={`bz-card sp-card ${verified ? '' : 'sp-premium'}`}>
         <CheckmarkStarburstFilled className="bz-ok" />
         <div>
-          <b>{verified ? 'Verified business' : 'Get verified'}</b>
-          <small>{verified ? `Badge, shop stats and a higher place in Explore until ${fmtDate(listing.verified_until)}.` : `${naira(prices.verified.naira)} a month: a verified badge, a higher place in Explore, and stats on who views, messages and pays you.`}</small>
+          <b>{verified ? (listing.verified_brand ? 'Verified brand' : 'Verified') : brandDetails ? 'Get your gold mark and brand page' : 'Get the gold mark'}</b>
+          <small>{verified
+            ? `Renews ${fmtDate(listing.verified_until)}. Your gold mark, a higher place in Explore${listing.verified_brand ? ', your brand page' : ''} and shop stats.`
+            : `${naira(prices.verified.naira)} a month, cancel anytime. The gold mark beside your name, a higher place in Explore${brandDetails ? ', your own brand page' : ''} and stats on who views, messages and pays you.`}</small>
           {verified && <Toggle on={listing.auto_renew_verified !== false} onChange={(v) => auto('verified', v)} label="Renew from my wallet" />}
         </div>
         {verified
           ? <button className="ui-btn" onClick={() => setShowStats((v) => !v)}><DataBarVerticalRegular /> {showStats ? 'Hide stats' : 'Stats'}</button>
-          : <button className="ui-btn" disabled={busy === 'verified'} onClick={() => pay(listing, 'verified', 1, null, done, setBusy)}>{busy === 'verified' ? 'Paying…' : `Verify · ${naira(prices.verified.naira)}`}</button>}
+          : <button className="ui-btn ui-btn--gold" disabled={busy === 'verified'} onClick={() => pay(listing, 'verified', 1, null, done, setBusy)}>{busy === 'verified' ? 'Paying…' : `Subscribe · ${naira(prices.verified.naira)}/mo`}</button>}
       </div>
       {verified && showStats && <ShopStats listingId={listing.id} />}
 
@@ -198,12 +202,10 @@ export default function ShopPlan({ listing, onChange }) {
       {showBoard && <BillboardForm listing={listing} price={prices.billboard} busy={busy === 'billboard'} onBook={(ad, weeks) => pay(listing, 'billboard', weeks, ad, done, setBusy)} />}
 
       {listing.listing_type !== 'handyman' && (
-        listing.verified_brand && listing.brand_slug ? (
+        listing.verified_brand && listing.brand_slug && verified ? (
           <Link to={`/brand/${listing.brand_slug}`} className="bz-card sp-card sp-link"><CheckmarkStarburstFilled className="bz-ok" /><div><b>Your brand page</b><small>wanda/brand/{listing.brand_slug}</small></div><ChevronRightRegular /></Link>
-        ) : listing.brand_status === 'pending' ? (
-          <div className="bz-card sp-card"><CheckmarkStarburstFilled className="bz-bank" /><div><b>Brand verification in review</b><small>We're checking your CAC details. You'll get a notification.</small></div></div>
-        ) : (
-          <Link to={`/list-your-business/form?edit=${listing.id}&brand=1`} className="bz-card sp-card sp-link"><CheckmarkStarburstFilled className="bz-bank" /><div><b>Registered business or brand?</b><small>Add your CAC number to get a verified brand page.</small></div><ChevronRightRegular /></Link>
+        ) : brandDetails ? null : (
+          <Link to={`/list-your-business/form?edit=${listing.id}&brand=1`} className="bz-card sp-card sp-link"><CheckmarkStarburstFilled className="bz-bank" /><div><b>Are you a brand?</b><small>Add your registration number or ID to get your own brand page with your subscription.</small></div><ChevronRightRegular /></Link>
         )
       )}
     </div>

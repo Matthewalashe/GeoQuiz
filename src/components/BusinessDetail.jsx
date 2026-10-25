@@ -150,7 +150,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
   const viewerPhotos = [...photos, ...(hasLogo ? [listing.logo_url] : [])]
 
   const isHandyman = listing.listing_type === 'handyman'
-  const isBrand = !!listing.verified_brand && !!listing.brand_slug
+  const isBrand = !!listing.verified_brand && !!listing.brand_slug && isVerified(listing) // the brand page comes with the paid plan
   const catalog = (Array.isArray(listing.catalog) ? listing.catalog : []).filter((c) => c?.name)
   const forSale = catalog.filter((c) => c.in_stock !== false && Number(c.price) > 0)
   const cover = isBrand ? (listing.cover_url || photos[0]) : null
