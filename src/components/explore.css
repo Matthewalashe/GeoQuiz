@@ -67,3 +67,13 @@
   background: #fff; color: #0f1419; font: inherit; font-weight: 700; font-size: 0.82rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 }
 .xp-map-toggles button.on { background: #0f1419; color: #fff; }
+.xp-intro { margin: 0 0 12px; padding: 14px 16px; border-radius: 16px; background: var(--surface-container); color: var(--text-secondary); font-size: 0.9rem; line-height: 1.5; }
+.xp-intro b { display: block; margin-bottom: 2px; color: var(--text); font-size: 1rem; }
+.xp-intro a { color: var(--text); font-weight: 800; }
+/* card labels: "Sponsored" top-left, the rest in one wrapping row at the bottom */
+.xp-card-img .xp-badges { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px; pointer-events: none; }
+.xp-card-img .xp-badges .xp-badge { position: static; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xp-card-img .xp-badge--top { top: 8px; bottom: auto; left: 8px; z-index: 2; background: rgba(255, 255, 255, 0.92); color: #0f1419; }
+.xp-card-img .xp-badge--deal { background: var(--wanda-gold); color: #0f1419; }
+.xp-card-img .xp-badge--deal svg { color: inherit; }
+.xp-card-img .xp-badge--gold svg { color: inherit; }

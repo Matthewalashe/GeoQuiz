@@ -10,7 +10,7 @@ import { dailyShuffle } from '../lib/daily.js'
 import {
   ChevronRightRegular, SearchRegular, ArrowRightRegular, StarFilled, LocationRegular, AddRegular,
   FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular, WrenchRegular,
-  StoreMicrosoftRegular, CheckmarkStarburstFilled,
+  StoreMicrosoftRegular, CheckmarkStarburstFilled, SparkleRegular, HeartPulseRegular, BriefcaseRegular,
 } from '@fluentui/react-icons'
 import PlaceTile from './PlaceTile.jsx'
 import './home.css'
@@ -31,7 +31,11 @@ const SHORTCUTS = [
   { label: 'Things to do', icon: <CameraRegular />, to: '/explore?category=see' },
   { label: 'Nightlife', icon: <DrinkMargaritaRegular />, to: '/explore?category=night' },
   { label: 'Shopping', icon: <ShoppingBagRegular />, to: '/explore?category=shop' },
-  { label: 'Artisans', icon: <WrenchRegular />, to: '/handymen' },
+  { label: 'Fashion & beauty', icon: <SparkleRegular />, to: '/explore?category=beauty' },
+  { label: 'Health', icon: <HeartPulseRegular />, to: '/explore?category=health' },
+  { label: 'Services', icon: <BriefcaseRegular />, to: '/explore?category=services' },
+  { label: 'Artisans', icon: <WrenchRegular />, to: '/explore?category=artisans' },
+  { label: 'Brands', icon: <CheckmarkStarburstFilled />, to: '/explore?category=brands' },
 ]
 
 const hide = (e) => { e.currentTarget.style.visibility = 'hidden' }

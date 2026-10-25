@@ -189,3 +189,14 @@
 @media (max-width: 480px) {
   .sp-card:not(.sp-link) > .ui-btn { flex: 1 0 100%; margin-left: 40px; max-width: calc(100% - 40px); }
 }
+
+/* a shop's deal (DealBox.jsx) */
+.deal { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 18px; padding: 14px 16px; border-radius: 18px; background: var(--wanda-gold-soft); border: 1px solid var(--wanda-gold); }
+.deal-ico { flex: none; font-size: 24px; }
+.deal-text { flex: 1; min-width: 180px; display: grid; gap: 2px; }
+.deal-text small { color: var(--text-secondary); font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+.deal-text b { font-size: 1.05rem; font-weight: 900; }
+.deal-text span { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.45; }
+.deal-code { display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 8px; padding: 8px 14px; border-radius: 14px; border: 1.5px dashed #0f1419; background: var(--bg); color: var(--text); font: inherit; cursor: pointer; text-align: left; }
+.deal-code small { grid-column: 1 / -1; color: var(--text-secondary); font-size: 0.7rem; font-weight: 700; }
+.deal-code b { font-size: 1.2rem; font-weight: 900; letter-spacing: 0.08em; }

@@ -7,6 +7,7 @@ import {
   WalletRegular, ReceiptRegular, HeartRegular, SettingsRegular, ImageMultipleRegular, PlayRegular,
 } from '@fluentui/react-icons'
 import { supabase, PUBLIC_PROFILE } from '../lib/supabase.js'
+import { isVerified } from '../lib/plans.js'
 import { getOrCreateConversation } from '../lib/messaging.js'
 import { getLevel, getLevelProgress, getCurrentLeague } from '../engine/xp.js'
 import { cardCount, POSTCARDS } from '../world/game/album.js'
@@ -203,7 +204,7 @@ export default function Profile() {
                   <Link key={b.id} to={`/business/${b.id}`} className="pf-shop">
                     <span className="ar-avatar">{photo ? <img src={img(photo, 96)} alt="" loading="lazy" /> : b.name.charAt(0)}</span>
                     <span className="ar-text">
-                      <b>{b.name}{b.verified_brand && <CheckmarkStarburstFilled className="pf-verified" aria-label="Verified brand" />}</b>
+                      <b>{b.name}{isVerified(b) && <CheckmarkStarburstFilled className="pf-verified" aria-label="Verified business" />}</b>
                       <small>{b.listing_type === 'handyman' ? (b.trade || 'Artisan') : (b.subcategory || b.category)}{b.area ? ` · ${b.area}` : ''}</small>
                       {isMe && b.status !== 'approved' && <small className="pf-pending">Waiting for approval</small>}
                     </span>

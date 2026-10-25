@@ -38,7 +38,7 @@ function authorOf(post) {
     return {
       name: shop.name, avatar: shop.logo_url, by: handle,
       to: shop.verified_brand && shop.brand_slug ? `/brand/${shop.brand_slug}` : `/business/${shop.id}`,
-      verified: !!shop.verified_brand || isVerified(shop),
+      verified: isVerified(shop), // the badge is a paid plan, brands included
     }
   }
   return { name: person.full_name || person.username || 'Someone', avatar: person.avatar_url, by: person.full_name && person.username ? handle : '', to: `/profile/${post.user_id}`, verified: !!person.verified }

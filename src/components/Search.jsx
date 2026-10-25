@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { isLive } from '../lib/plans.js'
+import { groupsOf, searchText, matches } from '../lib/categories.js'
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { goBack } from '../lib/nav.js'
 import { supabase } from '../lib/supabase.js';
@@ -99,16 +100,12 @@ export default function Search() {
           peopleData = data || [];
         }
 
-        // 2. Businesses: search name, category, area, trade, description, products
+        // 2. Businesses: every word typed, in any order, with everyday words ("hair" finds wig makers)
+        const found = (l) => matches(searchText(l), q, groupsOf(l));
         let businessData = [];
         if (supabase) {
-          const { data } = await supabase
-            .from('business_listings')
-            .select('*')
-            .eq('status', 'approved')
-            .or(`name.ilike.${searchStr},category.ilike.${searchStr},area.ilike.${searchStr},trade.ilike.${searchStr},description.ilike.${searchStr}`)
-            .limit(20);
-          businessData = (data || []).filter(isLive);
+          const { data } = await supabase.from('business_listings').select('*').eq('status', 'approved').limit(1000);
+          businessData = (data || []).filter(isLive).filter(found).slice(0, 20);
         }
         const shops = businessData.filter(b => b.listing_type !== 'handyman');
         const services = businessData.filter(b => b.listing_type === 'handyman');
@@ -127,15 +124,8 @@ export default function Search() {
         // 4. Places (CMS listings + discovery)
         const listingsResult = await getListings();
         const discoveryResult = await getDiscoveryPOIs();
-        const searchLower = q.toLowerCase();
         const allPlaces = [...(Array.isArray(listingsResult?.data) ? listingsResult.data : []), ...(Array.isArray(discoveryResult?.data) ? discoveryResult.data : [])];
-        const places = allPlaces.filter(p =>
-          p.name?.toLowerCase().includes(searchLower) ||
-          p.area?.toLowerCase().includes(searchLower) ||
-          p.category?.toLowerCase().includes(searchLower) ||
-          p.description?.toLowerCase().includes(searchLower) ||
-          (p.tags || []).some(t => t.toLowerCase().includes(searchLower))
-        ).slice(0, 15);
+        const places = allPlaces.filter(found).slice(0, 15);
 
         setResults({ people: peopleData, places, shops, events: eventsData, services });
 

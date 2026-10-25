@@ -13,6 +13,7 @@ import { ListingPostFeed } from './SellerPosts.jsx'
 import PayBusiness from './PayBusiness.jsx'
 import PayoutSetup from './PayoutSetup.jsx'
 import ShopPlan from './ShopPlan.jsx'
+import DealBox from './DealBox.jsx'
 import { isLive, isVerified, naira } from '../lib/plans.js'
 import { shareLink } from '../lib/share.js'
 import { EmptyState, Segmented } from './ui/index.jsx'
@@ -189,7 +190,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
               {hasLogo ? <img src={img(listing.logo_url, 200)} alt="" /> : <span>{(listing.name || '?').trim().charAt(0).toUpperCase()}</span>}
             </button>
           )}
-          <h1>{listing.name}{(isVerified(listing) || listing.verified_brand) && <CheckmarkStarburstFilled className="bz-verified" aria-label="Verified business" />}</h1>
+          <h1>{listing.name}{isVerified(listing) && <CheckmarkStarburstFilled className="bz-verified" aria-label="Verified business" />}</h1>
           <p className="pl-meta">
             {listing.rating > 0 && <span className="pl-stars"><StarFilled /> {Number(listing.rating).toFixed(1)}</span>}
             <span>{kind}</span>
@@ -203,6 +204,8 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
             {isBrand && !slug && <Link to={`/brand/${listing.brand_slug}`} className="pl-badge gold"><CheckmarkStarburstFilled /> Official brand page</Link>}
           </div>
         </header>
+
+        <DealBox listing={listing} signedIn={!!currentUserId} isOwner={isOwner} />
 
         {!isOwner && (
           <>

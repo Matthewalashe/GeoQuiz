@@ -4,36 +4,30 @@ import { MapContainer, TileLayer, CircleMarker, Tooltip } from 'react-leaflet'
 import {
   SearchRegular, MapRegular, GridRegular, StarFilled, VehicleBusRegular, VehicleSubwayRegular, MyLocationRegular,
   FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular, BriefcaseRegular, WrenchRegular,
-  AppsRegular, CheckmarkCircleFilled, DismissRegular,
+  AppsRegular, CheckmarkCircleFilled, DismissRegular, SparkleRegular, HeartPulseRegular, CheckmarkStarburstFilled, TagRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { parseStringArray } from '../lib/cms.js'
 import { img } from '../lib/imageOptimizer.js'
 import { trackFeature } from '../lib/analytics.js'
-import { isLive } from '../lib/plans.js'
+import { isLive, isVerified, isBoosted, dealActive } from '../lib/plans.js'
+import { dailyShuffle } from '../lib/daily.js'
 import TransitLayers from './TransitLayers.jsx'
+import { GROUPS as CATEGORY_GROUPS, groupsOf, groupOfCategory, searchText, matches } from '../lib/categories.js'
 import { EmptyState } from './ui/index.jsx'
 import PlaceTile from './PlaceTile.jsx'
 import './explore.css'
 
 const LAGOS_CENTER = [6.52, 3.4]
 
-// what people look for, mapped from the many category names in the data
-const GROUPS = [
-  { id: 'all', label: 'All', icon: <AppsRegular /> },
-  { id: 'food', label: 'Food', icon: <FoodRegular />, cats: ['restaurant', 'catering', 'food'] },
-  { id: 'stay', label: 'Stay', icon: <BedRegular />, cats: ['hotel'] },
-  { id: 'see', label: 'Things to do', icon: <CameraRegular />, cats: ['attraction', 'culture', 'park', 'beach', 'experience', 'arts-crafts'] },
-  { id: 'night', label: 'Nightlife', icon: <DrinkMargaritaRegular />, cats: ['nightlife'] },
-  { id: 'shop', label: 'Shopping', icon: <ShoppingBagRegular />, cats: ['shopping', 'market', 'trader', 'fashion', 'shoemaker'] },
-  { id: 'services', label: 'Services', icon: <BriefcaseRegular />, cats: ['healthcare', 'tech', 'insurance', 'veterinary service'] },
-]
-const groupOf = (category) => {
-  const c = String(category || '').toLowerCase()
-  return GROUPS.find((g) => g.cats?.includes(c))?.id || 'services'
+// what people look for (see lib/categories.js: a listing can be in several)
+const ICONS = {
+  food: <FoodRegular />, stay: <BedRegular />, see: <CameraRegular />, night: <DrinkMargaritaRegular />, shop: <ShoppingBagRegular />,
+  beauty: <SparkleRegular />, health: <HeartPulseRegular />, services: <BriefcaseRegular />, artisans: <WrenchRegular />, brands: <CheckmarkStarburstFilled />,
 }
+const GROUPS = [{ id: 'all', label: 'All', icon: <AppsRegular /> }, { id: 'deals', label: 'Deals', icon: <TagRegular /> }, ...CATEGORY_GROUPS.map((g) => ({ id: g.id, label: g.label, icon: ICONS[g.id] }))]
 // old links used raw categories (?category=attraction)
-const initialGroup = (param) => (!param || param === 'all' ? 'all' : GROUPS.some((g) => g.id === param) ? param : groupOf(param))
+const initialGroup = (param) => (!param || param === 'all' ? 'all' : GROUPS.some((g) => g.id === param) ? param : groupOfCategory(param))
 
 function haversineKm(lat1, lng1, lat2, lng2) {
   const R = 6371
@@ -50,13 +44,12 @@ async function loadPlaces() {
   const [cms, biz] = await Promise.all([
     supabase.from('cms_listings').select('*').eq('status', 'published')
       .order('is_featured', { ascending: false, nullsFirst: false }).order('sort_order', { ascending: true, nullsFirst: false }).order('name'),
-    supabase.from('business_listings').select('*').eq('status', 'approved').eq('listing_type', 'business').order('name'),
+    supabase.from('business_listings').select('*').eq('status', 'approved').order('name'), // shops and artisans
   ])
   if (cms.error) throw cms.error
   const places = (cms.data || []).map((d) => ({
     ...d,
     path: `/explore/${d.id}`,
-    group: groupOf(d.category),
     price_min: d.price_min != null ? parseInt(d.price_min, 10) : null,
     lat: d.lat ? parseFloat(d.lat) : null,
     lng: d.lng ? parseFloat(d.lng) : null,
@@ -68,9 +61,9 @@ async function loadPlaces() {
     const photos = parseStringArray(b.photos)
     return {
       ...b,
-      path: `/business/${b.id}`,
-      group: groupOf(b.category),
-      subcategory: b.subcategory || b.category,
+      path: b.verified_brand && b.brand_slug ? `/brand/${b.brand_slug}` : `/business/${b.id}`,
+      // artisans show their trade ("Wig maker"), not "handyman"
+      subcategory: b.subcategory || (b.trade ? b.trade.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()) : b.category),
       price_min: null,
       lat: b.lat ? parseFloat(b.lat) : null,
       lng: b.lng ? parseFloat(b.lng) : null,
@@ -80,9 +73,15 @@ async function loadPlaces() {
       isBusiness: true,
     }
   })
-  // places with a photo first (most imported places have none yet); the order within each stays as loaded
-  const all = [...places, ...businesses]
-  return [...all.filter((l) => l.photos.length), ...all.filter((l) => !l.photos.length)]
+  const all = [...places, ...businesses].map((l) => {
+    const groups = groupsOf(l)
+    return { ...l, groups, search: searchText(l), boosted: isBoosted(l), verified: isVerified(l), deal: dealActive(l) ? l.deal : null }
+  })
+  // boosted shops first (a fresh order each day, so each gets the top spot), then verified ones,
+  // then places with a photo (most imported places have none yet); otherwise the order stays as loaded
+  const rank = (l) => (l.boosted ? 0 : l.verified ? 1 : l.photos.length ? 2 : 3)
+  const rest = all.filter((l) => !l.boosted).sort((a, b) => rank(a) - rank(b))
+  return [...dailyShuffle(all.filter((l) => l.boosted), 'boosts'), ...rest]
 }
 
 export default function Explore() {
@@ -128,12 +127,9 @@ export default function Explore() {
 
   const filtered = useMemo(() => {
     let results = listings || []
-    if (group !== 'all') results = results.filter((l) => l.group === group)
-    const q = search.trim().toLowerCase()
-    if (q) {
-      results = results.filter((l) => [l.name, l.area, l.description, l.subcategory, l.category, ...(l.tags || [])]
-        .some((v) => String(v || '').toLowerCase().includes(q)))
-    }
+    if (group === 'deals') results = results.filter((l) => l.deal)
+    else if (group !== 'all') results = results.filter((l) => l.groups.includes(group))
+    if (search.trim()) results = results.filter((l) => matches(l.search, search, l.groups))
     if (nearMe && userLoc) {
       results = results
         .map((l) => ({ ...l, dist: l.lat && l.lng ? haversineKm(userLoc.lat, userLoc.lng, l.lat, l.lng) : null }))
@@ -164,7 +160,6 @@ export default function Explore() {
             {g.icon}{g.label}
           </button>
         ))}
-        <Link to="/handymen" className="xp-chip-link"><WrenchRegular />Artisans</Link>
       </div>
 
       {locError && <p className="xp-note">{locError}</p>}
@@ -179,6 +174,9 @@ export default function Explore() {
         </div>
       ) : (
         <>
+          {group === 'deals' && <p className="xp-intro"><b>Deals</b> Offers from shops on Wanda. Open one and tap “Get this deal” for your code.</p>}
+          {group === 'brands' && <p className="xp-intro"><b>Brands on Wanda</b> Registered businesses whose CAC papers we checked. Each has its own brand page.</p>}
+          {group === 'artisans' && <p className="xp-intro"><b>Artisans</b> Skilled tradespeople across Lagos. Message them on Wanda and compare. <Link to="/handymen">Browse by trade</Link></p>}
           <div className="xp-meta">
             {filtered.length} {filtered.length === 1 ? 'place' : 'places'}{nearMe ? ' · nearest first' : ''}
           </div>
@@ -209,8 +207,13 @@ export default function Explore() {
                     <div className="xp-card-img">
                       <PlaceTile category={l.category} label={l.subcategory || l.category} />
                       {l.photos?.[0] && <img src={img(l.photos[0], 320)} alt="" loading="lazy" decoding="async" />}
-                      {l.is_wanda_pick && <span className="xp-badge xp-badge--gold">Wanda pick</span>}
-                      {l.accepts_payments && <span className="xp-badge"><CheckmarkCircleFilled /> Pays on Wanda</span>}
+                      {l.boosted && <span className="xp-badge xp-badge--top">Sponsored</span>}
+                      <span className="xp-badges">
+                        {l.deal && <span className="xp-badge xp-badge--deal"><TagRegular /> {l.deal.title}</span>}
+                        {l.is_wanda_pick && <span className="xp-badge xp-badge--gold">Wanda pick</span>}
+                        {l.groups.includes('brands') && <span className="xp-badge xp-badge--gold"><CheckmarkStarburstFilled /> Brand</span>}
+                        {l.accepts_payments && <span className="xp-badge"><CheckmarkCircleFilled /> Pays on Wanda</span>}
+                      </span>
                     </div>
                     <div className="xp-card-body">
                       <h3>{l.name}</h3>

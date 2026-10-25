@@ -1,6 +1,6 @@
 import {
   FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular, BriefcaseRegular, TreeDeciduousRegular,
-  BeachRegular, BuildingRegular, LibraryRegular, MoviesAndTvRegular, LocationRegular,
+  BeachRegular, BuildingRegular, LibraryRegular, MoviesAndTvRegular, LocationRegular, WrenchRegular,
 } from '@fluentui/react-icons'
 import './placeTile.css'
 
@@ -13,6 +13,7 @@ const ICONS = {
   culture: LibraryRegular, 'arts-crafts': LibraryRegular,
   experience: MoviesAndTvRegular, attraction: CameraRegular,
   healthcare: BuildingRegular, tech: BriefcaseRegular, insurance: BriefcaseRegular,
+  handyman: WrenchRegular, artisan: WrenchRegular,
 }
 
 /**

@@ -355,6 +355,37 @@ async function sendTeamInvite(req, res, body) {
   else res.status(result.status || 500).json({ error: (result.data && result.data.message) || 'Failed' });
 }
 
+// ─── A Wanda notification, also by email (billing and plan notices) ───
+// Only the notification id is sent (by the database): the text and the address come from the
+// database, each notification is emailed once, and only these types can be emailed.
+var EMAIL_TYPES = ['billing', 'brand', 'plan'];
+async function sendNotificationEmail(req, res, body) {
+  if (!supabaseConfigured()) { res.status(500).json({ error: 'Server not configured' }); return; }
+  var id = String(body.id || '');
+  if (!/^[0-9a-f-]{8,64}$/i.test(id)) { res.status(400).json({ error: 'Bad id' }); return; }
+  var claimed = await serviceRest('notifications?id=eq.' + id + '&emailed_at=is.null&type=in.(' + EMAIL_TYPES.join(',') + ')', { method: 'PATCH', body: { emailed_at: new Date().toISOString() } });
+  var n = Array.isArray(claimed) ? claimed[0] : null;
+  if (!n) { res.status(200).json({ sent: 0, reason: 'already_emailed_or_not_emailable' }); return; }
+  var to = await serviceUserEmail(n.user_id);
+  if (!to) { res.status(200).json({ sent: 0, reason: 'no_email' }); return; }
+  var link = SITE_URL + (n.link && n.link.charAt(0) === '/' ? n.link : '/notifications');
+  var html = [
+    '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="margin:0;padding:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif">',
+    '<div style="max-width:520px;margin:0 auto;padding:24px 16px">',
+    '<div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:20px;padding:26px 22px;color:#0f1419">',
+    '<img src="' + SITE_URL + '/wanda-logo.png" alt="Wanda" style="height:32px;margin-bottom:18px">',
+    '<h1 style="margin:0 0 10px;font-size:21px;line-height:1.3">' + esc(n.title || 'Wanda') + '</h1>',
+    '<p style="margin:0 0 20px;color:#4b5563;font-size:15px;line-height:1.6">' + esc(n.body || '') + '</p>',
+    '<a href="' + esc(link) + '" style="display:inline-block;background:#0f1419;color:#ffffff;padding:13px 26px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px">Open Wanda</a>',
+    '</div>',
+    '<p style="text-align:center;color:#9ca3af;font-size:12px;margin:18px 0 0">Wanda · Experience Nigeria · <a href="' + SITE_URL + '/notifications" style="color:#9ca3af">Your notifications</a></p>',
+    '</div></body></html>'
+  ].join('\n');
+  var result = await postResend({ from: FROM_EMAIL, to: [to], subject: n.title || 'Wanda', html: html });
+  if (result.ok) res.status(200).json({ sent: 1 });
+  else res.status(result.status || 500).json({ error: (result.data && result.data.message) || 'Failed' });
+}
+
 // ─── Booking confirmed: to the person who booked (fresh bookings only, once) ───
 async function sendBooking(req, res, body) {
   if (!supabaseConfigured()) { res.status(500).json({ error: 'Server not configured' }); return; }
@@ -416,6 +447,11 @@ export default function handler(req, res) {
   var to = body.to;
   var data = body.data || {};
 
+  if (type === 'notification') {
+    if (!RESEND_API_KEY) { res.status(500).json({ error: 'RESEND_API_KEY not set' }); return; }
+    sendNotificationEmail(req, res, body).catch(function(err) { console.error('[send-email] notification: ' + err.message); res.status(500).json({ error: err.message }); });
+    return;
+  }
   if (type === 'booking') {
     if (!RESEND_API_KEY) { res.status(500).json({ error: 'RESEND_API_KEY not set' }); return; }
     sendBooking(req, res, body).catch(function(err) { console.error('[send-email] booking: ' + err.message); res.status(500).json({ error: err.message }); });
