@@ -14,6 +14,10 @@ import PayBusiness from './PayBusiness.jsx'
 import PayoutSetup from './PayoutSetup.jsx'
 import ShopPlan from './ShopPlan.jsx'
 import DealBox from './DealBox.jsx'
+import { ShopProgress } from './ProfileProgress.jsx'
+import CatalogManager from './CatalogManager.jsx'
+import PlaceTile from './PlaceTile.jsx'
+import './catalog.css'
 import { isLive, isVerified, naira } from '../lib/plans.js'
 import { shareLink } from '../lib/share.js'
 import { EmptyState, Segmented } from './ui/index.jsx'
@@ -48,7 +52,9 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
   const [detailTab, setDetailTab] = useState('about')
   const [msgLoading, setMsgLoading] = useState(false)
   const [ownerProfile, setOwnerProfile] = useState(null)
-  const [paying, setPaying] = useState(false)
+  // ?buy=<product id> (from the Marketplace) opens payment with that product picked
+  const [buyId] = useState(() => new URLSearchParams(window.location.search).get('buy'))
+  const [paying, setPaying] = useState(() => !!new URLSearchParams(window.location.search).get('buy'))
   const currentUserId = session?.user?.id || null
 
   useEffect(() => {
@@ -134,7 +140,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
   if (!isOwnerView && !isLive(listing)) {
     return (
       <EmptyState mark title={`${listing.name} isn't open on Wanda right now`} action={<button className="ui-btn ui-btn--primary" onClick={back}>Go back</button>}>
-        The shop's plan has ended. Try again later, or explore similar places.
+        It may still be waiting for review. Try again later, or explore similar places.
       </EmptyState>
     )
   }
@@ -146,6 +152,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
   const isHandyman = listing.listing_type === 'handyman'
   const isBrand = !!listing.verified_brand && !!listing.brand_slug
   const catalog = (Array.isArray(listing.catalog) ? listing.catalog : []).filter((c) => c?.name)
+  const forSale = catalog.filter((c) => c.in_stock !== false && Number(c.price) > 0)
   const cover = isBrand ? (listing.cover_url || photos[0]) : null
   const openPay = () => { trackFeature('business.pay_open', { id: listing.id }); setPaying(true) }
   const isOwner = !!currentUserId && currentUserId === listing.submitted_by
@@ -155,7 +162,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
     ? `https://www.google.com/maps/dir/?api=1&destination=${listing.lat},${listing.lng}`
     : listing.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${listing.address} ${listing.area || ''}`)}` : null
   const level = ownerProfile ? (ownerProfile.level || getLevel(ownerProfile.total_xp || 0)) : null
-  const kind = isBrand ? 'Verified brand' : isHandyman ? (listing.trade || 'Artisan') : (listing.subcategory || listing.category || 'Business')
+  const kind = isHandyman ? (listing.trade || 'Artisan') : (listing.subcategory || listing.category || 'Business')
   const fullAddress = [listing.address, listing.area].filter(Boolean).join(', ')
   const price = /[0-9A-Za-z]/.test(listing.price_range || '') ? listing.price_range : null
 
@@ -164,7 +171,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
       {fullscreenIdx !== null && viewerPhotos.length > 0 && (
         <FullscreenViewer images={viewerPhotos} startIndex={fullscreenIdx} onClose={() => setFullscreenIdx(null)} />
       )}
-      {paying && <PayBusiness listing={catalog.length ? { ...listing, products: catalog } : listing} signedIn={!!currentUserId} onMessage={canMessage ? handleDM : null} onClose={() => setPaying(false)} />}
+      {paying && listing.accepts_payments && <PayBusiness listing={forSale.length ? { ...listing, products: forSale } : listing} initialItem={catalog.find((c) => c.id === buyId)?.name} signedIn={!!currentUserId} onMessage={canMessage ? handleDM : null} onClose={() => setPaying(false)} />}
 
       {/* Brands: a cover. Others: their photos, or a plain header when there are none yet */}
       <div className={`ld-hero ${isBrand ? 'bz-cover' : photos.length ? '' : 'bz-hero--plain'}`}>
@@ -200,8 +207,8 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
           <p className="pl-meta"><OpenNow hours={listing.hours} />{isHandyman && listing.experience_years && <span>{listing.experience_years}+ yrs experience</span>}</p>
           <div className="pl-badges">
             {canMessage && !isBrand && <span className="pl-badge"><CheckmarkCircleFilled /> Claimed</span>}
+            {listing.made_in_nigeria && <span className="ng-mark"><i aria-hidden="true" />Made in Nigeria</span>}
             {listing.accepts_payments && <span className="pl-badge gold"><PaymentRegular /> Pays on Wanda</span>}
-            {isBrand && !slug && <Link to={`/brand/${listing.brand_slug}`} className="pl-badge gold"><CheckmarkStarburstFilled /> Official brand page</Link>}
           </div>
         </header>
 
@@ -225,25 +232,27 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
 
         {isOwner && (
           <div className="bz-owner">
+            <ShopProgress listing={listing} />
             <button className="ui-btn" onClick={() => navigate(`/list-your-business/form?edit=${listing.id}`)}><EditRegular /> Edit listing</button>
             <ShopPlan listing={listing} onChange={(patch) => setListing((l) => ({ ...l, ...patch }))} />
-            {!isHandyman && <PayoutSetup listingId={listing.id} accepting={listing.accepts_payments} onConnected={() => setListing((l) => ({ ...l, accepts_payments: true }))} />}
+            {!isHandyman && <CatalogManager listing={listing} userId={currentUserId} onChange={(patch) => setListing((l) => ({ ...l, ...patch }))} />}
+            {!isHandyman && <div id="payouts" className="bz-anchor"><PayoutSetup listingId={listing.id} accepting={listing.accepts_payments} onConnected={() => setListing((l) => ({ ...l, accepts_payments: true }))} /></div>}
           </div>
         )}
 
-        {catalog.length > 0 && (
-          <section className="bz-catalog" aria-label="Catalogue">
-            <h3>Shop {listing.name}</h3>
-            <div className="bz-catalog-grid">
+        {!isOwner && catalog.length > 0 && (
+          <section className="pg" id="catalogue" aria-label="Products">
+            <div className="pg-head"><h3>Products</h3><small>{listing.accepts_payments ? 'Tap to buy on Wanda' : canMessage ? 'Tap to ask about it' : ''}</small></div>
+            <div className="pg-grid">
               {catalog.map((c, i) => (
-                <button key={i} type="button" className="bz-item" disabled={isOwner || (!listing.accepts_payments && !canMessage)}
+                <button key={c.id || i} type="button" className="pg-item" disabled={c.in_stock === false || (!listing.accepts_payments && !canMessage)}
                   onClick={() => (listing.accepts_payments ? openPay() : handleDM())}>
+                  <span className="pg-img">{isImageUrl(c.image) ? <img src={img(c.image, 400)} alt="" loading="lazy" decoding="async" /> : <PlaceTile category={listing.category} size="sm" />}{c.in_stock === false && <span className="pg-out">Out of stock</span>}</span>
                   <b>{c.name}</b>
                   <span>{c.price > 0 ? naira(c.price) : 'Ask for price'}</span>
                 </button>
               ))}
             </div>
-            {!isOwner && <small className="bz-muted">{listing.accepts_payments ? 'Tap an item to pay securely on Wanda.' : 'Tap an item to ask about it.'}</small>}
           </section>
         )}
 

@@ -49,7 +49,7 @@ export default function ListBusinessLanding() {
         <div className="lyb-hero-badge">FREE TO LIST</div>
         <h1 className="lyb-hero-title">Open a Shop</h1>
         <p className="lyb-hero-sub">
-          Get found by people exploring Lagos, in Explore, on the map and inside Wanda World, then chat and get paid on Wanda.
+          For Nigerian-made products, services and crafts. Get found by people exploring Lagos, in Explore, the Marketplace and Wanda World, then chat and get paid on Wanda.
         </p>
       </div>
 
@@ -151,6 +151,10 @@ export default function ListBusinessLanding() {
       <div className="lyb-section">
         <h2 className="lyb-h2">Frequently asked questions</h2>
         <div className="lyb-faq">
+          <details className="lyb-faq-item">
+            <summary>What can I sell on Wanda?</summary>
+            <p>Products made in Nigeria or by Nigerians, and services and crafts by Nigerians: fashion, food, beauty, art, furniture, leather, tech, repairs and more. Wanda exists to get people out exploring and to grow local makers, so imported goods aren't listed.</p>
+          </details>
           <details className="lyb-faq-item">
             <summary>Is it really free?</summary>
             <p>Yes. Listing your shop on Wanda is free. Optional extras, like a verified badge with shop stats or billboards in Wanda World, are paid. When customers pay you on Wanda, a 5% fee applies to that payment only.</p>

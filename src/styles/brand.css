@@ -218,3 +218,10 @@ img[data-broken] { visibility: hidden; }
    dragged sideways. */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }
 html, body { overflow-x: clip; }
+
+/* ── The verified mark: one gold mark beside the name, like X (no "Brand" labels) ── */
+:root { --verified-gold: #D9A400; }
+[data-theme="dark"] { --verified-gold: #F5C518; }
+.vmark, .bz-verified, .ed-verified, .ho-verified, .pf-verified, .up-verified, .cv-verified, .xp-verified, .evc-vmark {
+  color: var(--verified-gold) !important; flex: none; width: 1.05em; height: 1.05em; margin-left: 4px; vertical-align: -0.14em;
+}

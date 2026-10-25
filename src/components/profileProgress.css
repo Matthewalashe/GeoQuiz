@@ -1,0 +1,22 @@
+/* Profile completeness (ProfileProgress.jsx) */
+.pp2 { display: grid; gap: 10px; padding: 16px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+.pp2-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.pp2-head b { font-size: 1rem; font-weight: 900; }
+.pp2-head small { color: var(--text-secondary); font-size: 0.82rem; font-weight: 700; }
+.pp2-bar { height: 8px; border-radius: 8px; background: var(--surface-container); overflow: hidden; }
+.pp2-bar i { display: block; height: 100%; border-radius: 8px; background: var(--wanda-gold); transition: width 0.5s ease; }
+.pp2-next { display: flex; align-items: center; gap: 12px; margin: 2px 0 0; }
+.pp2-next span { flex: 1; min-width: 0; font-size: 0.92rem; font-weight: 600; line-height: 1.4; }
+.pp2-next .ui-btn { flex: none; min-height: 38px; padding: 0 14px; font-size: 0.88rem; }
+.pp2-toggle { justify-self: start; display: inline-flex; align-items: center; gap: 4px; padding: 2px 0; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer; }
+.pp2-toggle svg { transition: transform 0.2s ease; }
+.pp2-toggle svg.up { transform: rotate(180deg); }
+.pp2-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.pp2-list li > a, .pp2-list li.done { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-radius: 10px; color: var(--text); text-decoration: none; font-size: 0.92rem; }
+.pp2-list li > a:hover { background: var(--surface-container); }
+.pp2-list li.done { color: var(--text-secondary); }
+.pp2-list li.done span { text-decoration: line-through; text-decoration-color: var(--border-strong); }
+.pp2-list svg { flex: none; font-size: 20px; }
+.pp2-list .pp2-ok { color: #188038; }
+.pp2-list .pp2-go { margin-left: auto; color: var(--text-secondary); font-size: 16px; }
+@media (prefers-reduced-motion: reduce) { .pp2-bar i, .pp2-toggle svg { transition: none; } }

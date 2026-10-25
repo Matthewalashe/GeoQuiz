@@ -4,7 +4,7 @@ import { MapContainer, TileLayer, CircleMarker, Tooltip } from 'react-leaflet'
 import {
   SearchRegular, MapRegular, GridRegular, StarFilled, VehicleBusRegular, VehicleSubwayRegular, MyLocationRegular,
   FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular, BriefcaseRegular, WrenchRegular,
-  AppsRegular, CheckmarkCircleFilled, DismissRegular, SparkleRegular, HeartPulseRegular, CheckmarkStarburstFilled, TagRegular,
+  AppsRegular, CheckmarkCircleFilled, DismissRegular, StoreMicrosoftRegular, SparkleRegular, HeartPulseRegular, CheckmarkStarburstFilled, TagRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { parseStringArray } from '../lib/cms.js'
@@ -155,6 +155,7 @@ export default function Explore() {
       </div>
 
       <div className="xp-chips" role="tablist" aria-label="Categories">
+        <Link to="/market" className="xp-chip-link"><StoreMicrosoftRegular />Marketplace</Link>
         {GROUPS.map((g) => (
           <button key={g.id} role="tab" aria-selected={group === g.id} className={group === g.id ? 'on' : ''} onClick={() => pickGroup(g.id)}>
             {g.icon}{g.label}
@@ -175,7 +176,6 @@ export default function Explore() {
       ) : (
         <>
           {group === 'deals' && <p className="xp-intro"><b>Deals</b> Offers from shops on Wanda. Open one and tap “Get this deal” for your code.</p>}
-          {group === 'brands' && <p className="xp-intro"><b>Brands on Wanda</b> Registered businesses whose CAC papers we checked. Each has its own brand page.</p>}
           {group === 'artisans' && <p className="xp-intro"><b>Artisans</b> Skilled tradespeople across Lagos. Message them on Wanda and compare. <Link to="/handymen">Browse by trade</Link></p>}
           <div className="xp-meta">
             {filtered.length} {filtered.length === 1 ? 'place' : 'places'}{nearMe ? ' · nearest first' : ''}
@@ -211,12 +211,11 @@ export default function Explore() {
                       <span className="xp-badges">
                         {l.deal && <span className="xp-badge xp-badge--deal"><TagRegular /> {l.deal.title}</span>}
                         {l.is_wanda_pick && <span className="xp-badge xp-badge--gold">Wanda pick</span>}
-                        {l.groups.includes('brands') && <span className="xp-badge xp-badge--gold"><CheckmarkStarburstFilled /> Brand</span>}
                         {l.accepts_payments && <span className="xp-badge"><CheckmarkCircleFilled /> Pays on Wanda</span>}
                       </span>
                     </div>
                     <div className="xp-card-body">
-                      <h3>{l.name}</h3>
+                      <h3>{l.name}{l.verified && <CheckmarkStarburstFilled className="xp-verified" aria-label="Verified" />}</h3>
                       <p>{[l.subcategory, l.area].filter(Boolean).join(' · ')}</p>
                       <div className="xp-card-foot">
                         {l.rating ? <span className="xp-rating"><StarFilled /> {l.rating.toFixed(1)}</span> : null}

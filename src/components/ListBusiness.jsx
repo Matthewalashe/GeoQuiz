@@ -143,6 +143,8 @@ export default function ListBusiness({ embedded = false }) {
   // Registered business / brand (CAC), see BrandSection
   const [brand, setBrand] = useState({ isBrand: searchParams.get('brand') === '1', cacType: 'RC', cacNumber: '', docUrl: null, coverUrl: null, catalog: [] })
   const [brandStatus, setBrandStatus] = useState('none')
+  // Wanda only sells and promotes things made in Nigeria or by Nigerians: every shop confirms it
+  const [madeInNigeria, setMadeInNigeria] = useState(false)
 
   // Custom category/trade input for when user picks "Other"
   const [customCategory, setCustomCategory] = useState('')
@@ -246,6 +248,7 @@ export default function ListBusiness({ embedded = false }) {
           serviceAreas,
         })
 
+        if (data.made_in_nigeria) setMadeInNigeria(true)
         // Brand fields (present once business-plans.sql has run)
         if (data.brand_status) setBrandStatus(data.brand_status)
         if (data.cac_number || data.verified_brand || data.cover_url || data.catalog) {
@@ -533,6 +536,7 @@ export default function ListBusiness({ embedded = false }) {
     setUploadProgress('')
 
     try {
+      if (!madeInNigeria) throw new Error('Confirm that what you sell is made in Nigeria or by Nigerians. Wanda only lists Nigerian-made products, services and crafts.')
       if (logoBusy || photos.some((p) => p.busy) || brand.docBusy || brand.coverBusy) throw new Error('Uploads are still finishing. Try again in a moment.')
       // everything was uploaded when it was picked
       const photoUrls = photos.filter((p) => p.url).map((p) => p.url)
@@ -541,8 +545,8 @@ export default function ListBusiness({ embedded = false }) {
       let brandFields = null
       if (listingType === 'business' && (brand.isBrand || brandStatus === 'approved')) {
         const docUrl = brand.docUrl, coverUrl = brand.coverUrl
-        const catalog = (brand.catalog || []).filter((c) => c.name.trim()).map((c) => ({ name: c.name.trim(), price: Number(c.price) || 0 }))
-        brandFields = { cover_url: coverUrl || null, catalog: catalog.length ? catalog : null }
+        // the catalogue (with photos) is managed on the shop page, not here
+        brandFields = { cover_url: coverUrl || null }
         if (brandStatus !== 'approved') {
           Object.assign(brandFields, { cac_number: `${brand.cacType}${brand.cacNumber}`, cac_doc_url: docUrl, brand_status: 'pending' })
         }
@@ -574,6 +578,7 @@ export default function ListBusiness({ embedded = false }) {
         trade: listingType === 'handyman' ? (form.trade === '__custom__' ? customTrade.trim() : form.trade) : null,
         experience_years: listingType === 'handyman' && form.experienceYears ? parseInt(form.experienceYears, 10) : null,
         service_areas: serviceAreas.length > 0 ? serviceAreas : null,
+        made_in_nigeria: true,
       }
       if (Number.isFinite(form.lat) && Number.isFinite(form.lng)) { rowData.lat = form.lat; rowData.lng = form.lng }
       if (brandFields) Object.assign(rowData, brandFields)
@@ -581,8 +586,8 @@ export default function ListBusiness({ embedded = false }) {
       const withoutLocation = (e) => e && /column .*(lat|lng)|'(lat|lng)' column/i.test(e.message || '') && ('lat' in rowData)
       // before business-plans.sql runs there are no brand columns: save the listing, keep the brand for later
       const BRAND_COLS = ['cac_number', 'cac_doc_url', 'brand_status', 'cover_url', 'catalog']
-      const withoutBrand = (e) => e && /cac_|brand_status|cover_url|catalog/i.test(e.message || '') && BRAND_COLS.some((c) => c in rowData)
-      const dropBrand = () => BRAND_COLS.forEach((c) => delete rowData[c])
+      const withoutBrand = (e) => e && /cac_|brand_status|cover_url|catalog|made_in_nigeria/i.test(e.message || '') && [...BRAND_COLS, 'made_in_nigeria'].some((c) => c in rowData)
+      const dropBrand = () => [...BRAND_COLS, 'made_in_nigeria'].forEach((c) => delete rowData[c])
 
       if (isEditMode) {
         // Update existing listing (keep status as-is)
@@ -1107,6 +1112,13 @@ export default function ListBusiness({ embedded = false }) {
           </div>
         )}
       </div>
+
+      {step === STEPS.length - 1 && (
+        <label className="lb-ng">
+          <input type="checkbox" checked={madeInNigeria} onChange={(e) => setMadeInNigeria(e.target.checked)} />
+          <span><b>Everything I sell is made in Nigeria or by Nigerians</b><small>Wanda promotes Nigerian-made products, services and crafts. Listings that sell imported goods are removed.</small></span>
+        </label>
+      )}
 
       {/* ─── Navigation ─── */}
       <div className="lb-wizard-nav">

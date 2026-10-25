@@ -138,7 +138,7 @@ export function OrdersSection({ session }) {
                 <span className="mo-order-actions">
                   <button className="ui-btn" onClick={() => message(o)} disabled={busy === `m${o.id}`}><ChatRegular /> Message</button>
                   {role === 'owner' && o.status === 'paid' && (
-                    <button className="ui-btn ui-btn--primary" onClick={() => fulfil(o)} disabled={busy === o.id}><CheckmarkRegular /> Mark completed</button>
+                    <button className="ui-btn ui-btn--soft" onClick={() => fulfil(o)} disabled={busy === o.id}><CheckmarkRegular /> Mark completed</button>
                   )}
                 </span>
               </div>

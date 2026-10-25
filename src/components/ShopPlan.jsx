@@ -152,14 +152,6 @@ export default function ShopPlan({ listing, onChange }) {
   return (
     <div className="sp">
       <div className="bz-card sp-card">
-        <StoreMicrosoftRegular className="bz-bank" />
-        <div>
-          <b>Your shop is live</b>
-          <small>Listing on Wanda is free. People can find you in Explore, on the map and in Wanda World, message you and pay you.</small>
-        </div>
-      </div>
-
-      <div className="bz-card sp-card">
         <CheckmarkStarburstFilled className="bz-ok" />
         <div>
           <b>{verified ? 'Verified business' : 'Get verified'}</b>
@@ -168,7 +160,7 @@ export default function ShopPlan({ listing, onChange }) {
         </div>
         {verified
           ? <button className="ui-btn" onClick={() => setShowStats((v) => !v)}><DataBarVerticalRegular /> {showStats ? 'Hide stats' : 'Stats'}</button>
-          : <button className="ui-btn ui-btn--primary" disabled={busy === 'verified'} onClick={() => pay(listing, 'verified', 1, null, done, setBusy)}>{busy === 'verified' ? 'Paying…' : `Verify · ${naira(prices.verified.naira)}`}</button>}
+          : <button className="ui-btn" disabled={busy === 'verified'} onClick={() => pay(listing, 'verified', 1, null, done, setBusy)}>{busy === 'verified' ? 'Paying…' : `Verify · ${naira(prices.verified.naira)}`}</button>}
       </div>
       {verified && showStats && <ShopStats listingId={listing.id} />}
 
@@ -181,7 +173,7 @@ export default function ShopPlan({ listing, onChange }) {
         </div>
         {listing.boost_trial_used
           ? <button className="ui-btn" disabled={busy === 'boost'} onClick={() => payExtra(listing, 'boost', 1, false, onChange, setBusy)}>{busy === 'boost' ? 'Paying…' : isBoosted(listing) ? `Add a week · ${naira(prices.boost.naira)}` : `Boost · ${naira(prices.boost.naira)}`}</button>
-          : <button className="ui-btn ui-btn--primary" disabled={busy === 'boost'} onClick={() => payExtra(listing, 'boost', 1, true, onChange, setBusy)}>{busy === 'boost' ? 'Starting…' : 'Try a free week'}</button>}
+          : <button className="ui-btn ui-btn--soft" disabled={busy === 'boost'} onClick={() => payExtra(listing, 'boost', 1, true, onChange, setBusy)}>{busy === 'boost' ? 'Starting…' : 'Try a free week'}</button>}
       </div>
 
       <div className="bz-card sp-card">

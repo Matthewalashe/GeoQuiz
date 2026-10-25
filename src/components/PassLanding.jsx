@@ -36,8 +36,8 @@ function EventCard({ ev, status }) {
         <span className={`evc-price ${ev.is_free ? 'free' : ''}`}>{priceLabel(ev)}</span>
       </div>
       <div className="evc-body">
-        {(ev.category || ev.premium) && <small className="evc-cat">{ev.premium && <span className="evc-verified"><CheckmarkStarburstFilled /> Verified event</span>}{ev.premium && ev.category ? ' · ' : ''}{ev.category}</small>}
-        <h3>{ev.title}</h3>
+        {ev.category && <small className="evc-cat">{ev.category}</small>}
+        <h3>{ev.title}{ev.premium && <CheckmarkStarburstFilled className="evc-vmark" aria-label="Verified event" />}</h3>
         <p><ClockRegular /> {start.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' })}{ev.start_time ? `, ${start.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}` : ''}</p>
         <p>{online ? <VideoRegular /> : <LocationRegular />} {online ? 'Online' : ev.venue_name ? ev.venue_name.split(',')[0] : 'Lagos'}</p>
         <span className="evc-foot">

@@ -1,14 +1,12 @@
-import { CheckmarkStarburstFilled, CheckmarkCircleFilled, DocumentRegular, ImageAddRegular, AddRegular, DeleteRegular } from '@fluentui/react-icons'
+import { CheckmarkStarburstFilled, CheckmarkCircleFilled, DocumentRegular, ImageAddRegular } from '@fluentui/react-icons'
 
 /**
  * "Registered business or brand?" in the listing form. Brands give their CAC number and
- * certificate; once an admin approves, the listing gets a verified brand page with a cover
- * and a priced catalogue.
+ * certificate; once an admin approves, the listing gets its own brand page with a cover (products
+ * are managed on the shop page: CatalogManager).
  */
 export default function BrandSection({ brand, setBrand, status, onPickDoc, onPickCover }) {
   const set = (k) => (e) => setBrand((b) => ({ ...b, [k]: e.target.value }))
-  const items = brand.catalog?.length ? brand.catalog : [{ name: '', price: '' }]
-  const setItem = (i, k, v) => setBrand((b) => ({ ...b, catalog: items.map((it, j) => (j === i ? { ...it, [k]: v } : it)) }))
 
   const approved = status === 'approved'
   return (
@@ -16,14 +14,14 @@ export default function BrandSection({ brand, setBrand, status, onPickDoc, onPic
       {approved ? (
         <div className="bs-done">
           <CheckmarkStarburstFilled />
-          <div><b>Verified brand</b><small>Your brand page is live. Update its cover and catalogue here.</small></div>
+          <div><b>Your brand page is live</b><small>Update its cover here. Manage your products from your shop page.</small></div>
         </div>
       ) : (
       <label className="bs-switch">
         <input type="checkbox" checked={brand.isBrand} onChange={(e) => setBrand((b) => ({ ...b, isBrand: e.target.checked }))} />
         <span>
           <b>This is a registered business or brand</b>
-          <small>Get a verified brand page with your cover, catalogue and a badge. Needs your CAC registration.</small>
+          <small>Get your own brand page with a cover photo. Needs your CAC registration.</small>
         </span>
       </label>
       )}
@@ -59,18 +57,6 @@ export default function BrandSection({ brand, setBrand, status, onPickDoc, onPic
             {brand.coverUrl && !brand.coverBusy && <img className="bs-cover" src={brand.coverUrl} alt="" />}
             <input type="file" accept="image/*" hidden disabled={brand.coverBusy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onPickCover(f) }} />
           </label>
-          <div className="bs-catalog">
-            <b>Catalogue with prices</b>
-            <small>Customers can pick items and pay you on Wanda.</small>
-            {items.map((it, i) => (
-              <div className="bs-item" key={i}>
-                <input className="lb-input" placeholder="Item" value={it.name} maxLength={60} onChange={(e) => setItem(i, 'name', e.target.value)} />
-                <input className="lb-input" placeholder="₦ price" inputMode="numeric" value={it.price} onChange={(e) => setItem(i, 'price', e.target.value.replace(/\D/g, '').slice(0, 8))} />
-                <button type="button" className="cv-icon" aria-label="Remove item" onClick={() => setBrand((b) => ({ ...b, catalog: items.filter((_, j) => j !== i) }))}><DeleteRegular /></button>
-              </div>
-            ))}
-            {items.length < 30 && <button type="button" className="ui-btn" onClick={() => setBrand((b) => ({ ...b, catalog: [...items, { name: '', price: '' }] }))}><AddRegular /> Add item</button>}
-          </div>
         </div>
       )}
     </div>

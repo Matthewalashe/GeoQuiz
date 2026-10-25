@@ -1,0 +1,102 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { SearchRegular, DismissRegular, CheckmarkStarburstFilled, StoreMicrosoftRegular, AppsRegular } from '@fluentui/react-icons'
+import { loadMarket } from '../lib/market.js'
+import { GROUPS, matches } from '../lib/categories.js'
+import { img, isImageUrl } from '../lib/imageOptimizer.js'
+import { naira } from '../lib/plans.js'
+import { trackFeature } from '../lib/analytics.js'
+import { EmptyState } from './ui/index.jsx'
+import './catalog.css'
+import './market.css'
+
+/** One product, opened: photo, price, description, the maker, and how to buy. */
+function ProductSheet({ item, onClose }) {
+  useEffect(() => {
+    const esc = (e) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [onClose])
+  const s = item.shop
+  return (
+    <div className="mk-sheet" role="dialog" aria-modal="true" aria-label={item.name} onClick={onClose}>
+      <div className="mk-panel" onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="mk-x" aria-label="Close" onClick={onClose}><DismissRegular /></button>
+        <div className="mk-photo"><img src={img(item.image, 900)} alt={item.name} /></div>
+        <div className="mk-body">
+          <h2>{item.name}</h2>
+          <b className="mk-price">{naira(item.price)}</b>
+          {item.description && <p className="mk-desc">{item.description}</p>}
+          <Link to={s.path} className="mk-shop">
+            <span className="mk-logo">{isImageUrl(s.logo_url) ? <img src={img(s.logo_url, 96)} alt="" /> : <StoreMicrosoftRegular />}</span>
+            <span><b>{s.name}{s.verified && <CheckmarkStarburstFilled className="vmark" aria-label="Verified" />}</b><small>{s.area || 'Lagos'}</small></span>
+          </Link>
+          {s.made_in_nigeria && <span className="ng-mark"><i aria-hidden="true" />Made in Nigeria</span>}
+          <div className="mk-actions">
+            {s.accepts_payments
+              ? <Link to={`${s.path}?buy=${encodeURIComponent(item.id || '')}`} className="ui-btn ui-btn--gold" onClick={() => trackFeature('market.buy', { shop: s.id })}>Buy on Wanda</Link>
+              : <Link to={s.path} className="ui-btn ui-btn--primary">Order from {s.name.split(' ')[0]}</Link>}
+            <Link to={s.path} className="ui-btn">Visit shop</Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** The Marketplace: Nigerian-made products from shops on Wanda. */
+export default function Marketplace() {
+  const [items, setItems] = useState(null)
+  const [error, setError] = useState(null)
+  const [q, setQ] = useState('')
+  const [group, setGroup] = useState('all')
+  const [open, setOpen] = useState(null)
+  useEffect(() => {
+    let live = true
+    loadMarket().then((d) => live && setItems(d)).catch((e) => { if (live) { setItems([]); setError(e.message) } })
+    return () => { live = false }
+  }, [])
+  const groups = useMemo(() => GROUPS.filter((g) => g.id !== 'brands' && (items || []).some((i) => i.shop.groups.includes(g.id))), [items])
+  const shown = useMemo(() => (items || []).filter((i) => (group === 'all' || i.shop.groups.includes(group))
+    && (!q.trim() || matches(`${i.name} ${i.description || ''} ${i.shop.name}`.toLowerCase(), q, i.shop.groups))), [items, q, group])
+
+  return (
+    <section className="mk">
+      <header className="mk-head">
+        <h1>Marketplace</h1>
+        <p>Made in Nigeria, by Nigerians. Fashion, food, beauty, art, crafts and more from makers on Wanda.</p>
+      </header>
+      <label className="mk-search">
+        <SearchRegular />
+        <input type="search" placeholder="Search products, e.g. leather bag, shea butter" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search products" />
+        {q && <button type="button" aria-label="Clear" onClick={() => setQ('')}><DismissRegular /></button>}
+      </label>
+      {groups.length > 1 && (
+        <div className="mk-chips" role="tablist" aria-label="Categories">
+          <button role="tab" aria-selected={group === 'all'} className={group === 'all' ? 'on' : ''} onClick={() => setGroup('all')}><AppsRegular /> All</button>
+          {groups.map((g) => <button key={g.id} role="tab" aria-selected={group === g.id} className={group === g.id ? 'on' : ''} onClick={() => setGroup(g.id)}>{g.label}</button>)}
+        </div>
+      )}
+      {items === null ? (
+        <div className="pg-grid" aria-busy="true">{Array.from({ length: 8 }).map((_, i) => <div key={i} className="mk-skel"><span className="pg-img" /><i /><i /></div>)}</div>
+      ) : shown.length ? (
+        <div className="pg-grid">
+          {shown.map((i) => (
+            <button key={i.key} type="button" className="pg-item mk-item" onClick={() => { setOpen(i); trackFeature('market.open', { shop: i.shop.id }) }}>
+              <span className="pg-img"><img src={img(i.image, 400)} alt="" loading="lazy" decoding="async" /></span>
+              <b>{i.name}</b>
+              <small className="mk-by">{i.shop.name}{i.shop.verified && <CheckmarkStarburstFilled className="vmark" aria-label="Verified" />}</small>
+              <span>{naira(i.price)}</span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <EmptyState icon={<StoreMicrosoftRegular />} title={error ? 'Couldn’t load the Marketplace' : q || group !== 'all' ? 'Nothing matches yet' : 'The first products are on their way'}
+          action={<Link to="/list-your-business" className="ui-btn ui-btn--primary">Sell on Wanda</Link>}>
+          {error || 'Makers add their products from their shop page. Make things in Nigeria? Open a free shop and add yours.'}
+        </EmptyState>
+      )}
+      {open && <ProductSheet item={open} onClose={() => setOpen(null)} />}
+    </section>
+  )
+}

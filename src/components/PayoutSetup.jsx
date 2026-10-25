@@ -78,7 +78,7 @@ export default function PayoutSetup({ listingId, accepting, onConnected }) {
           <b>Get paid on Wanda</b>
           <small>Let customers pay you by card, transfer or USSD. Money goes straight to your bank account.</small>
         </div>
-        <button className="ui-btn ui-btn--primary" onClick={() => setOpen(true)}>Set up</button>
+        <button className="ui-btn ui-btn--soft" onClick={() => setOpen(true)}>Set up</button>
       </div>
     )
   }

@@ -8,6 +8,7 @@ import {
 } from '@fluentui/react-icons'
 import { supabase, PUBLIC_PROFILE } from '../lib/supabase.js'
 import { isVerified } from '../lib/plans.js'
+import { UserProgress } from './ProfileProgress.jsx'
 import { getOrCreateConversation } from '../lib/messaging.js'
 import { getLevel, getLevelProgress, getCurrentLeague } from '../engine/xp.js'
 import { cardCount, POSTCARDS } from '../world/game/album.js'
@@ -161,6 +162,7 @@ export default function Profile() {
           {profile.referral_count > 0 && <span><PeopleRegular /> <b>{profile.referral_count}</b> invited</span>}
         </p>
 
+        {isMe && <UserProgress />}
         {isMe && <WalletCard />}
         {isMe && (
           <nav className="pf-space" aria-label="Your space">
@@ -253,8 +255,8 @@ function GamesTab({ profile, isMe, name }) {
         <span><TrophyRegular /><b>{level}</b><small>level</small></span>
       </div>
       <div className="pf-games-actions">
-        {isMe ? <Link className="ui-btn ui-btn--primary" to="/journey"><TrophyRegular /> Game journey</Link>
-          : <Link className="ui-btn ui-btn--primary" to="/play"><PlayRegular /> Play against {name.split(' ')[0]}</Link>}
+        {isMe ? <Link className="ui-btn" to="/journey"><TrophyRegular /> Game journey</Link>
+          : <Link className="ui-btn" to="/play"><PlayRegular /> Play against {name.split(' ')[0]}</Link>}
         <Link className="ui-btn" to="/leaderboard">Leaderboard</Link>
       </div>
     </section>

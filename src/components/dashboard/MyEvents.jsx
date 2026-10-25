@@ -43,7 +43,7 @@ function Requests({ ev, guests, onChange }) {
             {fields.map((f) => g.answers?.[f.id] !== undefined && <small key={f.id}><em>{f.label}:</em> <AnswerValue value={g.answers[f.id]} /></small>)}
           </div>
           <span className="mev-req-act">
-            <button className="ui-btn ui-btn--primary" disabled={busy === g.id} onClick={() => decide(g, 'approved')} aria-label={`Approve ${guestName(g)}`}><CheckmarkRegular /> Approve</button>
+            <button className="ui-btn ui-btn--soft" disabled={busy === g.id} onClick={() => decide(g, 'approved')} aria-label={`Approve ${guestName(g)}`}><CheckmarkRegular /> Approve</button>
             <button className="ui-btn" disabled={busy === g.id} onClick={() => decide(g, 'declined')} aria-label={`Decline ${guestName(g)}`}><DismissRegular /></button>
           </span>
         </div>
@@ -177,7 +177,7 @@ export default function MyEvents({ session }) {
               </div>
               <div className="mev-actions">
                 {reqs.length > 0 && <button className="ui-btn ui-btn--gold" onClick={() => setReviewing(reviewing === ev.id ? null : ev.id)}><ShieldCheckmarkRegular /> Review {reqs.length}</button>}
-                <Link to={`/pass/${ev.slug}`} className="ui-btn ui-btn--primary"><PeopleRegular /> Manage</Link>
+                <Link to={`/pass/${ev.slug}`} className="ui-btn"><PeopleRegular /> Manage</Link>
                 {ev._team !== 'door' && <Link className="ui-btn" to={`/pass/create?edit=${ev.id}`}><EditRegular /> Edit</Link>}
                 {ev._team !== 'door' && <Link className="ui-btn" to={`/pass/${ev.slug}/responses`}><DataBarVerticalRegular /> Responses</Link>}
                 <button className="ui-btn" onClick={() => shareLink({ title: ev.title, text: 'RSVP on Wanda:', url: eventLink(ev.slug) })}><ShareRegular /> Share</button>
@@ -199,7 +199,7 @@ export default function MyEvents({ session }) {
           {drafts.map((d) => (
             <Link key={d.event_id} to={`/pass/${d.events.slug}?register=1`} className="mev-card mev-draft">
               <span className="mev-draft-text"><b>{d.events.title}</b><small>Saved {new Date(d.updated_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}. Your answers are kept.</small></span>
-              <span className="ui-btn ui-btn--primary">Continue</span>
+              <span className="ui-btn ui-btn--soft">Continue</span>
             </Link>
           ))}
         </section>

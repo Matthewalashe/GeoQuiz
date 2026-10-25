@@ -4439,3 +4439,10 @@ button:disabled, .btn:disabled, [role="button"]:disabled {
 .pp-x { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 50%; background: none; color: var(--text-secondary); cursor: pointer; font-size: 16px; }
 @media (min-width: 769px) { .pp { left: auto; right: 24px; bottom: 24px; } }
 .nt-push--info { cursor: default; }
+
+/* "Everything I sell is made in Nigeria" (listing form, last step) */
+.lb-ng { display: flex; align-items: flex-start; gap: 12px; margin: 18px 0 4px; padding: 16px; border-radius: 18px; border: 1.5px solid #008751; background: rgba(0, 135, 81, 0.07); cursor: pointer; }
+.lb-ng input { flex: none; width: 22px; height: 22px; margin-top: 1px; accent-color: #008751; }
+.lb-ng span { display: grid; gap: 4px; }
+.lb-ng b { font-size: 1rem; font-weight: 800; color: var(--text); }
+.lb-ng small { color: var(--text-secondary); font-size: 0.86rem; line-height: 1.5; }

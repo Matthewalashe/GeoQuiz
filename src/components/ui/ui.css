@@ -17,6 +17,12 @@
 .ui-btn--gold { background: var(--wanda-gold); color: var(--on-gold) !important; border-color: var(--wanda-gold); }
 .ui-btn--gold:hover { background: var(--wanda-gold-strong); border-color: var(--wanda-gold-strong); }
 .ui-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+/* Button hierarchy: one --primary (black) per screen for the main action; --gold only for paying;
+   the default outline for other actions; --soft for actions inside cards; --ghost for Cancel and the like. */
+.ui-btn--soft { background: var(--surface-container); border-color: transparent; }
+.ui-btn--soft:hover { background: var(--primary-light); }
+.ui-btn--ghost { background: transparent; border-color: transparent; color: var(--text-secondary); }
+.ui-btn--ghost:hover { background: var(--surface-container); color: var(--text); }
 .ui-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 
 .ui-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 56px 20px; max-width: 420px; margin: 0 auto; }

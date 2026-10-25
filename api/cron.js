@@ -1,4 +1,4 @@
-// GET /api/cron  Daily: renew verified plans from owners' wallets (and remind when short), and invite
+// GET /api/cron  Daily: renew verified plans from owners' wallets (and remind when short), remind people to complete their profiles, and invite
 // event guests who still have no account to join Wanda (once per email; see signup_nudges in SQL).
 // Scheduled in vercel.json; Vercel sends Authorization: Bearer <CRON_SECRET>.
 import { supabaseConfigured, serviceRpc } from './_supabase.js'
@@ -16,6 +16,13 @@ export default async function handler(req, res) {
   } catch (e) {
     console.error('cron renewals', e.message)
     out.renewals = { error: e.message }
+  }
+  try {
+    // shops and people with incomplete profiles: a reminder every few days until they reach 100%
+    out.profiles = await serviceRpc('completeness_nudges', {})
+  } catch (e) {
+    console.error('cron profiles', e.message)
+    out.profiles = { error: e.message }
   }
   try {
     const guests = process.env.RESEND_API_KEY ? (await serviceRpc('signup_nudges', { p_limit: 100 })) || [] : []

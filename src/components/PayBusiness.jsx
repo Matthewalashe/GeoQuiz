@@ -14,9 +14,10 @@ const priceOf = (p) => Math.round(Number(String(p.price ?? '').replace(/[^\d.]/g
  * Pay a business on Wanda. Money goes through Flutterwave straight to the business's bank.
  * After paying, the buyer is pointed to Wanda messages (not WhatsApp) for follow-up.
  */
-export default function PayBusiness({ listing, signedIn, onMessage, onClose }) {
+export default function PayBusiness({ listing, signedIn, onMessage, onClose, initialItem }) {
   const products = useMemo(() => (Array.isArray(listing.products) ? listing.products : []).filter((p) => p?.name && priceOf(p) > 0).slice(0, 20), [listing.products])
-  const [qty, setQty] = useState({})
+  // opened from a product (Marketplace "Buy"): that product starts picked
+  const [qty, setQty] = useState(() => { const i = products.findIndex((p) => p.name === initialItem); return i >= 0 ? { [i]: 1 } : {} })
   const [custom, setCustom] = useState('')
   const [note, setNote] = useState('')
   const [state, setState] = useState('idle') // idle | paying | done | error

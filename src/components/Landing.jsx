@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase.js'
 import { eventStatus } from '../lib/events.js'
 import { getRecentPosts } from '../lib/sellerPosts.js'
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
-import { isLive } from '../lib/plans.js'
+import { isLive, isVerified } from '../lib/plans.js'
 import { dailyShuffle } from '../lib/daily.js'
 import {
   ChevronRightRegular, SearchRegular, ArrowRightRegular, StarFilled, LocationRegular, AddRegular,
@@ -26,6 +26,7 @@ const DEFAULT_FEATURED = [
 ]
 
 const SHORTCUTS = [
+  { label: 'Marketplace', icon: <StoreMicrosoftRegular />, to: '/market' },
   { label: 'Food', icon: <FoodRegular />, to: '/explore?category=food' },
   { label: 'Stay', icon: <BedRegular />, to: '/explore?category=stay' },
   { label: 'Things to do', icon: <CameraRegular />, to: '/explore?category=see' },
@@ -84,7 +85,7 @@ function Shop({ s }) {
     <Link to={brand ? `/brand/${s.brand_slug}` : `/business/${s.id}`} className="ho-shop">
       <span className="ho-shop-logo">{isImageUrl(pic) ? <img src={img(pic, 96)} alt="" loading="lazy" onError={hide} /> : s.name.charAt(0).toUpperCase()}</span>
       <span className="ho-shop-text">
-        <b>{s.name}{brand && <CheckmarkStarburstFilled className="ho-verified" aria-label="Verified brand" />}</b>
+        <b>{s.name}{isVerified(s) && <CheckmarkStarburstFilled className="ho-verified" aria-label="Verified" />}</b>
         <small>{[s.listing_type === 'handyman' ? s.trade || 'Artisan' : s.subcategory || s.category, s.area].filter(Boolean).join(' · ')}</small>
       </span>
     </Link>
@@ -166,7 +167,7 @@ export default function Landing({ session, profile }) {
     <div className="ho">
       <header className="ho-top">
         <h1>{session && name ? `${greeting()}, ${name}` : 'Discover Lagos'}</h1>
-        <p>{session ? 'What are we getting up to today?' : 'Places, shops, events and games, all in one app.'}</p>
+        <p>{session ? 'What are we getting up to today?' : 'Discover places, events and Nigerian-made products near you.'}</p>
         <Link to="/search" className="ho-search"><SearchRegular /> <span>Search places, shops, events…</span></Link>
       </header>
 
