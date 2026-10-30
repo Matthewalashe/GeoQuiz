@@ -14,7 +14,7 @@ import { EventLinks, SponsorsStrip } from './EventExtras.jsx'
 import ManualPay from './ManualPay.jsx'
 import {
   CalendarRegular, LocationRegular, ShareRegular, CheckmarkCircleFilled, ArrowLeftRegular,
-  VideoRegular, MoneyRegular, ChatRegular,
+  VideoRegular, MoneyRegular, ChatRegular, CalendarAddRegular, DirectionsRegular,
   TicketDiagonalRegular, DismissRegular, PersonAvailableRegular, ImageRegular, ChevronRightRegular,
   CheckmarkStarburstFilled,
 } from '@fluentui/react-icons'
@@ -142,7 +142,7 @@ export default function EventDetail() {
   if (event === undefined) {
     return (
       <div className="ed" aria-busy="true">
-        <div className="ed-skel" style={{ height: 320, marginTop: 56 }} />
+        <div className="ed-poster ed-skel" />
         <div className="ed-body"><div className="ed-skel" style={{ height: 28, width: '70%', borderRadius: 8 }} /><div className="ed-skel" style={{ height: 120, marginTop: 16, borderRadius: 18 }} /></div>
       </div>
     )
@@ -233,17 +233,17 @@ export default function EventDetail() {
 
   return (
     <div className="ed">
-      <div className="ed-top">
-        <button type="button" className="ed-icon" aria-label="Back" onClick={() => goBack(navigate, '/pass')}><ArrowLeftRegular /></button>
-        <button type="button" className="ed-icon" aria-label="Share" onClick={share}><ShareRegular /></button>
+      <div className="ed-poster" onClick={() => event.image_url && setViewer(true)}>
+        {event.image_url ? (
+          <>
+            <img className="ed-poster-bg" src={img(event.image_url, 320)} alt="" aria-hidden="true" />
+            <img className="ed-poster-img" src={img(event.image_url, 960)} alt={`${event.title} poster`} fetchPriority="high" />
+          </>
+        ) : <span className="ed-poster-blank"><CalendarRegular /></span>}
+        <button className="ed-float ed-float--l" aria-label="Back" onClick={(e) => { e.stopPropagation(); goBack(navigate, '/pass') }}><ArrowLeftRegular /></button>
+        <button className="ed-float ed-float--r" aria-label="Share" onClick={(e) => { e.stopPropagation(); share() }}><ShareRegular /></button>
       </div>
-      {event.image_url && (
-        <button type="button" className="ed-poster" aria-label="View the poster" onClick={() => setViewer(true)}>
-          <img src={img(event.image_url, 960)} alt={`${event.title} poster`} fetchPriority="high" />
-        </button>
-      )}
 
-      <div className="ed-layout">
       <div className="ed-body">
         {scan && (
           <div className={`ed-scan ${scan !== 'none' && scan.status === 'interested' && (!scan.approval_status || scan.approval_status === 'approved') ? (scan.checked_in_at && scan.already ? 'warn' : 'ok') : 'bad'}`} role="status">
@@ -265,10 +265,11 @@ export default function EventDetail() {
                 )}
           </div>
         )}
-        <p className="ed-kicker">
-          {status.live && <i aria-hidden="true" />}
-          {[status.label, event.category, event.visibility === 'private' ? 'Invite only' : null].filter(Boolean).join(' · ')}
-        </p>
+        <div className="ed-chips">
+          {status.label && <span className={`ed-chip ${status.live ? 'live' : status.ended ? 'ended' : 'soon'}`}>{status.live && <i aria-hidden="true" />}{status.label}</span>}
+          {event.category && <span className="ed-chip">{event.category}</span>}
+          {event.visibility === 'private' && <span className="ed-chip">Invite only</span>}
+        </div>
         <h1 className="ed-title">{event.title}{event.premium && <CheckmarkStarburstFilled className="ed-verified" aria-label="Verified event" />}</h1>
 
         <div className="ed-facts">
@@ -278,7 +279,7 @@ export default function EventDetail() {
               <div>
                 <b>{longDate(start)}{end && !sameDay && <> to {longDate(end)}</>}</b>
                 {event.start_time && <small>{time(start)}{event.end_time && end ? ` to ${time(end)}` : ''}</small>}
-                {!status.ended && <button type="button" className="ed-link" onClick={() => downloadIcs(event)}>Add to calendar</button>}
+                {!status.ended && <button type="button" className="ed-link" onClick={() => downloadIcs(event)}><CalendarAddRegular /> Add to calendar</button>}
               </div>
             </div>
           )}
@@ -288,7 +289,7 @@ export default function EventDetail() {
               <div>
                 <b>{event.venue_name || event.venue_address}</b>
                 {event.venue_name && event.venue_address && <small>{event.venue_address}</small>}
-                <a className="ed-link" href={mapUrl} target="_blank" rel="noopener noreferrer">Directions</a>
+                <a className="ed-link" href={mapUrl} target="_blank" rel="noopener noreferrer"><DirectionsRegular /> Directions</a>
               </div>
             </div>
           )}
@@ -343,7 +344,7 @@ export default function EventDetail() {
 
         <section className="ed-sec">
           <h2>Organiser</h2>
-          <div className="ed-org">
+          <div className="ed-card ed-org">
             <Link to={event.organizer_id ? `/profile/${event.organizer_id}` : '#'} className="ed-org-who">
               <Avatar src={event.organizer_logo_url || organizer?.avatar_url} name={orgName} size={44} />
               <span><b>{orgName}</b>{organizer?.username && <small>@{organizer.username}</small>}</span>
@@ -366,7 +367,7 @@ export default function EventDetail() {
         {(event.aso_ebi_details || event.aso_ebi_link) && (
           <section className="ed-sec">
             <h2>Aso-ebi and souvenirs</h2>
-            <div className="ed-aso">
+            <div className="ed-card">
               {event.aso_ebi_details && <p className={`ed-about ${event.aso_ebi_details.length > 420 && !moreAso ? 'clamped' : ''}`}><Linkified text={event.aso_ebi_details} /></p>}
               {event.aso_ebi_details?.length > 420 && <button type="button" className="ed-more" onClick={() => setMoreAso((v) => !v)}>{moreAso ? 'Show less' : 'Read more'}</button>}
               {event.aso_ebi_link && <a className="ui-btn" href={event.aso_ebi_link} target="_blank" rel="noopener noreferrer">Order or ask</a>}
@@ -391,7 +392,6 @@ export default function EventDetail() {
         )}
         {cta}
       </aside>
-      </div>
 
       {changing && (
         <div className="ed-sheet" role="dialog" aria-modal="true" aria-label="Change your RSVP" onClick={() => setChanging(false)}>

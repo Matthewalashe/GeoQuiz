@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom'
 import { submitWaitlist, supabase } from '../lib/supabase.js'
 import { img } from '../lib/imageOptimizer.js'
 import {
-  AddRegular, ChevronLeftRegular, ChevronRightRegular, TicketDiagonalRegular, QrCodeRegular,
-  CheckmarkCircleFilled, CheckmarkStarburstFilled,
+  AddRegular, ChevronLeftRegular, ChevronRightRegular, LocationRegular, TicketDiagonalRegular, QrCodeRegular,
+  CheckmarkCircleFilled, CalendarLtrRegular, ClockRegular, ArrowRightRegular, VideoRegular, DataBarVerticalRegular,
+  CheckmarkStarburstFilled,
 } from '@fluentui/react-icons'
-import { PageHeader, EmptyState } from './ui/index.jsx'
-import { eventWindow, eventStatus, currentPrice } from '../lib/events.js'
+import { PageHeader, EmptyState, Segmented } from './ui/index.jsx'
+import { eventWindow, eventStatus, paysInApp, currentPrice } from '../lib/events.js'
 import { seedsOn, upcomingSeeds } from '../lib/calendarSeeds.js'
 import './events.css'
 
@@ -20,17 +21,29 @@ const priceLabel = (ev) => (ev.is_free ? 'Free' : currentPrice(ev) > 0 ? `${{ US
 function EventCard({ ev, status }) {
   const { start } = eventWindow(ev)
   const online = ev.venue_type === 'virtual'
-  const when = start.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' }) + (ev.start_time ? `, ${start.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}` : '')
   return (
     <Link to={`/pass/${ev.slug}`} className={`evc ${status?.ended ? 'is-past' : ''}`}>
       <div className="evc-media">
-        {ev.image_url ? <img src={img(ev.image_url, 640)} alt="" loading="lazy" decoding="async" /> : <TicketDiagonalRegular />}
+        {ev.image_url ? (
+          <>
+            <img className="evc-bg" src={img(ev.image_url, 120)} alt="" aria-hidden="true" loading="lazy" />
+            <img className="evc-img" src={img(ev.image_url, 640)} alt="" loading="lazy" decoding="async" />
+          </>
+        ) : <span className="evc-blank"><TicketDiagonalRegular /></span>}
+        <span className="evc-date"><small>{MONTHS[start.getMonth()].slice(0, 3)}</small><b>{start.getDate()}</b></span>
+        {status?.label && !status.ended && <span className={`evc-when ${status.live ? 'live' : ''}`}>{status.live && <i aria-hidden="true" />}{status.label}</span>}
+        {status?.ended && <span className="evc-when past">Past event</span>}
+        <span className={`evc-price ${ev.is_free ? 'free' : ''}`}>{priceLabel(ev)}</span>
       </div>
       <div className="evc-body">
-        <p className="evc-when">{status?.live && <i aria-hidden="true" />}{status?.ended ? `Ended · ${when}` : status?.label && !status.ongoing ? `${status.label} · ${when}` : status?.ongoing ? status.label : when}</p>
+        {ev.category && <small className="evc-cat">{ev.category}</small>}
         <h3>{ev.title}{ev.premium && <CheckmarkStarburstFilled className="evc-vmark" aria-label="Verified event" />}</h3>
-        <p>{online ? 'Online' : ev.venue_name ? ev.venue_name.split(',')[0] : 'Lagos'}</p>
-        <p className="evc-price">{priceLabel(ev)}</p>
+        <p><ClockRegular /> {start.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' })}{ev.start_time ? `, ${start.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}` : ''}</p>
+        <p>{online ? <VideoRegular /> : <LocationRegular />} {online ? 'Online' : ev.venue_name ? ev.venue_name.split(',')[0] : 'Lagos'}</p>
+        <span className="evc-foot">
+          {paysInApp(ev) ? <em className="evc-badge">Tickets on Wanda</em> : ev.max_capacity ? <em className="evc-badge evc-badge--soft">Limited places</em> : <span />}
+          <span className="evc-go" aria-hidden="true"><ArrowRightRegular /></span>
+        </span>
       </div>
     </Link>
   )
@@ -91,7 +104,7 @@ function WeekStrip({ events }) {
   }, [])
   return (
     <Link to="/pass/calendar" className="ev-week" aria-label="Open the calendar">
-      <span className="ev-week-head"><b>This week</b><small>Open calendar</small><ChevronRightRegular /></span>
+      <span className="ev-week-head"><CalendarLtrRegular /><b>Calendar</b><small>Plan events and appointments</small><ChevronRightRegular /></span>
       <span className="ev-week-days">
         {days.map((d, i) => {
           const n = (events || []).filter((e) => sameDay(eventWindow(e).start, d)).length
@@ -166,12 +179,10 @@ export default function PassLanding() {
     <section className="ev">
       <PageHeader title="Events" subtitle="Concerts, festivals, food fairs and meetups across Lagos."
         actions={<>
-          <Link to="/dashboard?tab=events" className="ui-btn">My events</Link>
+          <Link to="/dashboard?tab=events" className="ui-btn"><DataBarVerticalRegular /> My events</Link>
           <Link to="/pass/create" className="ui-btn ui-btn--primary"><AddRegular /> Create event</Link>
         </>} />
-      <div className="ev-tabs" role="tablist" aria-label="Events or Wanda Pass">
-        {[['events', 'Events'], ['pass', 'Wanda Pass']].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
-      </div>
+      <Segmented value={tab} onChange={setTab} label="Events or Wanda Pass" options={[['events', 'Events'], ['pass', 'Wanda Pass']]} />
 
       {tab === 'pass' ? <PassTab /> : (
         <div className="ev-layout">
@@ -235,7 +246,7 @@ export default function PassLanding() {
               })}
             </div>
             <div className="ev-legend"><span><i className="ev-mark" /> Events</span><span><i className="ev-mark ev-mark--seed" /> Festivals</span><span><i className="ev-swatch" /> Holiday</span></div>
-            <Link to="/pass/calendar" className="ev-cal-open">Open full calendar</Link>
+            <Link to="/pass/calendar" className="ui-btn ev-cal-open"><CalendarLtrRegular /> Open full calendar</Link>
           </aside>
         </div>
       )}
