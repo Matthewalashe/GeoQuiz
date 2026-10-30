@@ -184,3 +184,27 @@ body:has(.ce-foot) .ui-toast { bottom: calc(150px + env(safe-area-inset-bottom, 
 .cq-logic > *, .cq-rule > * { min-width: 0; }
 .cq-inline { min-width: 0; }
 .cq-inline select { max-width: 100%; text-overflow: ellipsis; }
+
+/* calmer: plain headings, room between fields, sections when editing */
+.ce-top small { font-weight: 400; font-size: 0.86rem; text-transform: none; letter-spacing: 0; }
+.ce-top b { font-weight: 700; }
+.ce-top > span { min-width: 0; }
+.ce-top > span b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ce-bar { height: 3px; }
+.ce-bar i { background: var(--text); }
+.ce-step { gap: 24px; padding-top: 28px; }
+.ce-step h1 { font-weight: 800; letter-spacing: -0.02em; }
+.ce-subhead { margin-top: 20px; padding-top: 24px; border-top: 1px solid var(--border); color: var(--text); font-size: 1.05rem; font-weight: 700; text-transform: none; letter-spacing: 0; }
+.ce-f { gap: 8px; font-size: 0.95rem; font-weight: 600; }
+.ce-f > small { font-weight: 400; font-size: 0.88rem; }
+.ce-in { border-radius: 10px; font-weight: 400; }
+.ce-in:focus { box-shadow: none; }
+.ce-in--lg { font-weight: 600; }
+.ce-seg { padding: 0; border-radius: 0; background: none; gap: 8px; }
+.ce-seg button { border: 1px solid var(--border-strong); border-radius: 10px; font-weight: 500; }
+.ce-chips button { border-radius: 10px; font-weight: 500; }
+.ce-chips button.on, .ce-seg button.on { background: none; border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); color: var(--text); font-weight: 600; }
+.ce-sections { display: flex; gap: 20px; overflow-x: auto; border-bottom: 1px solid var(--border); scrollbar-width: none; }
+.ce-sections::-webkit-scrollbar { display: none; }
+.ce-sections button { flex: none; min-height: 44px; padding: 0; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--text-secondary); font: inherit; font-weight: 600; font-size: 0.94rem; cursor: pointer; }
+.ce-sections button.on { color: var(--text); border-bottom-color: var(--text); }

@@ -1,0 +1,13 @@
+/* "I'm going" picture (EventDP.jsx) */
+.dp { max-width: 520px; margin: 0 auto; padding: 8px 16px 120px; color: var(--text); }
+.dp-top { margin-left: -8px; }
+.dp h1 { margin: 12px 0 8px; font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+.dp-lead { margin: 0 0 24px; color: var(--text-secondary); line-height: 1.55; }
+.dp-canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; background: var(--surface-container); }
+.dp-form { display: grid; gap: 20px; margin-top: 24px; }
+.dp-form > .ui-btn { justify-content: center; min-height: 48px; }
+.dp-name { display: grid; gap: 8px; font-weight: 600; font-size: 0.94rem; }
+.dp-name input { min-height: 48px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 1rem; font-weight: 400; }
+.dp-name input:focus { outline: none; border-color: var(--text); }
+.dp-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 24px; }
+.dp-actions .ui-btn { justify-content: center; min-height: 48px; }

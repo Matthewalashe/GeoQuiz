@@ -12,7 +12,7 @@ import { supabase } from '../lib/supabase.js'
 import { uploadFile } from '../lib/cms.js'
 import { shareLink, copyText, toast } from '../lib/share.js'
 import { trackFeature } from '../lib/analytics.js'
-import { FIELD_TYPES, OPTION_TYPES, NUMERIC_TYPES, MAX_FIELDS, typeDefaults, newField, cleanFields, eventLink, ticketSales, myEventPayout, naira, getPayoutBanks } from '../lib/events.js'
+import { FIELD_TYPES, OPTION_TYPES, NUMERIC_TYPES, MAX_FIELDS, typeDefaults, newField, cleanFields, shortLink, ticketSales, myEventPayout, naira, getPayoutBanks } from '../lib/events.js'
 import { LinksEditor, SponsorsEditor, PassDesigner } from './EventExtras.jsx'
 import { cleanSponsors } from '../lib/eventExtras.js'
 import { normalizePassStyle } from '../lib/passThemes.js'
@@ -23,6 +23,7 @@ import EventPayoutSetup from './EventPayoutSetup.jsx'
 import './create.css'
 
 const STEPS = ['Basics', 'When and where', 'Tickets', 'Registration', 'Extras', 'Review']
+const EDIT_SECTIONS = 5 // everything but Review
 const VENUES = [['physical', 'In person', LocationRegular], ['virtual', 'Online', VideoRegular], ['both', 'Both', GlobeRegular]]
 const PRESETS = [
   { label: 'How old are you?', type: 'number', required: true, rule: { op: 'gte', value: 18, message: 'Sorry, this event is only for people aged 18 and over.' }, presetName: 'Age check (18+)' },
@@ -249,7 +250,7 @@ export function QuestionEditor({ field, index, count, onChange, onRemove, onMove
 
 /** After publishing: the link and QR code to share. */
 function Published({ event, onAnother }) {
-  const url = eventLink(event.slug)
+  const url = shortLink(event)
   const share = () => { trackFeature('event.share', { from: 'create' }); shareLink({ title: event.title, text: 'Join me. RSVP on Wanda:', url }) }
   const download = () => { const a = Object.assign(document.createElement('a'), { href: qrPng(url), download: `${event.slug}-qr.png` }); document.body.appendChild(a); a.click(); a.remove() }
   const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${event.title}\n${event.when}\n\nRSVP on Wanda: ${url}`)}`
@@ -271,7 +272,7 @@ function Published({ event, onAnother }) {
         <button type="button" className="ui-btn" onClick={download}><ArrowDownloadRegular /> Save QR</button>
       </div>
       <div className="ce-next">
-        <Link className="ui-btn ui-btn--gold" to={`/pass/${event.slug}`}><TicketDiagonalRegular /> View event page</Link>
+        <Link className="ui-btn" to={`/pass/${event.slug}/manage`}>Manage event</Link>
         <button type="button" className="ui-btn" onClick={onAnother}><AddRegular /> Create another</button>
       </div>
     </div>
@@ -348,7 +349,7 @@ export default function CreateEvent() {
   useEffect(() => () => { if (newImageUrl) URL.revokeObjectURL(newImageUrl) }, [newImageUrl])
   useEffect(() => () => { if (newLogoUrl) URL.revokeObjectURL(newLogoUrl) }, [newLogoUrl])
 
-  const problem = (() => {
+  const problemAt = (step) => {
     if (step === 0) {
       if ((form.category === '_custom' ? form.customCategory.trim() : form.category) === '') return 'Pick a category'
       if (form.title.trim().length < 3) return 'Give your event a name'
@@ -379,7 +380,8 @@ export default function CreateEvent() {
       if (bad) return !bad.label.trim() ? 'Every question needs a title (or delete it)' : `“${bad.label}” needs at least two options`
     }
     return null
-  })()
+  }
+  const problem = problemAt(step)
 
   async function publish() {
     if (!session) return navigate('/auth?redirect=/pass/create')
@@ -451,13 +453,14 @@ export default function CreateEvent() {
       if (editing) {
         trackFeature('event.edited', { questions: questions.length })
         toast('Changes saved')
-        navigate(`/pass/${editing.slug}`)
+        navigate(`/pass/${editing.slug}/manage`)
         return
       }
       try { localStorage.removeItem(DRAFT) } catch { /* storage blocked */ }
       trackFeature('event.created', { questions: questions.length, paid: !form.isFree, in_app: sellOnWanda })
       const d = new Date(`${form.startDate}T${form.startTime || '00:00'}`)
-      setDone({ slug, title: row.title, when: d.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' }) + (form.startTime ? `, ${d.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}` : '') })
+      const { data: made } = await supabase.from('events').select('short_code').eq('slug', slug).maybeSingle()
+      setDone({ slug, short_code: made?.short_code, title: row.title, when: d.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' }) + (form.startTime ? `, ${d.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}` : '') })
       window.scrollTo(0, 0)
     } catch (e) {
       setError(e.message || 'The event didn’t publish. Try again.')
@@ -470,16 +473,38 @@ export default function CreateEvent() {
 
   const next = () => { if (problem) { toast(problem); return } setStep((s) => s + 1); window.scrollTo(0, 0) }
   const back = () => (step > 0 ? setStep((s) => s - 1) : goBack(navigate, '/pass'))
+  // editing: every section is open, and saving checks them all
+  function saveEdits() {
+    for (let i = 0; i < EDIT_SECTIONS; i++) {
+      const p = problemAt(i)
+      if (p) { setStep(i); toast(p); window.scrollTo(0, 0); return }
+    }
+    publish()
+  }
   const moveField = (i, dir) => { const f = [...fields]; const [x] = f.splice(i, 1); f.splice(i + dir, 0, x); setFields(f) }
   const startLabel = form.startDate ? new Date(`${form.startDate}T${form.startTime || '00:00'}`).toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : ''
 
   return (
     <div className="ce">
-      <header className="ce-top">
-        <button className="ce-icon" aria-label={step ? 'Back' : 'Close'} onClick={back}><ArrowLeftRegular /></button>
-        <span><small>Step {step + 1} of {STEPS.length}</small><b>{STEPS[step]}</b></span>
-      </header>
-      <div className="ce-bar" aria-hidden="true"><i style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} /></div>
+      {editing ? (
+        <>
+          <header className="ce-top">
+            <button className="ce-icon" aria-label="Back to Manage event" onClick={() => navigate(`/pass/${editing.slug}/manage`)}><ArrowLeftRegular /></button>
+            <span><small>Edit event</small><b>{form.title || editing.title}</b></span>
+          </header>
+          <nav className="ce-sections" role="tablist" aria-label="Sections">
+            {STEPS.slice(0, EDIT_SECTIONS).map((l, i) => <button key={l} type="button" role="tab" aria-selected={step === i} className={step === i ? 'on' : ''} onClick={() => { setStep(i); window.scrollTo(0, 0) }}>{l}</button>)}
+          </nav>
+        </>
+      ) : (
+        <>
+          <header className="ce-top">
+            <button className="ce-icon" aria-label={step ? 'Back' : 'Close'} onClick={back}><ArrowLeftRegular /></button>
+            <span><small>Step {step + 1} of {STEPS.length}</small><b>{STEPS[step]}</b></span>
+          </header>
+          <div className="ce-bar" aria-hidden="true"><i style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} /></div>
+        </>
+      )}
 
       {step === 0 && (
         <section className="ce-step">
@@ -710,10 +735,19 @@ export default function CreateEvent() {
       )}
 
       <footer className="ce-foot">
-        {step > 0 && <button type="button" className="ui-btn" onClick={back}>Back</button>}
-        {step < STEPS.length - 1
-          ? <button type="button" className={`ui-btn ui-btn--primary ${problem ? 'is-blocked' : ''}`} onClick={next}>Continue</button>
-          : <button type="button" className="ui-btn ui-btn--gold" disabled={submitting} onClick={publish}>{submitting ? (editing ? 'Saving…' : 'Publishing…') : editing ? 'Save changes' : 'Publish event'}</button>}
+        {editing ? (
+          <>
+            {error && <p className="ce-err" role="alert">{error}</p>}
+            <button type="button" className="ui-btn ui-btn--primary" disabled={submitting} onClick={saveEdits}>{submitting ? 'Saving…' : 'Save changes'}</button>
+          </>
+        ) : (
+          <>
+            {step > 0 && <button type="button" className="ui-btn" onClick={back}>Back</button>}
+            {step < STEPS.length - 1
+              ? <button type="button" className={`ui-btn ui-btn--primary ${problem ? 'is-blocked' : ''}`} onClick={next}>Continue</button>
+              : <button type="button" className="ui-btn ui-btn--primary" disabled={submitting} onClick={publish}>{submitting ? 'Publishing…' : 'Publish event'}</button>}
+          </>
+        )}
       </footer>
     </div>
   )

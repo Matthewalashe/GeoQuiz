@@ -372,23 +372,43 @@ export function trackPresence(userId) {
   }
 }
 
+const USER_COLUMNS = 'id, username, full_name, avatar_url, role'
+
 /**
- * Search users by username (for starting new conversations).
+ * Find people from the first letter, like X: exact username, then usernames and names that start
+ * with it, then anything containing it.
  */
 export async function searchUsers(query, currentUserId = null) {
   if (!supabase || !query) return []
   // keep only characters that are safe inside a PostgREST or() filter
-  query = String(query).replace(/[^\p{L}\p{N} ._@-]/gu, '').trim().slice(0, 40)
-  if (query.length < 2) return []
+  const q = String(query).replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 40)
+  if (!q) return []
 
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('id, username, full_name, avatar_url, role')
-    .or(`username.ilike.%${query}%,full_name.ilike.%${query}%`)
-    .neq('id', currentUserId || '')
-    .limit(15)
+  const look = (pattern) => {
+    const req = supabase.from('profiles').select(USER_COLUMNS).or(`username.ilike.${pattern},full_name.ilike.${pattern}`).limit(15)
+    return currentUserId ? req.neq('id', currentUserId) : req
+  }
+  const [starts, within] = await Promise.all([look(`${q}*`), q.length > 1 ? look(`*${q}*`) : Promise.resolve({ data: [] })])
+  if (starts.error) console.error('searchUsers:', starts.error.message)
 
-  if (error) { console.error('searchUsers:', error.message); return [] }
+  const low = q.toLowerCase()
+  const rank = (u) => {
+    const un = (u.username || '').toLowerCase(), fn = (u.full_name || '').toLowerCase()
+    return un === low ? 0 : un.startsWith(low) ? 1 : fn.startsWith(low) ? 2 : fn.split(/\s+/).some((w) => w.startsWith(low)) ? 3 : 4
+  }
+  const seen = new Set()
+  return [...(starts.data || []), ...(within.data || [])]
+    .filter((u) => !seen.has(u.id) && seen.add(u.id))
+    .sort((a, b) => rank(a) - rank(b) || (a.username || a.full_name || '').localeCompare(b.username || b.full_name || ''))
+    .slice(0, 15)
+}
+
+/** People to offer before anything is typed: who you've talked to, then people with a username. */
+export async function suggestedUsers(currentUserId = null) {
+  if (!supabase) return []
+  const req = supabase.from('profiles').select(USER_COLUMNS).not('username', 'is', null).not('avatar_url', 'is', null).limit(8)
+  const { data, error } = await (currentUserId ? req.neq('id', currentUserId) : req)
+  if (error) return []
   return data || []
 }
 

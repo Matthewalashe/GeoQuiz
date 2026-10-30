@@ -2568,13 +2568,18 @@ function AdminMessagesSection({ session }) {
   const [broadcastStatus, setBroadcastStatus] = useState(null)
 
   async function handleSearch() {
-    if (query.trim().length < 2) return
+    if (!query.trim()) return
     setSearching(true)
-    setResults([])
     const data = await searchUsers(query.trim(), session?.user?.id)
     setResults(data)
     setSearching(false)
   }
+  // options appear as you type
+  useEffect(() => {
+    if (!query.trim()) return undefined
+    const t = setTimeout(handleSearch, 200)
+    return () => clearTimeout(t)
+  }, [query]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleSendDM() {
     if (!selectedUser || !msgText.trim() || !session?.user?.id) return
@@ -2619,7 +2624,7 @@ function AdminMessagesSection({ session }) {
             onChange={e => setQuery(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleSearch()}
             style={{ flex: 1, padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--admin-border)', background: 'var(--admin-input-bg)', color: 'var(--admin-text)', fontSize: '0.88rem' }} />
-          <button className="admin-btn admin-btn-primary" onClick={handleSearch} disabled={searching || query.trim().length < 2}>
+          <button className="admin-btn admin-btn-primary" onClick={handleSearch} disabled={searching || !query.trim()}>
             {searching ? '...' : 'Search'}
           </button>
         </div>

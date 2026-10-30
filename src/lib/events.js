@@ -4,6 +4,8 @@ import { openCheckout, PAY_PUBLIC_KEY } from './flutterwave.js'
 
 export const SITE = 'https://visitnaija.online'
 export const eventLink = (slug) => `${SITE}/pass/${slug}`
+/** The link to share: short (visitnaija.online/e/x7k2m) once the event has its code. */
+export const shortLink = (e) => (e?.short_code ? `${SITE}/e/${e.short_code}` : eventLink(e?.slug))
 /** What a pass's QR code opens: the organiser sees whether it's valid and checks the guest in. */
 export const checkLink = (slug, id) => `${SITE}/pass/${slug}?ticket=${id}`
 /** A guest's own pass (no account needed; the id is unguessable). */

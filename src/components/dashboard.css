@@ -86,3 +86,18 @@ a.user-nav-item, a.user-sidebar-profile { text-decoration: none; color: var(--te
 .mev-draft-text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mev-draft-text small { color: var(--text-secondary); }
 .mev-draft .ui-btn { flex: none; min-height: 40px; }
+
+/* My events: flat rows */
+.mev { gap: 40px; }
+.mev-sec { gap: 12px; }
+.mev-sec h3 { font-size: 1.2rem; font-weight: 700; }
+.mev-sec > .mev-card { padding: 14px 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: none; }
+.mev-sec > h3 + .mev-card { border-top: 1px solid var(--border); }
+.mev-main img, .mev-thumb { width: 56px; height: 70px; border-radius: 8px; }
+.mev-thumb { background: var(--surface-container); }
+.mev-main b { font-weight: 600; }
+.mev-main small { font-size: 0.88rem; }
+.mev-kpis { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 20px 16px; }
+.mev-kpis > span { padding: 0; border-radius: 0; background: none; }
+.mev-kpis b { font-size: 1.5rem; font-weight: 700; }
+.mev-kpis small { font-size: 0.88rem; }

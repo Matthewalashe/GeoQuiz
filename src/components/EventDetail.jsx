@@ -1,41 +1,30 @@
-import { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react'
-import { editImage } from '../lib/editImage.jsx'
+import { useState, useEffect, useCallback } from 'react'
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { goBack } from '../lib/nav.js'
 import { supabase } from '../lib/supabase.js'
-import { shareLink, copyText, toast } from '../lib/share.js'
-import { uploadFile } from '../lib/cms.js'
+import { shareLink, toast } from '../lib/share.js'
 import { img } from '../lib/imageOptimizer.js'
 import { getOrCreateConversation } from '../lib/messaging.js'
 import { trackFeature } from '../lib/analytics.js'
 import { FullscreenViewer } from './PhotoGallery.jsx'
 import { EmptyState } from './ui/index.jsx'
-import QRCode from './ui/QRCode.jsx'
-import { qrPng } from '../lib/qr.js'
 import EventRegister from './EventRegister.jsx'
 import { hasDraft } from '../lib/drafts.js'
-import EventPayoutSetup from './EventPayoutSetup.jsx'
-import { EventLinks, SponsorsStrip, TeamPanel } from './EventExtras.jsx'
+import { EventLinks, SponsorsStrip } from './EventExtras.jsx'
 import ManualPay from './ManualPay.jsx'
-import { openPrivateDoc } from '../lib/upload.js'
 import {
-  CalendarRegular, LocationRegular, ShareRegular, CopyRegular, CheckmarkCircleFilled, ArrowLeftRegular,
-  VideoRegular, MoneyRegular, ImageRegular, ChatRegular, CalendarAddRegular, DirectionsRegular,
-  TicketDiagonalRegular, PeopleRegular, ChevronDownRegular, DismissRegular, ArrowDownloadRegular, QrCodeRegular,
-  WarningRegular, PersonAvailableRegular,
- ReceiptRegular,
- EditRegular,
-  CheckmarkStarburstFilled, DataBarVerticalRegular,
+  CalendarRegular, LocationRegular, ShareRegular, CheckmarkCircleFilled, ArrowLeftRegular,
+  VideoRegular, MoneyRegular, ChatRegular,
+  TicketDiagonalRegular, DismissRegular, PersonAvailableRegular, ImageRegular, ChevronRightRegular,
+  CheckmarkStarburstFilled,
 } from '@fluentui/react-icons'
 import {
-  eventWindow, eventStatus, money, naira, paysInApp, downloadIcs, eventLink, passPath, answerText,
-  rsvpEvent, eventStats, getTicket, checkInGuest, savedPass, ticketSales, myEventPayout,
+  eventWindow, eventStatus, money, naira, paysInApp, downloadIcs, shortLink, passPath, answerText,
+  rsvpEvent, eventStats, getTicket, checkInGuest, savedPass, ticketSales,
   reviewRsvp, currentPrice, priceNote,
 } from '../lib/events.js'
 import './event.css'
 import { AnswerValue } from './FormFile.jsx'
-
-const PassScanner = lazy(() => import('./PassScanner.jsx'))
 
 const longDate = (d) => d.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })
 const time = (d) => d.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })
@@ -53,23 +42,6 @@ function Avatar({ src, name, size = 36 }) {
       {src && /^(https?:)?\//.test(src) ? <img src={img(src, 96)} alt="" loading="lazy" /> : (name || '?').charAt(0).toUpperCase()}
     </span>
   )
-}
-
-/** A spreadsheet of the guest list and answers. */
-function exportCsv(event, rsvps) {
-  const fields = Array.isArray(event.registration_fields) ? event.registration_fields : []
-  const head = ['Name', 'Email', 'Phone', 'Status', 'Tickets', 'Paid', 'Checked in', 'Registered', ...fields.map((f) => f.label)]
-  const rows = rsvps.filter((r) => r.status !== 'not_interested').map((r) => [
-    guestName(r), r.guest_email || '', r.guest_phone || '', r.status === 'interested' ? 'Going' : r.status === 'pending' ? 'Paying' : 'Not going',
-    r.qty || 1, r.payment_status === 'paid' ? `₦${r.amount}` : r.has_paid ? (r.organizer_confirmed ? 'Confirmed' : 'Says paid') : '',
-    r.checked_in_at ? new Date(r.checked_in_at).toLocaleString('en-NG') : '', new Date(r.created_at).toLocaleString('en-NG'),
-    ...fields.map((f) => answerText(r.answers?.[f.id])),
-  ])
-  const csv = [head, ...rows].map((row) => row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n')
-  const url = URL.createObjectURL(new Blob(['﻿', csv], { type: 'text/csv' }))
-  const a = Object.assign(document.createElement('a'), { href: url, download: `${event.slug}-guests.csv` })
-  document.body.appendChild(a); a.click(); a.remove()
-  URL.revokeObjectURL(url)
 }
 
 export default function EventDetail() {
@@ -92,17 +64,10 @@ export default function EventDetail() {
   const [viewer, setViewer] = useState(false)
   const [moreText, setMoreText] = useState(false)
   const [moreAso, setMoreAso] = useState(false)
-  const [tools, setTools] = useState(false)
-  const [openGuest, setOpenGuest] = useState(null)
   const [scanned, setScanned] = useState(null) // the pass an organiser just scanned
-  const [scanner, setScanner] = useState(false) // the in-app door scanner
-  const [scanResult, setScanResult] = useState(null)
-  const [guestQuery, setGuestQuery] = useState('')
   const [sales, setSales] = useState({ enabled: false })
-  const [payout, setPayout] = useState(undefined)
   const [now, setNow] = useState(() => Date.now())
   const [teamRole, setTeamRole] = useState(null) // 'admin' | 'door' when you help run this event
-  const imageInput = useRef(null)
 
   const refresh = useCallback(async (ev, uid) => {
     const s = await eventStats(ev.id)
@@ -150,7 +115,6 @@ export default function EventDetail() {
       hasDraft(ev.id, !!uid).then((d) => live && setDraft(d)) // an unfinished form: "Continue your registration"
       ticketSales().then((s) => live && setSales(s))
       if (uid) supabase.from('profiles').select('full_name, username').eq('id', uid).maybeSingle().then(({ data }) => live && setMyName(data?.full_name || data?.username || ''))
-      if (uid && uid === ev.organizer_id && paysInApp(ev)) myEventPayout().then((p) => live && setPayout(p))
       if (ev.organizer_id) {
         supabase.from('profiles').select('id, username, full_name, avatar_url').eq('id', ev.organizer_id).maybeSingle()
           .then(({ data }) => { if (live) setOrganizer(data) })
@@ -163,7 +127,6 @@ export default function EventDetail() {
   const isOwner = !!me && !!event && me === event.organizer_id
   // the organiser and co-admins run everything; door staff get the scanner and guest list
   const isOrganizer = isOwner || !!teamRole
-  const canAdmin = isOwner || teamRole === 'admin'
   useEffect(() => {
     if (!isOrganizer || !ticketId) return
     let live = true
@@ -179,7 +142,7 @@ export default function EventDetail() {
   if (event === undefined) {
     return (
       <div className="ed" aria-busy="true">
-        <div className="ed-poster ed-skel" />
+        <div className="ed-skel" style={{ height: 320, marginTop: 56 }} />
         <div className="ed-body"><div className="ed-skel" style={{ height: 28, width: '70%', borderRadius: 8 }} /><div className="ed-skel" style={{ height: 120, marginTop: 16, borderRadius: 18 }} /></div>
       </div>
     )
@@ -210,9 +173,6 @@ export default function EventDetail() {
   const inApp = paysInApp(event)
   const canBuy = inApp && sales.enabled
   const myPass = mine?.guest ? passPath(slug, mine.id) : passPath(slug)
-  const list = rsvps.filter((r) => r.status === 'interested' || r.status === 'pending')
-  const revenue = rsvps.filter((r) => r.payment_status === 'paid').reduce((s, r) => s + (r.amount || 0), 0)
-  const checkedIn = rsvps.filter((r) => r.checked_in_at).length
 
   async function quickRsvp(statusValue) {
     if (busy) return
@@ -230,24 +190,7 @@ export default function EventDetail() {
   function share() {
     trackFeature('event.share')
     const when = start ? start.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' }) : ''
-    shareLink({ title: event.title, text: [when, event.venue_name?.split(',')[0], money(event)].filter(Boolean).join(' · '), url: eventLink(event.slug) })
-  }
-
-  function copyInvite() {
-    const lines = [
-      event.title,
-      start ? `${longDate(start)}${event.start_time ? `, ${time(start)}` : ''}` : '',
-      event.venue_name ? event.venue_name.split(',')[0] : online ? 'Online' : '',
-      money(event),
-      going > 0 ? `${going} going${left !== null && left > 0 && left <= 10 ? `, only ${left} spots left` : ''}` : '',
-      '', `${canBuy ? 'Get tickets' : 'RSVP'} on Wanda: ${eventLink(event.slug)}`,
-    ]
-    copyText(lines.filter((l, i) => l || i === 5).join('\n'), 'Invite copied. Paste it in your groups.')
-  }
-
-  function downloadQr() {
-    const a = Object.assign(document.createElement('a'), { href: qrPng(eventLink(event.slug)), download: `${event.slug}-qr.png` })
-    document.body.appendChild(a); a.click(); a.remove()
+    shareLink({ title: event.title, text: [when, event.venue_name?.split(',')[0], money(event)].filter(Boolean).join(' · '), url: shortLink(event) })
   }
 
   async function message() {
@@ -256,19 +199,6 @@ export default function EventDetail() {
       const { conversation } = await getOrCreateConversation(me, event.organizer_id)
       if (conversation) navigate(`/messages/${conversation.id}`)
     } catch { toast('Couldn’t open the chat. Try again.') }
-  }
-
-  async function changeImage(picked) {
-    const file = picked && await editImage(picked, { title: 'Event image', ratios: ['4:5', '1:1', '16:9'], ratio: '4:5' })
-    if (!file) return
-    toast('Uploading…')
-    try {
-      const url = await uploadFile(file, 'events')
-      const { error } = await supabase.from('events').update({ image_url: url }).eq('id', event.id)
-      if (error) throw error
-      setEvent((e) => ({ ...e, image_url: url }))
-      toast('Image updated')
-    } catch { toast('The image didn’t upload. Try again.') }
   }
 
   async function checkIn(id, undo = false) {
@@ -284,79 +214,36 @@ export default function EventDetail() {
     try {
       await reviewRsvp(r.id, decision)
       setRsvps((list) => list.map((x) => (x.id === r.id ? { ...x, approval_status: decision } : x)))
-      toast(decision === 'approved' ? 'Approved. We’ve emailed their pass.' : decision === 'declined' ? 'Request declined' : 'Moved back to requests')
+      toast(decision === 'approved' ? 'Approved. We’ve emailed their pass.' : 'Request declined')
     } catch (e) { toast(e.message) }
-  }
-
-  // one scan at the door: look the pass up, check valid guests in straight away, explain anything else
-  async function doorScan(id) {
-    const t = await getTicket(id)
-    const row = rsvps.find((r) => r.id === id)
-    const p = t && t.event_id === event.id ? { ...row, ...t } : row ? { ...row, name: guestName(row) } : null
-    const at = Date.now()
-    const timeOf = (iso) => new Date(iso).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })
-    if (!p) { setScanResult({ at, tone: 'bad', title: 'Not on your guest list', sub: 'This pass is for another event or was removed.' }); return }
-    const who = `${p.name || 'Guest'}${p.qty > 1 ? ` · admits ${p.qty}` : ''}`
-    if (p.status !== 'interested') { setScanResult({ at, tone: 'bad', title: `${p.name || 'This guest'} isn’t going`, sub: p.status === 'pending' ? 'Their payment didn’t go through.' : 'They changed their RSVP.' }); return }
-    if (p.approval_status === 'declined') { setScanResult({ at, tone: 'bad', title: `${p.name} was declined`, sub: 'You turned down this request.' }); return }
-    if (p.approval_status === 'pending') {
-      setScanResult({ at, tone: 'warn', title: `${p.name} is waiting for approval`, sub: 'Approve to let them in.', action: { label: 'Approve and check in', run: async () => { await review(p, 'approved'); doorScan(id) } } })
-      return
-    }
-    const unpaid = !event.is_free && p.payment_status !== 'paid' && !p.organizer_confirmed
-    if (p.checked_in_at) { setScanResult({ at, tone: 'warn', title: `Already checked in at ${timeOf(p.checked_in_at)}`, sub: who }); return }
-    try {
-      const r = await checkInGuest(id)
-      setRsvps((list) => list.map((x) => (x.id === id ? { ...x, checked_in_at: r.checked_in_at } : x)))
-      setScanResult({ at, tone: unpaid ? 'warn' : 'ok', title: `Welcome, ${who}`, sub: unpaid ? (p.has_paid ? 'Checked in. They say they’ve paid: confirm it in your account.' : 'Checked in, but not paid yet.') : event.is_free ? 'Checked in' : 'Checked in · paid' })
-    } catch (e) { setScanResult({ at, tone: 'bad', title: e.message }) }
-  }
-
-  // the organiser checks their bank and confirms (the guest is notified and gets their pass by email), or says it hasn't arrived
-  async function openReceipt(value) {
-    const tab = window.open('', '_blank')
-    try { const url = await openPrivateDoc(value); if (tab) tab.location.href = url; else window.location.href = url }
-    catch (e) { tab?.close(); toast(e.message) }
-  }
-
-  async function confirmPayment(r, received = true) {
-    let { data, error } = await supabase.rpc('event_confirm_payment', { p_rsvp: r.id, p_received: received })
-    if (error && /function|does not exist/i.test(error.message)) { ({ error } = await supabase.from('event_rsvps').update({ organizer_confirmed: received }).eq('id', r.id)); data = { success: !error } }
-    if (error || !data?.success) { toast('That didn’t save. Try again.'); return }
-    setRsvps((list) => list.map((x) => (x.id === r.id ? { ...x, organizer_confirmed: received, has_paid: received } : x)))
-    if (received) {
-      const token = (await supabase.auth.getSession()).data?.session?.access_token
-      fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ type: 'rsvp_paid', to: 'guest', rsvpId: r.id }) }).catch(() => {})
-    }
-    toast(received ? 'Payment confirmed. We’ve sent them their pass.' : 'Marked as not received. They’ve been told.')
   }
 
   // the main button at the bottom
   let cta
-  if (status.ended) cta = <button className="ui-btn ed-cta" disabled>This event has ended</button>
-  else if (isOrganizer) cta = <button className="ui-btn ui-btn--primary ed-cta" onClick={() => { setTools(true); setTimeout(() => document.getElementById('ed-tools')?.scrollIntoView({ behavior: 'smooth' }), 50) }}><PeopleRegular /> Manage</button>
-  else if (isGoing) cta = <Link className="ui-btn ui-btn--gold ed-cta" to={myPass}><TicketDiagonalRegular /> My pass</Link>
+  if (isOrganizer) cta = <Link className="ui-btn ui-btn--primary ed-cta" to={`/pass/${slug}/manage`}>Manage event</Link>
+  else if (status.ended) cta = <button className="ui-btn ed-cta" disabled>This event has ended</button>
+  else if (isGoing) cta = <Link className="ui-btn ui-btn--primary ed-cta" to={myPass}><TicketDiagonalRegular /> My pass</Link>
   else if (waiting) cta = <button className="ui-btn ed-cta" onClick={() => setChanging(true)}>Request sent</button>
   else if (turnedDown) cta = <button className="ui-btn ed-cta" disabled>Not accepted</button>
   else if (full && event.allow_waitlist && !inApp) cta = <button className="ui-btn ui-btn--primary ed-cta" onClick={() => setRegister(true)}>Join the waitlist</button>
   else if (full) cta = <button className="ui-btn ed-cta" disabled>Sold out</button>
   else if (pendingPay) cta = <button className="ui-btn ui-btn--gold ed-cta" onClick={() => setRegister(true)}>Finish payment</button>
   else if (inApp && !sales.enabled) cta = <button className="ui-btn ed-cta" disabled>Tickets open soon</button>
-  else cta = <button className="ui-btn ui-btn--primary ed-cta" onClick={() => { setRegister(true); trackFeature('event.rsvp_open', { draft }) }}>{draft ? 'Continue your registration' : canBuy ? 'Get tickets' : 'RSVP'}</button>
+  else cta = <button className={`ui-btn ${canBuy ? 'ui-btn--gold' : 'ui-btn--primary'} ed-cta`} onClick={() => { setRegister(true); trackFeature('event.rsvp_open', { draft }) }}>{draft ? 'Continue your registration' : canBuy ? 'Get tickets' : 'RSVP'}</button>
 
   return (
     <div className="ed">
-      <div className="ed-poster" onClick={() => event.image_url && setViewer(true)}>
-        {event.image_url ? (
-          <>
-            <img className="ed-poster-bg" src={img(event.image_url, 320)} alt="" aria-hidden="true" />
-            <img className="ed-poster-img" src={img(event.image_url, 960)} alt={`${event.title} poster`} fetchPriority="high" />
-          </>
-        ) : <span className="ed-poster-blank"><CalendarRegular /></span>}
-        <button className="ed-float ed-float--l" aria-label="Back" onClick={(e) => { e.stopPropagation(); goBack(navigate, '/pass') }}><ArrowLeftRegular /></button>
-        <button className="ed-float ed-float--r" aria-label="Share" onClick={(e) => { e.stopPropagation(); share() }}><ShareRegular /></button>
+      <div className="ed-top">
+        <button type="button" className="ed-icon" aria-label="Back" onClick={() => goBack(navigate, '/pass')}><ArrowLeftRegular /></button>
+        <button type="button" className="ed-icon" aria-label="Share" onClick={share}><ShareRegular /></button>
       </div>
+      {event.image_url && (
+        <button type="button" className="ed-poster" aria-label="View the poster" onClick={() => setViewer(true)}>
+          <img src={img(event.image_url, 960)} alt={`${event.title} poster`} fetchPriority="high" />
+        </button>
+      )}
 
+      <div className="ed-layout">
       <div className="ed-body">
         {scan && (
           <div className={`ed-scan ${scan !== 'none' && scan.status === 'interested' && (!scan.approval_status || scan.approval_status === 'approved') ? (scan.checked_in_at && scan.already ? 'warn' : 'ok') : 'bad'}`} role="status">
@@ -378,11 +265,10 @@ export default function EventDetail() {
                 )}
           </div>
         )}
-        <div className="ed-chips">
-          {status.label && <span className={`ed-chip ${status.live ? 'live' : status.ended ? 'ended' : 'soon'}`}>{status.live && <i aria-hidden="true" />}{status.label}</span>}
-          {event.category && <span className="ed-chip">{event.category}</span>}
-          {event.visibility === 'private' && <span className="ed-chip">Invite only</span>}
-        </div>
+        <p className="ed-kicker">
+          {status.live && <i aria-hidden="true" />}
+          {[status.label, event.category, event.visibility === 'private' ? 'Invite only' : null].filter(Boolean).join(' · ')}
+        </p>
         <h1 className="ed-title">{event.title}{event.premium && <CheckmarkStarburstFilled className="ed-verified" aria-label="Verified event" />}</h1>
 
         <div className="ed-facts">
@@ -392,7 +278,7 @@ export default function EventDetail() {
               <div>
                 <b>{longDate(start)}{end && !sameDay && <> to {longDate(end)}</>}</b>
                 {event.start_time && <small>{time(start)}{event.end_time && end ? ` to ${time(end)}` : ''}</small>}
-                {!status.ended && <button type="button" className="ed-link" onClick={() => downloadIcs(event)}><CalendarAddRegular /> Add to calendar</button>}
+                {!status.ended && <button type="button" className="ed-link" onClick={() => downloadIcs(event)}>Add to calendar</button>}
               </div>
             </div>
           )}
@@ -402,7 +288,7 @@ export default function EventDetail() {
               <div>
                 <b>{event.venue_name || event.venue_address}</b>
                 {event.venue_name && event.venue_address && <small>{event.venue_address}</small>}
-                <a className="ed-link" href={mapUrl} target="_blank" rel="noopener noreferrer"><DirectionsRegular /> Directions</a>
+                <a className="ed-link" href={mapUrl} target="_blank" rel="noopener noreferrer">Directions</a>
               </div>
             </div>
           )}
@@ -425,6 +311,14 @@ export default function EventDetail() {
             </div>
           </div>
         </div>
+
+        {event.premium && !status.ended && !isOrganizer && (
+          <Link className="ed-dp" to={`/pass/${slug}/dp`}>
+            <ImageRegular />
+            <span><b>Make your “I’m going” picture</b><small>Add your photo and post it on your status</small></span>
+            <ChevronRightRegular />
+          </Link>
+        )}
 
         {going > 0 && (
           <div className="ed-crowd">
@@ -449,7 +343,7 @@ export default function EventDetail() {
 
         <section className="ed-sec">
           <h2>Organiser</h2>
-          <div className="ed-card ed-org">
+          <div className="ed-org">
             <Link to={event.organizer_id ? `/profile/${event.organizer_id}` : '#'} className="ed-org-who">
               <Avatar src={event.organizer_logo_url || organizer?.avatar_url} name={orgName} size={44} />
               <span><b>{orgName}</b>{organizer?.username && <small>@{organizer.username}</small>}</span>
@@ -472,7 +366,7 @@ export default function EventDetail() {
         {(event.aso_ebi_details || event.aso_ebi_link) && (
           <section className="ed-sec">
             <h2>Aso-ebi and souvenirs</h2>
-            <div className="ed-card">
+            <div className="ed-aso">
               {event.aso_ebi_details && <p className={`ed-about ${event.aso_ebi_details.length > 420 && !moreAso ? 'clamped' : ''}`}><Linkified text={event.aso_ebi_details} /></p>}
               {event.aso_ebi_details?.length > 420 && <button type="button" className="ed-more" onClick={() => setMoreAso((v) => !v)}>{moreAso ? 'Show less' : 'Read more'}</button>}
               {event.aso_ebi_link && <a className="ui-btn" href={event.aso_ebi_link} target="_blank" rel="noopener noreferrer">Order or ask</a>}
@@ -480,98 +374,9 @@ export default function EventDetail() {
           </section>
         )}
 
-        {isOrganizer && (
-          <section className="ed-sec" id="ed-tools">
-            <button type="button" className="ed-tools-head" aria-expanded={tools} onClick={() => setTools((v) => !v)}>
-              <span><b>{isOwner ? 'Organiser tools' : teamRole === 'admin' ? 'Co-admin tools' : 'Door tools'}</b><small>{going} going{checkedIn ? ` · ${checkedIn} checked in` : ''}{revenue ? ` · ${naira(revenue)} sold` : ''}</small></span>
-              <ChevronDownRegular style={{ transform: tools ? 'rotate(180deg)' : 'none' }} />
-            </button>
-            {tools && (
-              <div className="ed-tools">
-                {isOwner && inApp && payout === null && sales.enabled && (
-                  <>
-                    <div className="ed-card ed-warn"><WarningRegular /><span><b>Connect your bank to sell tickets</b><small>People can’t buy tickets until you add the account Flutterwave pays into.</small></span></div>
-                    <EventPayoutSetup commission={sales.commission} onConnected={setPayout} />
-                  </>
-                )}
-                <div className="ed-kpis">
-                  <span><b>{going}</b><small>Going</small></span>
-                  <span><b>{checkedIn}</b><small>Checked in</small></span>
-                  {inApp ? <span><b>{naira(revenue)}</b><small>Ticket sales</small></span> : <span><b>{left ?? '∞'}</b><small>Places left</small></span>}
-                </div>
-
-                <button type="button" className="ui-btn ui-btn--gold ed-wide ed-scan-btn" onClick={() => { setScanResult(null); setScanner(true) }}><QrCodeRegular /> Scan passes at the door</button>
-                <p className="ed-muted">Scanning inside Wanda keeps you signed in and checks guests in instantly. No signal? Search a name below.</p>
-
-                <TeamPanel event={event} isOwner={isOwner} />
-
-                <div className="ed-card ed-share">
-                  <QRCode value={eventLink(event.slug)} size={132} label="QR code for the event page" />
-                  <div>
-                    <b>Share your event</b>
-                    <small className="ed-url">{eventLink(event.slug).replace('https://', '')}</small>
-                    <div className="ed-row">
-                      <button className="ui-btn" onClick={share}><ShareRegular /> Share</button>
-                      <button className="ui-btn" onClick={copyInvite}><CopyRegular /> Copy invite</button>
-                      <button className="ui-btn" onClick={downloadQr}><ArrowDownloadRegular /> QR code</button>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="ed-row">
-                  {canAdmin && <Link className="ui-btn" to={`/pass/create?edit=${event.id}`}><EditRegular /> Edit event</Link>}
-                  {canAdmin && <button className="ui-btn" onClick={() => imageInput.current?.click()}><ImageRegular /> Change image</button>}
-                  {canAdmin && <Link className="ui-btn" to={`/pass/${event.slug}/responses`}><DataBarVerticalRegular /> Responses & charts</Link>}
-                  {list.length > 0 && <button className="ui-btn" onClick={() => exportCsv(event, rsvps)}><ArrowDownloadRegular /> Export guest list</button>}
-                  <input ref={imageInput} type="file" accept="image/*" hidden onChange={(e) => { changeImage(e.target.files?.[0]); e.target.value = '' }} />
-                </div>
-
-                <h3><PeopleRegular /> Guest list</h3>
-                {list.length > 6 && <input className="ed-search" type="search" placeholder="Search guests by name, email or phone" value={guestQuery} onChange={(e) => setGuestQuery(e.target.value)} />}
-                {list.length === 0 ? <p className="ed-muted">No one yet. Share the event to get people in.</p>
-                  : list.filter((r) => !guestQuery.trim() || [guestName(r), r.guest_email, r.guest_phone].join(' ').toLowerCase().includes(guestQuery.trim().toLowerCase())).map((r) => {
-                    const name = guestName(r)
-                    const open = openGuest === r.id
-                    const asks = r.status === 'interested' && r.approval_status === 'pending'
-                    const hasDetail = fields.length > 0 || r.guest_email || r.guest_phone || asks || r.approval_status === 'declined'
-                    return (
-                      <div key={r.id} className={`ed-guest ${open ? 'open' : ''}`}>
-                        <button type="button" className="ed-guest-row" onClick={() => setOpenGuest(open ? null : r.id)} aria-expanded={open} disabled={!hasDetail}>
-                          <Avatar src={r.profiles?.avatar_url} name={name} size={34} />
-                          <span><b>{name}{r.qty > 1 ? ` +${r.qty - 1}` : ''}</b><small>{new Date(r.created_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}{r.checked_in_at ? ' · checked in' : ''}</small></span>
-                          <em className={asks ? 'pending' : r.approval_status === 'declined' ? 'off' : r.status}>{asks ? (r.waitlist ? 'Waitlist' : 'Request') : r.approval_status === 'declined' ? 'Declined' : r.status === 'interested' ? 'Going' : r.status === 'pending' ? 'Paying' : 'Not going'}</em>
-                          {!event.is_free && (
-                            <em className={r.payment_status === 'paid' || r.organizer_confirmed ? 'paid' : ''}>
-                              {r.payment_status === 'paid' ? naira(r.amount) : r.has_paid ? (r.organizer_confirmed ? 'Paid' : 'Says paid') : 'Unpaid'}
-                            </em>
-                          )}
-                        </button>
-                        {open && (
-                          <div className="ed-guest-more">
-                            {r.guest_email && <small><b>Email</b> <a href={`mailto:${r.guest_email}`}>{r.guest_email}</a></small>}
-                            {r.guest_phone && <small><b>Phone</b> <a href={`tel:${r.guest_phone}`}>{r.guest_phone}</a></small>}
-                            {fields.map((f) => <small key={f.id}><b>{f.label}</b> <AnswerValue value={r.answers?.[f.id]} empty="No answer" /></small>)}
-                            <div className="ed-row">
-                              {asks && canAdmin && <><button className="ui-btn ui-btn--primary" onClick={() => review(r, 'approved')}>Approve</button><button className="ui-btn" onClick={() => review(r, 'declined')}>Decline</button></>}
-                              {r.approval_status === 'declined' && <button className="ui-btn" onClick={() => review(r, 'approved')}>Approve after all</button>}
-                              {r.status === 'interested' && r.approval_status !== 'pending' && r.approval_status !== 'declined' && (r.checked_in_at
-                                ? <button className="ui-btn" onClick={() => checkIn(r.id, true)}>Undo check-in</button>
-                                : <button className="ui-btn ui-btn--gold" onClick={() => checkIn(r.id)}><PersonAvailableRegular /> Check in</button>)}
-                              {!event.is_free && !inApp && r.payment_proof_url && canAdmin && <button className="ui-btn" onClick={() => openReceipt(r.payment_proof_url)}><ReceiptRegular /> Receipt</button>}
-                              {!event.is_free && !inApp && r.has_paid && !r.organizer_confirmed && canAdmin && <><button className="ui-btn ui-btn--gold" onClick={() => confirmPayment(r)}>Confirm payment</button><button className="ui-btn" onClick={() => confirmPayment(r, false)}>Not received</button></>}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })}
-              </div>
-            )}
-          </section>
-        )}
       </div>
 
-      <div className="ed-bar">
+      <aside className="ed-bar">
         {isGoing && !status.ended && !isOrganizer && !mine?.guest ? (
           <button type="button" className="ed-bar-state" onClick={() => setChanging(true)}>
             <CheckmarkCircleFilled />
@@ -585,6 +390,7 @@ export default function EventDetail() {
           <span className="ed-bar-price"><b>{money(event)}</b>{going > 0 ? <small>{going} going</small> : left !== null && left > 0 ? <small>{left} places</small> : null}</span>
         )}
         {cta}
+      </aside>
       </div>
 
       {changing && (
@@ -602,7 +408,6 @@ export default function EventDetail() {
           onDone={(r) => { setMine((m) => ({ ...(m || {}), ...r })); refresh(event, me) }} />
       )}
       {viewer && <FullscreenViewer images={[img(event.image_url, 1600)]} startIndex={0} onClose={() => setViewer(false)} />}
-      {scanner && <Suspense fallback={null}><PassScanner onPass={doorScan} result={scanResult} onClose={() => { setScanner(false); refresh(event, me) }} /></Suspense>}
     </div>
   )
 }

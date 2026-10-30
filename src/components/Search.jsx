@@ -1,3 +1,4 @@
+import { searchUsers } from '../lib/messaging.js';
 import { useState, useEffect, useRef } from 'react';
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { isLive } from '../lib/plans.js'
@@ -89,16 +90,8 @@ export default function Search() {
       const searchStr = `%${q}%`;
 
       try {
-        // 1. People: search username, full_name, email, bio, business_name
-        let peopleData = [];
-        if (supabase) {
-          const { data } = await supabase
-            .from('profiles')
-            .select('id, username, full_name, avatar_url, bio, is_business, business_name')
-            .or(`username.ilike.${searchStr},full_name.ilike.${searchStr},email.ilike.${searchStr},bio.ilike.${searchStr},business_name.ilike.${searchStr}`)
-            .limit(15);
-          peopleData = data || [];
-        }
+        // 1. People: from the first letter, by name or username
+        const peopleData = await searchUsers(q);
 
         // 2. Businesses: every word typed, in any order, with everyday words ("hair" finds wig makers)
         const found = (l) => matches(searchText(l), q, groupsOf(l));

@@ -102,6 +102,18 @@ export async function buyEventPremium(eventId) {
   return data
 }
 
+/** Message everyone going: phone notification and email, sent by the server. Premium only. */
+export async function broadcastToGuests(eventId, message) {
+  const token = (await supabase.auth.getSession()).data?.session?.access_token
+  const r = await fetch('/api/send-email', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ type: 'event_broadcast', eventId, message }),
+  })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(j.error || 'That didn’t send. Try again.')
+  return j
+}
+
 // ── exports ──
 
 function download(blob, name) {

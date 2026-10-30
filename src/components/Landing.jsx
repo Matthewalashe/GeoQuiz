@@ -121,12 +121,12 @@ export default function Landing({ session, profile }) {
     if (!supabase) return
 
     supabase.from('events')
-      .select('id, title, slug, start_date, end_date, start_time, end_time, image_url, venue_name, is_free, price, category')
+      .select('id, title, slug, start_date, end_date, start_time, end_time, image_url, venue_name, is_free, price, category, premium')
       .eq('visibility', 'public').eq('status', 'published')
       .gte('start_date', new Date(Date.now() - 30 * DAY).toISOString())
       .order('start_date').limit(30)
       // only events that haven't finished (multi-day events that started earlier still count)
-      .then(({ data }) => setEvents((data || []).filter((e) => !eventStatus(e, Date.now()).ended).slice(0, 8)), () => setEvents([]))
+      .then(({ data }) => setEvents((data || []).filter((e) => !eventStatus(e, Date.now()).ended).sort((a, b) => Number(!!b.premium) - Number(!!a.premium)).slice(0, 8)), () => setEvents([]))
 
     supabase.from('business_listings').select('*').eq('status', 'approved')
       .order('created_at', { ascending: false }).limit(200)

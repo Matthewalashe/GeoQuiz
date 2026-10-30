@@ -378,7 +378,8 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
           )}
           {manualPay && <ManualPay event={event} rsvp={{ id: result?.id }} onReported={(p) => onDone?.({ id: result?.id, status: 'interested', guest: !me, ...p })} compact />}
           <div className="er-done-actions">
-            {result?.id && <Link className="ui-btn ui-btn--gold" to={passPath(event.slug, me ? null : result.id)}><TicketDiagonalRegular /> Open my pass</Link>}
+            {result?.id && <Link className="ui-btn ui-btn--primary" to={passPath(event.slug, me ? null : result.id)}><TicketDiagonalRegular /> Open my pass</Link>}
+            {event.premium && <Link className="ui-btn" to={`/pass/${event.slug}/dp`}>Make your “I’m going” picture</Link>}
             {!result?.id && !me && <Link className="ui-btn ui-btn--primary" to={`/auth?redirect=${encodeURIComponent(`/pass/${event.slug}/ticket`)}`}>Sign in to get your pass</Link>}
             <div className="er-row">
               {start && <button type="button" className="ui-btn" onClick={() => downloadIcs(event)}><CalendarAddRegular /> Calendar</button>}

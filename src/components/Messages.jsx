@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
-import { ComposeRegular, CheckmarkStarburstFilled, DismissRegular, SearchRegular, ChatRegular } from '@fluentui/react-icons'
-import { getConversations, subscribeToInbox, searchUsers, getOrCreateConversation } from '../lib/messaging.js'
+import { ComposeRegular, CheckmarkStarburstFilled, DismissRegular, ChatRegular } from '@fluentui/react-icons'
+import { getConversations, subscribeToInbox, getOrCreateConversation } from '../lib/messaging.js'
+import UserPicker from './UserPicker.jsx'
 import { SignInPrompt, EmptyState } from './ui/index.jsx'
 import ChatView from './ChatView.jsx'
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
@@ -44,18 +45,7 @@ function Avatar({ user, size = 48 }) {
 /** Start a conversation with anyone on Wanda. */
 function NewMessage({ me, onClose }) {
   const navigate = useNavigate()
-  const [q, setQ] = useState('')
-  const [results, setResults] = useState([])
   const [busy, setBusy] = useState(null)
-  const inputRef = useRef(null)
-
-  useEffect(() => { inputRef.current?.focus() }, [])
-  useEffect(() => {
-    if (q.trim().length < 2) return
-    let live = true
-    const t = setTimeout(() => searchUsers(q, me).then((r) => { if (live) setResults(r) }), 250)
-    return () => { live = false; clearTimeout(t) }
-  }, [q, me])
 
   async function start(user) {
     setBusy(user.id)
@@ -71,20 +61,9 @@ function NewMessage({ me, onClose }) {
           <h2>New message</h2>
           <button className="wt-x" onClick={onClose} aria-label="Close"><DismissRegular /></button>
         </header>
-        <label className="xp-search ms-search">
-          <SearchRegular />
-          <input ref={inputRef} type="search" placeholder="Search people and businesses" value={q} onChange={(e) => setQ(e.target.value)} />
-        </label>
         <div className="ms-results">
-          {(q.trim().length < 2 ? [] : results).map((u) => (
-            <button key={u.id} className="ms-result" onClick={() => start(u)} disabled={!!busy}>
-              <Avatar user={u} size={40} />
-              <span><b>{u.username || u.full_name}</b>{u.full_name && u.username && <small>{u.full_name}</small>}</span>
-              {busy === u.id && <small>Opening…</small>}
-            </button>
-          ))}
-          {q.trim().length >= 2 && !results.length && <p className="ms-hint">No one found for “{q.trim()}”.</p>}
-          {q.trim().length < 2 && <p className="ms-hint">Type a name or username.</p>}
+          <UserPicker inline autoFocus me={me} placeholder="Search by name or @username" onPick={(u) => { if (!busy) start(u) }} />
+          {busy && <p className="ms-hint">Opening…</p>}
         </div>
       </div>
     </div>

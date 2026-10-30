@@ -8,7 +8,7 @@ import { img } from '../lib/imageOptimizer.js'
 import { EmptyState } from './ui/index.jsx'
 import QRCode from './ui/QRCode.jsx'
 import { drawQR } from '../lib/qr.js'
-import { eventWindow, checkLink, eventLink, getTicket, savedPass, downloadIcs, naira, money } from '../lib/events.js'
+import { eventWindow, checkLink, shortLink, getTicket, savedPass, downloadIcs, naira, money } from '../lib/events.js'
 import { normalizePassStyle, themeOf, themeVars } from '../lib/passThemes.js'
 import { EventLinks } from './EventExtras.jsx'
 import './pass.css'
@@ -188,7 +188,7 @@ export default function EventPass() {
   }
 
   async function share() {
-    const url = eventLink(event.slug)
+    const url = shortLink(event)
     const text = `I’m going to ${event.title}. Come with me!`
     try {
       const c = await passImage(event, pass)
@@ -230,7 +230,7 @@ export default function EventPass() {
     )
   }
   if (state === 'organiser') {
-    return <EmptyState icon={<TicketDiagonalRegular />} title="You’re the organiser" action={<Link to={`/pass/${slug}`} className="ui-btn ui-btn--primary">Manage the event</Link>}>Guests show you their pass at the door. Scan it with your camera to check them in.</EmptyState>
+    return <EmptyState icon={<TicketDiagonalRegular />} title="You’re the organiser" action={<Link to={`/pass/${slug}/manage`} className="ui-btn ui-btn--primary">Manage the event</Link>}>Guests show you their pass at the door. Scan it with your camera to check them in.</EmptyState>
   }
   if (state === 'waiting') {
     return <EmptyState icon={<TicketDiagonalRegular />} title="Waiting for the host" action={<Link to={`/pass/${slug}`} className="ui-btn ui-btn--primary">Go to the event</Link>}>The host reviews each request. Once you’re approved, your pass appears here and we email it to you.</EmptyState>

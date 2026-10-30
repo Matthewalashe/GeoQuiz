@@ -104,8 +104,14 @@ async function dynamicRoute(path, query) {
       return { title: `${name} on Wanda`, description: clip(u.bio || `Updates and shops from ${name} on Wanda.`), image: u.avatar_url }
     }
   }
-  // events, and their pass and team-invite links
-  m = path.match(/^\/pass\/([a-zA-Z0-9_-]+)(?:\/(ticket|team))?$/)
+  // short links open the same preview as the event
+  m = path.match(/^\/e\/([a-z0-9-]+)$/i)
+  if (m) {
+    const s = await one(`events?short_code=eq.${encodeURIComponent(m[1].toLowerCase())}&select=slug`)
+    if (s) path = `/pass/${s.slug}`
+  }
+  // events, and their pass, team-invite and "I'm going" links
+  m = path.match(/^\/pass\/([a-zA-Z0-9_-]+)(?:\/(ticket|team|dp|manage))?$/)
   if (m && m[1] !== 'create' && m[1] !== 'calendar') {
     const e = await one(`events?slug=eq.${encodeURIComponent(m[1])}&select=title,description,image_url,venue_name,start_date`)
     if (e) {

@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react'
 import { getGrade, formatDistance } from '../engine/scoring.js'
 import { getProfile } from '../lib/supabase.js'
 import { supabase } from '../lib/supabase.js'
-import { getOrCreateConversation, sendMessage } from '../lib/messaging.js'
+import { getOrCreateConversation, sendMessage, searchUsers } from '../lib/messaging.js'
 import { ResultsMap } from './MapView.jsx'
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { encodeChallenge } from './Challenge.jsx'
@@ -99,17 +99,11 @@ export default function ResultsScreen() {
 
   /** Search Wanda users to challenge */
   async function searchWandaUsers(query) {
-    if (!query || query.length < 2) { setWandaResults([]); return }
+    if (!query?.trim()) { setWandaResults([]); return }
     setWandaSearching(true)
     try {
-      const { data: users } = await supabase
-        .from('profiles')
-        .select('id, username, full_name, avatar_url')
-        .or(`username.ilike.%${query}%,full_name.ilike.%${query}%`)
-        .limit(6)
-      // Filter out current user
       const { data: { session } } = await supabase.auth.getSession()
-      setWandaResults((users || []).filter(u => u.id !== session?.user?.id))
+      setWandaResults((await searchUsers(query, session?.user?.id)).slice(0, 6))
     } catch { setWandaResults([]) }
     setWandaSearching(false)
   }

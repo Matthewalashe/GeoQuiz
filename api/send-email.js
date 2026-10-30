@@ -353,39 +353,41 @@ async function sendAccessCard(req, res, body, mode) {
   else res.status(result.status || 500).json({ error: (result.data && result.data.message) || 'Failed' });
 }
 
-// ─── Team invite: the organiser invites someone to help run an event ───
-async function sendTeamInvite(req, res, body) {
+// ─── Premium events: the organiser messages everyone going (the database checks who may) ───
+var BROADCAST_ERRORS = { not_allowed: 'Only the organiser or a co-admin can message guests', not_premium: 'Messaging guests is part of Premium', empty: 'Write your message first', limit: 'You’ve sent the 5 messages this event includes', not_found: 'We couldn’t find this event' };
+function resendBatch(emails) {
+  return fetch('https://api.resend.com/emails/batch', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + RESEND_API_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify(emails)
+  }).then(function(r) { return r.ok; }, function() { return false; });
+}
+async function sendEventBroadcast(req, res, body) {
   if (!supabaseConfigured()) { res.status(500).json({ error: 'Server not configured' }); return; }
   var host = await userFromToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
   if (!host) { res.status(401).json({ error: 'Sign in again' }); return; }
-  var to = String(body.to || '').trim();
-  var code = String(body.code || '');
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to) || !/^[0-9a-f]{16,64}$/i.test(code)) { res.status(400).json({ error: 'Bad request' }); return; }
-  var rows = await serviceRest('event_team?invite_code=eq.' + code + '&select=role,events(title,slug,image_url,organizer_id)');
-  var tm = rows && rows[0];
-  var ev = tm && tm.events;
-  if (!ev || ev.organizer_id !== host.id) { res.status(403).json({ error: 'Only the organiser can invite' }); return; }
-  var p = await serviceRest('profiles?id=eq.' + host.id + '&select=full_name,username');
-  var by = (p && p[0] && (p[0].full_name || p[0].username)) || 'An organiser';
-  var link = SITE_URL + '/pass/' + ev.slug + '/team?code=' + code;
-  var job = tm.role === 'admin' ? 'help run' : 'check guests in at';
+  var id = String(body.eventId || '');
+  if (!/^[0-9a-f-]{36}$/i.test(id)) { res.status(400).json({ error: 'Bad request' }); return; }
+  var out = await serviceRest('rpc/event_broadcast', { method: 'POST', body: { p_event: id, p_user: host.id, p_message: String(body.message || '') } });
+  if (!out || !out.success) { res.status(400).json({ error: (out && BROADCAST_ERRORS[out.reason]) || 'That didn’t send. Try again.' }); return; }
   var html = [
-    '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="margin:0;padding:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif">',
-    '<div style="max-width:520px;margin:0 auto;padding:24px 16px">',
-    '<div style="background:#0f1419;border-radius:20px;overflow:hidden;color:#fff">',
-    ev.image_url ? '<img src="' + esc(ev.image_url) + '" alt="" width="520" style="display:block;width:100%;max-height:200px;object-fit:cover">' : '',
-    '<div style="padding:22px">',
-    '<div style="display:inline-block;background:#F5C518;color:#0f1419;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700">' + (tm.role === 'admin' ? 'Co-admin' : 'Door staff') + '</div>',
-    '<h1 style="margin:12px 0 6px;font-size:22px;line-height:1.25">' + esc(by) + ' invited you to ' + job + ' ' + esc(ev.title) + '</h1>',
-    '<p style="margin:0 0 18px;color:#b9bcc0;font-size:14px;line-height:1.5">Accept with your Wanda account. ' + (tm.role === 'admin' ? 'You will be able to manage guests, approve requests and edit the event.' : 'You will be able to scan passes and check guests in.') + '</p>',
-    '<a href="' + link + '" style="display:inline-block;background:#F5C518;color:#0f1419;padding:13px 26px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px">Accept invite</a>',
-    '</div></div>',
-    '<p style="text-align:center;color:#9ca3af;font-size:12px;margin:18px 0 0">Wanda · Experience Nigeria</p>',
+    '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="margin:0;padding:0;background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#0f1419">',
+    '<div style="max-width:520px;margin:0 auto;padding:28px 20px">',
+    '<p style="margin:0 0 6px;color:#536471;font-size:14px">A message from the organiser of</p>',
+    '<h1 style="margin:0 0 20px;font-size:22px;line-height:1.25">' + esc(out.title) + '</h1>',
+    '<p style="margin:0 0 24px;font-size:16px;line-height:1.6;white-space:pre-line">' + esc(String(body.message || '').trim().slice(0, 1000)) + '</p>',
+    '<a href="' + SITE_URL + '/pass/' + out.slug + '" style="color:#0f1419;font-weight:700;font-size:15px">Open the event</a>',
+    '<p style="margin:28px 0 0;color:#9ca3af;font-size:12px">You’re getting this because you registered for this event on Wanda.</p>',
     '</div></body></html>'
   ].join('\n');
-  var result = await postResend({ from: FROM_EMAIL, to: [to], subject: 'Join the team: ' + ev.title, html: html });
-  if (result.ok) res.status(200).json({ success: true });
-  else res.status(result.status || 500).json({ error: (result.data && result.data.message) || 'Failed' });
+  // each guest gets their own email, so no one sees anyone else's address
+  var sent = 0;
+  for (var i = 0; i < out.emails.length; i += 100) {
+    var part = out.emails.slice(i, i + 100);
+    var ok = await resendBatch(part.map(function(to) { return { from: FROM_EMAIL, to: [to], subject: out.title, html: html }; }));
+    if (ok) sent += part.length;
+  }
+  res.status(200).json({ success: true, sent: sent, total: out.emails.length, left: out.left });
 }
 
 // ─── A Wanda notification, also by email (billing and plan notices) ───
@@ -490,9 +492,9 @@ export default function handler(req, res) {
     sendBooking(req, res, body).catch(function(err) { console.error('[send-email] booking: ' + err.message); res.status(500).json({ error: err.message }); });
     return;
   }
-  if (type === 'team_invite') {
+  if (type === 'event_broadcast') {
     if (!RESEND_API_KEY) { res.status(500).json({ error: 'RESEND_API_KEY not set' }); return; }
-    sendTeamInvite(req, res, body).catch(function(err) { console.error('[send-email] team invite: ' + err.message); res.status(500).json({ error: err.message }); });
+    sendEventBroadcast(req, res, body).catch(function(err) { console.error('[send-email] broadcast: ' + err.message); res.status(500).json({ error: err.message }); });
     return;
   }
   if (type === 'rsvp_approved' || type === 'rsvp_pass' || type === 'rsvp_paid') {

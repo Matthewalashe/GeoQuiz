@@ -1,13 +1,14 @@
+import UserPicker from './UserPicker.jsx'
 import { useEffect, useRef, useState } from 'react'
 import {
-  GlobeRegular, AddRegular, DismissRegular, ImageAddRegular, CheckmarkCircleFilled, PersonAddRegular, MailRegular,
-  LinkRegular, DeleteRegular, ArrowUploadRegular, QrCodeRegular,
+  GlobeRegular, AddRegular, DismissRegular, ImageAddRegular, CheckmarkCircleFilled,
+  DeleteRegular, ArrowUploadRegular, QrCodeRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { uploadFile } from '../lib/cms.js'
 import { img } from '../lib/imageOptimizer.js'
 import { editImage } from '../lib/editImage.jsx'
-import { copyText, toast } from '../lib/share.js'
+import { toast } from '../lib/share.js'
 import { PASS_THEMES, normalizePassStyle } from '../lib/passThemes.js'
 import { linkHref } from '../lib/eventExtras.js'
 import { WhatsAppIcon } from './PlaceParts.jsx'
@@ -179,43 +180,28 @@ export function PassDesigner({ value, onChange, title = 'Your event' }) {
 // ── Team: co-admins and door staff ──
 const ROLE = { admin: 'Co-admin', door: 'Door staff' }
 
-export function TeamPanel({ event, isOwner }) {
+const ROLE_NOTE = { admin: 'Can manage guests, approve requests and edit the event.', door: 'Can only scan passes and check guests in.' }
+
+export function TeamPanel({ event, isOwner, me }) {
   const [team, setTeam] = useState(null)
   const [role, setRole] = useState('door')
-  const [how, setHow] = useState('username')
-  const [value, setValue] = useState('')
+  const [person, setPerson] = useState(null)
   const [busy, setBusy] = useState(false)
 
-  const load = () => supabase.from('event_team').select('id, user_id, role, status, invited_label, invite_code, profiles:user_id(username, full_name, avatar_url)').eq('event_id', event.id).order('created_at')
+  const load = () => supabase.from('event_team').select('id, user_id, role, status, invited_label, profiles:user_id(username, full_name, avatar_url)').eq('event_id', event.id).order('created_at')
     .then(({ data, error }) => setTeam(error ? [] : data || []), () => setTeam([]))
   useEffect(() => { load() }, [event.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const inviteLink = (code) => `${window.location.origin}/pass/${event.slug}/team?code=${code}`
-
   async function invite(e) {
     e.preventDefault()
-    if (busy) return
-    const v = value.trim()
-    if (how === 'username' && !v) { toast('Enter their Wanda username'); return }
-    if (how === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { toast('Enter a valid email'); return }
+    if (busy || !person) return
     setBusy(true)
-    const { data, error } = await supabase.rpc('event_team_invite', { p_event: event.id, p_role: role, p_username: how === 'username' ? v : null, p_label: how === 'username' ? null : v || null })
+    const { data, error } = await supabase.rpc('event_team_invite', { p_event: event.id, p_role: role, p_username: person.username, p_label: null })
     setBusy(false)
-    if (error) { toast(/function|does not exist/i.test(error.message) ? 'Teams are switching on soon.' : 'That didn’t work. Try again.'); return }
+    if (error) { toast('That didn’t work. Try again.'); return }
     if (!data?.success) { toast({ no_user: 'No Wanda user with that username', is_you: 'That’s you', too_many: 'A team can have up to 20 people', not_allowed: 'Only the organiser can invite' }[data?.reason] || 'That didn’t work'); return }
-    const link = inviteLink(data.code)
-    const msg = `You’re invited to help ${role === 'admin' ? 'run' : 'check guests in at'} “${event.title}” on Wanda. Accept here: ${link}`
-    if (how === 'username') toast('Invite sent. They’ll get a notification.')
-    else if (how === 'email') {
-      const token = (await supabase.auth.getSession()).data?.session?.access_token
-      const r = await fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ type: 'team_invite', to: v, code: data.code }) }).catch(() => null)
-      toast(r?.ok ? `Invite emailed to ${v}` : 'Couldn’t email it. The invite link is copied: send it yourself.')
-      if (!r?.ok) copyText(link)
-    } else {
-      let d = v.replace(/\D/g, ''); if (d.startsWith('0')) d = '234' + d.slice(1)
-      window.open(`https://wa.me/${d}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener')
-    }
-    setValue('')
+    toast('Invite sent. They’ll get a notification.')
+    setPerson(null)
     load()
   }
 
@@ -226,41 +212,45 @@ export function TeamPanel({ event, isOwner }) {
   }
 
   return (
-    <section className="ex-team">
-      <h3><PersonAddRegular /> Team</h3>
-      <p className="ed-muted">Co-admins can manage guests, approve requests and edit the event. Door staff can only check guests in.</p>
-      {team === null ? <div className="ed-skel" style={{ height: 48, borderRadius: 12 }} />
-        : team.length > 0 && (
-          <ul className="ex-team-list">
-            {team.map((t) => (
-              <li key={t.id}>
-                <span className="ex-av">{t.profiles?.avatar_url ? <img src={img(t.profiles.avatar_url, 64)} alt="" /> : (t.profiles?.full_name || t.invited_label || '?').replace('@', '').charAt(0).toUpperCase()}</span>
-                <span className="ex-who"><b>{t.profiles?.full_name || t.profiles?.username || t.invited_label || 'Invite link'}</b><small>{ROLE[t.role]} · {t.status === 'active' ? 'Active' : 'Invited'}</small></span>
-                {t.status !== 'active' && t.invite_code && isOwner && <button type="button" className="ce-icon" aria-label="Copy invite link" onClick={() => copyText(inviteLink(t.invite_code), 'Invite link copied')}><LinkRegular /></button>}
-                {isOwner && <button type="button" className="ce-icon" aria-label="Remove" onClick={() => remove(t)}><DeleteRegular /></button>}
-              </li>
-            ))}
-          </ul>
-        )}
+    <div className="ex-team">
       {isOwner && (
         <form className="ex-invite" onSubmit={invite}>
-          <div className="ex-seg" role="radiogroup" aria-label="Role">
-            {Object.entries(ROLE).map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={role === k} className={role === k ? 'on' : ''} onClick={() => setRole(k)}>{l}</button>)}
+          <h2>Add someone to your team</h2>
+          <p className="ex-note">They need a Wanda account. They accept from their notifications.</p>
+          {person ? (
+            <div className="ex-picked">
+              <span className="ex-av">{person.avatar_url ? <img src={img(person.avatar_url, 64)} alt="" /> : (person.full_name || person.username).charAt(0).toUpperCase()}</span>
+              <span className="ex-who"><b>{person.full_name || person.username}</b><small>@{person.username}</small></span>
+              <button type="button" className="ce-icon" aria-label="Choose someone else" onClick={() => setPerson(null)}><DismissRegular /></button>
+            </div>
+          ) : <UserPicker me={me} needUsername onPick={setPerson} exclude={(team || []).map((t) => t.user_id).filter(Boolean)} label="Find a Wanda user" />}
+          <div className="ex-roles" role="radiogroup" aria-label="Role">
+            {Object.entries(ROLE).map(([k, l]) => (
+              <label key={k} className="ex-role">
+                <input type="radio" name="team-role" checked={role === k} onChange={() => setRole(k)} />
+                <span><b>{l}</b><small>{ROLE_NOTE[k]}</small></span>
+              </label>
+            ))}
           </div>
-          <div className="ex-seg" role="radiogroup" aria-label="Invite by">
-            <button type="button" role="radio" aria-checked={how === 'username'} className={how === 'username' ? 'on' : ''} onClick={() => setHow('username')}>@ Username</button>
-            <button type="button" role="radio" aria-checked={how === 'email'} className={how === 'email' ? 'on' : ''} onClick={() => setHow('email')}><MailRegular /> Email</button>
-            <button type="button" role="radio" aria-checked={how === 'whatsapp'} className={how === 'whatsapp' ? 'on' : ''} onClick={() => setHow('whatsapp')}><WhatsAppIcon /> WhatsApp</button>
-          </div>
-          <div className="ex-invite-row">
-            <input className="ce-in" value={value} onChange={(e) => setValue(e.target.value)} maxLength={120}
-              type={how === 'email' ? 'email' : how === 'whatsapp' ? 'tel' : 'text'}
-              placeholder={how === 'username' ? 'Their Wanda username' : how === 'email' ? 'their@email.com' : 'Their WhatsApp number (optional)'} />
-            <button className="ui-btn ui-btn--soft" disabled={busy}>{busy ? '…' : how === 'whatsapp' ? 'Send' : 'Invite'}</button>
-          </div>
+          <button className="ui-btn ui-btn--primary" disabled={busy || !person}>{busy ? 'Sending…' : 'Send invite'}</button>
         </form>
       )}
-    </section>
+      <section>
+        <h2>Team</h2>
+        {team === null ? <div className="ed-skel" style={{ height: 60, borderRadius: 12 }} />
+          : team.length === 0 ? <p className="ex-note">No one yet. It’s just you.</p> : (
+            <ul className="ex-team-list">
+              {team.map((t) => (
+                <li key={t.id}>
+                  <span className="ex-av">{t.profiles?.avatar_url ? <img src={img(t.profiles.avatar_url, 64)} alt="" /> : (t.profiles?.full_name || t.invited_label || '?').replace('@', '').charAt(0).toUpperCase()}</span>
+                  <span className="ex-who"><b>{t.profiles?.full_name || t.profiles?.username || t.invited_label}</b><small>{ROLE[t.role]}{t.status === 'active' ? '' : ' · Invited'}</small></span>
+                  {isOwner && <button type="button" className="ce-icon" aria-label={t.status === 'active' ? 'Remove from team' : 'Cancel invite'} onClick={() => remove(t)}><DeleteRegular /></button>}
+                </li>
+              ))}
+            </ul>
+          )}
+      </section>
+    </div>
   )
 }
 
