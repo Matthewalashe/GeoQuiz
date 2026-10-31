@@ -14,6 +14,8 @@ const ICONS = {
   experience: MoviesAndTvRegular, attraction: CameraRegular,
   healthcare: BuildingRegular, tech: BriefcaseRegular, insurance: BriefcaseRegular,
   handyman: WrenchRegular, artisan: WrenchRegular,
+  library: LibraryRegular, hub: BriefcaseRegular, coworking: BriefcaseRegular, sports: TreeDeciduousRegular,
+  industry: BuildingRegular, datacentre: BuildingRegular, charity: BuildingRegular,
 }
 
 /**

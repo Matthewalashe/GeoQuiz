@@ -12,8 +12,10 @@ export const GROUPS = [
     words: ['restaurant', 'catering', 'caterer', 'food', 'chef', 'kitchen', 'cake', 'pastry', 'pastries', 'bakery', 'baker', 'bread', 'jollof', 'suya', 'grill', 'eatery', 'buka', 'small chops', 'snack', 'juice', 'smoothie', 'cafe', 'coffee', 'pizza', 'shawarma', 'meal', 'dish', 'cuisine', 'drinks', 'zobo', 'parfait', 'dessert', 'icecream', 'ice cream'] },
   { id: 'stay', label: 'Stay', cats: ['hotel'],
     words: ['hotel', 'apartment', 'shortlet', 'short let', 'guest house', 'guesthouse', 'lodge', 'resort', 'suite', 'airbnb', 'inn', 'hostel', 'accommodation'] },
-  { id: 'see', label: 'Things to do', cats: ['attraction', 'culture', 'park', 'beach', 'experience', 'heritage', 'art', 'entertainment'],
-    words: ['attraction', 'museum', 'gallery', 'park', 'beach', 'heritage', 'monument', 'cinema', 'tour', 'experience', 'zoo', 'amusement', 'theatre', 'theater', 'garden', 'lake', 'island', 'arcade', 'bowling', 'games'] },
+  { id: 'see', label: 'Things to do', cats: ['attraction', 'culture', 'park', 'beach', 'experience', 'heritage', 'art', 'entertainment', 'sports'],
+    words: ['attraction', 'museum', 'gallery', 'park', 'beach', 'heritage', 'monument', 'cinema', 'tour', 'experience', 'zoo', 'amusement', 'theatre', 'theater', 'garden', 'lake', 'island', 'arcade', 'bowling', 'games', 'stadium', 'arena', 'sports'] },
+  { id: 'learn', label: 'Learn & work', cats: ['library', 'hub', 'coworking'],
+    words: ['library', 'reading room', 'coworking', 'co-working', 'workspace', 'innovation hub', 'tech hub', 'incubator', 'incubation', 'accelerator', 'bootcamp'] },
   { id: 'night', label: 'Nightlife', cats: ['nightlife'],
     words: ['bar', 'lounge', 'club', 'nightclub', 'pub', 'rooftop', 'cocktail', 'party', 'karaoke'] },
   { id: 'shop', label: 'Shopping', cats: ['shopping', 'market', 'trader', 'fashion', 'shoemaker'],
@@ -26,6 +28,8 @@ export const GROUPS = [
     words: ['service', 'tech', 'digital', 'graphics', 'graphic', 'design', 'printing', 'branding', 'insurance', 'logistics', 'delivery', 'dispatch', 'cleaning', 'laundry', 'photography', 'photographer', 'video', 'education', 'tutor', 'tutoring', 'lesson', 'school', 'real estate', 'property', 'event', 'events', 'event planning', 'decor', 'rental', 'consulting', 'legal', 'lawyer', 'accounting', 'transport', 'driver', 'coworking', 'agency', 'agro', 'agric', 'veterinary', 'repair', 'installation', 'web', 'website', 'software'] },
   { id: 'artisans', label: 'Artisans', cats: ['artisan', 'handyman', 'arts-crafts', 'tailor', 'shoemaker'],
     words: ['artisan', 'handyman', 'plumber', 'electrician', 'carpenter', 'painter', 'welder', 'mechanic', 'tailor', 'bricklayer', 'mason', 'tiler', 'ac', 'refrigerator', 'fridge', 'generator', 'vulcanizer', 'cobbler', 'furniture', 'interior', 'pop', 'pest control', 'craft', 'crafts', 'craftsman', 'handmade', 'leather', 'upholstery', 'aluminium', 'aluminum'] },
+  { id: 'facilities', label: 'Facilities & industry', cats: ['industry', 'datacentre', 'charity'],
+    words: ['data centre', 'data center', 'abattoir', 'refinery', 'seaport', 'power station', 'industrial estate', 'free zone', 'orphanage', 'children\'s home', 'teaching hospital'] },
   { id: 'brands', label: 'Brands', cats: [], words: ['brand', 'brands', 'verified'] },
 ]
 
