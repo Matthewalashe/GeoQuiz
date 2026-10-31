@@ -32,6 +32,28 @@ const QUIZ = {
 
 const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
 
+/** Plain text from the CMS: a short line on its own is a heading, and "• " lines are a list. */
+function PlaceDescription({ text }) {
+  const blocks = String(text).split(/\n\s*\n/)
+  return (
+    <div className="pl-desc">
+      {blocks.map((block, i) => {
+        const lines = block.split('\n').map((l) => l.trim()).filter(Boolean)
+        const head = lines.length > 1 && lines[0].length <= 40 && !lines[0].startsWith('• ') ? lines.shift() : null
+        const items = lines.filter((l) => l.startsWith('• '))
+        const paras = lines.filter((l) => !l.startsWith('• '))
+        return (
+          <section key={i}>
+            {head && <h2>{head}</h2>}
+            {paras.map((p, j) => <p key={j}>{p}</p>)}
+            {items.length > 0 && <ul>{items.map((l, j) => <li key={j}>{l.slice(2)}</li>)}</ul>}
+          </section>
+        )
+      })}
+    </div>
+  )
+}
+
 /**
  * A place Wanda lists (cms_listings) that no one manages yet. Like Google Maps, it leads with
  * directions and asks "Own this business?": claiming it (ClaimPlace) turns it into the owner's shop,
@@ -149,7 +171,7 @@ export default function ListingDetail() {
         ]} />
 
         <div className="pl-overview">
-          {listing.description && <p className="pl-desc">{listing.description}</p>}
+          {listing.description && <PlaceDescription text={listing.description} />}
 
           <div className="pl-info">
             {(listing.address || listing.area) && <InfoRow icon={<LocationRegular />} copy={[listing.address, listing.area, 'Lagos'].filter(Boolean).join(', ')}>{[listing.address, listing.area].filter(Boolean).join(', ')}, Lagos</InfoRow>}

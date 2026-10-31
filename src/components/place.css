@@ -29,7 +29,11 @@
 .pl-act.primary .pl-act-ico { background: var(--text); color: var(--bg); border-color: var(--text); }
 .pl-act small { font-size: 0.74rem; font-weight: 700; color: var(--text); }
 .pl-overview { display: grid; gap: 16px; }
-.pl-desc { margin: 0; line-height: 1.55; color: var(--text); white-space: pre-line; }
+.pl-desc { display: grid; gap: 20px; line-height: 1.55; color: var(--text); }
+.pl-desc section { display: grid; gap: 6px; min-width: 0; }
+.pl-desc h2 { margin: 0; font-size: 1.02rem; font-weight: 800; }
+.pl-desc p { margin: 0; overflow-wrap: anywhere; }
+.pl-desc ul { display: grid; gap: 6px; margin: 0; padding-left: 20px; }
 .pl-info { display: grid; border-radius: 18px; border: 1px solid var(--border); overflow: hidden; }
 .pl-row { display: flex; align-items: center; gap: 14px; padding: 13px 14px; color: var(--text); text-decoration: none !important; min-width: 0; }
 .pl-row + .pl-row { border-top: 1px solid var(--border); }
