@@ -2,7 +2,7 @@
 -- Wanda update 2026-10-31: the full places update. Run this one file in Supabase.
 --   1. Adds SAIL, Ikorodu and places to discover across Lagos, with real details.
 --   2. Adds bookshops, gyms and sights.
---   3. Hides foreign brands, places people can't visit, and thin listings.
+--   3. Hides places people can't visit and thin listings. Foreign brands and data centres stay.
 -- Hidden places are set to 'archived', not deleted: restore any of them in the CMS.
 -- Safe to re-run.
 -- ═══════════════════════════════════════════════════════════════
@@ -233,12 +233,9 @@ on conflict (id) do nothing;
 -- ── Thinning out ──
 -- new listings from this update that didn't make the cut
 delete from public.cms_listings where id in (
-  -- foreign brands
-  'work-regus-vi', 'work-impact-hub', 'work-africaworks', 'car-hyundai-vi', 'car-kia-vi', 'car-nissan-vi', 'car-porsche-vi', 'car-stallion',
-  'hq-nestle', 'hq-guinness', 'cul-goethe', 'cul-alliance', 'cul-british-council', 'dc-mdxi', 'dc-digital-realty', 'dc-oadc',
   -- people can't visit
   'hq-dangote', 'hq-mtn', 'ind-dangote', 'ind-dangote-fert', 'ind-lekki-port', 'ind-lekki-ftz', 'ind-apapa', 'ind-ikeja', 'ind-ladol', 'ind-egbin',
-  'port-tincan', 'tank-ibafon', 'tank-ijegun', 'tank-atlas-cove', 'dc-rack', 'dc-21ctl', 'dc-kasi',
+  'port-tincan', 'tank-ibafon', 'tank-ijegun', 'tank-atlas-cove',
   -- too thin
   'lib-herbert-macaulay', 'lib-ilupeju', 'lib-isolo', 'lib-ikorodu', 'lib-epe', 'lib-tolu', 'lib-borno-house', 'lib-ipaja', 'lib-henry-carr',
   'lib-national', 'lib-zodml', 'lib-cora', 'lib-chapter-eleven', 'lib-ignite', 'hub-civic-hive', 'hub-semicolon', 'work-space-universe',
@@ -246,18 +243,19 @@ delete from public.cms_listings where id in (
   'abt-ikorodu', 'ik-town-hall', 'ik-epic-events', 'ik-sky-club', 'ik-alaka-events', 'ik-domino', 'ik-lakers-hotel'
 );
 
--- 100% foreign brands already listed
-update public.cms_listings set status = 'archived'
-where status <> 'archived'
-  and name ~* '(radisson|sheraton|four points|protea|golden tulip|southern sun|hard rock|hilton)';
-
 -- imported places with no real description (e.g. "Hotel in Festac, Lagos.")
 update public.cms_listings set status = 'archived'
 where status = 'published'
-  and (length(coalesce(description, '')) < 80 or description ~ '^[^.]* in [^.,]*, Lagos[ .(]');
+  and (length(coalesce(description, '')) < 80 or description ~ '^[^.]* in [^.,]*, Lagos[ .(]')
+  and name !~* '(radisson|sheraton|four points|protea|golden tulip|southern sun|hard rock|hilton)';
 
 -- Ikorodu places and others where we still can't say what's on offer
 update public.cms_listings set status = 'archived'
 where status = 'published'
   and (id in ('osm-w707767054', 'osm-w745484009', 'osm-w855991596', 'osm-w745484000', 'osm-w997858316', 'osm-w1088946157', 'osm-n6371454814', 'osm-w951303005')
     or name in ('Silverbird Cinemas Galleria', 'Genesis Deluxe Cinemas', 'Campos Memorial Mini Stadium', 'Lagos National Stadium', 'Unilag Main Library', 'Badagry Divisional Library', 'Agege Stadium'));
+
+-- foreign brands stay listed, including if an earlier version of this script hid them
+update public.cms_listings set status = 'published'
+where status = 'archived'
+  and name ~* '(radisson|sheraton|four points|protea|golden tulip|southern sun|hard rock|hilton)';
