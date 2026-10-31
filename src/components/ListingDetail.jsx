@@ -96,7 +96,7 @@ export default function ListingDetail() {
   const quiz = QUIZ[listing.category]
   const mapsUrl = listing.lat && listing.lng
     ? `https://www.google.com/maps/dir/?api=1&destination=${listing.lat},${listing.lng}`
-    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${listing.name} ${listing.area || ''} Lagos`)}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([listing.name, listing.address, listing.area, 'Lagos'].filter(Boolean).join(' '))}`
   const price = listing.price_min
     ? `From ${naira(listing.price_min)}${listing.price_max ? ` – ${naira(listing.price_max)}` : ''}`
     : listing.price_min === 0 ? 'Free entry' : null
