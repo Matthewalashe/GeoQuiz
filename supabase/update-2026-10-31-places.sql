@@ -1,11 +1,80 @@
 -- ═══════════════════════════════════════════════════════════════
--- Wanda update 2026-10-31: places to discover across Lagos. Libraries, innovation hubs, coworking,
--- parks, fun, cinemas, theatres, sports, hospitals, children's homes, industry, data centres, abattoirs.
--- Researched on 2026-10-31. Pins are from OpenStreetMap (© OpenStreetMap contributors, ODbL).
--- Prices and hours come from the sources named in Wanda's research and can go out of date.
--- Run after update-2026-10-31-ikorodu.sql. Safe to re-run: places edited in the CMS are left alone.
+-- Wanda update 2026-10-31: the full places update. Run this one file in Supabase.
+--   1. Adds SAIL, Ikorodu and places to discover across Lagos, with real details.
+--   2. Adds bookshops, gyms and sights.
+--   3. Hides foreign brands, places people can't visit, and thin listings.
+-- Hidden places are set to 'archived', not deleted: restore any of them in the CMS.
+-- Safe to re-run.
 -- ═══════════════════════════════════════════════════════════════
 
+-- ── SAIL and Ikorodu ──
+insert into public.cms_listings (id, name, category, subcategory, area, address, phone, website, instagram, lat, lng, description, tags, photos, status)
+values
+  ('sail-innovation-lab', 'SAIL: Senator Abiru Innovation Lab', 'experience', 'Innovation hub', 'Ikorodu', '1, Muba Abiru Street, Ebute', null, 'https://sailab.ng', 'sailnigeria', null, null,
+   E'A technology and innovation hub for young people, teachers and founders in Lagos East, set up by the Tokunbo Abiru Constituency Team (TACT) Foundation with Co-Creation Hub (CcHub). Governor Sanwo-Olu commissioned it in May 2023. Worth a visit if you want free tech training, a place to work, or help with a startup.\n\nWhat’s here\n• Coworking space for about 30 people\n• Training rooms for in-person classes\n• Free power and internet support for young people in the neighbourhood\n• Community events and meetups\n• Startup incubation\n\nProgrammes\n• Tech Talent Development: takes complete beginners to entry-level software engineer. A 3-month online programme, then an assessment. Earlier classes covered HTML, CSS, JavaScript, React, Node.js and MongoDB\n• Data Science: Python, SQL, analysing and visualising data, and building machine learning models\n• STEM for senior secondary students: 4 months of Arduino-based physical computing\n• Lagos East Teachers’ Fellowship: 3 months on inquiry-based learning and using technology in class\n• Startup Accelerator: 2 months. Have a prototype? Work on product-market fit and funding readiness. Only an idea? Get guided to the testing phase\n\nWhat it costs\n• The founders say training is free of charge\n• An earlier in-person class also got free lunch and a transport allowance. Ask whether this still applies\n\nHow to join\n• Tap Website, open a programme and choose Indicate Interest\n• Applications run by cohort, so check which programme is open\n\nGetting there\n• BRT: ride to Ikorodu Bus Terminal, then take a keke or short ride to Ebute\n• Ferry: Ikorodu Terminal is on the Ebute Ipakodo side of town, so it’s the shorter way from the Island or Ikoyi\n• Ask for Muba Abiru Street\n\nBefore you go\nOpening hours, coworking prices and event hire aren’t published. Email contact@sailab.ng or message SAIL on Instagram or Facebook (SAILCommunity).',
+   array['Free tech training', 'Coworking', 'Startups', 'STEM']::text[], array[]::text[], 'published'),
+
+  ('ik-ferry-terminal', 'Ikorodu Ferry Terminal', 'experience', 'Ferry terminal', 'Ikorodu', null, null, 'https://lagferry.gov.ng/routes-schedules/', null, 6.602260, 3.486170,
+   E'Ikorodu’s main ferry terminal on the Lagos Lagoon, and a way to skip the road traffic to the Island.\n\nRoutes and times (LAGFERRY)\n• Ikorodu to Falomo (Five Cowries), Ikoyi: morning boats from 6:30 am, afternoon boats from 3:30 pm. About 50 minutes\n• Ikorodu to CMS/Marina: leaves 8:30 am and 3:30 pm\n• CMS/Marina to Ikorodu: leaves 7:50 am and 4:50 pm\n\nFare\n• Ikorodu to Falomo: ₦2,200 on LAGFERRY’s published list. Other operators and routes may charge differently\n\nGood to know\n• Sailings cluster around rush hours, so don’t expect boats all day\n• Water hyacinth can disrupt the Falomo route in season\n• Confirm today’s times at the terminal or on the LAGFERRY site',
+   array['Ferry', 'LAGFERRY', 'Beat the traffic', 'OpenStreetMap']::text[], array[]::text[], 'published'),
+
+  ('ik-bus-terminal', 'Ikorodu BRT Bus Terminal', 'experience', 'Bus terminal', 'Ikorodu', null, null, 'https://www.lamata-ng.com/bus-services/', null, 6.621180, 3.501990,
+   E'The start of the BRT corridor along Ikorodu Road, the cheapest way into central Lagos.\n\nRoutes\n• Ikorodu to Mile 12\n• Ikorodu to TBS and CMS, through Mile 12, Ojota, Maryland and Yaba\n\nFares (February 2026)\n• Ikorodu to Mile 12: ₦450\n• Ikorodu to TBS: ₦960\n\nHow to pay\n• No cash on board: you pay with a Cowry Card\n• Buy or top up your card before you queue\n\nHours\n• LAMATA gives about 6 am to 10 pm daily. Other guides differ slightly, so don’t leave your last bus too late\n\nGood to know\n• Queues build up in the morning rush\n• Keke and local rides connect you to the rest of Ikorodu',
+   array['BRT', 'Cowry Card', 'Transport', 'OpenStreetMap']::text[], array[]::text[], 'published'),
+
+  ('ik-town-hall', 'Ikorodu Town Hall', 'culture', 'Town hall', 'Ikorodu', null, null, null, null, 6.614020, 3.503140,
+   E'A community hall in the centre of old Ikorodu, close to the Ayangburen’s palace.\n\nWhat’s here\n• Community meetings and public events\n• A good starting point for a walk to the palace\n\nBefore you go\nIt opens for events rather than daily visits. Hire prices and capacity aren’t published.',
+   array['Community', 'Events', 'OpenStreetMap']::text[], array[]::text[], 'published'),
+
+  ('ik-lasustech', 'Lagos State University of Science and Technology (LASUSTECH)', 'culture', 'University', 'Ikorodu', 'Km 4, Itoikin Road', '08033970027', 'https://lasustech.edu.ng', null, 6.640590, 3.527500,
+   E'The Lagos State science and technology university, formerly Lagos State Polytechnic (LASPOTECH). Its main campus is in Ikorodu, with other campuses in Isolo and Surulere.\n\nWhat it offers\n• 37 approved programmes across five colleges, including engineering and technology\n• Undergraduate admission through JAMB and Post-UTME\n• A pre-degree programme\n\nWho to contact\n• Admissions enquiries: 08033970027\n• Pre-degree office: 08087412679\n\nBefore you go\nCheck the university website for current courses, cut-off marks and fees, because these change each session.',
+   array['University', 'Admissions', 'Pre-degree', 'OpenStreetMap', 'Wikimedia Commons']::text[], array['https://commons.wikimedia.org/wiki/Special:FilePath/School_of_environmental_studies,_Laspotech.jpg?width=1200']::text[], 'published'),
+
+  ('ik-dream-park', 'Dream Park and Gardens', 'experience', 'Family recreation', 'Ikorodu', '7 Adeboro Street, near Hilltop Estate, Itamaga', null, null, null, null, null,
+   E'A family entertainment and recreation centre in Itamaga, one of the better-known days out in Ikorodu.\n\nWhat’s here\n• Gardens for relaxing with family and friends\n• Dream Park Cinemas, inside the park\n\nBefore you go\nEntry and cinema prices aren’t published, so confirm them before bringing a group.',
+   array['Family', 'Cinema', 'Gardens']::text[], array[]::text[], 'published'),
+
+  ('ik-epic-events', 'The Epic Events and Conference Centre', 'experience', 'Event venue', 'Ikorodu', null, null, null, null, 6.626630, 3.546560,
+   E'An events and conference venue in Ikorodu.\n\nBefore you go\nCapacity, prices and facilities aren’t published. Ask about guest numbers, parking, power and what the hire includes.',
+   array['Events', 'Conference', 'OpenStreetMap']::text[], array[]::text[], 'published'),
+
+  ('ik-sky-club', 'The Sky Club Events Hall', 'experience', 'Event venue', 'Ikorodu', null, null, null, null, 6.620060, 3.559530,
+   E'An events hall in Ikorodu.\n\nBefore you go\nCapacity, prices and facilities aren’t published. Ask about guest numbers, parking, power and what the hire includes.',
+   array['Events', 'OpenStreetMap']::text[], array[]::text[], 'published'),
+
+  ('ik-alaka-events', 'Alaka Events Centre', 'experience', 'Event venue', 'Ikorodu', null, null, null, null, 6.627060, 3.510120,
+   E'An events centre close to Sabo Market in Ikorodu.\n\nBefore you go\nCapacity, prices and facilities aren’t published. Ask about guest numbers, parking, power and what the hire includes.',
+   array['Events', 'OpenStreetMap']::text[], array[]::text[], 'published'),
+
+  ('ik-domino', 'Domino Supermarket', 'shopping', 'Supermarket', 'Ikorodu', null, null, 'http://thedominogroup.com/', null, 6.615370, 3.501910,
+   E'A supermarket from Domino Stores in central Ikorodu, a short walk from the Ayangburen’s palace.\n\nBefore you go\nThis branch’s departments and hours aren’t published.',
+   array['Supermarket', 'OpenStreetMap']::text[], array[]::text[], 'published'),
+
+  ('ik-lakers-hotel', 'Lakers Hotel', 'hotel', 'Hotel', 'Ikorodu', '28 Ebute Igbogbo Road', null, null, null, null, null,
+   E'A hotel on Ebute Igbogbo Road, Ikorodu.\n\nBefore you go\nRoom rates and facilities aren’t reliably published. Ask about the rate, power, parking and whether food is available.',
+   array['Hotel']::text[], array[]::text[], 'published')
+on conflict (id) do nothing;
+
+-- places already imported: real details, and on the map if they were still drafts
+update public.cms_listings l
+set description = v.description,
+    name = coalesce(v.name, l.name),
+    address = coalesce(l.address, v.address),
+    status = case when l.status = 'draft' then 'published' else l.status end,
+    photos = case when coalesce(array_length(l.photos, 1), 0) = 0 and v.photo is not null then array[v.photo]::text[] else l.photos end
+from (values
+  ('osm-w742039109', 'Palace of the Ayangburen of Ikorodu', null, E'The palace of the Ayangburen, the traditional ruler of Ikorodu, and the home of the town’s biggest royal occasions. Oba Kabiru Adewale Shotobi became Ayangburen in December 2014.\n\nWhat’s here\n• The palace and its pavilion\n• The grand finale of the Ikorodu Oga Festival, held at the pavilion\n• Odun-Osu, the first royal festival of the year, in January\n\nBest time to visit\nCome for a festival. The Ikorodu calendar also includes the Igunnuko masquerade festival in April. Dates change each year, so confirm them first.\n\nBefore you go\nIt’s a working palace, not a museum, and no visiting hours or tours are published. Ask permission before going in or taking photos.', 'https://commons.wikimedia.org/wiki/Special:FilePath/Palace_of_the_Ayangbure_palace,_Ikorodu.jpg?width=1200'),
+  ('osm-w707767054', null, null, E'A large everyday market in Ikorodu town, where the local government has added shops and improved the structures.\n\nBefore you go\nNo stall list or market hours are published. Carry cash and small notes, as not every trader takes transfers.', null),
+  ('osm-w745484009', null, null, E'A market in the Ikorodu area known by its name for planks.\n\nBefore you go\nNo trader list or prices are published. Bring your measurements, and arrange transport for long or heavy loads.', null),
+  ('osm-w855991596', 'Ikorodu Cattle Market', null, E'A livestock market on the north side of Ikorodu.\n\nBefore you go\nPrices and market days aren’t published. Inspect the animal, and arrange transport before you pay.', null),
+  ('osm-w745484000', 'Ikorodu Fun Park', null, E'A fun park mapped on the east side of Ikorodu.\n\nBefore you go\nWe couldn’t confirm its rides, prices or opening times. Check it’s open before bringing children.', null),
+  ('osm-w776523033', null, '200, Ijede Road', E'A hotel on Ijede Road. A business directory lists an Abvic Hotel here offering rooms, hall rental, car hire and food.\n\nWhat’s here\n• Rooms for overnight stays\n• Halls for hire\n• Car hire\n• Food\n\nBefore you go\nRates aren’t published. Confirm the services you need.', null),
+  ('osm-w997858316', null, null, E'An events centre in Ikorodu.\n\nBefore you go\nCapacity, prices and facilities aren’t published. Ask about guest numbers, parking, power and what the hire includes.', null),
+  ('osm-w1088946157', null, null, E'A local restaurant well east of Ikorodu town, on the way toward Imota.\n\nBefore you go\nThe menu and hours aren’t published, so confirm before making the trip.', null)
+) as v(id, name, address, description, photo)
+where l.id = v.id and l.description like '% in Ikorodu, Lagos.%';
+
+-- ── Places to discover ──
 insert into public.cms_listings (id, name, category, subcategory, area, address, phone, website, lat, lng, description, tags, photos, status)
 values
   ('lib-ikeja-secretariat', 'Ikeja Secretariat Library', 'library', 'Public library', 'Ikeja', 'Oba Akinjobi Road, Old Secretariat, GRA', null, 'https://libraryboard.lagosstate.gov.ng/', null, null, E'The Lagos State Library Board''s flagship public library, in the Old Secretariat at Ikeja GRA. Good for students, researchers and families.\n\nWhat''s here\n• Adult library upstairs\n• A separate children''s library downstairs\n• Textbooks, learning tools and computers\n\nAccess\n• Free for everyone, with no library card needed (reported 2023)\n• Borrow a book for two weeks\n\nBefore you go\nOpening hours aren''t published. Confirm them before a long trip.', array['Free', 'Study', 'Children']::text[], array[]::text[], 'published'),
@@ -145,3 +214,50 @@ from (values
   (array['balogun market'], E'A huge textile and fashion market on Lagos Island, across from the Marina.\n\nWhat''s sold\n• Fabrics, clothing and everyday goods\n• Some handcrafted jewellery, leather and decorative pieces\n\nGood to know\nIt gets very crowded. Bring cash, and keep your phone and bag close.')
 ) as v(names, description)
 where lower(l.name) = any(v.names) and length(coalesce(l.description, '')) < 130;
+
+-- ── Bookshops, gyms and sights ──
+insert into public.cms_listings (id, name, category, subcategory, area, address, website, description, tags, photos, status)
+values
+  ('gym-ifitness-ikoyi', 'i-Fitness Ikoyi', 'fitness', 'Gym', 'Ikoyi', 'Ikoyi Plaza, Awolowo Road', 'https://ifitness.ng/ifitness-locations/ikoyi/', E'A large gym and wellness centre on Awolowo Road, good if you like group classes.\n\nWhat''s here\n• Gym floor and equipment\n• More than 40 free group classes\n\nPrices (from its website)\n• ₦64,325 a month\n• One-time joining fee of ₦31,687\n\nGood to know\nNo day pass is listed, so ask if you only want to try it.', array['Gym', 'Group classes', 'Fitness']::text[], array[]::text[], 'published'),
+  ('gym-fitness-factory', 'Fitness Factory', 'fitness', 'Gym', 'Ikoyi', null, 'https://www.fitnessfactory.ng/membership', E'A gym with branches in Ikoyi, Lekki and Victoria Island.\n\nWhat''s here\n• Full gym access\n• Group classes\n\nPrices (from its website)\n• Day pass: ₦18,000, including all group classes\n• Monthly memberships are listed on its website\n\nGood to know\nCheck the website for your nearest branch.', array['Gym', 'Day pass', 'Group classes']::text[], array[]::text[], 'published'),
+  ('book-patabah', 'Patabah Books', 'shopping', 'Bookshop', 'Surulere', 'Shop B18, Adeniran Ogunsanya Shopping Mall', null, E'A Surulere bookshop founded in 1987, and a favourite for African literature.\n\nWhat''s here\n• Fiction, non-fiction and children''s books\n• Stationery, greeting cards and gifts\n• Book launches and literary events', array['Bookshop', 'African literature', 'Children']::text[], array[]::text[], 'published'),
+  ('book-roving-heights', 'Roving Heights', 'shopping', 'Bookshop', 'Surulere', '28 Ogunlana Drive', null, E'A family-owned bookshop chain with a wide range, and a second Lagos branch at Landmark, Victoria Island.\n\nWhat''s here\n• Books across many genres\n• Academic titles\n• Book clubs and author events\n• Fast delivery if you order', array['Bookshop', 'Book club', 'Delivery']::text[], array[]::text[], 'published'),
+  ('book-glendora', 'Glendora Books', 'shopping', 'Bookshop', 'Ikeja', 'Shop L07b, Ikeja City Mall, Alausa', null, E'A well-known bookshop in Ikeja City Mall.\n\nWhat''s here\n• Classics and contemporary titles\n• Signed copies and limited editions\n• Stationery and gifts', array['Bookshop', 'Signed copies', 'Gifts']::text[], array[]::text[], 'published'),
+  ('book-ouida', 'Ouida Books', 'shopping', 'Bookshop and cultural space', 'Ikeja', '34 Ajanaku Street, Opebi', null, E'A bookshop and cultural space focused on African literature.\n\nWhat''s here\n• African literature\n• Open mic nights\n• Book readings\n\nGood to know\nCheck its social pages for upcoming events.', array['Bookshop', 'Open mic', 'African literature']::text[], array[]::text[], 'published'),
+  ('book-jazzhole', 'Jazzhole', 'shopping', 'Books and music', 'Ikoyi', '168 Awolowo Road', null, E'A long-loved Ikoyi shop for people who love books and music.\n\nWhat''s here\n• Books\n• Music, including CDs\n\nGood to know\nStock varies, so call ahead if you want a particular title.', array['Books', 'Music']::text[], array[]::text[], 'published'),
+  ('see-old-lagos-walk', 'Old Lagos Island Walk', 'attraction', 'Self-guided walk', 'Lagos Island', 'Start at Freedom Park, Broad Street', null, E'A free self-guided walk through the history of Lagos Island. Go in the daytime, and bring water.\n\nThe route\n• Freedom Park, the former colonial prison\n• Holy Cross Cathedral\n• Cathedral Church of Christ, Marina\n• Tinubu Square\n• Lagos Central Mosque\n\nCost\nWalking is free. Freedom Park events may charge.\n\nGood to know\nDress respectfully at places of worship, and ask before photographing people.', array['Free', 'History', 'Walking', 'Photography']::text[], array[]::text[], 'published'),
+  ('see-cathedral-marina', 'Cathedral Church of Christ, Marina', 'attraction', 'Historic church', 'Lagos Island', 'Marina', null, E'A landmark Anglican cathedral in the centre of Lagos Island, and a must-see for lovers of old Lagos.\n\nWhat you can do\n• Admire the architecture\n• See it as part of the Old Lagos Island Walk\n• Attend a service\n\nCost\nListed as free to visit.\n\nGood to know\nDress respectfully, and avoid walking around during services.', array['Free', 'History', 'Architecture']::text[], array[]::text[], 'published'),
+  ('see-link-bridge', 'Lekki-Ikoyi Link Bridge', 'attraction', 'Bridge and viewpoint', 'Lekki', 'Between Lekki Phase 1 and Ikoyi', null, E'A striking cable-stayed bridge over the lagoon, and one of the best free views of the Lagos skyline.\n\nWhat you can do\n• Walk or jog across\n• Take skyline and sunset photos\n\nGood to know\nMornings and evenings are the coolest times to walk. Vehicles pay a toll.', array['Free', 'Views', 'Photography', 'Jogging']::text[], array[]::text[], 'published')
+on conflict (id) do nothing;
+
+-- ── Thinning out ──
+-- new listings from this update that didn't make the cut
+delete from public.cms_listings where id in (
+  -- foreign brands
+  'work-regus-vi', 'work-impact-hub', 'work-africaworks', 'car-hyundai-vi', 'car-kia-vi', 'car-nissan-vi', 'car-porsche-vi', 'car-stallion',
+  'hq-nestle', 'hq-guinness', 'cul-goethe', 'cul-alliance', 'cul-british-council', 'dc-mdxi', 'dc-digital-realty', 'dc-oadc',
+  -- people can't visit
+  'hq-dangote', 'hq-mtn', 'ind-dangote', 'ind-dangote-fert', 'ind-lekki-port', 'ind-lekki-ftz', 'ind-apapa', 'ind-ikeja', 'ind-ladol', 'ind-egbin',
+  'port-tincan', 'tank-ibafon', 'tank-ijegun', 'tank-atlas-cove', 'dc-rack', 'dc-21ctl', 'dc-kasi',
+  -- too thin
+  'lib-herbert-macaulay', 'lib-ilupeju', 'lib-isolo', 'lib-ikorodu', 'lib-epe', 'lib-tolu', 'lib-borno-house', 'lib-ipaja', 'lib-henry-carr',
+  'lib-national', 'lib-zodml', 'lib-cora', 'lib-chapter-eleven', 'lib-ignite', 'hub-civic-hive', 'hub-semicolon', 'work-space-universe',
+  'cin-filmhouse-surulere', 'cin-viva-landmark', 'thr-igando', 'spt-rowe', 'car-metropolitan', 'cul-glover', 'home-heritage', 'home-motherless',
+  'abt-ikorodu', 'ik-town-hall', 'ik-epic-events', 'ik-sky-club', 'ik-alaka-events', 'ik-domino', 'ik-lakers-hotel'
+);
+
+-- 100% foreign brands already listed
+update public.cms_listings set status = 'archived'
+where status <> 'archived'
+  and name ~* '(radisson|sheraton|four points|protea|golden tulip|southern sun|hard rock|hilton)';
+
+-- imported places with no real description (e.g. "Hotel in Festac, Lagos.")
+update public.cms_listings set status = 'archived'
+where status = 'published'
+  and (length(coalesce(description, '')) < 80 or description ~ '^[^.]* in [^.,]*, Lagos[ .(]');
+
+-- Ikorodu places and others where we still can't say what's on offer
+update public.cms_listings set status = 'archived'
+where status = 'published'
+  and (id in ('osm-w707767054', 'osm-w745484009', 'osm-w855991596', 'osm-w745484000', 'osm-w997858316', 'osm-w1088946157', 'osm-n6371454814', 'osm-w951303005')
+    or name in ('Silverbird Cinemas Galleria', 'Genesis Deluxe Cinemas', 'Campos Memorial Mini Stadium', 'Lagos National Stadium', 'Unilag Main Library', 'Badagry Divisional Library', 'Agege Stadium'));
