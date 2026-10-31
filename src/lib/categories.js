@@ -18,7 +18,7 @@ export const GROUPS = [
     words: ['library', 'reading room', 'coworking', 'co-working', 'workspace', 'innovation hub', 'tech hub', 'incubator', 'incubation', 'accelerator', 'bootcamp'] },
   { id: 'night', label: 'Nightlife', cats: ['nightlife'],
     words: ['bar', 'lounge', 'club', 'nightclub', 'pub', 'rooftop', 'cocktail', 'party', 'karaoke'] },
-  { id: 'shop', label: 'Shopping', cats: ['shopping', 'market', 'trader', 'fashion', 'shoemaker'],
+  { id: 'shop', label: 'Shopping', cats: ['shopping', 'market', 'trader', 'fashion', 'shoemaker', 'dealership'],
     words: ['shop', 'store', 'boutique', 'market', 'trader', 'vendor', 'mall', 'perfume', 'fragrance', 'shoe', 'footwear', 'bag', 'leather', 'jewelry', 'jewellery', 'accessories', 'gadget', 'phone', 'furniture', 'wholesale', 'retail', 'supermarket', 'provisions', 'deals', 'honey', 'wallet', 'belt'] },
   { id: 'beauty', label: 'Fashion & beauty', cats: ['fashion', 'tailor', 'salon', 'wigs', 'spa', 'shoemaker'],
     words: ['fashion', 'tailor', 'seamstress', 'apparel', 'clothing', 'clothes', 'garment', 'abaya', 'ankara', 'aso ebi', 'fabric', 'fashion designer', 'salon', 'barber', 'hair', 'wig', 'braid', 'nail', 'makeup', 'make up', 'lash', 'spa', 'skincare', 'skin care', 'cosmetic', 'perfume', 'glamour', 'beauty', 'shoe', 'footwear', 'leather'] },
@@ -28,8 +28,8 @@ export const GROUPS = [
     words: ['service', 'tech', 'digital', 'graphics', 'graphic', 'design', 'printing', 'branding', 'insurance', 'logistics', 'delivery', 'dispatch', 'cleaning', 'laundry', 'photography', 'photographer', 'video', 'education', 'tutor', 'tutoring', 'lesson', 'school', 'real estate', 'property', 'event', 'events', 'event planning', 'decor', 'rental', 'consulting', 'legal', 'lawyer', 'accounting', 'transport', 'driver', 'coworking', 'agency', 'agro', 'agric', 'veterinary', 'repair', 'installation', 'web', 'website', 'software'] },
   { id: 'artisans', label: 'Artisans', cats: ['artisan', 'handyman', 'arts-crafts', 'tailor', 'shoemaker'],
     words: ['artisan', 'handyman', 'plumber', 'electrician', 'carpenter', 'painter', 'welder', 'mechanic', 'tailor', 'bricklayer', 'mason', 'tiler', 'ac', 'refrigerator', 'fridge', 'generator', 'vulcanizer', 'cobbler', 'furniture', 'interior', 'pop', 'pest control', 'craft', 'crafts', 'craftsman', 'handmade', 'leather', 'upholstery', 'aluminium', 'aluminum'] },
-  { id: 'facilities', label: 'Facilities & industry', cats: ['industry', 'datacentre', 'charity'],
-    words: ['data centre', 'data center', 'abattoir', 'refinery', 'seaport', 'power station', 'industrial estate', 'free zone', 'orphanage', 'children\'s home', 'teaching hospital'] },
+  { id: 'facilities', label: 'Facilities & industry', cats: ['industry', 'datacentre', 'charity', 'headquarters', 'airport', 'port', 'tankfarm'],
+    words: ['data centre', 'data center', 'abattoir', 'refinery', 'seaport', 'power station', 'industrial estate', 'free zone', 'headquarters', 'airport', 'tank farm', 'orphanage', 'children\'s home', 'teaching hospital'] },
   { id: 'brands', label: 'Brands', cats: [], words: ['brand', 'brands', 'verified'] },
 ]
 

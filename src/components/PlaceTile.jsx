@@ -16,6 +16,7 @@ const ICONS = {
   handyman: WrenchRegular, artisan: WrenchRegular,
   library: LibraryRegular, hub: BriefcaseRegular, coworking: BriefcaseRegular, sports: TreeDeciduousRegular,
   industry: BuildingRegular, datacentre: BuildingRegular, charity: BuildingRegular,
+  headquarters: BuildingRegular, airport: BuildingRegular, port: BuildingRegular, tankfarm: BuildingRegular, dealership: ShoppingBagRegular,
 }
 
 /**
