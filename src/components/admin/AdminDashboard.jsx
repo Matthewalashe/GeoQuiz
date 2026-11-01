@@ -2681,7 +2681,7 @@ function AdminMessagesSection({ session }) {
       <div className="admin-card" style={{ marginBottom: '1.5rem' }}>
         <h3 style={{ marginBottom: '0.75rem' }}>Email newsletter: November</h3>
         <p style={{ fontSize: '0.82rem', color: 'var(--admin-text-sub)', marginBottom: '0.75rem' }}>
-          “Happy new month”, a short note from Matthew with the flyer. Send yourself a test first. It can only go to everyone once.
+          “Happy New Month from Wanda”, with the flyer. Send yourself a test first. It can only go to everyone once.
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
           <button className="admin-btn" disabled={newsBusy} onClick={() => sendNews('test')}>{newsBusy ? 'Sending...' : 'Send test to me'}</button>
