@@ -2,7 +2,7 @@ import https from 'https';
 import crypto from 'crypto';
 import qrcode from 'qrcode-generator';
 import { userFromToken, serviceRest, serviceUserEmail, serviceAllEmails, supabaseConfigured } from './_supabase.js';
-import { NEWSLETTER, newsletterHtml } from './_newsletter.js';
+import { NEWSLETTER, newsletterHtml, newsletterText } from './_newsletter.js';
 
 var RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 var FROM_EMAIL = 'Matthew Alashe <hello@visitnaija.online>';
@@ -401,7 +401,7 @@ function unsubUrl(email) {
 }
 function newsletterEmail(to) {
   var url = unsubUrl(to);
-  return { from: FROM_EMAIL, to: [to], subject: NEWSLETTER.subject, html: newsletterHtml(url), headers: { 'List-Unsubscribe': '<' + url + '>' } };
+  return { from: FROM_EMAIL, to: [to], subject: NEWSLETTER.subject, html: newsletterHtml(url), text: newsletterText(url), headers: { 'List-Unsubscribe': '<' + url + '>' } };
 }
 async function sendNewsletter(req, res, body) {
   if (!supabaseConfigured()) { res.status(500).json({ error: 'Server not configured' }); return; }
