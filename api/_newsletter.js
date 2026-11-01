@@ -13,7 +13,7 @@ export function newsletterHtml(unsubscribeUrl) {
     '<body style="margin:0;padding:0;background:#f4f4f1;font-family:Arial,Helvetica,sans-serif;color:#11161A">',
     '<div style="display:none;max-height:0;overflow:hidden">' + NEWSLETTER.preview + '</div>',
     '<div style="max-width:560px;margin:0 auto;background:#ffffff">',
-    '<img src="' + SITE_URL + '/images/newsletter/new-month-november-2026.png" alt="Happy New Month, November. Discover something new near you on Wanda." width="560" style="display:block;width:100%;height:auto">',
+    '<img src="' + SITE_URL + '/images/newsletter/new-month-november-2026.png?v=2" alt="Happy New Month, November. Discover something new near you on Wanda." width="560" style="display:block;width:100%;height:auto">',
     '<div style="padding:28px 24px 32px;font-size:16px;line-height:1.6">',
     '<h1 style="margin:0 0 14px;font-size:24px;line-height:1.25">Happy New Month!</h1>',
     '<p style="margin:0 0 16px">May this November bring you new places, new people and new opportunities.</p>',
