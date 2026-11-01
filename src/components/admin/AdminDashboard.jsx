@@ -2566,6 +2566,23 @@ function AdminMessagesSection({ session }) {
   const [broadcastText, setBroadcastText] = useState('')
   const [broadcasting, setBroadcasting] = useState(false)
   const [broadcastStatus, setBroadcastStatus] = useState(null)
+  const [newsBusy, setNewsBusy] = useState(false)
+  const [newsStatus, setNewsStatus] = useState(null)
+  const [newsTested, setNewsTested] = useState(false)
+
+  async function sendNews(mode) {
+    if (mode === 'all' && !window.confirm('Email the November newsletter to every user? This can’t be undone.')) return
+    setNewsBusy(true)
+    setNewsStatus(null)
+    try {
+      const r = await fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` }, body: JSON.stringify({ type: 'newsletter', mode }) })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(j.error || 'That didn’t send')
+      if (mode === 'test') { setNewsTested(true); setNewsStatus({ type: 'success', msg: `Test sent to ${j.to}. Check it, then send to everyone.` }) }
+      else setNewsStatus({ type: j.sent === j.total ? 'success' : 'error', msg: `Sent to ${j.sent} of ${j.total} users` })
+    } catch (e) { setNewsStatus({ type: 'error', msg: e.message }) }
+    setNewsBusy(false)
+  }
 
   async function handleSearch() {
     if (!query.trim()) return
@@ -2658,6 +2675,19 @@ function AdminMessagesSection({ session }) {
         {status && (
           <p style={{ marginTop: '0.5rem', fontSize: '0.85rem', color: status.type === 'success' ? '#22c55e' : '#dc2626' }}>{status.msg}</p>
         )}
+      </div>
+
+      {/* Newsletter */}
+      <div className="admin-card" style={{ marginBottom: '1.5rem' }}>
+        <h3 style={{ marginBottom: '0.75rem' }}>Email newsletter: November</h3>
+        <p style={{ fontSize: '0.82rem', color: 'var(--admin-text-sub)', marginBottom: '0.75rem' }}>
+          “Happy New Month from Wanda”, with the flyer. Send yourself a test first. It can only go to everyone once.
+        </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <button className="admin-btn" disabled={newsBusy} onClick={() => sendNews('test')}>{newsBusy ? 'Sending...' : 'Send test to me'}</button>
+          <button className="admin-btn admin-btn-danger" disabled={newsBusy || !newsTested} onClick={() => sendNews('all')}>Send to all users</button>
+        </div>
+        {newsStatus && <p style={{ marginTop: '0.5rem', fontSize: '0.85rem', color: newsStatus.type === 'success' ? '#22c55e' : '#dc2626' }}>{newsStatus.msg}</p>}
       </div>
 
       {/* Broadcast */}

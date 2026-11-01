@@ -1,6 +1,8 @@
 import https from 'https';
+import crypto from 'crypto';
 import qrcode from 'qrcode-generator';
-import { userFromToken, serviceRest, serviceUserEmail, supabaseConfigured } from './_supabase.js';
+import { userFromToken, serviceRest, serviceUserEmail, serviceAllEmails, supabaseConfigured } from './_supabase.js';
+import { NEWSLETTER, newsletterHtml } from './_newsletter.js';
 
 var RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 var FROM_EMAIL = 'Matthew Alashe <hello@visitnaija.online>';
@@ -390,6 +392,57 @@ async function sendEventBroadcast(req, res, body) {
   res.status(200).json({ success: true, sent: sent, total: out.emails.length, left: out.left });
 }
 
+// ─── Newsletter: an admin sends a test to themselves, then the issue to everyone, once ───
+function unsubToken(email) {
+  return crypto.createHmac('sha256', RESEND_API_KEY).update(email).digest('hex').slice(0, 32);
+}
+function unsubUrl(email) {
+  return SITE_URL + '/api/send-email?unsub=' + encodeURIComponent(email) + '&t=' + unsubToken(email);
+}
+function newsletterEmail(to) {
+  var url = unsubUrl(to);
+  return { from: FROM_EMAIL, to: [to], subject: NEWSLETTER.subject, html: newsletterHtml(url), headers: { 'List-Unsubscribe': '<' + url + '>' } };
+}
+async function sendNewsletter(req, res, body) {
+  if (!supabaseConfigured()) { res.status(500).json({ error: 'Server not configured' }); return; }
+  var who = await userFromToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
+  if (!who) { res.status(401).json({ error: 'Sign in again' }); return; }
+  var me = await serviceRest('profiles?id=eq.' + who.id + '&select=role');
+  if (!me || !me[0] || me[0].role !== 'admin') { res.status(403).json({ error: 'Admins only' }); return; }
+  if (body.mode === 'test') {
+    var mine = await serviceUserEmail(who.id);
+    var t = await postResend(newsletterEmail(mine));
+    if (!t.ok) { res.status(502).json({ error: (t.data && t.data.message) || 'The test didn’t send' }); return; }
+    res.status(200).json({ success: true, test: true, to: mine });
+    return;
+  }
+  if (body.mode !== 'all') { res.status(400).json({ error: 'Bad request' }); return; }
+  var done = await serviceRest('newsletter_sends?key=eq.' + NEWSLETTER.key + '&select=key,sent,total');
+  if (done && done[0]) { res.status(409).json({ error: 'This newsletter has already gone out (' + done[0].sent + ' of ' + done[0].total + ')' }); return; }
+  var emails = await serviceAllEmails();
+  var opted = await serviceRest('email_optouts?select=email');
+  var skip = {};
+  (opted || []).forEach(function(o) { skip[o.email] = true; });
+  emails = emails.filter(function(e) { return !skip[e]; });
+  await serviceRest('newsletter_sends', { method: 'POST', body: { key: NEWSLETTER.key, sent_by: who.id, total: emails.length, sent: 0 } });
+  var sent = 0;
+  for (var i = 0; i < emails.length; i += 100) {
+    var part = emails.slice(i, i + 100);
+    var ok = await resendBatch(part.map(newsletterEmail));
+    if (ok) sent += part.length;
+    await new Promise(function(r) { setTimeout(r, 600); });
+  }
+  await serviceRest('newsletter_sends?key=eq.' + NEWSLETTER.key, { method: 'PATCH', body: { sent: sent } });
+  res.status(200).json({ success: true, sent: sent, total: emails.length });
+}
+async function unsubscribe(req, res) {
+  var email = String(req.query.unsub || '').toLowerCase();
+  var ok = email && RESEND_API_KEY && req.query.t === unsubToken(email);
+  if (ok) await serviceRest('email_optouts', { method: 'POST', body: { email: email } });
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.status(ok ? 200 : 400).send('<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wanda</title></head><body style="font-family:Arial,sans-serif;max-width:480px;margin:80px auto;padding:0 24px;color:#11161A"><h1 style="font-size:24px">' + (ok ? 'You’re unsubscribed' : 'That link isn’t valid') + '</h1><p>' + (ok ? 'We won’t send you any more newsletters. You’ll still get emails about your tickets and account.' : 'Please use the link in your latest email.') + '</p></body></html>');
+}
+
 // ─── A Wanda notification, also by email (billing and plan notices) ───
 // Only the notification id is sent (by the database): the text and the address come from the
 // database, each notification is emailed once, and only these types can be emailed.
@@ -464,6 +517,11 @@ export default function handler(req, res) {
 
   if (req.method === 'OPTIONS') { res.status(200).end(); return; }
 
+  if (req.method === 'GET' && req.query && req.query.unsub) {
+    unsubscribe(req, res).catch(function(err) { console.error('[send-email] unsubscribe: ' + err.message); res.status(500).send('Something went wrong. Please try again.'); });
+    return;
+  }
+
   // Health check
   if (req.method === 'GET') {
     res.status(200).json({
@@ -490,6 +548,11 @@ export default function handler(req, res) {
   if (type === 'booking') {
     if (!RESEND_API_KEY) { res.status(500).json({ error: 'RESEND_API_KEY not set' }); return; }
     sendBooking(req, res, body).catch(function(err) { console.error('[send-email] booking: ' + err.message); res.status(500).json({ error: err.message }); });
+    return;
+  }
+  if (type === 'newsletter') {
+    if (!RESEND_API_KEY) { res.status(500).json({ error: 'RESEND_API_KEY not set' }); return; }
+    sendNewsletter(req, res, body).catch(function(err) { console.error('[send-email] newsletter: ' + err.message); res.status(500).json({ error: err.message }); });
     return;
   }
   if (type === 'event_broadcast') {

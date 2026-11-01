@@ -64,6 +64,19 @@ export async function serviceRpc(name, args) {
 }
 
 /** A sign-in account's email (service role, server only). */
+/** Every confirmed account's email, for the server's own bulk sends. */
+export async function serviceAllEmails() {
+  const out = []
+  for (let page = 1; page < 200; page++) {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/admin/users?page=${page}&per_page=1000`, { headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}` } })
+    if (!r.ok) throw new Error(`Couldn't list users (${r.status})`)
+    const users = (await r.json())?.users || []
+    for (const u of users) if (u.email && (u.email_confirmed_at || u.confirmed_at)) out.push(u.email.toLowerCase())
+    if (users.length < 1000) break
+  }
+  return [...new Set(out)]
+}
+
 export async function serviceUserEmail(id) {
   const r = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${id}`, { headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}` } })
   if (!r.ok) return null
