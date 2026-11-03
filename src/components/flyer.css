@@ -36,3 +36,16 @@
 .fl-asset { display: grid; justify-items: center; gap: 6px; padding: 12px; border-radius: 18px; border: 1px solid var(--border); background: var(--surface); color: var(--text) !important; text-decoration: none !important; }
 .fl-asset img { width: 100%; aspect-ratio: 1; object-fit: contain; }
 .fl-asset small { font-size: 0.78rem; font-weight: 700; text-align: center; }
+
+/* invite goal */
+.fl-goal { display: grid; gap: 12px; margin: 0 0 24px; padding: 22px; border-radius: 20px; background: #11161A; color: #FAF8F1; }
+.fl-goal h2 { margin: 0; font-size: 1.4rem; font-weight: 800; color: #F5C518; }
+.fl-goal p { margin: 0; color: #C9CDC8; line-height: 1.5; }
+.fl-goal small { color: #C9CDC8; font-size: 0.9rem; }
+.fl-goal .ui-btn--primary { justify-self: start; }
+.fl-code { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.fl-code span { color: #C9CDC8; font-size: 0.9rem; }
+.fl-code b { font-size: 1.6rem; font-weight: 800; letter-spacing: 3px; color: #FAF8F1; }
+.fl-code .ui-btn { margin-left: auto; }
+.fl-progress { height: 10px; border-radius: 999px; background: rgba(250, 248, 241, 0.15); overflow: hidden; }
+.fl-progress i { display: block; height: 100%; background: #F5C518; border-radius: 999px; }

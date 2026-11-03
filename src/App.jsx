@@ -172,6 +172,11 @@ export default function App() {
       // the server wallet replaces the guest play balance, then coins won while signed out are added
       getServerBalance().then(() => { const won = claimGuestCoins(); if (won > 0) toast(`${won} coins you won before signing in are now in your wallet`) })
       setProfile(p)
+      // a friend's invite code, saved at sign-up, is claimed once the account exists
+      try {
+        const ref = localStorage.getItem('wanda_ref_code')
+        if (ref) supabase.rpc('claim_referral', { p_code: ref }).then(({ data, error }) => { if (!error && data && (data.success || data.reason !== 'sign_in')) localStorage.removeItem('wanda_ref_code') }, () => {})
+      } catch { /* storage blocked */ }
 
       // Send welcome notifications for brand-new users
       const isNew = !localStorage.getItem('wanda_welcomed_' + user.id)

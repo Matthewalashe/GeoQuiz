@@ -27,13 +27,17 @@ const FEATURES = [
 export default function Flyer() {
   const [link, setLink] = useState(SITE)
   const [invite, setInvite] = useState(false)
+  const [code, setCode] = useState('')
+  const [count, setCount] = useState(0)
 
   // signed in: share your own invite link, so you both earn rewards
   useEffect(() => {
     supabase?.auth.getSession().then(async ({ data }) => {
       const uid = data?.session?.user?.id
       if (!uid) return
-      const { data: p } = await supabase.from('profiles').select('referral_code').eq('id', uid).maybeSingle()
+      const { data: p } = await supabase.from('profiles').select('referral_code, referral_count').eq('id', uid).maybeSingle()
+      setCode(p?.referral_code || '')
+      setCount(p?.referral_count || 0)
       setLink(`${SITE}/auth?ref=${p?.referral_code || uid.slice(0, 8)}`)
       setInvite(true)
     })
@@ -60,6 +64,18 @@ export default function Flyer() {
         </div>
         <span className="fl-link">{link.replace('https://', '')}</span>
         {invite && <span className="fl-chip"><GiftRegular /> Your invite link</span>}
+      </section>
+
+      <section className="fl-goal">
+        <h2>Invite 10 friends. Win big.</h2>
+        <p>When 10 friends join Wanda with your code, you get an invite to our launch party and Wanda merch.</p>
+        {invite ? (
+          <>
+            <div className="fl-code"><span>Your code</span><b>{code.toUpperCase()}</b><button type="button" className="ui-btn" onClick={() => copyText(code.toUpperCase(), 'Code copied')}><CopyRegular /> Copy</button></div>
+            <div className="fl-progress" role="progressbar" aria-valuemin={0} aria-valuemax={10} aria-valuenow={Math.min(count, 10)} aria-label="Friends invited"><i style={{ width: `${Math.min(100, count * 10)}%` }} /></div>
+            <small>{count >= 10 ? 'You’ve reached 10! We’ll be in touch about your rewards.' : `${count} of 10 friends joined`}</small>
+          </>
+        ) : <Link className="ui-btn ui-btn--primary" to="/auth?mode=signup&redirect=%2Fflyer">Sign up to get your code</Link>}
       </section>
 
       <section className="fl-print">

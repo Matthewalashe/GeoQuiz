@@ -2569,6 +2569,11 @@ function AdminMessagesSection({ session }) {
   const [newsBusy, setNewsBusy] = useState(false)
   const [newsStatus, setNewsStatus] = useState(null)
   const [newsTested, setNewsTested] = useState(false)
+  const [topRef, setTopRef] = useState(null)
+  useEffect(() => {
+    supabase.from('profiles').select('id, username, full_name, referral_count').gt('referral_count', 0).order('referral_count', { ascending: false }).limit(25)
+      .then(({ data }) => setTopRef(data || []), () => setTopRef([]))
+  }, [])
 
   async function sendNews(mode) {
     if (mode === 'all' && !window.confirm('Email the November newsletter to every user? This can’t be undone.')) return
@@ -2674,6 +2679,17 @@ function AdminMessagesSection({ session }) {
 
         {status && (
           <p style={{ marginTop: '0.5rem', fontSize: '0.85rem', color: status.type === 'success' ? '#22c55e' : '#dc2626' }}>{status.msg}</p>
+        )}
+      </div>
+
+      {/* Invite campaign */}
+      <div className="admin-card" style={{ marginBottom: '1.5rem' }}>
+        <h3 style={{ marginBottom: '0.75rem' }}>Invite campaign: top inviters</h3>
+        <p style={{ fontSize: '0.82rem', color: 'var(--admin-text-sub)', marginBottom: '0.75rem' }}>Invite 10 friends to win a launch party invite and merch. Check the invited accounts are real before sending rewards.</p>
+        {topRef === null ? <p style={{ fontSize: '0.85rem' }}>Loading…</p> : topRef.length === 0 ? <p style={{ fontSize: '0.85rem' }}>No invites yet.</p> : (
+          <ol style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.88rem', lineHeight: 1.7 }}>
+            {topRef.map((u) => <li key={u.id}>{u.full_name || u.username || 'User'}{u.username ? ` (@${u.username})` : ''}: <b>{u.referral_count}</b>{u.referral_count >= 10 ? ' · reached 10' : ''}</li>)}
+          </ol>
         )}
       </div>
 

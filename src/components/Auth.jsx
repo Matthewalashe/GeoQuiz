@@ -37,6 +37,7 @@ export default function Auth() {
     username: localStorage.getItem('geoquiz_player') || '',
   })
 
+  const [inviteCode, setInviteCode] = useState(() => { try { return refCode || localStorage.getItem('wanda_ref_code') || '' } catch { return refCode || '' } })
   useEffect(() => {
     if (refCode) localStorage.setItem('wanda_ref_code', refCode)
   }, [refCode])
@@ -432,25 +433,10 @@ export default function Auth() {
     finally { setLoading(false) }
   }
 
-  async function processReferral(refCode, newUserId) {
-    try {
-      // Find the referrer by their referral code
-      const { data: referrer } = await supabase
-        .from('profiles')
-        .select('id, referral_count')
-        .eq('referral_code', refCode)
-        .maybeSingle()
-      if (!referrer || referrer.id === newUserId) return
-      // Create referral record
-      await supabase.from('referrals').insert({ referrer_id: referrer.id, referred_id: newUserId })
-      // Update referrer's count
-      await supabase.rpc('increment_referral_count', { user_id: referrer.id }).catch(() => {
-        // Fallback if RPC doesn't exist
-        supabase.from('profiles').update({ referral_count: (referrer.referral_count || 0) + 1 }).eq('id', referrer.id).catch(() => {})
-      })
-      // Update the new user's referred_by
-      await supabase.from('profiles').update({ referred_by: refCode }).eq('id', newUserId)
-    } catch (e) { console.warn('Referral processing failed:', e.message) }
+  // the database checks the code, that the account is new, and counts it once
+  async function processReferral(refCode) {
+    const { data } = await supabase.rpc('claim_referral', { p_code: refCode })
+    return data
   }
 
   function handleSubmit(e) {
@@ -530,6 +516,13 @@ export default function Auth() {
               <label><PersonRegular fontSize={16} /> Username</label>
               <input type="text" placeholder="Choose a name" value={formData.username}
                 onChange={e => update('username', e.target.value)} required minLength={2} />
+            </div>
+          )}
+          {mode === 'signup' && (
+            <div className="auth-field">
+              <label><PersonRegular fontSize={16} /> Invite code (optional)</label>
+              <input type="text" placeholder="A friend’s Wanda code" value={inviteCode} maxLength={16} autoCapitalize="characters"
+                onChange={e => { const v = e.target.value.replace(/[^a-z0-9]/gi, '').slice(0, 16); setInviteCode(v); try { if (v) localStorage.setItem('wanda_ref_code', v.toLowerCase()); else localStorage.removeItem('wanda_ref_code') } catch { /* storage blocked */ } }} />
             </div>
           )}
 
