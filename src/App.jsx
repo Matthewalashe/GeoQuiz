@@ -82,6 +82,10 @@ const Flyer = lazy(() => import('./components/Flyer.jsx'))
 const CreateEvent = lazy(() => import('./components/CreateEvent.jsx'))
 const EventDetail = lazy(() => import('./components/EventDetail.jsx'))
 const EventPass = lazy(() => import('./components/EventPass.jsx'))
+function InviteLink() {
+  const { code } = useParams()
+  return <Navigate to={`/auth?mode=signup&ref=${encodeURIComponent(String(code).toUpperCase())}`} replace />
+}
 function ResponsesRedirect() {
   const { slug } = useParams()
   return <Navigate to={`/pass/${slug}/manage?tab=responses`} replace />
@@ -426,7 +430,9 @@ export default function App() {
             <Route path="/notifications" element={<><SEO title="Notifications" description="Your Wanda notifications." noIndex /><Notifications session={session} /></>} />
             <Route path="/search" element={<><SEO title="Search" description="Search people, places, shops, events and services on Wanda." /><Search /></>} />
             <Route path="/auth" element={<><SEO {...SEO_PAGES.auth} /><Auth /></>} />
-            <Route path="/flyer" element={<><SEO title="Share Wanda" description="Share Wanda with your friends." /><Flyer /></>} />
+            <Route path="/flyer" element={<Navigate to="/invite" replace />} />
+            <Route path="/invite" element={<><SEO title="Invite friends" description="Share your Wanda promo code. Invite 10 friends to win." /><Flyer /></>} />
+            <Route path="/i/:code" element={<InviteLink />} />
             <Route path="/admin" element={<><SEO {...SEO_PAGES.admin} /><AdminDashboard session={session} profile={profile} /></>} />
             <Route path="*" element={<><SEO title="Page not found" description="This page does not exist on Wanda." /><NotFound /></>} />
           </Routes>

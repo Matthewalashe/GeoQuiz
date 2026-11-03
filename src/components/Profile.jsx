@@ -221,11 +221,11 @@ export default function Profile() {
         {tab === 'games' && <GamesTab profile={profile} isMe={isMe} name={name} />}
 
         {isMe && (
-          <button className="pf-invite" onClick={() => shareLink({ title: 'Join me on Wanda', text: 'Find local places, shops and events across Nigeria on Wanda.', url: `${window.location.origin}/auth?ref=${profile.referral_code || userId.slice(0, 8)}` })}>
+          <Link className="pf-invite" to="/invite">
             <PeopleRegular />
-            <span><b>Invite friends</b><small>Share your link. You both earn rewards when they join.</small></span>
+            <span><b>Invite friends</b><small>Share your promo code. Invite 10 friends to win.</small></span>
             <ChevronRightRegular />
-          </button>
+          </Link>
         )}
       </div>
     </div>

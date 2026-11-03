@@ -37,15 +37,27 @@
 .fl-asset img { width: 100%; aspect-ratio: 1; object-fit: contain; }
 .fl-asset small { font-size: 0.78rem; font-weight: 700; text-align: center; }
 
-/* invite goal */
-.fl-goal { display: grid; gap: 12px; margin: 0 0 24px; padding: 22px; border-radius: 20px; background: #11161A; color: #FAF8F1; }
+/* invite & win */
+.fl-goal { display: grid; gap: 14px; margin: 0 0 20px; padding: 24px; border-radius: 20px; background: #11161A; color: #FAF8F1; }
 .fl-goal h2 { margin: 0; font-size: 1.4rem; font-weight: 800; color: #F5C518; }
 .fl-goal p { margin: 0; color: #C9CDC8; line-height: 1.5; }
 .fl-goal small { color: #C9CDC8; font-size: 0.9rem; }
-.fl-goal .ui-btn--primary { justify-self: start; }
-.fl-code { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.fl-code span { color: #C9CDC8; font-size: 0.9rem; }
-.fl-code b { font-size: 1.6rem; font-weight: 800; letter-spacing: 3px; color: #FAF8F1; }
-.fl-code .ui-btn { margin-left: auto; }
+.fl-goal .ui-btn--gold { justify-self: start; }
+.fl-label { color: #C9CDC8; font-size: 0.9rem; font-weight: 600; }
+.fl-code { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.fl-code b { font-size: clamp(2.4rem, 11vw, 3.6rem); font-weight: 900; letter-spacing: 4px; color: #F5C518; line-height: 1; }
+.fl-text { padding: 0; border: 0; background: none; color: #FAF8F1; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.fl-goal .fl-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.fl-goal .fl-ghost { background: transparent; color: #FAF8F1 !important; border-color: rgba(250, 248, 241, 0.35); }
+.fl-goal .fl-link { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: #FAF8F1; font: inherit; font-weight: 600; cursor: pointer; }
+.fl-edit { display: flex; flex-wrap: wrap; gap: 8px; }
+.fl-edit input { flex: 1 1 200px; min-width: 0; min-height: 48px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(250, 248, 241, 0.35); background: transparent; color: #FAF8F1; font: inherit; font-size: 1.4rem; font-weight: 800; letter-spacing: 3px; }
 .fl-progress { height: 10px; border-radius: 999px; background: rgba(250, 248, 241, 0.15); overflow: hidden; }
 .fl-progress i { display: block; height: 100%; background: #F5C518; border-radius: 999px; }
+.fl-joined { font-size: 0.92rem; }
+.fl-goal .fl-msg { color: #F5C518; font-weight: 600; }
+.fl-friend { display: grid; gap: 10px; margin: 0 0 20px; padding: 18px; border-radius: 16px; border: 1px solid var(--border); }
+.fl-friend div { display: flex; gap: 8px; flex-wrap: wrap; }
+.fl-friend input { flex: 1 1 200px; min-width: 0; min-height: 46px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 1.1rem; font-weight: 700; letter-spacing: 2px; }
+.fl-rewards > div { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.fl-rewards span { padding: 8px 14px; border-radius: 999px; background: var(--surface-container); font-weight: 600; font-size: 0.92rem; }

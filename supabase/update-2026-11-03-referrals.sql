@@ -1,15 +1,28 @@
 -- ═══════════════════════════════════════════════════════════════
--- Wanda update 2026-11-03: invite codes that actually count. Safe to re-run.
---   Before this, invites were never recorded (the counting function didn't exist and
---   people can't update someone else's profile), so everyone's count stayed at 0.
---   Now a new account claims the code it signed up with, once, through claim_referral.
---   Counts can't be edited by users, and fake referral rows can't be inserted directly.
+-- Wanda update 2026-11-03: real promo codes. Safe to re-run.
+--   Before this, invites were never recorded (the counting function didn't exist and people
+--   can't update someone else's profile), so everyone's count stayed at 0, and codes were
+--   random letters like 5bfd97e8 that nobody could remember.
+--   Now:
+--   • every user gets a readable code from their name (TOLU25), and can choose their own;
+--   • old codes and links keep working (referral_codes keeps every code a person has had);
+--   • a new account claims a code once, through claim_referral;
+--   • counts can't be edited by users, and fake referral rows can't be inserted.
 -- ═══════════════════════════════════════════════════════════════
 
-alter table public.profiles add column if not exists referral_code text unique;
+alter table public.profiles add column if not exists referral_code text;
 alter table public.profiles add column if not exists referred_by text;
 alter table public.profiles add column if not exists referral_count integer default 0;
-update public.profiles set referral_code = lower(substr(md5(id::text || clock_timestamp()::text), 1, 8)) where referral_code is null;
+
+create table if not exists public.referral_codes (
+  code text primary key,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+create index if not exists referral_codes_user on public.referral_codes (user_id);
+alter table public.referral_codes enable row level security;
+drop policy if exists "codes are public" on public.referral_codes;
+create policy "codes are public" on public.referral_codes for select using (true);
 
 create table if not exists public.referrals (
   id uuid primary key default gen_random_uuid(),
@@ -24,7 +37,63 @@ drop policy if exists "Users can view their own referrals" on public.referrals;
 create policy "Users can view their own referrals" on public.referrals for select
   using (referrer_id = auth.uid() or referred_id = auth.uid());
 
--- people can't change their own invite count or who invited them
+-- a readable code from a name: up to 8 letters and two digits (TOLU25), unique
+create or replace function public.make_referral_code(p_name text) returns text
+language plpgsql volatile set search_path = public as $$
+declare base text := upper(left(regexp_replace(coalesce(p_name, ''), '[^A-Za-z0-9]', '', 'g'), 8)); v text; i int := 0;
+begin
+  if length(base) < 3 then base := 'WANDA'; end if;
+  loop
+    v := base || lpad((floor(random() * 90) + 10)::int::text, 2, '0');
+    if i > 40 then v := base || upper(substr(md5(random()::text), 1, 4)); end if;
+    exit when not exists (select 1 from referral_codes where code = v);
+    i := i + 1;
+  end loop;
+  return v;
+end $$;
+
+-- new accounts get a code straight away
+create or replace function public.profile_referral_code() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.referral_code is null or new.referral_code !~ '^[A-Z0-9]{4,12}$' then
+    new.referral_code := make_referral_code(coalesce(new.username, new.full_name));
+  end if;
+  return new;
+end $$;
+drop trigger if exists ensure_referral_code on public.profiles;
+drop trigger if exists trg_profile_referral_code on public.profiles;
+create trigger trg_profile_referral_code before insert on public.profiles
+  for each row execute function public.profile_referral_code();
+create or replace function public.profile_referral_code_saved() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into referral_codes (code, user_id) values (new.referral_code, new.id) on conflict (code) do nothing;
+  return new;
+end $$;
+drop trigger if exists trg_profile_referral_code_saved on public.profiles;
+create trigger trg_profile_referral_code_saved after insert on public.profiles
+  for each row execute function public.profile_referral_code_saved();
+
+-- existing users: keep any old code as a working alias, then give them a readable one
+do $$
+declare r record; v text;
+begin
+  perform set_config('wanda.trusted', '1', true);
+  for r in select id, username, full_name, referral_code from profiles loop
+    if r.referral_code is not null and r.referral_code <> '' then
+      insert into referral_codes (code, user_id) values (upper(r.referral_code), r.id) on conflict (code) do nothing;
+    end if;
+    if r.referral_code is null or r.referral_code !~ '^[A-Z0-9]{4,12}$' or r.referral_code ~ '^[0-9A-F]{8}$' then
+      v := make_referral_code(coalesce(r.username, r.full_name));
+      insert into referral_codes (code, user_id) values (v, r.id);
+      update profiles set referral_code = v where id = r.id;
+    end if;
+  end loop;
+end $$;
+update public.profiles set referred_by = upper(referred_by) where referred_by is not null and referred_by <> upper(referred_by);
+
+-- people can't change their own count, code or who invited them except through the functions below
 create or replace function public.guard_referral_fields() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
@@ -42,14 +111,32 @@ drop trigger if exists trg_guard_referral_fields on public.profiles;
 create trigger trg_guard_referral_fields before update on public.profiles
   for each row execute function public.guard_referral_fields();
 
--- a new account (made in the last 14 days) claims the code it was invited with, once
-create or replace function public.claim_referral(p_code text) returns jsonb
+-- choose your own code: 4 to 12 letters or numbers. Old codes keep working.
+create or replace function public.set_referral_code(p_code text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare v_user uuid := auth.uid(); v_ref uuid; v_created timestamptz; v_count integer;
+declare v_user uuid := auth.uid(); v text := upper(btrim(coalesce(p_code, ''))); v_owner uuid;
 begin
   perform set_config('wanda.trusted', '1', true);
   if v_user is null then return jsonb_build_object('success', false, 'reason', 'sign_in'); end if;
-  select id into v_ref from profiles where referral_code = lower(btrim(coalesce(p_code, '')));
+  if v !~ '^[A-Z0-9]{4,12}$' then return jsonb_build_object('success', false, 'reason', 'bad_code'); end if;
+  if v in ('WANDA', 'ADMIN', 'FREE', 'PROMO', 'TEST', 'NAIJA', 'LAGOS', 'NIGERIA', 'SUPPORT', 'OFFICIAL', 'VISITNAIJA') then return jsonb_build_object('success', false, 'reason', 'reserved'); end if;
+  select user_id into v_owner from referral_codes where code = v;
+  if v_owner is not null and v_owner <> v_user then return jsonb_build_object('success', false, 'reason', 'taken'); end if;
+  if v_owner is null and (select count(*) from referral_codes where user_id = v_user) >= 6 then return jsonb_build_object('success', false, 'reason', 'too_many'); end if;
+  insert into referral_codes (code, user_id) values (v, v_user) on conflict (code) do nothing;
+  update profiles set referral_code = v where id = v_user;
+  return jsonb_build_object('success', true, 'code', v);
+end $$;
+grant execute on function public.set_referral_code(text) to authenticated;
+
+-- a new account (made in the last 14 days) claims a friend's code, once
+create or replace function public.claim_referral(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_user uuid := auth.uid(); v text := upper(btrim(coalesce(p_code, ''))); v_ref uuid; v_created timestamptz; v_count integer;
+begin
+  perform set_config('wanda.trusted', '1', true);
+  if v_user is null then return jsonb_build_object('success', false, 'reason', 'sign_in'); end if;
+  select user_id into v_ref from referral_codes where code = v;
   if v_ref is null then return jsonb_build_object('success', false, 'reason', 'not_found'); end if;
   if v_ref = v_user then return jsonb_build_object('success', false, 'reason', 'self'); end if;
   if exists (select 1 from referrals where referred_id = v_user) then return jsonb_build_object('success', false, 'reason', 'already'); end if;
@@ -58,14 +145,25 @@ begin
   insert into referrals (referrer_id, referred_id) values (v_ref, v_user) on conflict (referred_id) do nothing;
   select count(*) into v_count from referrals where referrer_id = v_ref;
   update profiles set referral_count = v_count where id = v_ref;
-  update profiles set referred_by = lower(btrim(p_code)) where id = v_user;
+  update profiles set referred_by = v where id = v_user;
   begin
     insert into notifications (user_id, type, title, body, link)
-    values (v_ref, 'info', 'Someone joined with your code', 'You’ve invited ' || v_count || case when v_count = 1 then ' person' else ' people' end || ' to Wanda. Invite 10 to win a launch party invite and Wanda merch.', '/flyer');
+    values (v_ref, 'info', 'Someone joined with your code', 'You’ve invited ' || v_count || case when v_count = 1 then ' person' else ' people' end || ' to Wanda. Invite 10 to win a launch party invite, Wanda merch and shop vouchers.', '/invite');
   exception when others then null; end;
-  return jsonb_build_object('success', true, 'count', v_count);
+  return jsonb_build_object('success', true, 'count', v_count, 'name', (select coalesce(full_name, username) from profiles where id = v_ref));
 end $$;
 grant execute on function public.claim_referral(text) to authenticated;
 
--- old counts, rebuilt from the referral records
+-- the people who joined with your code (names only)
+create or replace function public.my_referrals() returns table (name text, avatar_url text, joined_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select coalesce(p.full_name, p.username, 'A friend'), p.avatar_url, r.created_at
+  from referrals r join profiles p on p.id = r.referred_id
+  where r.referrer_id = auth.uid()
+  order by r.created_at desc
+  limit 100
+$$;
+grant execute on function public.my_referrals() to authenticated;
+
+-- counts rebuilt from the referral records
 update public.profiles p set referral_count = (select count(*) from public.referrals r where r.referrer_id = p.id);

@@ -37,7 +37,7 @@ export default function Auth() {
     username: localStorage.getItem('geoquiz_player') || '',
   })
 
-  const [inviteCode, setInviteCode] = useState(() => { try { return refCode || localStorage.getItem('wanda_ref_code') || '' } catch { return refCode || '' } })
+  const [inviteCode, setInviteCode] = useState(() => { try { return (refCode || localStorage.getItem('wanda_ref_code') || '').toUpperCase() } catch { return (refCode || '').toUpperCase() } })
   useEffect(() => {
     if (refCode) localStorage.setItem('wanda_ref_code', refCode)
   }, [refCode])
@@ -520,9 +520,9 @@ export default function Auth() {
           )}
           {mode === 'signup' && (
             <div className="auth-field">
-              <label><PersonRegular fontSize={16} /> Invite code (optional)</label>
+              <label><PersonRegular fontSize={16} /> Promo code (optional)</label>
               <input type="text" placeholder="A friend’s Wanda code" value={inviteCode} maxLength={16} autoCapitalize="characters"
-                onChange={e => { const v = e.target.value.replace(/[^a-z0-9]/gi, '').slice(0, 16); setInviteCode(v); try { if (v) localStorage.setItem('wanda_ref_code', v.toLowerCase()); else localStorage.removeItem('wanda_ref_code') } catch { /* storage blocked */ } }} />
+                onChange={e => { const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16); setInviteCode(v); try { if (v) localStorage.setItem('wanda_ref_code', v); else localStorage.removeItem('wanda_ref_code') } catch { /* storage blocked */ } }} />
             </div>
           )}
 

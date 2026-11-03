@@ -44,7 +44,7 @@ const MENU_ITEMS = [
   { to: '/pass/calendar', label: 'Calendar', icon: <CalendarLtrRegular />, section: 'discover' },
   { to: '/discovery', label: 'Discovery', icon: <CompassNorthwestRegular />, section: 'discover' },
   { to: '/list-your-business', label: 'Open a shop', icon: <StoreMicrosoftRegular />, section: 'discover' },
-  { to: '/flyer', label: 'Share Wanda', icon: <ShareRegular />, section: 'discover' },
+  { to: '/invite', label: 'Invite & win', icon: <ShareRegular />, section: 'discover' },
 ]
 
 export default function Header({ theme, toggleTheme, session, profile, unreadNotifs = 0 }) {

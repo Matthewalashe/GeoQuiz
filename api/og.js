@@ -57,10 +57,12 @@ async function cmsImage(key) {
 }
 
 async function dynamicRoute(path, query) {
-  // invite links: /auth?ref=CODE
-  if (path === '/auth') {
-    const ref = /^[a-z0-9-]{4,40}$/i.test(query.get('ref') || '') ? query.get('ref') : null
-    const u = ref ? await one(`profiles?referral_code=eq.${encodeURIComponent(ref)}&select=full_name,username`) : null
+  // invite links: /i/CODE and /auth?ref=CODE
+  const short = path.match(/^\/i\/([a-z0-9]{4,16})$/i)
+  if (path === '/auth' || short) {
+    const ref = short ? short[1].toUpperCase() : /^[a-z0-9-]{4,40}$/i.test(query.get('ref') || '') ? query.get('ref').toUpperCase() : null
+    const rc = ref ? await one(`referral_codes?code=eq.${encodeURIComponent(ref)}&select=user_id`) : null
+    const u = rc ? await one(`profiles?id=eq.${rc.user_id}&select=full_name,username`) : null
     const name = u ? (u.full_name || u.username || '').trim().split(/\s+/)[0] : ''
     return {
       title: name ? `${name} invited you to Wanda` : 'Join Wanda',

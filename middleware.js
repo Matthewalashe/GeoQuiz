@@ -4,7 +4,7 @@
 // Search engines (Google, Bing…) are NOT intercepted: they render the real app and its content.
 // Everyone else passes straight through to the app.
 export const config = {
-  matcher: ['/', '/explore/:path*', '/business/:path*', '/brand/:path*', '/profile/:path*', '/pass/:path*', '/e/:path*',
+  matcher: ['/', '/explore/:path*', '/business/:path*', '/brand/:path*', '/profile/:path*', '/pass/:path*', '/e/:path*', '/i/:path*', '/invite',
     '/updates/:path*', '/book/:path*', '/auth', '/play', '/world', '/handymen', '/about', '/list-your-business', '/leaderboard', '/flyer', '/journey'],
 }
 
