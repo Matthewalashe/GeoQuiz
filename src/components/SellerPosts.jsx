@@ -120,9 +120,32 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
     let live = true
     supabase.from('business_listings').select('id, name, logo_url').eq('submitted_by', me).eq('status', 'approved')
       .then(({ data }) => { if (live) setShops(data || []) })
-    textRef.current?.focus()
-    return () => { live = false }
-  }, [open, me])
+    // focus once the sheet has settled, without scrolling the page (that's what made it jump)
+    const t = setTimeout(() => textRef.current?.focus({ preventScroll: true }), sheet ? 320 : 0)
+    return () => { live = false; clearTimeout(t) }
+  }, [open, me, sheet])
+
+  // the sheet: hold the page still, and fit the composer to the space above the keyboard
+  useEffect(() => {
+    if (!sheet) return undefined
+    const y = window.scrollY
+    const body = document.body
+    const prev = body.getAttribute('style') || ''
+    body.style.position = 'fixed'; body.style.top = `-${y}px`; body.style.left = '0'; body.style.right = '0'; body.style.overflow = 'hidden'
+    const vv = window.visualViewport
+    const fit = () => {
+      const h = vv ? vv.height : window.innerHeight
+      document.documentElement.style.setProperty('--up-vvh', `${Math.round(h)}px`)
+      document.documentElement.style.setProperty('--up-vvt', `${Math.round(vv ? vv.offsetTop : 0)}px`)
+    }
+    fit()
+    vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit)
+    return () => {
+      vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit)
+      body.setAttribute('style', prev); window.scrollTo(0, y)
+      document.documentElement.style.removeProperty('--up-vvh'); document.documentElement.style.removeProperty('--up-vvt')
+    }
+  }, [sheet])
 
   const photosRef = useRef(photos)
   useEffect(() => { photosRef.current = photos }, [photos])

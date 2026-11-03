@@ -1,15 +1,15 @@
 /* Shared Wanda UI primitives, black & white, gold only for highlights (see styles/brand.css) */
 
 .ui-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 4px 0 18px; }
-.ui-page-head h1 { margin: 0; font-size: clamp(1.5rem, 4.5vw, 2rem); font-weight: 900; letter-spacing: -0.025em; line-height: 1.1; color: var(--text); }
+.ui-page-head h1 { margin: 0; font-size: clamp(1.5rem, 4.5vw, 2rem); font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; color: var(--text); }
 .ui-page-head p { margin: 6px 0 0; color: var(--text-secondary); font-size: 0.95rem; max-width: 60ch; }
 .ui-page-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .ui-eyebrow { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 6px; }
 
 .ui-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 20px;
-  border-radius: 999px; border: 1px solid var(--border-strong, rgba(127, 127, 127, 0.35)); background: transparent; color: var(--text);
-  font: inherit; font-weight: 700; font-size: 0.95rem; text-decoration: none !important; cursor: pointer; transition: background 0.15s, border-color 0.15s;
+  border-radius: 12px; border: 1px solid var(--border-strong, rgba(127, 127, 127, 0.35)); background: transparent; color: var(--text);
+  font: inherit; font-weight: 600; font-size: 0.95rem; text-decoration: none !important; cursor: pointer; transition: background 0.15s, border-color 0.15s;
 }
 .ui-btn:hover { background: var(--primary-light); }
 .ui-btn--primary { background: var(--text); color: var(--bg) !important; border-color: var(--text); }

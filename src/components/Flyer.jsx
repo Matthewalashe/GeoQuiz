@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  CopyRegular, ArrowDownloadRegular, ShareRegular, ChatRegular, CompassNorthwestRegular, GlobeRegular, GamesRegular,
+  CopyRegular, ArrowDownloadRegular, ShareRegular, ChatRegular, LinkRegular, ImageRegular, QrCodeRegular, CompassNorthwestRegular, GlobeRegular, GamesRegular,
   CalendarRegular, StoreMicrosoftRegular, WrenchRegular, ImageMultipleRegular, MegaphoneRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
@@ -9,7 +9,7 @@ import { shareLink, copyText, toast } from '../lib/share.js'
 import { qrPng } from '../lib/qr.js'
 import { promoImage } from '../lib/promoImage.js'
 import QRCode from './ui/QRCode.jsx'
-import Mascot from './Mascot.jsx'
+import PrizeIcon from './PrizeIcon.jsx'
 import './flyer.css'
 
 const SITE = 'https://visitnaija.online'
@@ -24,7 +24,7 @@ const FEATURES = [
   [<ImageMultipleRegular key="8" />, 'Postcard album', 'Collect Nigeria’s landmarks as you play.'],
 ]
 
-const REWARDS = ['Shop vouchers', 'T-shirts', 'Face caps', 'Tote bags', 'Water bottles', 'Phone pouches', 'Phone stands', 'Power banks', 'Event tickets', 'Data', 'Cash prizes']
+const PRIZES = [['party', 'Launch party'], ['voucher', 'Shop vouchers'], ['shirt', 'T-shirts'], ['cap', 'Face caps'], ['tote', 'Tote bags'], ['bottle', 'Water bottles'], ['pouch', 'Phone pouches'], ['stand', 'Phone stands'], ['power', 'Power banks'], ['ticket', 'Event tickets'], ['data', 'Data'], ['cash', 'Cash prizes']]
 const REASONS = { not_found: 'That code doesn’t exist. Check it and try again.', self: 'That’s your own code.', already: 'You’ve already joined with a code.', not_new: 'Codes are for new accounts (in their first 14 days).', bad_code: 'Use 4 to 12 letters or numbers.', reserved: 'That code is reserved. Try another.', taken: 'Someone already has that code. Try another.', too_many: 'You’ve changed your code too many times.' }
 
 /** Invite & win: your promo code to copy, share and post, progress to 10, and a friend's code to enter. */
@@ -101,91 +101,108 @@ export default function Flyer() {
     setMine(friend.toUpperCase()); toast(`Done! You joined with ${data.name ? `${data.name}’s` : 'your friend’s'} code.`)
   }
 
+  const initials = (n) => n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()
   return (
     <div className="fl">
       <section className="fl-hero">
-        <Mascot mood="cheer" size={120} className="fl-dafe" />
-        <img src="/wanda-logo.png" alt="Wanda" className="fl-logo" />
-        <h1>Invite friends. Win big.</h1>
-        <p>Share your promo code. Get 10 friends to join and use Wanda to qualify, then earn more chances to win our launch party, Wanda merch and shop vouchers.</p>
+        <img src="/wanda-model-photo.png" alt="" className="fl-hero-img" />
+        <div className="fl-hero-text">
+          <span className="fl-kicker">Invite & win</span>
+          <h1>Bring your friends. Win great prizes.</h1>
+          <p>Share your promo code. When 10 friends join and use Wanda, you qualify, and every extra thing they do earns you more chances.</p>
+        </div>
       </section>
 
-      {me === undefined ? <div className="fl-goal" style={{ minHeight: 200 }} aria-busy="true" /> : !me ? (
-        <section className="fl-goal">
+      {me === undefined ? <div className="fl-card" style={{ minHeight: 220 }} aria-busy="true" /> : !me ? (
+        <section className="fl-card fl-signup">
           <h2>Get your promo code</h2>
-          <p>Sign up free and you’ll get a code of your own to share.</p>
-          <Link className="ui-btn ui-btn--gold" to="/auth?mode=signup&redirect=%2Finvite">Sign up to get your code</Link>
+          <p>Sign up free and you’ll get your own code to share.</p>
+          <Link className="ui-btn ui-btn--gold" to="/auth?mode=signup&redirect=%2Finvite">Sign up free</Link>
         </section>
       ) : (
-        <section className="fl-goal">
-          <span className="fl-label">Your promo code</span>
+        <section className="fl-card fl-mine">
+          <div className="fl-code-head">
+            <span>Your promo code</span>
+            {!editing && <button type="button" className="fl-text" onClick={() => { setDraft(code); setEditing(true) }}>Change</button>}
+          </div>
           {editing ? (
             <form className="fl-edit" onSubmit={saveCode}>
               <input value={draft} onChange={(e) => setDraft(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12))} aria-label="Your new code" autoCapitalize="characters" placeholder="TOLU25" />
-              <button className="ui-btn ui-btn--gold" disabled={busy || draft.length < 4}>{busy ? 'Saving…' : 'Save'}</button>
-              <button type="button" className="ui-btn fl-ghost" onClick={() => { setEditing(false); setMsg('') }}>Cancel</button>
+              <div><button className="ui-btn ui-btn--gold" disabled={busy || draft.length < 4}>{busy ? 'Saving…' : 'Save'}</button>
+                <button type="button" className="ui-btn ui-btn--ghost" onClick={() => { setEditing(false); setMsg('') }}>Cancel</button></div>
             </form>
           ) : (
-            <div className="fl-code"><b>{code}</b><button type="button" className="fl-text" onClick={() => { setDraft(code); setEditing(true) }}>Change</button></div>
+            <button type="button" className="fl-code" onClick={() => copyText(code, `Code ${code} copied`)} aria-label={`Copy your code ${code}`}>
+              <b>{code}</b><CopyRegular />
+            </button>
           )}
-          <div className="fl-actions">
-            <button type="button" className="ui-btn ui-btn--gold" onClick={() => copyText(code, `Code ${code} copied`)}><CopyRegular /> Copy code</button>
-            <button type="button" className="ui-btn fl-ghost" onClick={sharePromo}><ShareRegular /> Share</button>
-            <a className="ui-btn fl-ghost" href={whatsapp} target="_blank" rel="noopener noreferrer"><ChatRegular /> WhatsApp</a>
-            <button type="button" className="ui-btn fl-ghost" onClick={savePromo}><ArrowDownloadRegular /> Promo image</button>
+          <button type="button" className="ui-btn ui-btn--gold fl-share" onClick={sharePromo}><ShareRegular /> Share my code</button>
+          <div className="fl-tiles">
+            <a href={whatsapp} target="_blank" rel="noopener noreferrer"><ChatRegular /><span>WhatsApp</span></a>
+            <button type="button" onClick={() => copyText(link, 'Link copied')}><LinkRegular /><span>Copy link</span></button>
+            <button type="button" onClick={savePromo}><ImageRegular /><span>Promo image</span></button>
+            <button type="button" onClick={saveQr}><QrCodeRegular /><span>QR code</span></button>
           </div>
-          <button type="button" className="fl-link" onClick={() => copyText(link, 'Link copied')}>{link.replace('https://', '')} <CopyRegular /></button>
-          <div className="fl-progress" role="progressbar" aria-valuemin={0} aria-valuemax={10} aria-valuenow={Math.min(count, 10)} aria-label="Friends invited"><i style={{ width: `${Math.min(100, count * 10)}%` }} /></div>
-          <small>{count >= 10 ? 'You’ve reached 10! We’ll be in touch about your rewards.' : `${count} of 10 friends joined`}</small>
-          {joined.length > 0 && <p className="fl-joined">Joined with your code: {joined.slice(0, 8).map((j) => j.name.split(/\s+/)[0]).join(', ')}{joined.length > 8 ? ` and ${joined.length - 8} more` : ''}</p>}
+          <p className="fl-linktext">{link.replace('https://', '')}</p>
           {msg && <p className="fl-msg" role="alert">{msg}</p>}
         </section>
       )}
 
+      {me && (
+        <section className="fl-card">
+          <div className="fl-progress-head"><h2>{Math.min(count, 10)} of 10 friends</h2><span>{count >= 10 ? 'Qualified' : `${10 - count} to go`}</span></div>
+          <div className="fl-progress" role="progressbar" aria-valuemin={0} aria-valuemax={10} aria-valuenow={Math.min(count, 10)} aria-label="Friends invited"><i style={{ width: `${Math.min(100, count * 10)}%` }} /></div>
+          {joined.length > 0 ? (
+            <div className="fl-faces">
+              {joined.slice(0, 6).map((j, i) => <span key={i} title={j.name}>{initials(j.name)}</span>)}
+              <small>{joined.slice(0, 3).map((j) => j.name.split(/\s+/)[0]).join(', ')}{joined.length > 3 ? ` and ${joined.length - 3} more joined` : ' joined'}</small>
+            </div>
+          ) : <p className="fl-muted">No one has joined with your code yet. Share it to get started.</p>}
+          {standing && (
+            <div className="fl-stats">
+              <div><b>{standing.entries}</b><small>chances</small></div>
+              <div><b>{standing.active}</b><small>active friends</small></div>
+              <div><b>{standing.second}</b><small>their friends</small></div>
+            </div>
+          )}
+          {standing && <p className="fl-muted">{standing.qualified ? 'You qualify. Every extra chance counts.' : `${Math.max(0, 10 - standing.active)} more active ${10 - standing.active === 1 ? 'friend' : 'friends'} to qualify.`}</p>}
+        </section>
+      )}
+
       {me && !mine && isNew && (
-        <form className="fl-friend" onSubmit={useFriend}>
-          <b>Got a code from a friend?</b>
+        <form className="fl-card fl-friend" onSubmit={useFriend}>
+          <h2>Got a friend’s code?</h2>
           <div><input value={friend} onChange={(e) => setFriend(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16))} placeholder="Enter their code" aria-label="Your friend’s code" autoCapitalize="characters" />
             <button className="ui-btn" disabled={busy || friend.length < 4}>Use code</button></div>
         </form>
       )}
 
-      {standing && (
-        <section className="fl-standing">
-          <h2 className="fl-h">Your chances</h2>
-          <div className="fl-stats">
-            <span><b>{standing.entries}</b><small>chances</small></span>
-            <span><b>{standing.active}<i>/10</i></b><small>active friends</small></span>
-            <span><b>{standing.second}</b><small>friends of friends</small></span>
-          </div>
-          <p className={standing.qualified ? 'fl-ok' : ''}>{standing.qualified ? 'You qualify. Keep going: every extra chance counts.' : `Invite ${Math.max(0, 10 - standing.active)} more active ${10 - standing.active === 1 ? 'friend' : 'friends'} to qualify.`}</p>
-          <small className="fl-break">From your friends: {standing.events} created events · {standing.purchases} bought from shops · {standing.visits} planned visits · {standing.updates} posted updates · {standing.games} played games{standing.streaks ? ` · ${standing.streaks} leaderboard streaks` : ''}</small>
-        </section>
-      )}
-
-      <section className="fl-how">
-        <h2 className="fl-h">How it works</h2>
-        <ol>
-          <li><b>Share your code.</b> Copy it, send your link, or post your promo image on your status.</li>
-          <li><b>Friends sign up with it.</b> They enter your code at sign-up, or open your link.</li>
-          <li><b>Qualify with 10 active friends.</b> A friend counts once they use Wanda: play a game, RSVP, shop, plan a visit or post an update.</li>
-          <li><b>Earn more chances.</b> The more you do, the better your chance to win:
-            <ul>
-              <li>1 chance for each active friend you invite</li>
-              <li>1 chance for each friend <i>they</i> invite with their own code</li>
-              <li>+2 when a friend creates an event, +2 when they buy from a shop</li>
-              <li>+1 when a friend plans a visit to a place, posts an update or plays a game</li>
-              <li>+10 for every 5 days in a row that you or a friend tops the daily game leaderboard</li>
-            </ul>
-          </li>
-          <li><b>Win.</b> Winners get a launch party invite, plus Wanda merch or shop vouchers.</li>
+      <section className="fl-section">
+        <h2>How it works</h2>
+        <ol className="fl-steps">
+          <li><span>1</span><div><b>Share your code</b><p>Send your link, or post your promo image on your status.</p></div></li>
+          <li><span>2</span><div><b>Friends sign up with it</b><p>They enter your code at sign-up, or open your link.</p></div></li>
+          <li><span>3</span><div><b>Qualify with 10 active friends</b><p>A friend counts once they use Wanda: play, RSVP, shop, plan a visit or post an update.</p></div></li>
+          <li><span>4</span><div><b>Earn more chances</b><p>The more you and your friends do, the better your chance to win.</p></div></li>
         </ol>
+        <table className="fl-table">
+          <tbody>
+            <tr><td>Each active friend you invite</td><td>+1</td></tr>
+            <tr><td>Each friend <i>they</i> invite</td><td>+1</td></tr>
+            <tr><td>A friend creates an event</td><td>+2</td></tr>
+            <tr><td>A friend buys from a shop</td><td>+2</td></tr>
+            <tr><td>A friend plans a visit, posts an update or plays a game</td><td>+1</td></tr>
+            <tr><td>You or a friend tops the daily leaderboard 5 days in a row</td><td>+10</td></tr>
+          </tbody>
+        </table>
       </section>
 
-      <section className="fl-rewards">
-        <h2 className="fl-h">What you could win</h2>
-        <div>{REWARDS.map((r) => <span key={r}>{r}</span>)}</div>
-        <p className="fl-sub">Friends must sign up with your code and use Wanda. Accounts are checked before rewards are given, and the Wanda team confirms all winners.</p>
+      <section className="fl-section">
+        <h2>What you could win</h2>
+        <div className="fl-prizes">
+          {PRIZES.map(([k, l]) => <div key={k}><PrizeIcon name={k} /><span>{l}</span></div>)}
+        </div>
+        <p className="fl-muted">Friends must sign up with your code and use Wanda. Accounts are checked before rewards are given, and the Wanda team confirms all winners.</p>
       </section>
 
       <section className="fl-print">
