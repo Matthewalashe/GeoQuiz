@@ -5,7 +5,7 @@
 .ce-top { display: flex; align-items: center; gap: 10px; padding: 6px 0 10px; }
 .ce-top > span { display: flex; flex-direction: column; }
 .ce-top small { color: var(--text-secondary); font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; }
-.ce-top b { font-size: 1.05rem; font-weight: 900; }
+.ce-top b { font-size: 1.05rem; font-weight: 800; }
 .ce-icon { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--text); font-size: 20px; cursor: pointer; }
 .ce-icon:hover { background: var(--primary-light); }
 .ce-bar { height: 4px; border-radius: 4px; background: var(--surface-container); overflow: hidden; }
@@ -14,7 +14,7 @@
 .ce-step { display: grid; gap: 14px; padding-top: 20px; animation: ce-in 0.25s ease; }
 @keyframes ce-in { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .ce-step { animation: none; } }
-.ce-step h1 { margin: 0; font-size: clamp(1.5rem, 5vw, 1.9rem); font-weight: 900; letter-spacing: -0.03em; }
+.ce-step h1 { margin: 0; font-size: clamp(1.5rem, 5vw, 1.9rem); font-weight: 800; letter-spacing: -0.03em; }
 .ce-lead { margin: -4px 0 0; color: var(--text-secondary); line-height: 1.5; }
 .ce-subhead { margin-top: 8px; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-secondary); }
 
@@ -55,9 +55,9 @@ textarea.ce-in { resize: vertical; min-height: 84px; }
   background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer;
 }
 .ce-card svg { font-size: 24px; margin-bottom: 4px; }
-.ce-card b { font-size: 1rem; font-weight: 900; }
+.ce-card b { font-size: 1rem; font-weight: 800; }
 .ce-card small { color: var(--text-secondary); font-size: 0.84rem; line-height: 1.4; }
-.ce-card em { position: absolute; top: 12px; right: 12px; padding: 2px 8px; border-radius: 999px; background: var(--wanda-gold); color: var(--on-gold); font-style: normal; font-weight: 800; font-size: 0.68rem; }
+.ce-card em { position: absolute; top: 12px; right: 12px; padding: 2px 8px; border-radius: 999px; background: var(--wanda-gold); color: var(--on-gold); font-style: normal; font-weight: 800; font-size: 0.75rem; }
 .ce-card.on { border-color: var(--text); box-shadow: inset 0 0 0 1.5px var(--text); }
 .ce-card:disabled { opacity: 0.55; cursor: not-allowed; }
 .ce-money, .ce-f > .ce-money { display: flex; align-items: stretch; gap: 6px; }
@@ -69,7 +69,7 @@ textarea.ce-in { resize: vertical; min-height: 84px; }
 /* question builder */
 .cq { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--border-strong); border-radius: 18px; background: var(--surface); }
 .cq-top { display: flex; align-items: center; gap: 10px; }
-.cq-n { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--text); color: var(--bg); font-weight: 900; font-size: 0.85rem; }
+.cq-n { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--text); color: var(--bg); font-weight: 800; font-size: 0.85rem; }
 .cq-label { flex: 1; min-width: 0; padding: 10px 2px; border: 0; border-bottom: 2px solid var(--border-strong); background: transparent; color: var(--text); font: inherit; font-size: 1.02rem; font-weight: 800; }
 .cq-label:focus { outline: none; border-color: var(--wanda-gold); }
 .cq-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -102,8 +102,8 @@ textarea.ce-in { resize: vertical; min-height: 84px; }
 .ce-review img, .ce-review-blank { width: 110px; height: 138px; border-radius: 14px; object-fit: cover; }
 .ce-review-blank { display: grid; place-items: center; background: var(--wanda-gold-soft); font-size: 30px; }
 .ce-review > div { min-width: 0; display: grid; align-content: center; gap: 4px; }
-.ce-review small { color: var(--text-secondary); font-weight: 800; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; }
-.ce-review h2 { margin: 0; font-size: 1.25rem; font-weight: 900; line-height: 1.2; overflow-wrap: anywhere; }
+.ce-review small { color: var(--text-secondary); font-weight: 800; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.ce-review h2 { margin: 0; font-size: 1.25rem; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
 .ce-review p { margin: 0; color: var(--text-secondary); font-size: 0.9rem; }
 .ce-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
 .ce-sum div { padding: 12px 14px; border-radius: 14px; background: var(--surface-container); }
@@ -126,7 +126,7 @@ body:has(.ce-foot) .ui-toast { bottom: calc(150px + env(safe-area-inset-bottom, 
 .ce-done { display: grid; justify-items: center; gap: 14px; padding-top: 28px; text-align: center; }
 .ce .ce-burst { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: rgba(22, 163, 74, 0.14); color: #16a34a; font-size: 46px; animation: ce-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
 @keyframes ce-pop { from { transform: scale(0.3); opacity: 0; } }
-.ce-done h1 { margin: 0; font-size: 1.8rem; font-weight: 900; letter-spacing: -0.03em; }
+.ce-done h1 { margin: 0; font-size: 1.8rem; font-weight: 800; letter-spacing: -0.03em; }
 .ce-done .ce-lead { margin: 0; color: var(--text); font-weight: 800; font-size: 1.05rem; }
 .ce-done .ce-lead small { color: var(--text-secondary); font-weight: 600; font-size: 0.92rem; }
 .ce-qr { display: grid; justify-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 20px; border-radius: 24px; background: #0f1419; color: #fff; }
@@ -164,7 +164,7 @@ body:has(.ce-foot) .ui-toast { bottom: calc(150px + env(safe-area-inset-bottom, 
 /* ── Google Forms-style builder ── */
 .cq-help { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: 0.92rem; resize: vertical; }
 .cq--section { border-top: 6px solid var(--wanda-gold); background: var(--surface-container); }
-.cq-sec-tag { justify-self: start; padding: 3px 10px; border-radius: 999px; background: #0f1419; color: #fff; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.cq-sec-tag { justify-self: start; padding: 3px 10px; border-radius: 999px; background: #0f1419; color: #fff; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
 .cq--section .cq-label { font-size: 1.15rem; }
 .cq-num { flex: none; width: 22px; color: var(--text-secondary); font-weight: 700; font-size: 0.85rem; text-align: right; }
 .cq-opt--other span { flex: 1; color: var(--text-secondary); font-style: italic; font-size: 0.9rem; }

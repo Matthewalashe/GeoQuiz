@@ -526,7 +526,7 @@ export function PostCard({ post, me, liked: likedAtStart = false, detail = false
   return (
     <article className={`up-card ${detail ? 'up-card--detail' : ''}`}>
       <header className="up-head">
-        <Link to={a.to}><Avatar src={a.avatar} name={a.name} size={detail ? 48 : 42} /></Link>
+        <Link to={a.to} aria-label={a.name} tabIndex={-1}><Avatar src={a.avatar} name={a.name} size={detail ? 48 : 42} /></Link>
         <div className="up-who">
           <Link to={a.to} className="up-name">{a.name}{a.verified && <CheckmarkStarburstFilled className="up-verified" aria-label="Verified" />}</Link>
           <span className="up-sub">

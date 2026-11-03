@@ -5,7 +5,7 @@
   color: var(--text); text-align: center;
 }
 .pt i { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--bg); font-size: 26px; font-style: normal; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
-.pt small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+.pt small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
 .pt--sm i { width: 40px; height: 40px; font-size: 20px; }
 .pt--lg i { width: 76px; height: 76px; font-size: 38px; }
 .pt--lg small { font-size: 0.8rem; }

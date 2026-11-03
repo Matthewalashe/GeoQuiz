@@ -153,7 +153,7 @@
 /* /updates and /updates/:id */
 .up-page { max-width: 640px; margin: 0 auto; padding: 16px 16px 6rem; }
 .up-page-head { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
-.up-page-head h1 { margin: 0; font-size: clamp(1.5rem, 4.5vw, 1.9rem); font-weight: 900; letter-spacing: -0.025em; }
+.up-page-head h1 { margin: 0; font-size: clamp(1.5rem, 4.5vw, 1.9rem); font-weight: 800; letter-spacing: -0.025em; }
 .up-page-head p { margin: 2px 0 0; color: var(--text-secondary); font-size: 0.92rem; }
 .up-join { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: var(--text); color: var(--bg); }
 .up-join div { flex: 1; min-width: 0; }
@@ -227,7 +227,7 @@
 
 /* GIFs and stickers in updates and comments */
 .up-gif-btn { border: 0; background: none; font: inherit; cursor: pointer; }
-.up-gif-ico { display: inline-grid; place-items: center; height: 20px; padding: 0 5px; border: 2px solid currentColor; border-radius: 5px; font-size: 0.68rem; font-weight: 900; letter-spacing: 0.04em; }
+.up-gif-ico { display: inline-grid; place-items: center; height: 20px; padding: 0 5px; border: 2px solid currentColor; border-radius: 5px; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.04em; }
 .up-compose-gif { max-width: 420px; }
 .up-compose-gif .mv { border-radius: 14px; }
 .up-media-btn { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: none; color: var(--text-secondary); font-size: 20px; cursor: pointer; }

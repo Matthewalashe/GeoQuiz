@@ -1,7 +1,7 @@
 /* Profile completeness (ProfileProgress.jsx) */
 .pp2 { display: grid; gap: 10px; padding: 16px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
 .pp2-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.pp2-head b { font-size: 1rem; font-weight: 900; }
+.pp2-head b { font-size: 1rem; font-weight: 800; }
 .pp2-head small { color: var(--text-secondary); font-size: 0.82rem; font-weight: 700; }
 .pp2-bar { height: 8px; border-radius: 8px; background: var(--surface-container); overflow: hidden; }
 .pp2-bar i { display: block; height: 100%; border-radius: 8px; background: var(--wanda-gold); transition: width 0.5s ease; }

@@ -4,7 +4,7 @@
 .dbo-avatar { position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; }
 .dbo-avatar > span { position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--text); color: var(--bg); border: 2px solid var(--surface); font-size: 12px; }
 .dbo-who { min-width: 0; }
-.dbo-who h2 { margin: 0; font-size: 1.3rem; font-weight: 900; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dbo-who h2 { margin: 0; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dbo-who small { display: block; color: var(--text-secondary); font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dbo-level { margin-top: 8px; }
 .dbo-level span { display: block; color: var(--text-secondary); font-size: 0.8rem; }
@@ -35,7 +35,7 @@
 .mev-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .mev-row .ui-btn { min-height: 44px; }
 .mev-sec { display: grid; gap: 10px; }
-.mev-sec h3 { margin: 0; font-size: 1.05rem; font-weight: 900; }
+.mev-sec h3 { margin: 0; font-size: 1.05rem; font-weight: 800; }
 .mev-sec .de-empty a { color: var(--text); font-weight: 700; }
 .mev-card { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); color: var(--text) !important; text-decoration: none !important; }
 .mev-card.is-off { opacity: 0.7; }
@@ -45,7 +45,7 @@
 .mev-main > span:not(.mev-thumb) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .mev-main b { font-size: 1rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mev-main small { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 0.84rem; }
-.mev-chip { padding: 2px 8px; border-radius: 999px; background: var(--surface-container); color: var(--text); font-style: normal; font-weight: 800; font-size: 0.72rem; }
+.mev-chip { padding: 2px 8px; border-radius: 999px; background: var(--surface-container); color: var(--text); font-style: normal; font-weight: 800; font-size: 0.75rem; }
 .mev-chip.live { background: rgba(22, 163, 74, 0.14); color: #15803d; }
 .mev-chip.off { background: rgba(185, 28, 28, 0.12); color: #b91c1c; }
 .mev-go { flex: none; font-size: 18px; color: var(--text-secondary); }
@@ -63,7 +63,7 @@ a.user-nav-item, a.user-sidebar-profile { text-decoration: none; color: var(--te
 .mev-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .mev-kpis > span { display: grid; gap: 2px; padding: 12px 14px; border-radius: 16px; background: var(--surface-container); }
 .mev-kpis > span svg { font-size: 18px; color: var(--text-secondary); }
-.mev-kpis b { font-size: 1.35rem; font-weight: 900; letter-spacing: -0.02em; }
+.mev-kpis b { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
 .mev-kpis small { color: var(--text-secondary); font-size: 0.8rem; }
 .mev-kpis > span.hot { background: var(--wanda-gold); color: #0f1419; }
 .mev-kpis > span.hot svg, .mev-kpis > span.hot small { color: #0f1419; }

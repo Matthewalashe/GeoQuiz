@@ -19,7 +19,7 @@
   border: 1px solid var(--border, rgba(0, 0, 0, 0.12)); border-radius: 14px;
 }
 .wt-balance small { color: var(--text-secondary, #536471); font-size: 0.8rem; }
-.wt-balance b { font-size: 1.35rem; font-weight: 900; }
+.wt-balance b { font-size: 1.35rem; font-weight: 800; }
 .wt-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .wt-chip {
   padding: 10px 0; border-radius: 999px; border: 1px solid var(--border, rgba(0, 0, 0, 0.15));
@@ -67,7 +67,7 @@
 }
 .wt-pack:hover:not(:disabled) { border-color: var(--wanda-gold-strong, #d9a900); }
 .wt-pack:disabled { opacity: 0.6; cursor: wait; }
-.wt-pack-coins { display: inline-flex; align-items: center; gap: 6px; font-size: 1.15rem; font-weight: 900; }
+.wt-pack-coins { display: inline-flex; align-items: center; gap: 6px; font-size: 1.15rem; font-weight: 800; }
 .wt-pack-price { color: var(--text-secondary, #536471); font-weight: 700; font-size: 0.9rem; }
 .wt-ok { color: #00a36c; font-weight: 700; font-size: 0.9rem; margin: 10px 0 0; }
 .wt-linkbtn { margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--text, #0f1419); cursor: pointer; }

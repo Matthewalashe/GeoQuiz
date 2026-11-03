@@ -26,11 +26,11 @@
 .ex-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
 .ex-theme { display: grid; gap: 6px; padding: 6px; border-radius: 16px; border: 2px solid transparent; background: none; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
 .ex-theme.on { border-color: var(--text); }
-.ex-theme small { display: grid; color: var(--text-secondary); font-size: 0.72rem; line-height: 1.3; padding: 0 2px; }
+.ex-theme small { display: grid; color: var(--text-secondary); font-size: 0.75rem; line-height: 1.3; padding: 0 2px; }
 .ex-theme small b { color: var(--text); font-size: 0.82rem; }
 .ex-mini { position: relative; display: grid; align-content: space-between; aspect-ratio: 3 / 4; padding: 10px; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18); }
 .ex-mini i { width: 22px; height: 4px; border-radius: 2px; }
-.ex-mini b { font-size: 0.72rem; font-weight: 900; line-height: 1.1; }
+.ex-mini b { font-size: 0.75rem; font-weight: 800; line-height: 1.1; }
 .ex-mini-qr { justify-self: end; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 6px; background: #fff; color: #0f1419; font-size: 20px; border: 1px solid transparent; }
 .ex-mini--upload { place-items: center; align-content: center; background: var(--surface-container); color: var(--text-secondary); font-size: 26px; box-shadow: none; border: 2px dashed var(--border-strong, var(--border)); }
 .ex-upload { cursor: pointer; }
@@ -57,7 +57,7 @@
 .ex-seg svg { font-size: 15px; }
 .ex-invite-row { display: flex; gap: 8px; }
 .ex-invite-row .ce-in { flex: 1; min-width: 0; margin: 0; }
-.ex-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: var(--wanda-gold-soft, rgba(245, 197, 24, 0.2)); font-size: 0.74rem; font-weight: 800; }
+.ex-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: var(--wanda-gold-soft, rgba(245, 197, 24, 0.2)); font-size: 0.75rem; font-weight: 800; }
 
 /* team (Manage event) */
 .ex-team { display: grid; gap: 48px; max-width: 560px; }

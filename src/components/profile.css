@@ -10,12 +10,12 @@
 .pf-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: -44px; }
 .pf-avatar {
   width: 96px; height: 96px; border-radius: 50%; border: 4px solid var(--bg); overflow: hidden; flex: none;
-  display: grid; place-items: center; background: var(--text); color: var(--bg); font-size: 2.2rem; font-weight: 900;
+  display: grid; place-items: center; background: var(--text); color: var(--bg); font-size: 2.2rem; font-weight: 800;
 }
 .pf-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .pf-actions { display: flex; gap: 8px; padding-bottom: 4px; flex-wrap: wrap; justify-content: flex-end; }
 .pf-actions .ui-btn { min-height: 40px; padding: 0 16px; }
-.pf-name { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; font-size: 1.45rem; font-weight: 900; letter-spacing: -0.02em; }
+.pf-name { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; }
 .pf-verified { color: var(--wanda-gold-strong); flex: none; }
 .pf-handle { margin: 0; color: var(--text-secondary); }
 .pf-bio { margin: 10px 0 0; line-height: 1.5; white-space: pre-line; }
@@ -27,7 +27,7 @@
 .pf-wallet-item { flex: 1; display: grid; gap: 2px; text-align: left; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
 .pf-wallet-item:hover { border-color: var(--border-strong); }
 .pf-wallet-item small { color: var(--text-secondary); font-weight: 700; font-size: 0.78rem; }
-.pf-wallet-item b { font-size: 1.15rem; font-weight: 900; }
+.pf-wallet-item b { font-size: 1.15rem; font-weight: 800; }
 .pf-wallet-more { width: 44px; display: grid; place-items: center; border-radius: 14px; border: 1px solid var(--border); color: var(--text) !important; }
 
 .pf .ui-seg { margin: 18px 0 8px; }
@@ -53,28 +53,28 @@
 .pf-games-hero { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 20px; background: #0f1419; color: #fff; }
 .pf-games-hero > span { flex: 1; min-width: 0; display: grid; gap: 4px; }
 .pf-games-hero small { color: rgba(255, 255, 255, 0.7); font-size: 0.8rem; }
-.pf-games-hero small:first-child { color: var(--wanda-gold); font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; }
-.pf-games-hero b { font-size: 1.5rem; font-weight: 900; }
+.pf-games-hero small:first-child { color: var(--wanda-gold); font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.75rem; }
+.pf-games-hero b { font-size: 1.5rem; font-weight: 800; }
 .pf-games-bar { height: 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
 .pf-games-bar i { display: block; height: 100%; background: var(--wanda-gold); border-radius: 8px; }
 .pf-games-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
 .pf-games-stats span { display: grid; justify-items: center; gap: 2px; padding: 12px 6px; border-radius: 16px; border: 1px solid var(--border); }
 .pf-games-stats svg { font-size: 18px; color: var(--text-secondary); }
-.pf-games-stats b { font-size: 1.15rem; font-weight: 900; }
-.pf-games-stats small { color: var(--text-secondary); font-size: 0.74rem; font-weight: 700; }
+.pf-games-stats b { font-size: 1.15rem; font-weight: 800; }
+.pf-games-stats small { color: var(--text-secondary); font-size: 0.75rem; font-weight: 700; }
 .pf-games-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .pf-games-actions .ui-btn { min-height: 44px; }
 
 /* edit profile (ProfileEdit.jsx), like X */
 .pe { max-width: 640px; margin: 0 auto; padding-bottom: 40px; color: var(--text); }
 .pe-head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); }
-.pe-head b { flex: 1; font-size: 1.15rem; font-weight: 900; }
+.pe-head b { flex: 1; font-size: 1.15rem; font-weight: 800; }
 .pe-head .ui-btn { min-height: 36px; padding: 0 18px; }
 .pe-cover { position: relative; display: grid; place-items: center; width: 100%; height: clamp(130px, 30vw, 200px); border: 0; padding: 0; background: #0f1419 center / cover no-repeat; cursor: pointer; }
 .pe-cam { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(15, 20, 25, 0.6); color: #fff; font-size: 22px; backdrop-filter: blur(4px); }
 .pe-avatar {
   position: relative; display: grid; place-items: center; width: 104px; height: 104px; margin: -52px 0 0 16px; padding: 0;
-  border-radius: 50%; border: 4px solid var(--bg); overflow: hidden; background: #0f1419; color: #fff; font: inherit; font-size: 2.4rem; font-weight: 900; cursor: pointer;
+  border-radius: 50%; border: 4px solid var(--bg); overflow: hidden; background: #0f1419; color: #fff; font: inherit; font-size: 2.4rem; font-weight: 800; cursor: pointer;
 }
 .pe-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .pe-avatar .pe-cam { position: absolute; }

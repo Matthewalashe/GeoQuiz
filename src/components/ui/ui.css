@@ -4,7 +4,7 @@
 .ui-page-head h1 { margin: 0; font-size: clamp(1.5rem, 4.5vw, 2rem); font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; color: var(--text); }
 .ui-page-head p { margin: 6px 0 0; color: var(--text-secondary); font-size: 0.95rem; max-width: 60ch; }
 .ui-page-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.ui-eyebrow { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 6px; }
+.ui-eyebrow { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 6px; }
 
 .ui-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 20px;
@@ -28,7 +28,7 @@
 .ui-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 56px 20px; max-width: 420px; margin: 0 auto; }
 .ui-empty-mark { color: var(--text); margin-bottom: 18px; }
 .ui-empty-icon { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-container); color: var(--text); font-size: 28px; margin-bottom: 16px; }
-.ui-empty h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 900; letter-spacing: -0.02em; color: var(--text); }
+.ui-empty h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; color: var(--text); }
 .ui-empty p { margin: 0 0 20px; color: var(--text-secondary); line-height: 1.5; }
 
 .ui-seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--surface-container); max-width: 100%; overflow-x: auto; scrollbar-width: none; }

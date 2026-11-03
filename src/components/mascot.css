@@ -20,7 +20,7 @@
 .mm-intro-inner { display: grid; justify-items: center; gap: 10px; text-align: center; }
 .mm-intro .mascot { animation: mm-drive-in 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 .mm-intro small { color: #F5C518; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.8rem; animation: mm-rise 0.4s 0.2s both; }
-.mm-intro b { font-size: clamp(2rem, 9vw, 3rem); font-weight: 900; letter-spacing: -0.03em; animation: mm-rise 0.4s 0.3s both; }
+.mm-intro b { font-size: clamp(2rem, 9vw, 3rem); font-weight: 800; letter-spacing: -0.03em; animation: mm-rise 0.4s 0.3s both; }
 @keyframes mm-drive-in { from { transform: translateX(-60vw) rotate(-8deg); } }
 @keyframes mm-rise { from { opacity: 0; transform: translateY(14px); } }
 @keyframes mm-intro-out { to { opacity: 0; transform: translateY(-30px); visibility: hidden; } }
@@ -43,7 +43,7 @@
 }
 .coinfx-label {
   position: absolute; left: 50%; top: 42%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px;
-  padding: 10px 18px; border-radius: 999px; background: #0f1419; color: #F5C518; font-weight: 900; font-size: 1.3rem;
+  padding: 10px 18px; border-radius: 999px; background: #0f1419; color: #F5C518; font-weight: 800; font-size: 1.3rem;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3); animation: coinfx-label 1.6s ease both;
 }
 .coinfx-label.minus { color: #fff; background: #b91c1c; }
@@ -75,7 +75,7 @@
 .ml-road { width: 170px; height: 6px; margin-top: -6px; border-radius: 6px; overflow: hidden; background: color-mix(in srgb, currentColor 14%, transparent); }
 .ml-road i { display: block; height: 100%; width: 300%; background: repeating-linear-gradient(90deg, #F5C518 0 22px, transparent 22px 40px); animation: ml-road 0.6s linear infinite; }
 @keyframes ml-road { to { transform: translateX(-40px); } }
-.ml-title { margin-top: 6px; font-size: 1.15rem; font-weight: 900; }
+.ml-title { margin-top: 6px; font-size: 1.15rem; font-weight: 800; }
 .ml-sub { color: var(--text-secondary); font-size: 0.9rem; }
 .ml--dark .ml-sub { color: rgba(255, 255, 255, 0.7); }
 .ml-bar { width: 200px; height: 8px; border-radius: 8px; overflow: hidden; background: color-mix(in srgb, currentColor 14%, transparent); }

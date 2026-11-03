@@ -48,7 +48,7 @@ h1, h2, h3, h4 { font-weight: 800; letter-spacing: -0.02em; }
 ::selection { background: var(--wanda-gold); color: var(--on-gold); }
 /* form controls use the app font (browsers default them to the system font) */
 input, select, textarea, button { font-family: inherit; }
-:focus-visible { outline: 2px solid var(--wanda-gold-strong); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; box-shadow: 0 0 0 6px rgba(245, 197, 24, 0.45); }
 
 /* ── Buttons & chips: pills, black primary ───────────────────────────── */
 .btn-primary, .play-start-btn {
@@ -73,7 +73,7 @@ input, select, textarea, button { font-family: inherit; }
   .tab-brand { display: flex; align-items: center; gap: 10px; padding: 10px 14px 18px; text-decoration: none !important; color: var(--text); }
   .tab-brand img { width: 34px; height: 34px; object-fit: contain; }
   [data-theme="dark"] .tab-brand img { filter: invert(1); }
-  .tab-brand b { font-size: 1.25rem; font-weight: 900; letter-spacing: 0.04em; }
+  .tab-brand b { font-size: 1.25rem; font-weight: 800; letter-spacing: 0.04em; }
   .tab-desktop { display: flex !important; }
   .tab-item { font-size: 1.05rem !important; padding: 11px 16px !important; border-radius: 999px !important; }
   .tab-item .tab-label { font-size: 1.05rem !important; }
@@ -113,7 +113,7 @@ input, select, textarea, button { font-family: inherit; }
 .ph-world:hover .ph-world-img { transform: scale(1.04); }
 .ph-world::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(5, 8, 12, 0.92) 0%, rgba(5, 8, 12, 0.7) 45%, rgba(5, 8, 12, 0.05) 100%); }
 .ph-world-body { padding: 2.2rem; display: flex; flex-direction: column; justify-content: center; gap: 0.75rem; }
-.ph-badge { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--wanda-gold); color: var(--on-gold); font-size: 0.75rem; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; }
+.ph-badge { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--wanda-gold); color: var(--on-gold); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
 .ph-world h1 { margin: 0; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.02; color: #fff; }
 .ph-world p { margin: 0; max-width: 460px; color: rgba(255, 255, 255, 0.82); font-size: 1rem; line-height: 1.5; }
 .ph-world-feats { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; }
@@ -123,7 +123,7 @@ input, select, textarea, button { font-family: inherit; }
 .ph-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 18px 0 0; }
 .ph-stat { padding: 14px 16px; border-radius: var(--radius-card); border: 1px solid var(--border); background: var(--surface); text-decoration: none !important; color: var(--text); }
 .ph-stat small { display: block; color: var(--text-secondary); font-size: 0.78rem; font-weight: 600; }
-.ph-stat b { font-size: 1.4rem; font-weight: 900; }
+.ph-stat b { font-size: 1.4rem; font-weight: 800; }
 .ph-stat--gold b { color: var(--wanda-gold-strong); }
 .ph-stat--btn { font: inherit; text-align: left; cursor: pointer; }
 .ph-stat--btn:hover { border-color: var(--wanda-gold-strong); }
@@ -141,7 +141,7 @@ input, select, textarea, button { font-family: inherit; }
 .ph-card-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s; }
 .ph-card:hover .ph-card-img img { transform: scale(1.05); }
 .ph-card-icon { position: absolute; left: 12px; bottom: 12px; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--surface); color: var(--text); font-size: 1.25rem; box-shadow: var(--shadow-sm); }
-.ph-card-level { position: absolute; right: 10px; top: 10px; padding: 3px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 0.7rem; font-weight: 700; }
+.ph-card-level { position: absolute; right: 10px; top: 10px; padding: 3px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 0.75rem; font-weight: 700; }
 .ph-card-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
 .ph-card-body h3 { margin: 0; font-size: 1.08rem; }
 .ph-card-body p { margin: 0; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.4; }
@@ -170,8 +170,8 @@ input, select, textarea, button { font-family: inherit; }
   background: radial-gradient(800px 260px at 0% 0%, var(--wanda-gold-soft), transparent 70%), var(--surface-container);
 }
 .bd-brandhero img, .bd-brandhero-ini { width: 92px; height: 92px; border-radius: 22px; object-fit: cover; background: #fff; flex: none; box-shadow: var(--shadow); }
-.bd-brandhero-ini { display: grid; place-items: center; font-size: 2.2rem; font-weight: 900; background: var(--text); color: var(--bg); }
-.bd-brandhero small { display: block; color: var(--text-secondary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.72rem; }
+.bd-brandhero-ini { display: grid; place-items: center; font-size: 2.2rem; font-weight: 800; background: var(--text); color: var(--bg); }
+.bd-brandhero small { display: block; color: var(--text-secondary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.75rem; }
 
 /* ── Photo overlays: these were solid fills that hid every hero photo ─── */
 .ld-hero-overlay { background: linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0) 32%) !important; }
@@ -225,3 +225,18 @@ html, body { overflow-x: clip; }
 .vmark, .bz-verified, .ed-verified, .ho-verified, .pf-verified, .up-verified, .cv-verified, .xp-verified, .evc-vmark {
   color: var(--verified-gold) !important; flex: none; width: 1.05em; height: 1.05em; margin-left: 4px; vertical-align: -0.14em;
 }
+
+/* ── Accessibility basics: tap targets, readable labels, motion ── */
+.header-logo { min-width: 44px; min-height: 44px; }
+.header-signin { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 10px; font-size: 0.875rem; }
+.auth-pw-toggle { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; }
+.lb2-game-chip, .disc-cat-chip, .disc-view-btn, .disc-sort-btn { min-height: 38px; }
+.ed .ed-link, .ed .ed-more { min-height: 32px; padding-top: 4px; padding-bottom: 4px; }
+.tab-label { font-size: 0.75rem; }
+.xp-search { min-width: 0; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+.up-name { display: inline-flex; align-items: center; min-height: 28px; }
+.up-head a, .up-who a { min-height: 24px; display: inline-flex; align-items: center; }
+.disc-checkin-btn { min-height: 40px; }

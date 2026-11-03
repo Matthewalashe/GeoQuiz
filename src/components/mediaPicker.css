@@ -4,7 +4,7 @@
 @keyframes mp-up { from { transform: translateY(40px); opacity: 0; } }
 @media (min-width: 700px) { .mp-scrim { align-items: center; } .mp { border-radius: 22px; } }
 .mp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.mp-top b { font-weight: 900; font-size: 1.05rem; }
+.mp-top b { font-weight: 800; font-size: 1.05rem; }
 .mp-tabs { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--surface-container); }
 .mp-tabs button { padding: 6px 16px; border: 0; border-radius: 999px; background: none; color: var(--text-secondary); font: inherit; font-weight: 800; cursor: pointer; }
 .mp-tabs button.on { background: var(--bg); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
@@ -22,11 +22,11 @@
 .mp-sticker:hover { background: var(--surface-container); transform: scale(1.05); }
 .mp-sticker img { width: 100%; height: 100%; object-fit: contain; }
 .mp-empty { margin: 24px 0; text-align: center; color: var(--text-secondary); }
-.mp-credit { text-align: right; color: var(--text-secondary); font-size: 0.7rem; }
+.mp-credit { text-align: right; color: var(--text-secondary); font-size: 0.75rem; }
 
 /* a GIF or sticker shown in a comment, message or update */
 .mv { position: relative; display: block; width: 100%; overflow: hidden; }
 .mv img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .mv--gif { border-radius: 14px; background: var(--surface-container); }
 .mv--sticker img { object-fit: contain; }
-.mv-tag { position: absolute; left: 6px; bottom: 6px; padding: 1px 6px; border-radius: 4px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 0.66rem; font-weight: 800; font-style: normal; }
+.mv-tag { position: absolute; left: 6px; bottom: 6px; padding: 1px 6px; border-radius: 4px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 0.75rem; font-weight: 800; font-style: normal; }

@@ -74,7 +74,7 @@
 .rc-line { position: relative; }
 .rc-line svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
 .rc-grid { stroke: var(--border); stroke-width: 1; }
-.rc-tick { fill: var(--text-secondary); font-size: 11px; font-family: inherit; }
+.rc-tick { fill: var(--text-secondary); font-size: 12px; font-family: inherit; }
 .rc-area { fill: var(--rc-mark); opacity: 0.1; }
 .rc-path { fill: none; stroke: var(--rc-mark); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .rc-cross { stroke: var(--border-strong); stroke-width: 1; }

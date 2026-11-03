@@ -47,8 +47,8 @@
 .lb-photo-del, .lb-photo-edit { top: 6px; width: 28px; height: 28px; font-size: 15px; }
 .lb-photo-del { right: 6px; }
 .lb-photo-edit { right: 38px; }
-.lb-photo-first { left: 6px; bottom: 6px; padding: 3px 8px; font-size: 0.68rem; font-weight: 700; }
-.lb-cover-tag { position: absolute; left: 6px; bottom: 6px; padding: 3px 8px; border-radius: 999px; background: #F5C518; color: #0f1419; font-style: normal; font-size: 0.68rem; font-weight: 800; }
+.lb-photo-first { left: 6px; bottom: 6px; padding: 3px 8px; font-size: 0.75rem; font-weight: 700; }
+.lb-cover-tag { position: absolute; left: 6px; bottom: 6px; padding: 3px 8px; border-radius: 999px; background: #F5C518; color: #0f1419; font-style: normal; font-size: 0.75rem; font-weight: 800; }
 .lb-photo-add { border-radius: 12px !important; background: none; font: inherit; }
 .bs-ok { flex: none; margin-left: auto; color: #16a34a; font-size: 18px; }
 .bs-file { flex-wrap: wrap; }

@@ -1,7 +1,7 @@
 .wl { display: block; color: inherit; overflow: visible; }
 .wl-stroke { fill: none; stroke: currentColor; stroke-width: 118; stroke-linecap: round; stroke-linejoin: round; }
 .wl-dot { fill: currentColor; transform-box: fill-box; transform-origin: center; }
-.wl-word { fill: currentColor; font-family: 'Public Sans', 'Arial Black', system-ui, sans-serif; font-weight: 900; font-size: 172px; letter-spacing: 16px; }
+.wl-word { fill: currentColor; font-family: 'Public Sans', 'Arial Black', system-ui, sans-serif; font-weight: 800; font-size: 172px; letter-spacing: 16px; }
 .wl-sheen { fill: none; stroke: #F5C518; stroke-width: 38; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 0.09 1.2; stroke-dashoffset: 0.09; opacity: 0; }
 
 @media (prefers-reduced-motion: no-preference) {

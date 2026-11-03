@@ -10,7 +10,7 @@
 }
 
 .ms-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; position: sticky; top: 0; background: var(--bg); z-index: 2; }
-.ms-head h1 { margin: 0; font-size: 1.4rem; font-weight: 900; letter-spacing: -0.02em; }
+.ms-head h1 { margin: 0; font-size: 1.4rem; font-weight: 800; letter-spacing: -0.02em; }
 
 .ms-list { display: grid; }
 .ms-row {
@@ -29,9 +29,9 @@
 .ms-row-top b { display: flex; align-items: center; gap: 4px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ms-row-top small { color: var(--text-secondary); flex: none; }
 .ms-preview { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92rem; }
-.ms-row--unread .ms-row-top b { font-weight: 900; }
+.ms-row--unread .ms-row-top b { font-weight: 800; }
 .ms-row--unread .ms-preview { color: var(--text); font-weight: 600; }
-.ms-badge { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--wanda-gold); color: var(--on-gold); font-size: 0.72rem; font-weight: 900; display: grid; place-items: center; }
+.ms-badge { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--wanda-gold); color: var(--on-gold); font-size: 0.75rem; font-weight: 800; display: grid; place-items: center; }
 .ms-skel .ms-avatar, .ms-skel i { background: var(--surface-container); animation: bz-pulse 1.2s ease-in-out infinite; }
 .ms-skel > span:last-child { flex: 1; }
 .ms-skel i { display: block; height: 11px; border-radius: 6px; width: 55%; margin: 6px 0; }
@@ -91,9 +91,9 @@
 .cv-bubble--mine { background: var(--text); color: var(--bg); }
 .cv-row--tail .cv-bubble--mine { border-bottom-left-radius: 20px; border-bottom-right-radius: 6px; }
 .cv-bubble--official { box-shadow: inset 0 0 0 1.5px var(--wanda-gold); }
-.cv-official { font-size: 0.72rem; font-weight: 800; color: var(--wanda-gold-strong); margin-bottom: 2px; }
+.cv-official { font-size: 0.75rem; font-weight: 800; color: var(--wanda-gold-strong); margin-bottom: 2px; }
 .cv-text { white-space: pre-wrap; }
-.cv-meta { display: inline-flex; align-items: center; gap: 3px; float: right; margin: 6px 0 -2px 10px; font-size: 0.7rem; opacity: 0.65; }
+.cv-meta { display: inline-flex; align-items: center; gap: 3px; float: right; margin: 6px 0 -2px 10px; font-size: 0.75rem; opacity: 0.65; }
 .cv-ticks--seen { color: var(--wanda-gold); opacity: 1; }
 .cv-bubble--mine .cv-ticks--seen { color: var(--wanda-gold); }
 .cv-failed { align-self: flex-end; display: flex; align-items: center; gap: 4px; margin: -4px 0 8px auto; border: 0; background: none; color: var(--red); font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; }

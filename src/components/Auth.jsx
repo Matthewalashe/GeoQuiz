@@ -540,7 +540,7 @@ export default function Auth() {
               <div className="auth-pw-wrap">
                 <input type={showPw ? 'text' : 'password'} placeholder="Aa1! (upper, lower, number, symbol)" value={formData.password}
                   onChange={e => update('password', e.target.value)} required minLength={6} />
-                <button type="button" className="auth-pw-toggle" onClick={() => setShowPw(!showPw)} tabIndex={-1}>
+                <button type="button" className="auth-pw-toggle" onClick={() => setShowPw(!showPw)} aria-label={showPw ? 'Hide password' : 'Show password'} aria-pressed={showPw}>
                   {showPw ? <EyeOffRegular fontSize={18} /> : <EyeRegular fontSize={18} />}
                 </button>
               </div>

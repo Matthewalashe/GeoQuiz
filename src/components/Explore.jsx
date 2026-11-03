@@ -148,17 +148,17 @@ export default function Explore() {
           <input type="search" placeholder="Search places, food, shops…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search places" />
           {search && <button className="xp-clear" onClick={() => setSearch('')} aria-label="Clear search"><DismissRegular /></button>}
         </label>
-        <button className={`xp-icon ${nearMe ? 'on' : ''}`} onClick={toggleNearMe} disabled={locating} aria-pressed={nearMe} title="Sort by distance from me">
+        <button className={`xp-icon ${nearMe ? 'on' : ''}`} onClick={toggleNearMe} disabled={locating} aria-pressed={nearMe} title="Sort by distance from me" aria-label="Sort by distance from me">
           <MyLocationRegular />
         </button>
-        <button className="xp-icon" onClick={() => setView((v) => (v === 'list' ? 'map' : 'list'))} title={view === 'list' ? 'Map view' : 'Grid view'}>
+        <button className="xp-icon" onClick={() => setView((v) => (v === 'list' ? 'map' : 'list'))} title={view === 'list' ? 'Map view' : 'Grid view'} aria-label={view === 'list' ? 'Show map' : 'Show grid'}>
           {view === 'list' ? <MapRegular /> : <GridRegular />}
         </button>
       </div>
 
-      <div className="xp-chips" role="tablist" aria-label="Categories">
+      <div className="xp-chips" role="group" aria-label="Categories">
         {GROUPS.map((g, i) => [
-          <button key={g.id} role="tab" aria-selected={group === g.id} className={group === g.id ? 'on' : ''} onClick={() => pickGroup(g.id)}>
+          <button key={g.id} type="button" aria-pressed={group === g.id} className={group === g.id ? 'on' : ''} onClick={() => pickGroup(g.id)}>
             {g.icon}{g.label}
           </button>,
           i === 1 && <Link key="market" to="/market" className="xp-chip-link"><StoreMicrosoftRegular />Marketplace</Link>,

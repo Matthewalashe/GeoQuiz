@@ -2,7 +2,7 @@
 .mo-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .mo-card { display: grid; gap: 6px; align-content: start; padding: 18px; border-radius: var(--radius-card); border: 1px solid var(--border); background: var(--surface); }
 .mo-card small { color: var(--text-secondary); font-weight: 700; font-size: 0.8rem; }
-.mo-card b { font-size: 1.9rem; font-weight: 900; letter-spacing: -0.02em; }
+.mo-card b { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; }
 .mo-card p { margin: 0 0 8px; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.45; }
 .mo-card .ui-btn { justify-self: start; }
 .mo-card--coins { background: linear-gradient(160deg, var(--wanda-gold-soft), transparent 70%), var(--surface); }
@@ -23,7 +23,7 @@
 .mo-order-top { display: flex; justify-content: space-between; gap: 12px; }
 .mo-order-top > span:first-child { display: grid; min-width: 0; }
 .mo-order-top small { color: var(--text-secondary); }
-.mo-amount { font-weight: 900; font-size: 1.1rem; }
+.mo-amount { font-weight: 800; font-size: 1.1rem; }
 .mo-order-detail { margin: 0; color: var(--text-secondary); font-size: 0.9rem; }
 .mo-order-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .mo-order-foot > small { color: var(--text-secondary); }
