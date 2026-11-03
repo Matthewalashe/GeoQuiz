@@ -2571,8 +2571,7 @@ function AdminMessagesSection({ session }) {
   const [newsTested, setNewsTested] = useState(false)
   const [topRef, setTopRef] = useState(null)
   useEffect(() => {
-    supabase.from('profiles').select('id, username, full_name, referral_count').gt('referral_count', 0).order('referral_count', { ascending: false }).limit(25)
-      .then(({ data }) => setTopRef(data || []), () => setTopRef([]))
+    supabase.rpc('campaign_board').then(({ data }) => setTopRef(data || []), () => setTopRef([]))
   }, [])
 
   async function sendNews(mode) {
@@ -2684,11 +2683,11 @@ function AdminMessagesSection({ session }) {
 
       {/* Invite campaign */}
       <div className="admin-card" style={{ marginBottom: '1.5rem' }}>
-        <h3 style={{ marginBottom: '0.75rem' }}>Invite campaign: top inviters</h3>
-        <p style={{ fontSize: '0.82rem', color: 'var(--admin-text-sub)', marginBottom: '0.75rem' }}>Invite 10 friends to win a launch party invite and merch. Check the invited accounts are real before sending rewards.</p>
+        <h3 style={{ marginBottom: '0.75rem' }}>Invite campaign: most chances</h3>
+        <p style={{ fontSize: '0.82rem', color: 'var(--admin-text-sub)', marginBottom: '0.75rem' }}>Qualify with 10 active friends. Chances come from active friends, their friends, their activity and leaderboard streaks. Check the accounts are real before choosing winners.</p>
         {topRef === null ? <p style={{ fontSize: '0.85rem' }}>Loading…</p> : topRef.length === 0 ? <p style={{ fontSize: '0.85rem' }}>No invites yet.</p> : (
           <ol style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.88rem', lineHeight: 1.7 }}>
-            {topRef.map((u) => <li key={u.id}>{u.full_name || u.username || 'User'}{u.username ? ` (@${u.username})` : ''}: <b>{u.referral_count}</b>{u.referral_count >= 10 ? ' · reached 10' : ''}</li>)}
+            {topRef.map((u) => <li key={u.user_id}>{u.name || 'User'}{u.username ? ` (@${u.username})` : ''}: <b>{u.standing?.entries ?? 0} chances</b> · {u.standing?.active ?? 0} active of {u.standing?.invited ?? 0} invited{u.standing?.qualified ? ' · qualifies' : ''}</li>)}
           </ol>
         )}
       </div>

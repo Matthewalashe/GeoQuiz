@@ -40,6 +40,7 @@ export default function Flyer() {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const [isNew, setIsNew] = useState(false)
+  const [standing, setStanding] = useState(null)
 
   const load = async () => {
     const { data } = await supabase.auth.getSession()
@@ -53,6 +54,7 @@ export default function Flyer() {
     setMine(p?.referred_by || null)
     setMe({ ...user, name: (p?.full_name || p?.username || '').trim().split(/\s+/)[0] })
     supabase.rpc('my_referrals').then(({ data: r }) => setJoined(r || []), () => {})
+    supabase.rpc('campaign_standing').then(({ data: c }) => setStanding(c || null), () => {})
   }
   useEffect(() => { if (supabase) Promise.resolve().then(load) }, [])
 
@@ -105,7 +107,7 @@ export default function Flyer() {
         <Mascot mood="cheer" size={120} className="fl-dafe" />
         <img src="/wanda-logo.png" alt="Wanda" className="fl-logo" />
         <h1>Invite friends. Win big.</h1>
-        <p>Share your promo code. When 10 friends join Wanda with it, you get an invite to our launch party and Wanda merch.</p>
+        <p>Share your promo code. Get 10 friends to join and use Wanda to qualify, then earn more chances to win our launch party, Wanda merch and shop vouchers.</p>
       </section>
 
       {me === undefined ? <div className="fl-goal" style={{ minHeight: 200 }} aria-busy="true" /> : !me ? (
@@ -148,10 +150,42 @@ export default function Flyer() {
         </form>
       )}
 
+      {standing && (
+        <section className="fl-standing">
+          <h2 className="fl-h">Your chances</h2>
+          <div className="fl-stats">
+            <span><b>{standing.entries}</b><small>chances</small></span>
+            <span><b>{standing.active}<i>/10</i></b><small>active friends</small></span>
+            <span><b>{standing.second}</b><small>friends of friends</small></span>
+          </div>
+          <p className={standing.qualified ? 'fl-ok' : ''}>{standing.qualified ? 'You qualify. Keep going: every extra chance counts.' : `Invite ${Math.max(0, 10 - standing.active)} more active ${10 - standing.active === 1 ? 'friend' : 'friends'} to qualify.`}</p>
+          <small className="fl-break">From your friends: {standing.events} created events · {standing.purchases} bought from shops · {standing.visits} planned visits · {standing.updates} posted updates · {standing.games} played games{standing.streaks ? ` · ${standing.streaks} leaderboard streaks` : ''}</small>
+        </section>
+      )}
+
+      <section className="fl-how">
+        <h2 className="fl-h">How it works</h2>
+        <ol>
+          <li><b>Share your code.</b> Copy it, send your link, or post your promo image on your status.</li>
+          <li><b>Friends sign up with it.</b> They enter your code at sign-up, or open your link.</li>
+          <li><b>Qualify with 10 active friends.</b> A friend counts once they use Wanda: play a game, RSVP, shop, plan a visit or post an update.</li>
+          <li><b>Earn more chances.</b> The more you do, the better your chance to win:
+            <ul>
+              <li>1 chance for each active friend you invite</li>
+              <li>1 chance for each friend <i>they</i> invite with their own code</li>
+              <li>+2 when a friend creates an event, +2 when they buy from a shop</li>
+              <li>+1 when a friend plans a visit to a place, posts an update or plays a game</li>
+              <li>+10 for every 5 days in a row that you or a friend tops the daily game leaderboard</li>
+            </ul>
+          </li>
+          <li><b>Win.</b> Winners get a launch party invite, plus Wanda merch or shop vouchers.</li>
+        </ol>
+      </section>
+
       <section className="fl-rewards">
         <h2 className="fl-h">What you could win</h2>
         <div>{REWARDS.map((r) => <span key={r}>{r}</span>)}</div>
-        <p className="fl-sub">Launch party invite plus Wanda merch or a voucher for shops on Wanda, for everyone who reaches 10. Friends must sign up with your code. Rewards are confirmed by the Wanda team.</p>
+        <p className="fl-sub">Friends must sign up with your code and use Wanda. Accounts are checked before rewards are given, and the Wanda team confirms all winners.</p>
       </section>
 
       <section className="fl-print">

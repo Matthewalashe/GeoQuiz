@@ -148,7 +148,7 @@ begin
   update profiles set referred_by = v where id = v_user;
   begin
     insert into notifications (user_id, type, title, body, link)
-    values (v_ref, 'info', 'Someone joined with your code', 'You’ve invited ' || v_count || case when v_count = 1 then ' person' else ' people' end || ' to Wanda. Invite 10 to win a launch party invite, Wanda merch and shop vouchers.', '/invite');
+    values (v_ref, 'info', 'Someone joined with your code', 'You’ve invited ' || v_count || case when v_count = 1 then ' person' else ' people' end || ' to Wanda. Get 10 active friends to qualify, and earn more chances to win.', '/invite');
   exception when others then null; end;
   return jsonb_build_object('success', true, 'count', v_count, 'name', (select coalesce(full_name, username) from profiles where id = v_ref));
 end $$;
@@ -167,3 +167,85 @@ grant execute on function public.my_referrals() to authenticated;
 
 -- counts rebuilt from the referral records
 update public.profiles p set referral_count = (select count(*) from public.referrals r where r.referrer_id = p.id);
+
+-- ═══ The invite campaign: who qualifies, and how many chances each person has ═══
+-- Qualify: at least 10 friends who joined with your code AND used Wanda (any activity below).
+-- Chances:
+--   1 for each active friend you invited
+--   1 for each active friend THEY invited (your "second level")
+--   for each friend you invited: +2 if they created an event, +2 if they bought from a shop,
+--     +1 if they planned a visit to a place (tapped Directions), +1 if they posted an Update, +1 if they played a game
+--   +10 for every 5 days in a row that you, or a friend you invited, topped the daily game leaderboard
+create or replace function public.campaign_activity(p_user uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'event', exists (select 1 from events where organizer_id = p_user),
+    'purchase', exists (select 1 from business_orders where buyer_id = p_user and status = 'paid'),
+    'visit', exists (select 1 from analytics_events where user_id = p_user and feature = 'place.directions'),
+    'update', exists (select 1 from seller_posts where user_id = p_user),
+    'game', exists (select 1 from game_scores where user_id = p_user),
+    'rsvp', exists (select 1 from event_rsvps where user_id = p_user)
+  )
+$$;
+
+-- each run of 5 days in a row as the day's top scorer (all games added up)
+create or replace function public.leaderboard_streaks(p_user uuid) returns integer
+language sql stable security definer set search_path = public as $$
+  with daily as (
+    select (created_at at time zone 'Africa/Lagos')::date d, user_id, sum(score) total from game_scores group by 1, 2
+  ), tops as (
+    select d, user_id from (select d, user_id, rank() over (partition by d order by total desc) r from daily) x where r = 1
+  ), mine as (
+    select d, d - (row_number() over (order by d))::int grp from tops where user_id = p_user
+  )
+  select coalesce(sum(floor(n / 5.0)), 0)::int from (select count(*) n from mine group by grp) runs
+$$;
+
+create or replace function public.campaign_standing_of(p_user uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare r record; a jsonb; v_direct int := 0; v_active int := 0; v_second int := 0; v_bonus int := 0; v_streaks int; v_entries int;
+  n_event int := 0; n_purchase int := 0; n_visit int := 0; n_update int := 0; n_game int := 0;
+begin
+  for r in select referred_id from referrals where referrer_id = p_user loop
+    v_direct := v_direct + 1;
+    a := campaign_activity(r.referred_id);
+    if (a->>'event')::boolean or (a->>'purchase')::boolean or (a->>'visit')::boolean or (a->>'update')::boolean or (a->>'game')::boolean or (a->>'rsvp')::boolean then
+      v_active := v_active + 1;
+    end if;
+    if (a->>'event')::boolean then n_event := n_event + 1; end if;
+    if (a->>'purchase')::boolean then n_purchase := n_purchase + 1; end if;
+    if (a->>'visit')::boolean then n_visit := n_visit + 1; end if;
+    if (a->>'update')::boolean then n_update := n_update + 1; end if;
+    if (a->>'game')::boolean then n_game := n_game + 1; end if;
+  end loop;
+  select count(*) into v_second from referrals r2
+    where r2.referrer_id in (select referred_id from referrals where referrer_id = p_user);
+  v_bonus := n_event * 2 + n_purchase * 2 + n_visit + n_update + n_game;
+  select coalesce(sum(leaderboard_streaks(u)), 0) into v_streaks
+    from (select p_user u union all select referred_id from referrals where referrer_id = p_user) people;
+  v_entries := v_active + v_second + v_bonus + v_streaks * 10;
+  return jsonb_build_object('invited', v_direct, 'active', v_active, 'second', v_second, 'qualified', v_active >= 10,
+    'entries', v_entries, 'events', n_event, 'purchases', n_purchase, 'visits', n_visit, 'updates', n_update, 'games', n_game, 'streaks', v_streaks);
+end $$;
+revoke execute on function public.campaign_standing_of(uuid) from public, anon, authenticated;
+revoke execute on function public.campaign_activity(uuid) from public, anon, authenticated;
+revoke execute on function public.leaderboard_streaks(uuid) from public, anon, authenticated;
+
+-- your own standing
+create or replace function public.campaign_standing() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select case when auth.uid() is null then null else campaign_standing_of(auth.uid()) end
+$$;
+grant execute on function public.campaign_standing() to authenticated;
+
+-- admins: everyone with an invite, most chances first
+create or replace function public.campaign_board() returns table (user_id uuid, name text, username text, standing jsonb)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not exists (select 1 from profiles where id = auth.uid() and role = 'admin') then raise exception 'admins only' using errcode = '42501'; end if;
+  return query
+    select p.id, coalesce(p.full_name, p.username), p.username, campaign_standing_of(p.id)
+    from profiles p where exists (select 1 from referrals r where r.referrer_id = p.id)
+    order by (campaign_standing_of(p.id)->>'entries')::int desc limit 100;
+end $$;
+grant execute on function public.campaign_board() to authenticated;

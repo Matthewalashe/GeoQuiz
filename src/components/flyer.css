@@ -61,3 +61,14 @@
 .fl-friend input { flex: 1 1 200px; min-width: 0; min-height: 46px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 1.1rem; font-weight: 700; letter-spacing: 2px; }
 .fl-rewards > div { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .fl-rewards span { padding: 8px 14px; border-radius: 999px; background: var(--surface-container); font-weight: 600; font-size: 0.92rem; }
+.fl-standing, .fl-how { margin: 0 0 20px; }
+.fl-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+.fl-stats span { display: grid; gap: 2px; padding: 14px; border-radius: 14px; background: var(--surface-container); }
+.fl-stats b { font-size: 1.7rem; font-weight: 900; line-height: 1.1; }
+.fl-stats b i { font-style: normal; font-size: 1rem; color: var(--text-secondary); }
+.fl-stats small { color: var(--text-secondary); font-size: 0.86rem; }
+.fl-standing p { margin: 0 0 6px; font-weight: 600; }
+.fl-standing p.fl-ok { color: #15803d; }
+.fl-break { color: var(--text-secondary); line-height: 1.5; }
+.fl-how ol { margin: 0; padding-left: 22px; display: grid; gap: 12px; line-height: 1.5; }
+.fl-how ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; color: var(--text-secondary); }
