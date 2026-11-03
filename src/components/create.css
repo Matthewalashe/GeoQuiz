@@ -119,7 +119,7 @@ textarea.ce-in { resize: vertical; min-height: 84px; }
 @media (min-width: 1024px) { .ce-foot { bottom: 16px; border: 1px solid var(--border); border-radius: 20px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12); } }
 .ce-foot .ui-btn { min-height: 50px; padding: 0 22px; font-size: 1rem; justify-content: center; }
 .ce-foot .ui-btn:last-child { flex: 1; max-width: 320px; }
-.ce-foot .is-blocked { opacity: 0.6; }
+.ce-foot .is-blocked { opacity: 1; }
 body:has(.ce-foot) .ui-toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 
 /* published */

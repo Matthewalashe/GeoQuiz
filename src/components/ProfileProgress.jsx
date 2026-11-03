@@ -26,7 +26,7 @@ export function ProgressCard({ items, title }) {
         <b>{title} is {s.percent}% complete</b>
         <small>{s.done} of {s.total} done</small>
       </div>
-      <div className="pp2-bar" role="progressbar" aria-valuenow={s.percent} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${s.percent}%` }} /></div>
+      <div className="pp2-bar" role="progressbar" aria-label="Profile complete" aria-valuenow={s.percent} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${s.percent}%` }} /></div>
       {s.next && (
         <p className="pp2-next">
           <span>Next: {s.next.label.charAt(0).toLowerCase() + s.next.label.slice(1)}</span>

@@ -2,7 +2,7 @@
 // Everything is synthesised (no audio files): drums, shaker, bells, talking drum, bass, chords
 // and a melody, sequenced on a 16-step grid with a look-ahead scheduler for steady timing.
 
-import { getAudioContext, holdPlaybackChannel } from './device.js'
+import { getAudioContext, holdPlaybackChannel, setAudioSession } from './device.js'
 
 let ctx = null
 let master = null
@@ -203,6 +203,7 @@ export function startMusic(gameType = 'default') { // eslint-disable-line no-unu
     genre = getMusicGenre()
     step = 0; bar = 0; nextTime = c.currentTime + 0.05
     playing = true
+    setAudioSession('playback')
     holdPlaybackChannel(true)
     schedule()
     timer = setInterval(schedule, 25)
@@ -214,6 +215,7 @@ export function startMusic(gameType = 'default') { // eslint-disable-line no-unu
 /** Stop the music (fades out quickly). */
 export function stopMusic() {
   playing = false
+  setAudioSession('ambient')
   holdPlaybackChannel(false)
   if (timer) { clearInterval(timer); timer = null }
   if (master && ctx) {

@@ -50,7 +50,7 @@ export default function PushPrompt({ signedIn }) {
         <b>Don’t miss a thing</b>
         <small>{show === 'install'
           ? 'On iPhone: tap Share, then “Add to Home Screen”. Open Wanda from there to get notifications.'
-          : 'Get likes, replies, messages and payments on your phone, even when Wanda is closed.'}</small>
+          : 'Get alerts for messages, orders and replies.'}</small>
         <div className="pp-row">
           {show === 'off' && <button type="button" className="ui-btn ui-btn--primary" onClick={turnOn}><AlertOnRegular /> Turn on</button>}
           <button type="button" className="ui-btn" onClick={later}>{show === 'install' ? 'Got it' : 'Not now'}</button>

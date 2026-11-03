@@ -5,7 +5,8 @@
 .pf-top { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 12px; padding: 6px 8px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); }
 .pf-top > div { display: grid; line-height: 1.2; }
 .pf-top small { color: var(--text-secondary); }
-.pf-cover { height: clamp(120px, 28vw, 200px); background: var(--text) center / cover no-repeat; }
+.pf-cover { height: clamp(120px, 28vw, 200px); background: radial-gradient(120% 140% at 85% 0%, rgba(245, 197, 24, 0.55), transparent 60%), linear-gradient(135deg, #F7EFD6, #EFE4C4); background-position: center; background-size: cover; background-repeat: no-repeat; }
+[data-theme="dark"] .pf-cover:not([style*="url"]) { background: radial-gradient(120% 140% at 85% 0%, rgba(245, 197, 24, 0.35), transparent 60%), #1C2126; }
 .pf-body { padding: 0 16px; }
 .pf-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: -44px; }
 .pf-avatar {
@@ -70,11 +71,11 @@
 .pe-head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); }
 .pe-head b { flex: 1; font-size: 1.15rem; font-weight: 800; }
 .pe-head .ui-btn { min-height: 36px; padding: 0 18px; }
-.pe-cover { position: relative; display: grid; place-items: center; width: 100%; height: clamp(130px, 30vw, 200px); border: 0; padding: 0; background: #0f1419 center / cover no-repeat; cursor: pointer; }
+.pe-cover { position: relative; display: grid; place-items: center; width: 100%; height: clamp(130px, 30vw, 200px); border: 0; padding: 0; background: radial-gradient(120% 140% at 85% 0%, rgba(245, 197, 24, 0.55), transparent 60%), linear-gradient(135deg, #F7EFD6, #EFE4C4); background-position: center; background-size: cover; background-repeat: no-repeat; cursor: pointer; color: #11161A; }
 .pe-cam { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(15, 20, 25, 0.6); color: #fff; font-size: 22px; backdrop-filter: blur(4px); }
 .pe-avatar {
   position: relative; display: grid; place-items: center; width: 104px; height: 104px; margin: -52px 0 0 16px; padding: 0;
-  border-radius: 50%; border: 4px solid var(--bg); overflow: hidden; background: #0f1419; color: #fff; font: inherit; font-size: 2.4rem; font-weight: 800; cursor: pointer;
+  border-radius: 50%; border: 4px solid var(--bg); overflow: hidden; background: var(--surface-container); color: var(--text); font: inherit; font-size: 2.4rem; font-weight: 800; cursor: pointer;
 }
 .pe-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .pe-avatar .pe-cam { position: absolute; }

@@ -240,3 +240,7 @@ html, body { overflow-x: clip; }
 .up-name { display: inline-flex; align-items: center; min-height: 28px; }
 .up-head a, .up-who a { min-height: 24px; display: inline-flex; align-items: center; }
 .disc-checkin-btn { min-height: 40px; }
+.user-signout-btn .user-nav-label, .user-signout-btn { color: #b91c1c; }
+.pp2-toggle, .mg-view, .mg-textbtn, .fl-text { min-height: 32px; display: inline-flex; align-items: center; }
+/* plain <small> never shrinks below 12px */
+small { font-size: max(0.75rem, 80%); }

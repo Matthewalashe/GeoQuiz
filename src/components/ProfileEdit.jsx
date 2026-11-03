@@ -105,7 +105,7 @@ export default function ProfileEdit() {
       <div className="pe-form">
         {error && <p className="pe-err" role="alert">{error}</p>}
         {Field({ k: 'full_name', label: 'Name' })}
-        {Field({ k: 'username', label: 'Username', hint: 'Letters, numbers, dots and underscores. People find you as @username.' })}
+        {Field({ k: 'username', label: 'Username', hint: 'People find you as @username.' })}
         {Field({ k: 'bio', label: 'Bio', multiline: true })}
         {Field({ k: 'location', label: 'Location' })}
         {Field({ k: 'website', label: 'Website', type: 'url' })}

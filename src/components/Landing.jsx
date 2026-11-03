@@ -21,7 +21,6 @@ import './home.css'
  */
 const DEFAULT_FEATURED = [
   { title: 'Discover Lagos', subtitle: 'Places, food and hidden gems', cta: 'Explore', link: '/explore', img: '/images/sites/nike-art_image_1.jpg' },
-  { title: 'Play real Lagos in 3D', subtitle: 'Drive a danfo past real landmarks', cta: 'Play', link: '/world', img: '/images/world-cover.jpg' },
   { title: 'Open a shop', subtitle: 'Get found, chat and get paid', cta: 'Get started', link: '/list-your-business', img: '/images/sites/bungalow-ikoyi_image_1.jpg' },
 ]
 
@@ -226,16 +225,6 @@ export default function Landing({ session, profile }) {
             })}
         </div>
       </Section>
-
-      <Link to="/world" className="ho-world">
-        <img src="/images/world-cover.jpg" alt="" loading="lazy" />
-        <span className="ho-world-text">
-          <small>Wanda World</small>
-          <b>Play real Lagos in 3D</b>
-          <span>Drive a danfo, collect postcards and find Wanda shops on every street.</span>
-        </span>
-        <span className="ho-world-cta">Play <ArrowRightRegular /></span>
-      </Link>
 
       <Section title="Popular places" link="/explore">
         <div className="ho-row">

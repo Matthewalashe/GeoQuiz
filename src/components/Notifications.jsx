@@ -86,7 +86,7 @@ export default function Notifications({ session }) {
       {push === 'off' && (
         <button className="nt-push" onClick={async () => setPush(await enablePush())}>
           <AlertOnRegular />
-          <span><b>Turn on notifications</b><small>Get likes, replies, messages and payments on your phone, even when Wanda is closed.</small></span>
+          <span><b>Turn on notifications</b><small>Get alerts for messages, orders and replies.</small></span>
           <span className="ui-btn ui-btn--primary">Turn on</span>
         </button>
       )}

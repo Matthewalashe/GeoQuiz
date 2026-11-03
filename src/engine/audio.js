@@ -1,8 +1,9 @@
 // Wanda Audio Engine: Web Audio API (Duolingo-inspired, no external files)
-import { getAudioContext, haptic } from './device.js'
+import { getAudioContext, haptic, inGame } from './device.js'
 
 // one context shared with the music (see device.js for why)
 function getCtx() {
+  if (!inGame()) throw new Error('Sound is for the games')
   const c = getAudioContext()
   if (!c) throw new Error('Web Audio is not available')
   return c

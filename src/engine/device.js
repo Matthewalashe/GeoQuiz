@@ -14,21 +14,30 @@ let ctx = null
 let primed = false
 let silentEl = null
 
+// Sound belongs to the games. Elsewhere Wanda stays silent, so someone's music keeps playing.
+const GAME_PATHS = /^\/(game|quiz|pindrop|pinpoint|trivia|postcards|world|challenge|results|journey)(\/|$)/
+export const inGame = () => typeof window !== 'undefined' && GAME_PATHS.test(window.location.pathname)
+
+/** How the phone should mix Wanda's sound: "ambient" plays alongside other apps; "playback" only while game music plays. */
+export function setAudioSession(type) {
+  try { if (typeof navigator !== 'undefined' && navigator.audioSession) navigator.audioSession.type = type } catch { /* older browsers */ }
+}
+
 const isIOS = () => typeof navigator !== 'undefined'
   && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
 
 /** The one audio context for the app. */
 export function getAudioContext() {
   if (!AudioCtx) return null
-  if (!ctx) ctx = new AudioCtx({ latencyHint: 'interactive' })
+  if (!ctx) { setAudioSession('ambient'); ctx = new AudioCtx({ latencyHint: 'interactive' }) }
   if (ctx.state === 'suspended') ctx.resume().catch(() => {})
   return ctx
 }
 
 function wake() {
+  if (!inGame()) return // outside the games, a tap never touches audio
   const c = getAudioContext()
   if (!c) return
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch { /* older browsers */ }
   if (!primed) {
     // a silent sample inside the first tap unlocks audio on older iPhones
     try {
