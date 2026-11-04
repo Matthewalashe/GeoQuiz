@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useLayoutEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   DeleteRegular, ImageRegular, SendFilled, DismissRegular, ShareRegular, ArrowDownloadRegular, CopyRegular,
@@ -107,8 +107,6 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
   const close = () => (sheet ? onClose?.() : setOpen(false))
   const [body, setBody] = useState(readDraft)
   const [photos, setPhotos] = useState([]) // [{ file, url }]
-  const [gif, setGif] = useState(null) // a GIF replaces photos, like X
-  const [picker, setPicker] = useState(false)
   const [shops, setShops] = useState([])
   const [shopId, setShopId] = useState('')
   const [posting, setPosting] = useState(false)
@@ -120,10 +118,17 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
     let live = true
     supabase.from('business_listings').select('id, name, logo_url').eq('submitted_by', me).eq('status', 'approved')
       .then(({ data }) => { if (live) setShops(data || []) })
-    // focus once the sheet has settled, without scrolling the page (that's what made it jump)
-    const t = setTimeout(() => textRef.current?.focus({ preventScroll: true }), sheet ? 320 : 0)
-    return () => { live = false; clearTimeout(t) }
-  }, [open, me, sheet])
+    return () => { live = false }
+  }, [open, me])
+
+  // focus in the same tap that opened the composer: the keyboard and the sheet arrive together,
+  // and nothing moves afterwards (a late focus made phones open the keyboard on their own and shift the page)
+  useLayoutEffect(() => {
+    if (!open || !me) return
+    const t = textRef.current; if (!t) return
+    t.focus({ preventScroll: true })
+    const end = t.value.length; t.setSelectionRange(end, end)
+  }, [open, me])
 
   // the sheet: hold the page still, and fit the composer to the space above the keyboard
   useEffect(() => {
@@ -133,17 +138,25 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
     const prev = body.getAttribute('style') || ''
     body.style.position = 'fixed'; body.style.top = `-${y}px`; body.style.left = '0'; body.style.right = '0'; body.style.overflow = 'hidden'
     const vv = window.visualViewport
+    const root = document.documentElement
+    // only the height follows the keyboard; the sheet itself never moves. If the phone pans the
+    // page anyway, put it straight back.
+    let raf = 0
     const fit = () => {
-      const h = vv ? vv.height : window.innerHeight
-      document.documentElement.style.setProperty('--up-vvh', `${Math.round(h)}px`)
-      document.documentElement.style.setProperty('--up-vvt', `${Math.round(vv ? vv.offsetTop : 0)}px`)
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        const h = Math.round(vv ? vv.height : window.innerHeight)
+        if (root.style.getPropertyValue('--up-vvh') !== `${h}px`) root.style.setProperty('--up-vvh', `${h}px`)
+        if (vv && vv.offsetTop > 0) window.scrollTo(0, 0)
+      })
     }
     fit()
     vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit)
     return () => {
+      cancelAnimationFrame(raf)
       vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit)
       body.setAttribute('style', prev); window.scrollTo(0, y)
-      document.documentElement.style.removeProperty('--up-vvh'); document.documentElement.style.removeProperty('--up-vvt')
+      root.style.removeProperty('--up-vvh')
     }
   }, [sheet])
 
@@ -197,24 +210,20 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
 
   async function submit(e) {
     e.preventDefault()
-    if (posting || (!body.trim() && !photos.length && !gif)) return
+    if (posting || (!body.trim() && !photos.length)) return
     setPosting(true); setError(null)
     try {
-      let images, imageMeta
-      if (gif) { images = [gif.url]; imageMeta = [gif.w && gif.h ? { w: gif.w, h: gif.h } : null] }
-      else {
-        ;[images, imageMeta] = await Promise.all([
-          Promise.all(photos.map((p) => uploadPostImage(me, p.file))),
-          Promise.all(photos.map((p) => imageSize(p.file))),
-        ])
-      }
+      const [images, imageMeta] = await Promise.all([
+        Promise.all(photos.map((p) => uploadPostImage(me, p.file))),
+        Promise.all(photos.map((p) => imageSize(p.file))),
+      ])
       const row = await createPost({ listingId: shopId || null, userId: me, body, images, imageMeta })
       const shop = shops.find((s) => s.id === shopId)
       onPosted?.({ ...row, profiles: profile ? { id: me, ...profile } : null, business_listings: shop || null })
       trackFeature('updates.post', { photo: photos.length, shop: !!shopId })
       edit('')
       photos.forEach((p) => URL.revokeObjectURL(p.url))
-      setPhotos([]); setGif(null); close()
+      setPhotos([]); close()
       toast('Update posted')
     } catch (err) {
       setError(err.message)
@@ -234,7 +243,7 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
   }
 
   const left = 500 - body.length
-  const canPost = !posting && (!!body.trim() || photos.length > 0 || !!gif)
+  const canPost = !posting && (!!body.trim() || photos.length > 0)
   const form = (
     <form className={`up-compose ${sheet ? 'up-compose--sheet' : ''}`} onSubmit={submit} onClick={(e) => e.stopPropagation()}>
       {sheet && (
@@ -243,6 +252,7 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
           <button className="up-post" disabled={!canPost}>{posting ? (photos.length ? 'Uploading…' : 'Posting…') : 'Post'}</button>
         </div>
       )}
+      <div className="up-compose-scroll">
       <div className="up-compose-top">
         <Avatar src={profile?.avatar_url} name={name} />
         <textarea
@@ -254,13 +264,6 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
         {!sheet && <button type="button" className="up-x" aria-label="Close" onClick={close}><DismissRegular /></button>}
       </div>
 
-      {gif && (
-        <div className="up-compose-photo up-compose-gif">
-          <MediaView media={gif} max={420} />
-          <button type="button" aria-label="Remove GIF" onClick={() => setGif(null)}><DismissRegular /></button>
-        </div>
-      )}
-      {picker && <MediaPicker only="gif" onPick={(m) => { setGif(m); setError(null) }} onClose={() => setPicker(false)} />}
 
       {photos.length > 0 && (
         <div className={`up-compose-photos n${photos.length}`}>
@@ -285,17 +288,15 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
       )}
 
       {error && <p className="up-error" role="alert">{error}</p>}
+      </div>
 
       <div className="up-compose-bar">
-        <label className={`up-tool ${photos.length >= MAX_PHOTOS || gif ? 'off' : ''}`} aria-label={photos.length ? `Add photos (${photos.length} of ${MAX_PHOTOS})` : 'Add photos'}>
+        <label className={`up-tool ${photos.length >= MAX_PHOTOS ? 'off' : ''}`} aria-label={photos.length ? `Add photos (${photos.length} of ${MAX_PHOTOS})` : 'Add photos'}>
           <ImageRegular />
           {/* accept lists types as well as image/*: some installed (PWA) pickers on Android hide gallery apps for image/* alone */}
           <input type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.heic" multiple hidden disabled={photos.length >= MAX_PHOTOS}
             onChange={(e) => { const fs = [...(e.target.files || [])]; e.target.value = ''; pick(fs) }} />
         </label>
-        <button type="button" className={`up-tool up-gif-btn ${photos.length ? 'off' : ''}`} aria-label="Add a GIF" onClick={() => setPicker(true)} disabled={photos.length > 0}>
-          <span className="up-gif-ico">GIF</span>
-        </button>
         <span className="up-bar-gap" />
         {body.length > 0 && (
           <span className={`up-ring ${left <= 0 ? 'full' : left <= 20 ? 'warn' : ''}`} aria-label={`${left} characters left`} role="img">

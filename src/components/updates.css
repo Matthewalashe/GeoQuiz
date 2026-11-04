@@ -276,3 +276,15 @@
   .up-compose--sheet { gap: 6px; }
   .up-compose--sheet .up-compose-bar { border-top: 1px solid var(--border); padding: 6px 0 0; }
 }
+
+/* ── Composer sheet on phones: steady. The sheet is pinned; only its height follows the keyboard,
+   the header and toolbar stay put, and only the writing area scrolls. ── */
+.up-compose-scroll { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+@media (max-width: 639px) {
+  .up-sheet { top: 0; bottom: auto; height: var(--up-vvh, 100dvh); transition: height 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .up-compose--sheet { display: flex; flex-direction: column; overflow: hidden; animation: none; padding-top: calc(8px + env(safe-area-inset-top)); }
+  .up-compose--sheet .up-compose-head { flex: none; }
+  .up-compose--sheet .up-compose-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: 12px; }
+  .up-compose--sheet .up-compose-bar { flex: none; margin-top: 0; background: var(--surface); }
+}
+@media (max-width: 639px) and (prefers-reduced-motion: reduce) { .up-sheet { transition: none; } }
