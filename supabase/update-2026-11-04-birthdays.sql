@@ -1,6 +1,6 @@
 -- Birthdays: a Wanda tradition. People add their birthday (day and month; the year is optional and
 -- never shown). On the day, at 7am Lagos time, the daily cron sends each of them a birthday email, a DM
--- from Matthew (an official message) and an in-app notification, once a year, and Home shows them a birthday card. Admins can also send the
+-- from the official @Wanda account and an in-app notification, once a year, and Home shows them a birthday card. Admins can also send the
 -- wishes by hand (send-email type "birthday").
 -- Run once in the Supabase SQL editor. Safe to run again.
 
@@ -47,15 +47,18 @@ declare
   y int := extract(year from (now() at time zone 'Africa/Lagos'))::int;
   first text;
   admin uuid;
+  official boolean;
   conv uuid;
 begin
   insert into birthday_greetings (user_id, year) values (p_user, y) on conflict do nothing;
   if not found then return; end if;
   select coalesce(nullif(trim(p.first_name), ''), nullif(split_part(trim(p.full_name), ' ', 1), ''), nullif(p.username, ''), 'there')
     into first from profiles p where p.id = p_user;
-  -- a personal note from Matthew in their Messages, as an official Wanda message
+  -- a note in their Messages from the official Wanda account (@Wanda, see update-2026-11-04-official-account.sql),
+  -- or from Matthew until that account exists
   begin
-    select id into admin from profiles where role = 'admin' order by (lower(username) = 'matthewalashe') desc limit 1;
+    select id, lower(username) = 'wanda' into admin, official from profiles where role = 'admin'
+      order by (lower(username) = 'wanda') desc, (lower(username) = 'matthewalashe') desc limit 1;
     if admin is not null and admin <> p_user then
       select a.conversation_id into conv from conversation_participants a
         join conversation_participants b on b.conversation_id = a.conversation_id and b.user_id = p_user
@@ -68,7 +71,7 @@ begin
         'Happy birthday, ' || first || '! 🎂🎉' || chr(10) || chr(10) ||
         'Everyone at Wanda is celebrating you today. Thank you for being part of our community. We hope this new year brings you good health, big wins and plenty of reasons to smile.' || chr(10) || chr(10) ||
         'Treat yourself today. If you need ideas, there are lovely places, cakes and gifts from Nigerian brands waiting for you on Wanda.' || chr(10) || chr(10) ||
-        'Have a beautiful day!' || chr(10) || 'Matthew, Wanda', true);
+        'Have a beautiful day!' || chr(10) || case when official then 'The Wanda team' else 'Matthew, Wanda' end, true);
       update conversations set updated_at = now() where id = conv;
     end if;
   exception when others then
