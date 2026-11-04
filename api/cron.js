@@ -3,6 +3,7 @@
 // Scheduled in vercel.json; Vercel sends Authorization: Bearer <CRON_SECRET>.
 import { supabaseConfigured, serviceRpc } from './_supabase.js'
 import { postResend, buildJoinInvite } from './send-email.js'
+import { birthdayEmail } from './_birthday.js'
 
 const FROM = 'Matthew Alashe <hello@visitnaija.online>'
 
@@ -36,6 +37,21 @@ export default async function handler(req, res) {
   } catch (e) {
     console.error('cron invites', e.message)
     out.invites = { error: e.message }
+  }
+  try {
+    // birthdays: an in-app note and an email on the day, once a year (see update-2026-11-04-birthdays.sql)
+    const people = (await serviceRpc('birthdays_today', {})) || []
+    let sent = 0
+    for (const p of people) {
+      if (!p.email || !process.env.RESEND_API_KEY) continue
+      const m = birthdayEmail(p.name)
+      const r = await postResend({ from: FROM, to: [p.email], subject: m.subject, html: m.html, text: m.text }).catch(() => null)
+      if (r?.ok) sent++
+    }
+    out.birthdays = { found: people.length, emailed: sent }
+  } catch (e) {
+    console.error('cron birthdays', e.message)
+    out.birthdays = { error: e.message }
   }
   res.status(200).json(out)
 }

@@ -6,6 +6,8 @@ import { supabase, getProfile, updateProfile, uploadProfileImage, uploadCoverIma
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { goBack } from '../lib/nav.js'
 import { toast } from '../lib/share.js'
+import { BirthdayPicker } from './Birthday.jsx'
+import { getMyBirthday, saveMyBirthday } from '../lib/birthday.js'
 import './profile.css'
 
 const LIMITS = { full_name: 50, username: 20, bio: 160, location: 30, website: 100, phone: 20 }
@@ -19,6 +21,8 @@ export default function ProfileEdit() {
   const [cover, setCover] = useState(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
+  const [bday, setBday] = useState({})
+  const bdayLoaded = useRef(null)
   const avatarInput = useRef(null)
   const coverInput = useRef(null)
 
@@ -26,7 +30,8 @@ export default function ProfileEdit() {
     supabase?.auth.getSession().then(async ({ data }) => {
       const id = data?.session?.user?.id
       if (!id) { navigate('/auth?redirect=%2Fprofile%2Fedit', { replace: true }); return }
-      const p = await getProfile(id).catch(() => null)
+      const [p, b] = await Promise.all([getProfile(id).catch(() => null), getMyBirthday(id)])
+      bdayLoaded.current = JSON.stringify(b || {}); if (b) setBday({ month: b.month, day: b.day, year: b.year || '' })
       setUid(id)
       setForm({
         full_name: p?.full_name || '', username: p?.username || '', bio: p?.bio || '', location: p?.location || '',
@@ -64,6 +69,9 @@ export default function ProfileEdit() {
         full_name: name, first_name: first, last_name: rest.join(' '), username,
         bio: form.bio.trim(), location: form.location.trim(), website, phone: form.phone.trim(),
       })
+      // the birthday is private and lives in its own table; save it only when it changed
+      const nb = bday.month && bday.day ? { month: bday.month, day: bday.day, year: bday.year || null } : {}
+      if (JSON.stringify(nb) !== bdayLoaded.current && (nb.month || bdayLoaded.current !== '{}')) await saveMyBirthday(uid, nb)
       toast('Profile saved')
       navigate(`/profile/${uid}`, { replace: true })
     } catch (e) {
@@ -110,6 +118,11 @@ export default function ProfileEdit() {
         {Field({ k: 'location', label: 'Location' })}
         {Field({ k: 'website', label: 'Website', type: 'url' })}
         {Field({ k: 'phone', label: 'Phone', type: 'tel', hint: 'Private. Only you can see it.' })}
+        <div className="pe-bday" role="group" aria-label="Birthday">
+          <span><b>Birthday</b></span>
+          <BirthdayPicker value={bday} onChange={setBday} withYear />
+          <em>Private. We’ll celebrate you on the day. The year is optional.</em>
+        </div>
       </div>
     </div>
   )

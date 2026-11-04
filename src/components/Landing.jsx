@@ -14,6 +14,7 @@ import {
 } from '@fluentui/react-icons'
 import PlaceTile from './PlaceTile.jsx'
 import './home.css'
+import BirthdayHome from './Birthday.jsx'
 
 /**
  * Featured cards when the CMS has none (CMS → Hero Page sets `hero_slides`:
@@ -169,6 +170,7 @@ export default function Landing({ session, profile }) {
         <p>{session ? 'What are we getting up to today?' : 'Discover places, events and Nigerian-made products near you.'}</p>
         <Link to="/search" className="ho-search"><SearchRegular /> <span>Search places, shops, events…</span></Link>
       </header>
+      {session?.user?.id && <BirthdayHome uid={session.user.id} name={name} />}
 
       <div className="ho-featured" role="region" aria-label="Featured">
         {featured === null ? <Skeletons n={2} className="ho-feature" />

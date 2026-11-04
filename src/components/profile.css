@@ -81,7 +81,7 @@
 .pe-avatar .pe-cam { position: absolute; }
 .pe-form { display: grid; gap: 14px; padding: 18px 16px 0; }
 .pe-field { display: grid; gap: 2px; padding: 8px 12px 10px; border: 1px solid var(--border-strong); border-radius: 12px; }
-.pe-field:focus-within { border-color: var(--text); box-shadow: 0 0 0 3px var(--wanda-gold-soft); }
+.pe-field:focus-within { border-color: var(--text); }
 .pe-field > span { display: flex; justify-content: space-between; color: var(--text-secondary); font-size: 0.8rem; }
 .pe-field input, .pe-field textarea { border: 0; padding: 2px 0; background: transparent; color: var(--text); font: inherit; font-size: 1.02rem; resize: vertical; }
 .pe-field input:focus, .pe-field textarea:focus { outline: none; }

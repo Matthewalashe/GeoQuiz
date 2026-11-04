@@ -245,3 +245,8 @@ html, body { overflow-x: clip; }
 .pp2-toggle, .mg-view, .mg-textbtn, .fl-text { min-height: 32px; display: inline-flex; align-items: center; }
 /* plain <small> never shrinks below 12px */
 small { font-size: max(0.75rem, 80%); }
+
+/* Status bar: in the installed app the page runs edge to edge, so a solid strip in the page colour
+   sits behind the clock and battery. Content scrolls away under it and the top stays neat, like X.
+   It sits above page headers and below sheets and dialogs, which cover the full screen themselves. */
+body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 9000; pointer-events: none; }

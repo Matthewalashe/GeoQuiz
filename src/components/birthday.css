@@ -1,0 +1,26 @@
+/* Birthdays: the Home celebration, the gentle ask, and the day and month pickers */
+.bd-pick { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); gap: 8px; min-width: 0; }
+.bd-pick.with-year { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 1fr); }
+.bd-pick select { min-width: 0; min-height: 44px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 1rem; }
+
+.bd-card { position: relative; overflow: hidden; margin: 4px 16px 20px; padding: 26px 22px 22px; border-radius: 22px; background: #0f1419; color: #fff; text-align: center; }
+.bd-card h2 { margin: 6px 0 6px; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; }
+.bd-card p { margin: 0 auto 18px; max-width: 30ch; color: #c9cdd1; font-size: 0.95rem; line-height: 1.5; }
+.bd-cake { display: block; font-size: 44px; line-height: 1; }
+.bd-cta { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 12px; background: #F5C518; color: #0f1419; font-weight: 600; text-decoration: none; }
+.bd-x { position: absolute; top: 8px; right: 8px; z-index: 2; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: inherit; opacity: 0.7; font-size: 20px; cursor: pointer; }
+.bd-x:hover { opacity: 1; }
+.bd-confetti { position: absolute; inset: 0; pointer-events: none; }
+.bd-confetti i { position: absolute; top: -14px; left: var(--x); width: 8px; height: 12px; border-radius: 2px; background: var(--c); transform: rotate(var(--r)); animation: bd-fall 3.2s var(--d) ease-in 2 both; }
+@keyframes bd-fall { to { transform: translateY(300px) rotate(calc(var(--r) + 540deg)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bd-confetti { display: none; } }
+
+.bd-ask { position: relative; margin: 4px 16px 20px; padding: 16px 16px 16px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); }
+.bd-ask .bd-x { color: var(--text-secondary); }
+.bd-ask-text { display: grid; gap: 2px; padding-right: 36px; margin-bottom: 12px; }
+.bd-ask-text b { font-size: 1rem; font-weight: 600; }
+.bd-ask-text span { color: var(--text-secondary); font-size: 0.875rem; }
+.bd-ask-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.pe-bday { display: grid; gap: 8px; }
+.pe-bday > span { display: flex; justify-content: space-between; color: var(--text-secondary); font-size: 0.8rem; }
+.pe-bday em { color: var(--text-secondary); font-size: 0.8rem; font-style: normal; }

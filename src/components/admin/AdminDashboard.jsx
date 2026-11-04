@@ -2570,6 +2570,18 @@ function AdminMessagesSection({ session }) {
   const [newsStatus, setNewsStatus] = useState(null)
   const [newsTested, setNewsTested] = useState(false)
   const [topRef, setTopRef] = useState(null)
+  const [bdayBusy, setBdayBusy] = useState(false)
+  async function sendBirthday(mode) {
+    if (mode !== 'test' && !window.confirm(`Send birthday wishes to @${selectedUser.username || selectedUser.full_name}? They get an email and a note in the app.`)) return
+    setBdayBusy(true); setStatus(null)
+    try {
+      const r = await fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` }, body: JSON.stringify({ type: 'birthday', mode, user_id: selectedUser?.id }) })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(j.error || 'That didn’t send')
+      setStatus({ type: 'success', msg: mode === 'test' ? `Preview sent to ${j.to}` : `Birthday wishes sent to ${j.name}${j.emailed ? ' (email and app)' : ' (app only, the email didn’t go)'}` })
+    } catch (e) { setStatus({ type: 'error', msg: e.message }) }
+    setBdayBusy(false)
+  }
   useEffect(() => {
     supabase.rpc('campaign_board').then(({ data }) => setTopRef(data || []), () => setTopRef([]))
   }, [])
@@ -2673,6 +2685,10 @@ function AdminMessagesSection({ session }) {
               style={{ marginTop: '0.5rem' }}>
  {sending ? 'Sending...' : 'Send Official DM'}
             </button>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
+              <button className="admin-btn" onClick={() => sendBirthday('send')} disabled={bdayBusy}>{bdayBusy ? 'Sending...' : '🎂 Send birthday wishes'}</button>
+              <button className="admin-btn" onClick={() => sendBirthday('test')} disabled={bdayBusy}>Preview birthday email</button>
+            </div>
           </>
         )}
 

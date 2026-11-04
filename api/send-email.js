@@ -1,7 +1,8 @@
 import https from 'https';
 import crypto from 'crypto';
 import qrcode from 'qrcode-generator';
-import { userFromToken, serviceRest, serviceUserEmail, serviceAllEmails, supabaseConfigured } from './_supabase.js';
+import { userFromToken, serviceRest, serviceRpc, serviceUserEmail, serviceAllEmails, supabaseConfigured } from './_supabase.js';
+import { birthdayEmail } from './_birthday.js';
 import { NEWSLETTER, newsletterHtml, newsletterText } from './_newsletter.js';
 
 var RESEND_API_KEY = process.env.RESEND_API_KEY || '';
@@ -403,6 +404,32 @@ function newsletterEmail(to) {
   var url = unsubUrl(to);
   return { from: FROM_EMAIL, to: [to], subject: NEWSLETTER.subject, html: newsletterHtml(url), text: newsletterText(url), headers: { 'List-Unsubscribe': '<' + url + '>' } };
 }
+// Birthday wishes by hand (admins): the in-app notification and the email, once a year per person.
+// mode "test" emails the admin a preview instead and records nothing.
+async function sendBirthday(req, res, body) {
+  if (!supabaseConfigured()) { res.status(500).json({ error: 'Server not configured' }); return; }
+  var who = await userFromToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
+  if (!who) { res.status(401).json({ error: 'Sign in again' }); return; }
+  var me = await serviceRest('profiles?id=eq.' + who.id + '&select=role,first_name,full_name');
+  if (!me || !me[0] || me[0].role !== 'admin') { res.status(403).json({ error: 'Admins only' }); return; }
+  if (body.mode === 'test') {
+    var mine = await serviceUserEmail(who.id);
+    var nm = me[0].first_name || String(me[0].full_name || '').split(' ')[0] || 'there';
+    var m = birthdayEmail(nm);
+    var t = await postResend({ from: FROM_EMAIL, to: [mine], subject: m.subject, html: m.html, text: m.text });
+    if (!t.ok) { res.status(502).json({ error: (t.data && t.data.message) || 'The test didn’t send' }); return; }
+    res.status(200).json({ to: mine }); return;
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(String(body.user_id || ''))) { res.status(400).json({ error: 'Pick a person first' }); return; }
+  var rows = await serviceRpc('greet_birthday', { p_user: body.user_id });
+  var g = rows && rows[0];
+  if (!g) { res.status(409).json({ error: 'They’ve already had their birthday wishes this year' }); return; }
+  var mail = birthdayEmail(g.name);
+  var r = g.email ? await postResend({ from: FROM_EMAIL, to: [g.email], subject: mail.subject, html: mail.html, text: mail.text }) : { ok: false };
+  if (r.ok) await serviceRest('birthday_greetings?user_id=eq.' + g.user_id + '&year=eq.' + new Date().getFullYear(), { method: 'PATCH', body: { emailed: true } }).catch(function() {});
+  res.status(200).json({ name: g.name, emailed: !!r.ok });
+}
+
 async function sendNewsletter(req, res, body) {
   if (!supabaseConfigured()) { res.status(500).json({ error: 'Server not configured' }); return; }
   var who = await userFromToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
@@ -548,6 +575,11 @@ export default function handler(req, res) {
   if (type === 'booking') {
     if (!RESEND_API_KEY) { res.status(500).json({ error: 'RESEND_API_KEY not set' }); return; }
     sendBooking(req, res, body).catch(function(err) { console.error('[send-email] booking: ' + err.message); res.status(500).json({ error: err.message }); });
+    return;
+  }
+  if (type === 'birthday') {
+    if (!RESEND_API_KEY) { res.status(500).json({ error: 'RESEND_API_KEY not set' }); return; }
+    sendBirthday(req, res, body).catch(function(err) { console.error('[send-email] birthday: ' + err.message); res.status(500).json({ error: err.message }); });
     return;
   }
   if (type === 'newsletter') {

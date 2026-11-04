@@ -126,6 +126,8 @@ function useTheme() {
   })
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
+    // the phone's status bar takes the page colour, like X
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#000000' : '#FFFFFF')
     localStorage.setItem('geoquiz_theme', theme)
   }, [theme])
   const toggle = () => setTheme(t => t === 'dark' ? 'light' : 'dark')
