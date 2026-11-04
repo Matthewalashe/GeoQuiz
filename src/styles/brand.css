@@ -48,7 +48,8 @@ h1, h2, h3, h4 { font-weight: 800; letter-spacing: -0.02em; }
 ::selection { background: var(--wanda-gold); color: var(--on-gold); }
 /* form controls use the app font (browsers default them to the system font) */
 input, select, textarea, button { font-family: inherit; }
-:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; box-shadow: 0 0 0 6px rgba(245, 197, 24, 0.45); }
+:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+:where(input, textarea, select, [contenteditable]):focus-visible { outline: none; }
 
 /* ── Buttons & chips: pills, black primary ───────────────────────────── */
 .btn-primary, .play-start-btn {

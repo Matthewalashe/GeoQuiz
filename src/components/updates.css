@@ -44,7 +44,7 @@
 .up-as button.on { background: var(--text); color: var(--bg); border-color: var(--text); }
 .up-compose-bar { display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
 .up-tool { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; color: var(--text); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
-.up-tool:hover { background: var(--wanda-gold-soft); }
+.up-tool:hover { background: var(--surface-container); }
 .up-tool svg { font-size: 20px; }
 .up-left { margin-left: auto; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .up-left.warn { color: #dc2626; font-weight: 700; }
@@ -93,7 +93,7 @@
   transition: background 0.15s, color 0.15s;
 }
 .up-act svg { font-size: 22px; }
-.up-act:hover { background: var(--wanda-gold-soft); color: var(--text); }
+.up-act:hover { background: var(--surface-container); color: var(--text); }
 .up-act.on { color: var(--text); }
 .up-act.liked { color: #e11d48; }
 .up-act.liked svg { animation: up-pop 0.35s ease-out; }
@@ -135,7 +135,7 @@
   color: var(--text); font: inherit; font-weight: 600; font-size: 1rem; text-align: left; cursor: pointer;
 }
 .up-sheet-panel button svg { font-size: 22px; }
-.up-sheet-panel button:hover { background: var(--wanda-gold-soft); }
+.up-sheet-panel button:hover { background: var(--surface-container); }
 .up-sheet-panel button.danger { color: #dc2626; }
 .up-sheet-panel .up-sheet-cancel { justify-content: center; margin-top: 6px; border: 1px solid var(--border); }
 @keyframes up-fade { from { opacity: 0; } }
@@ -242,7 +242,37 @@
 @media (max-width: 639px) {
   .up-sheet { align-items: stretch; top: var(--up-vvt, 0px); bottom: auto; height: var(--up-vvh, 100dvh); background: var(--surface); animation: none; }
   .up-compose--sheet { width: 100%; height: 100%; max-height: none; border-radius: 0; padding: 14px 16px calc(12px + env(safe-area-inset-bottom)); animation: up-rise 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
-  .up-compose--sheet .up-compose-top { flex: 1; min-height: 0; }
-  .up-compose--sheet textarea { height: 100%; min-height: 0; resize: none; font-size: 17px; overscroll-behavior: contain; }
+  .up-compose--sheet { overflow-y: auto; overscroll-behavior: contain; }
+  .up-compose--sheet .up-compose-top { flex: none; }
+  .up-compose--sheet textarea { min-height: 96px; resize: none; font-size: 17px; overflow: hidden; }
   .up-compose--sheet .up-compose-bar { margin-top: auto; }
+}
+
+/* ── Composer, X style ── */
+.up-compose { gap: 10px; }
+.up-compose textarea, .up-compose textarea:focus, .up-compose textarea:focus-visible { outline: none; box-shadow: none; border: 0; resize: none; }
+.up-compose-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 4px; }
+.up-cancel { min-height: 40px; padding: 0 4px; border: 0; background: none; color: var(--text); font: inherit; font-size: 1rem; cursor: pointer; }
+.up-post { min-height: 38px; min-width: 76px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--text); color: var(--bg); font: inherit; font-weight: 700; font-size: 0.95rem; cursor: pointer; }
+.up-post:disabled { opacity: 0.45; cursor: default; }
+.up-x { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--text-secondary); font-size: 20px; cursor: pointer; }
+.up-x:hover { background: var(--surface-container); }
+.up-compose-bar { gap: 4px; padding-top: 8px; }
+.up-tool { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 0; background: none; color: var(--text); }
+.up-tool svg { font-size: 22px; }
+.up-tool.off { opacity: 0.35; pointer-events: none; }
+.up-gif-ico { display: grid; place-items: center; min-width: 26px; height: 20px; padding: 0 3px; border: 1.6px solid currentColor; border-radius: 4px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.02em; }
+.up-bar-gap { flex: 1; }
+.up-ring { position: relative; display: inline-grid; place-items: center; width: 30px; height: 30px; margin-right: 8px; color: var(--text); }
+.up-ring svg { position: absolute; inset: 0; }
+.up-ring b { position: relative; font-size: 0.72rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.up-ring.warn { color: #b45309; }
+.up-ring.full { color: #b91c1c; }
+.up-as button { border-radius: 10px; }
+.up-compose-photos { display: grid; gap: 6px; }
+.up-compose-photos.n2, .up-compose-photos.n3, .up-compose-photos.n4 { grid-template-columns: 1fr 1fr; }
+.up-compose-photos .up-compose-photo img { width: 100%; height: 100%; max-height: 260px; object-fit: cover; border-radius: 16px; }
+@media (max-width: 639px) {
+  .up-compose--sheet { gap: 6px; }
+  .up-compose--sheet .up-compose-bar { border-top: 1px solid var(--border); padding: 6px 0 0; }
 }

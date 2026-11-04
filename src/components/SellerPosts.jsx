@@ -147,6 +147,9 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
     }
   }, [sheet])
 
+  // the text box grows with what you write, like X, so photos sit right under the words
+  useEffect(() => { const t = textRef.current; if (!t) return; t.style.height = 'auto'; t.style.height = `${t.scrollHeight}px` }, [body, open])
+
   const photosRef = useRef(photos)
   useEffect(() => { photosRef.current = photos }, [photos])
   useEffect(() => () => photosRef.current.forEach((p) => URL.revokeObjectURL(p.url)), [])
@@ -231,8 +234,15 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
   }
 
   const left = 500 - body.length
+  const canPost = !posting && (!!body.trim() || photos.length > 0 || !!gif)
   const form = (
     <form className={`up-compose ${sheet ? 'up-compose--sheet' : ''}`} onSubmit={submit} onClick={(e) => e.stopPropagation()}>
+      {sheet && (
+        <div className="up-compose-head">
+          <button type="button" className="up-cancel" onClick={close} disabled={posting}>Cancel</button>
+          <button className="up-post" disabled={!canPost}>{posting ? (photos.length ? 'Uploading…' : 'Posting…') : 'Post'}</button>
+        </div>
+      )}
       <div className="up-compose-top">
         <Avatar src={profile?.avatar_url} name={name} />
         <textarea
@@ -241,7 +251,7 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
           onChange={(e) => edit(e.target.value)}
           onPaste={(e) => { const fs = [...(e.clipboardData?.files || [])].filter((x) => x.type.startsWith('image/')); if (fs.length) { e.preventDefault(); pick(fs) } }}
         />
-        <button type="button" className="cv-icon" aria-label="Close" onClick={close}><DismissRegular /></button>
+        {!sheet && <button type="button" className="up-x" aria-label="Close" onClick={close}><DismissRegular /></button>}
       </div>
 
       {gif && (
@@ -277,8 +287,8 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
       {error && <p className="up-error" role="alert">{error}</p>}
 
       <div className="up-compose-bar">
-        <label className={`up-tool ${photos.length >= MAX_PHOTOS || gif ? 'off' : ''}`} aria-label="Add photos">
-          <ImageRegular /> <span>{photos.length ? `${photos.length}/${MAX_PHOTOS}` : 'Photos'}</span>
+        <label className={`up-tool ${photos.length >= MAX_PHOTOS || gif ? 'off' : ''}`} aria-label={photos.length ? `Add photos (${photos.length} of ${MAX_PHOTOS})` : 'Add photos'}>
+          <ImageRegular />
           {/* accept lists types as well as image/*: some installed (PWA) pickers on Android hide gallery apps for image/* alone */}
           <input type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.heic" multiple hidden disabled={photos.length >= MAX_PHOTOS}
             onChange={(e) => { const fs = [...(e.target.files || [])]; e.target.value = ''; pick(fs) }} />
@@ -286,10 +296,17 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
         <button type="button" className={`up-tool up-gif-btn ${photos.length ? 'off' : ''}`} aria-label="Add a GIF" onClick={() => setPicker(true)} disabled={photos.length > 0}>
           <span className="up-gif-ico">GIF</span>
         </button>
-        {left <= 60 && <small className={left <= 10 ? 'up-left warn' : 'up-left'}>{left}</small>}
-        <button className="ui-btn ui-btn--primary" disabled={posting || (!body.trim() && !photos.length && !gif)}>
-          {posting ? (photos.length ? 'Uploading…' : 'Posting…') : 'Post'}
-        </button>
+        <span className="up-bar-gap" />
+        {body.length > 0 && (
+          <span className={`up-ring ${left <= 0 ? 'full' : left <= 20 ? 'warn' : ''}`} aria-label={`${left} characters left`} role="img">
+            <svg viewBox="0 0 36 36" width="30" height="30" aria-hidden="true">
+              <circle cx="18" cy="18" r="15" fill="none" stroke="var(--border-strong)" strokeWidth="3" />
+              <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray={`${Math.min(1, body.length / 500) * 94.2} 94.2`} transform="rotate(-90 18 18)" />
+            </svg>
+            {left <= 20 && <b>{left}</b>}
+          </span>
+        )}
+        {!sheet && <button className="up-post" disabled={!canPost}>{posting ? (photos.length ? 'Uploading…' : 'Posting…') : 'Post'}</button>}
       </div>
     </form>
   )
