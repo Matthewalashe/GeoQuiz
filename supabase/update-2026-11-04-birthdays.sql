@@ -1,6 +1,6 @@
 -- Birthdays: a Wanda tradition. People add their birthday (day and month; the year is optional and
--- never shown). On the day, at 7am Lagos time, the daily cron sends each of them a birthday email and an
--- in-app notification, once a year, and Home shows them a birthday card. Admins can also send the
+-- never shown). On the day, at 7am Lagos time, the daily cron sends each of them a birthday email, a DM
+-- from Matthew (an official message) and an in-app notification, once a year, and Home shows them a birthday card. Admins can also send the
 -- wishes by hand (send-email type "birthday").
 -- Run once in the Supabase SQL editor. Safe to run again.
 
@@ -46,11 +46,34 @@ language plpgsql security definer set search_path = public as $$
 declare
   y int := extract(year from (now() at time zone 'Africa/Lagos'))::int;
   first text;
+  admin uuid;
+  conv uuid;
 begin
   insert into birthday_greetings (user_id, year) values (p_user, y) on conflict do nothing;
   if not found then return; end if;
   select coalesce(nullif(trim(p.first_name), ''), nullif(split_part(trim(p.full_name), ' ', 1), ''), nullif(p.username, ''), 'there')
     into first from profiles p where p.id = p_user;
+  -- a personal note from Matthew in their Messages, as an official Wanda message
+  begin
+    select id into admin from profiles where role = 'admin' order by (lower(username) = 'matthewalashe') desc limit 1;
+    if admin is not null and admin <> p_user then
+      select a.conversation_id into conv from conversation_participants a
+        join conversation_participants b on b.conversation_id = a.conversation_id and b.user_id = p_user
+        where a.user_id = admin limit 1;
+      if conv is null then
+        insert into conversations (id) values (gen_random_uuid()) returning id into conv;
+        insert into conversation_participants (conversation_id, user_id) values (conv, admin), (conv, p_user);
+      end if;
+      insert into messages (conversation_id, sender_id, content, is_official) values (conv, admin,
+        'Happy birthday, ' || first || '! 🎂🎉' || chr(10) || chr(10) ||
+        'Everyone at Wanda is celebrating you today. Thank you for being part of our community. We hope this new year brings you good health, big wins and plenty of reasons to smile.' || chr(10) || chr(10) ||
+        'Treat yourself today. If you need ideas, there are lovely places, cakes and gifts from Nigerian brands waiting for you on Wanda.' || chr(10) || chr(10) ||
+        'Have a beautiful day!' || chr(10) || 'Matthew, Wanda', true);
+      update conversations set updated_at = now() where id = conv;
+    end if;
+  exception when others then
+    null; -- the email and the notification still go out
+  end;
   insert into notifications (user_id, type, title, body, link)
   values (p_user, 'birthday', 'Happy birthday, ' || first || '! 🎂',
           'Everyone at Wanda is celebrating you today. Here’s to a beautiful year ahead.', '/');
