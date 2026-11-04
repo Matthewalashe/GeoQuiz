@@ -544,7 +544,7 @@ export function PostCard({ post, me, liked: likedAtStart = false, detail = false
       <header className="up-head">
         <Link to={a.to} aria-label={a.name} tabIndex={-1}><Avatar src={a.avatar} name={a.name} size={detail ? 48 : 42} /></Link>
         <div className="up-who">
-          <Link to={a.to} className="up-name">{a.name}{a.verified && <CheckmarkStarburstFilled className="up-verified" aria-label="Verified" />}{a.team && <TeamBadge size={16} />}</Link>
+          <Link to={a.to} className="up-name">{a.name}{a.verified && <CheckmarkStarburstFilled className="up-verified" aria-label="Verified" />}{a.team && <TeamBadge size={15} />}</Link>
           <span className="up-sub">
             {a.by && <>{a.by} · </>}
             {detail ? <time dateTime={post.created_at}>{timeAgo(post.created_at)}</time> : <Link to={`/updates/${post.id}`}><time dateTime={post.created_at}>{timeAgo(post.created_at)}</time></Link>}

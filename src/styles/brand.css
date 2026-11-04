@@ -250,3 +250,10 @@ small { font-size: max(0.75rem, 80%); }
    sits behind the clock and battery. Content scrolls away under it and the top stays neat, like X.
    It sits above page headers and below sheets and dialogs, which cover the full screen themselves. */
 body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 9000; pointer-events: none; }
+
+/* Name, check and team badge sit close together, like X: a small gap after the name, a smaller one
+   between the marks, everything centred on the name */
+h1.pf-name, a.up-name { gap: 0; }
+/* the check icon has blank space inside its box, so the margins are small to look like X */
+h1.pf-name .pf-verified, a.up-name .up-verified { margin: 0 0 0 2px; }
+h1.pf-name .team-badge, a.up-name .team-badge { margin-left: 2px; }

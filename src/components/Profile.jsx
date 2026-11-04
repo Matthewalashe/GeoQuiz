@@ -150,7 +150,7 @@ export default function Profile() {
           </div>
         </div>
 
-        <h1 className="pf-name">{name}{(profile.verified || isTeam(profile)) && <CheckmarkStarburstFilled className="pf-verified" aria-label="Verified" />}{isTeam(profile) && <TeamBadge size={22} />}</h1>
+        <h1 className="pf-name">{name}{(profile.verified || isTeam(profile)) && <CheckmarkStarburstFilled className="pf-verified" aria-label="Verified" />}{isTeam(profile) && <TeamBadge size={20} />}</h1>
         {profile.username && <p className="pf-handle">@{profile.username}</p>}
         {profile.bio && <p className="pf-bio">{profile.bio}</p>}
         <p className="pf-meta">
