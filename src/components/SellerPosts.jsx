@@ -8,6 +8,9 @@ import { shareLink, copyText, toast } from '../lib/share.js'
 import { getFeed, getLikedIds, createPost, deletePost, uploadPostImage, checkPostImage, timeAgo, postUrl, postPhotos, MAX_PHOTOS } from '../lib/sellerPosts.js'
 import { toggleLike, getComments, addComment, deleteComment, getLikedCommentIds, toggleCommentLike } from '../lib/reactions.js'
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
+import { RichText, MentionSuggest } from './Mentions.jsx'
+import TeamBadge from './TeamBadge.jsx'
+import { isTeam } from '../lib/team.js'
 import { supabase } from '../lib/supabase.js'
 import { isVerified } from '../lib/plans.js'
 import { trackFeature } from '../lib/analytics.js'
@@ -41,16 +44,9 @@ function authorOf(post) {
       verified: isVerified(shop), // the badge is a paid plan, brands included
     }
   }
-  return { name: person.full_name || person.username || 'Someone', avatar: person.avatar_url, by: person.full_name && person.username ? handle : '', to: `/profile/${post.user_id}`, verified: !!person.verified }
+  return { name: person.full_name || person.username || 'Someone', avatar: person.avatar_url, by: person.full_name && person.username ? handle : '', to: `/profile/${post.user_id}`, verified: !!person.verified || isTeam(person), team: isTeam(person) }
 }
 
-/** Text with web links made tappable. */
-function Linkified({ text }) {
-  const parts = String(text || '').split(/(https?:\/\/[^\s]+)/g)
-  return parts.map((p, i) => (i % 2
-    ? <a key={i} href={p} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>{p.replace(/^https?:\/\//, '').slice(0, 48)}{p.length > 56 ? '…' : ''}</a>
-    : p))
-}
 
 function Avatar({ src, name, size = 40 }) {
   return (
@@ -263,6 +259,7 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
         />
         {!sheet && <button type="button" className="up-x" aria-label="Close" onClick={close}><DismissRegular /></button>}
       </div>
+      <MentionSuggest inputRef={textRef} onPick={edit} />
 
 
       {photos.length > 0 && (
@@ -405,7 +402,7 @@ function Comments({ post, me, onCount, onNeedSignIn, autoFocus }) {
         <Link to={`/profile/${c.user_id}`}><Avatar src={p.avatar_url} name={p.full_name || p.username} size={isReply ? 26 : 30} /></Link>
         <div className="up-comment-bubble">
           <Link to={`/profile/${c.user_id}`} className="up-comment-name">{p.full_name || p.username || 'Someone'}</Link>
-          {textOf(c) && <p><Linkified text={textOf(c)} /></p>}
+          {textOf(c) && <p><RichText text={textOf(c)} /></p>}
           {mediaOf(c) && <MediaView media={mediaOf(c)} max={isReply ? 180 : 220} />}
         </div>
         <div className="up-comment-meta">
@@ -451,6 +448,7 @@ function Comments({ post, me, onCount, onNeedSignIn, autoFocus }) {
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }}
           />
+          <MentionSuggest inputRef={inputRef} onPick={setText} place="above" />
           <button type="button" className="up-media-btn" aria-label="GIFs and stickers" onClick={() => setPicker(true)}><StickerRegular /></button>
           <button className="up-send" aria-label="Send comment" disabled={sending || (!text.trim() && !media)}><SendFilled /></button>
           {media && (
@@ -546,7 +544,7 @@ export function PostCard({ post, me, liked: likedAtStart = false, detail = false
       <header className="up-head">
         <Link to={a.to} aria-label={a.name} tabIndex={-1}><Avatar src={a.avatar} name={a.name} size={detail ? 48 : 42} /></Link>
         <div className="up-who">
-          <Link to={a.to} className="up-name">{a.name}{a.verified && <CheckmarkStarburstFilled className="up-verified" aria-label="Verified" />}</Link>
+          <Link to={a.to} className="up-name">{a.name}{a.verified && <CheckmarkStarburstFilled className="up-verified" aria-label="Verified" />}{a.team && <TeamBadge size={16} />}</Link>
           <span className="up-sub">
             {a.by && <>{a.by} · </>}
             {detail ? <time dateTime={post.created_at}>{timeAgo(post.created_at)}</time> : <Link to={`/updates/${post.id}`}><time dateTime={post.created_at}>{timeAgo(post.created_at)}</time></Link>}
@@ -557,7 +555,7 @@ export function PostCard({ post, me, liked: likedAtStart = false, detail = false
 
       {post.body && (
         <div className={`up-body ${long && !expanded ? 'clamped' : ''}`} onClick={open}>
-          <p><Linkified text={post.body} /></p>
+          <p><RichText text={post.body} /></p>
           {long && !expanded && <button type="button" className="up-more" onClick={(e) => { e.stopPropagation(); setExpanded(true) }}>Show more</button>}
         </div>
       )}

@@ -98,6 +98,7 @@ const EventCalendar = lazy(() => import('./components/EventCalendar.jsx'))
 const Messages = lazy(() => import('./components/Messages.jsx'))
 const Profile = lazy(() => import('./components/Profile.jsx'))
 const ProfileEdit = lazy(() => import('./components/ProfileEdit.jsx'))
+const UserByHandle = lazy(() => import('./components/Mentions.jsx').then((m) => ({ default: m.UserByHandle })))
 const GameJourney = lazy(() => import('./components/GameJourney.jsx'))
 
 /** /me: your own profile (or sign in first). */
@@ -426,6 +427,7 @@ export default function App() {
             <Route path="/me" element={<MeRedirect session={session} ready={authReady} />} />
             <Route path="/profile/edit" element={<><SEO title="Edit profile" description="Edit your Wanda profile." /><ProfileEdit /></>} />
             <Route path="/journey" element={<><SEO title="Game journey" description="Your streak, daily rewards, levels and postcards on Wanda." /><GameJourney profile={profile} /></>} />
+            <Route path="/u/:username" element={<UserByHandle />} />
             <Route path="/profile/:userId" element={<><SEO title="Profile" description="User profile on Wanda." /><Profile session={session} /></>} />
             <Route path="/updates" element={<><SEO title="Updates" description="New stock, promos and news from shops and people around Lagos." /><Updates session={session} profile={profile} /></>} />
             <Route path="/updates/:id" element={<><SEO title="Update" description="An update on Wanda." /><Updates session={session} profile={profile} /></>} />

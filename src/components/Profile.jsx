@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { goBack } from '../lib/nav.js'
+import TeamBadge from './TeamBadge.jsx'
+import { isTeam } from '../lib/team.js'
+import './mentions.css'
 import {
   LocationRegular, ShareRegular, ChatRegular, ArrowLeftRegular, CalendarRegular, EditRegular, StoreMicrosoftRegular,
   ChevronRightRegular, PeopleRegular, TrophyRegular, FireRegular, CheckmarkStarburstFilled, LinkRegular,
@@ -147,7 +150,7 @@ export default function Profile() {
           </div>
         </div>
 
-        <h1 className="pf-name">{name}{profile.verified && <CheckmarkStarburstFilled className="pf-verified" aria-label="Verified" />}</h1>
+        <h1 className="pf-name">{name}{(profile.verified || isTeam(profile)) && <CheckmarkStarburstFilled className="pf-verified" aria-label="Verified" />}{isTeam(profile) && <TeamBadge size={22} />}</h1>
         {profile.username && <p className="pf-handle">@{profile.username}</p>}
         {profile.bio && <p className="pf-bio">{profile.bio}</p>}
         <p className="pf-meta">

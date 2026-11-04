@@ -16,7 +16,7 @@ async function attachProfiles(posts) {
   if (!posts?.length) return posts || []
   const ids = [...new Set(posts.map((p) => p.user_id).filter(Boolean))]
   const { data } = ids.length
-    ? await supabase.from('profiles').select('id, username, avatar_url, full_name, verified').in('id', ids)
+    ? await supabase.from('profiles').select('id, username, avatar_url, full_name, verified, role').in('id', ids)
     : { data: [] }
   const map = Object.fromEntries((data || []).map((p) => [p.id, p]))
   return posts.map((p) => ({ ...p, profiles: map[p.user_id] || null }))
