@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
 import { img } from '../../lib/imageOptimizer.js'
 import '../../admin.css'
+import '../../admin-mobile.css'
+import { Link } from 'react-router-dom'
 import { adminFetch, adminUpsert, adminDelete, uploadFile, clearCache } from '../../lib/cms.js'
 import { supabase } from '../../lib/supabase.js'
 import { broadcastNotification, notifyListingApproved } from '../../lib/push.js'
@@ -55,7 +57,7 @@ const FIELD_DEFS = {
   cms_listings: [
     { key: 'id', label: 'Slug ID', type: 'text', required: true, placeholder: 'e.g. nok-vi' },
     { key: 'name', label: 'Name', type: 'text', required: true },
-    { key: 'category', label: 'Category', type: 'select', options: ['restaurant','hotel','attraction','nightlife','park','culture','experience','shopping','event','heritage','market','beach','art'] },
+    { key: 'category', label: 'Category', type: 'select', options: ['restaurant','hotel','attraction','nightlife','park','culture','experience','shopping','event','heritage','market','beach','art','entertainment','spa','cinema','sports','fitness','healthcare','coworking','hub','library','tech','dealership','artisan','charity','airport','datacentre','headquarters','industry'] },
     { key: 'subcategory', label: 'Subcategory', type: 'text' },
     { key: 'area', label: 'Area', type: 'text', placeholder: 'e.g. Victoria Island' },
     { key: 'price_min', label: 'Price From (₦)', type: 'number', placeholder: 'e.g. 3000' },
@@ -463,6 +465,8 @@ function CrudSection({ table, profile }) {
                     ) : f.type === 'select' ? (
                       <select value={form[f.key] || ''} onChange={e => setForm(prev => ({ ...prev, [f.key]: e.target.value }))}>
                         <option value="">Select...</option>
+                        {/* a value that isn't in the list (an older or newer category) stays selected, so saving never blanks it */}
+                        {form[f.key] && !f.options.includes(form[f.key]) && <option value={form[f.key]}>{form[f.key]}</option>}
                         {f.options.map(o => <option key={o} value={o}>{o}</option>)}
                       </select>
                     ) : f.type === 'checkbox' ? (
@@ -2193,6 +2197,28 @@ function ReferralsSection() {
 
 export default function AdminDashboard({ session, profile }) {
   const [active, setActive] = useState('overview')
+  const [picker, setPicker] = useState(false) // phones: the list of sections, full screen
+  const [mainEl, setMainEl] = useState(null) // the page, once it's drawn (after the admin check)
+  // phones: tables turn into cards, each value labelled with its column's name (every section's tables)
+  useEffect(() => {
+    const el = mainEl
+    if (!el) return undefined
+    let raf = 0
+    const label = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        for (const t of el.querySelectorAll('table.admin-table')) {
+          const heads = [...t.querySelectorAll('thead th')].map((th) => th.textContent.trim())
+          for (const tr of t.querySelectorAll('tbody tr')) [...tr.children].forEach((td, i) => { if (heads[i] && td.dataset.label !== heads[i]) td.dataset.label = heads[i] })
+        }
+      })
+    }
+    label()
+    const mo = new MutationObserver(label)
+    mo.observe(el, { childList: true, subtree: true })
+    return () => { mo.disconnect(); cancelAnimationFrame(raf) }
+  }, [mainEl])
+  const pick = (id) => { setActive(id); setPicker(false); window.scrollTo(0, 0) }
   const [refCount, setRefCount] = useState(0)
   const userRole = profile?.role || 'user'
 
@@ -2218,7 +2244,17 @@ export default function AdminDashboard({ session, profile }) {
   return (
     <AdminGuard session={session} profile={profile}>
       <div className="admin-layout">
-        <aside className="admin-sidebar">
+        {/* phones: a slim bar with the sections button, where you are, and the way back to the app */}
+        <header className="admin-mtop">
+          <button type="button" className="admin-mtop-btn" onClick={() => setPicker(true)} aria-label="All sections" aria-expanded={picker}><span aria-hidden="true">☰</span></button>
+          <button type="button" className="admin-mtop-title" onClick={() => setPicker(true)}>{section?.label}<small>Wanda CMS</small></button>
+          <Link to="/" className="admin-mtop-app">App</Link>
+        </header>
+        <aside className={`admin-sidebar ${picker ? 'open' : ''}`}>
+          <div className="admin-mpick-head">
+            <b>Sections</b>
+            <button type="button" className="admin-mtop-btn" onClick={() => setPicker(false)} aria-label="Close sections"><span aria-hidden="true">✕</span></button>
+          </div>
           <div className="admin-sidebar-brand">
             <h2><WandaLogo size={30} wordmark={false} animate={false} label="" className="admin-mark" /> Wanda <span>CMS</span></h2>
           </div>
@@ -2232,7 +2268,7 @@ export default function AdminDashboard({ session, profile }) {
                 ) : (
                 <button
                   className={`admin-nav-item ${active === s.id ? 'active' : ''}`}
-                  onClick={() => setActive(s.id)}
+                  onClick={() => pick(s.id)}
                 >
                   <span className="nav-icon">{s.icon}</span>
                   {s.label}
@@ -2243,7 +2279,7 @@ export default function AdminDashboard({ session, profile }) {
             ))}
           </nav>
         </aside>
-        <main className="admin-main">
+        <main className="admin-main" ref={setMainEl}>
           <div className="admin-page-header">
             <div>
               <h1>{section?.icon} {section?.label}</h1>
