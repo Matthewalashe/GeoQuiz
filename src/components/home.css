@@ -218,3 +218,8 @@
 @media (min-width: 1400px) {
   .ho { max-width: 1180px; }
 }
+
+/* shops with only a logo: the whole logo, centred, not cropped */
+.ho-card-img--logo img { position: relative; object-fit: contain; padding: 18%; background: #fff; }
+.ho-card:hover .ho-card-img--logo img { transform: none; }
+.ho-card b .ho-verified { vertical-align: -2px; margin-left: 4px; }

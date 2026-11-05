@@ -90,10 +90,10 @@ function Rail({ className, label, children }) {
 const Skeletons = ({ n = 3, className }) => Array.from({ length: n }, (_, i) => <div key={i} className={`${className} ho-skel`} aria-hidden="true" />)
 
 /** A place, event or shop picture card. */
-function Card({ to, image, title, meta, badge, category }) {
+function Card({ to, image, title, meta, badge, category, logo = false }) {
   return (
     <Link to={to} className="ho-card">
-      <div className="ho-card-img">
+      <div className={`ho-card-img ${logo ? 'ho-card-img--logo' : ''}`}>
         {category ? <PlaceTile category={category} /> : !image && <StoreMicrosoftRegular className="ho-card-ph" />}
         {image && <img src={img(image, 480)} alt="" loading="lazy" decoding="async" onError={hide} />}
         {badge}
@@ -104,18 +104,16 @@ function Card({ to, image, title, meta, badge, category }) {
   )
 }
 
-/** A shop or artisan with their logo. */
-function Shop({ s }) {
-  const pic = s.logo_url || s.photos?.[0]
-  const brand = s.verified_brand && s.brand_slug
+/** A shop or artisan as a picture card: their first photo, else their logo. */
+function ShopCard({ s: l }) {
+  const photos = parseStringArray(l.photos).filter(isImageUrl)
+  const pic = photos[0] || (isImageUrl(l.logo_url) ? l.logo_url : null)
+  const brand = l.verified_brand && l.brand_slug
+  const what = l.listing_type === 'handyman' ? (l.trade ? l.trade.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()) : 'Artisan') : l.subcategory || l.category
   return (
-    <Link to={brand ? `/brand/${s.brand_slug}` : `/business/${s.id}`} className="ho-shop">
-      <span className="ho-shop-logo">{isImageUrl(pic) ? <img src={img(pic, 96)} alt="" loading="lazy" onError={hide} /> : s.name.charAt(0).toUpperCase()}</span>
-      <span className="ho-shop-text">
-        <b><span className="ho-shop-name">{s.name}</span>{isVerified(s) && <CheckmarkStarburstFilled className="ho-verified" aria-label="Verified" />}</b>
-        <small>{[s.listing_type === 'handyman' ? s.trade || 'Artisan' : s.subcategory || s.category, s.area].filter(Boolean).join(' · ')}</small>
-      </span>
-    </Link>
+    <Card to={brand ? `/brand/${l.brand_slug}` : `/business/${l.id}`} image={pic} category={l.category || 'shop'} logo={!photos[0] && !!pic}
+      title={<>{l.name}{isVerified(l) && <CheckmarkStarburstFilled className="ho-verified" aria-label="Verified" />}</>}
+      meta={[what, l.area].filter(Boolean).join(' · ')} />
   )
 }
 
@@ -284,15 +282,15 @@ export default function Landing({ session, profile }) {
 
       {(shops === null || shops.length > 0) && (
         <Section title="New on Wanda" link="/explore?category=shop">
-          <div className="ho-shops">
-            {shops === null ? <Skeletons n={4} className="ho-shop" /> : shops.map((s) => <Shop key={s.id} s={s} />)}
-          </div>
+          <Rail className="ho-row" label="New on Wanda">
+            {shops === null ? <Skeletons className="ho-card" /> : shops.map((s) => <ShopCard key={s.id} s={s} />)}
+          </Rail>
         </Section>
       )}
 
       {pros?.length > 0 && (
         <Section title="Artisans near you" link="/handymen">
-          <div className="ho-shops">{pros.map((s) => <Shop key={s.id} s={s} />)}</div>
+          <Rail className="ho-row" label="Artisans near you">{pros.map((s) => <ShopCard key={s.id} s={s} />)}</Rail>
         </Section>
       )}
 
