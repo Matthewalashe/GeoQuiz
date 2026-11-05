@@ -187,7 +187,7 @@ export async function requestPushPermission() {
 export function showBrowserNotification(title, body) {
   if (!pushSupported()) return
   if (Notification.permission !== 'granted') return
-  const options = { body, icon: '/icon-192.png', badge: '/icon-192.png', tag: `wanda-${Date.now()}` }
+  const options = { body, icon: '/icon-192.png?v=3', badge: '/icon-192.png?v=3', tag: `wanda-${Date.now()}` }
   // Android Chrome only allows notifications through the service worker
   navigator.serviceWorker?.ready
     .then((reg) => reg.showNotification(title, options))

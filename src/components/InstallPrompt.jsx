@@ -69,7 +69,7 @@ export default function InstallPrompt() {
   if (!ready || (!prompt && !manual)) return null
   return (
     <div className="install-card" role="dialog" aria-label="Install Wanda">
-      <img src="/icon-192.png" alt="" />
+      <img src="/icon-192.png?v=3" alt="" />
       <div>
         <strong>Get the Wanda app</strong>
         {prompt

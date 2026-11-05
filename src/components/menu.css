@@ -1,0 +1,61 @@
+/* The menu (Header.jsx): slides in from the left like X's. Big, clear rows; groups split by hairlines. */
+.mx-overlay { position: fixed; inset: 0; z-index: 10040; background: rgba(15, 20, 25, 0.42); opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+.mx-overlay.open { opacity: 1; pointer-events: auto; }
+.menu-drawer.mx-drawer {
+  position: fixed; top: 0; bottom: 0; left: 0; right: auto; z-index: 10050; width: min(320px, 86vw); max-width: none; height: 100dvh;
+  display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; outline: none;
+  padding: calc(14px + env(safe-area-inset-top)) 0 calc(18px + env(safe-area-inset-bottom));
+  background: var(--bg) !important; color: var(--text); border-right: 1px solid var(--border);
+  box-shadow: 8px 0 40px rgba(15, 20, 25, 0.18); transform: translateX(-102%);
+  transition: transform 0.3s cubic-bezier(0.22, 0.8, 0.25, 1), visibility 0s linear 0.3s; visibility: hidden;
+}
+.menu-drawer.mx-drawer.open { transform: none; visibility: visible; transition: transform 0.3s cubic-bezier(0.22, 0.8, 0.25, 1); }
+.mx-drawer span, .mx-drawer small, .mx-drawer b { font-size: inherit; }
+
+.mx-top { position: relative; padding: 4px 20px 16px; border-bottom: 1px solid var(--border); }
+.mx-me { display: grid; gap: 12px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.mx-me-text { display: grid; gap: 2px; min-width: 0; }
+.mx-me-text b { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mx-me-text small { color: var(--text-secondary); font-size: 0.92rem; }
+.mx-me-text .mx-me-stats { margin-top: 6px; color: var(--text); font-size: 0.88rem; }
+.mx-guest { display: grid; gap: 6px; padding-right: 40px; }
+.mx-guest b { font-size: 1.15rem; font-weight: 700; }
+.mx-guest small { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.45; }
+.mx-guest .ui-btn { justify-self: start; margin-top: 8px; min-height: 44px; padding: 0 22px; }
+.mx-close { position: absolute; top: 0; right: 14px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text); font-size: 22px; cursor: pointer; }
+.mx-close:hover { background: var(--surface-container); }
+
+.mx-group { display: grid; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.mx-group--end { border-bottom: 0; margin-top: auto; }
+.mx-item {
+  display: flex; align-items: center; gap: 18px; width: 100%; min-height: 54px; padding: 0 20px; border: 0; background: none;
+  color: var(--text); font: inherit; font-size: 1.12rem; font-weight: 500; letter-spacing: -0.01em; text-align: left; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: background 0.12s;
+}
+.mx-item:hover, .mx-item:active { background: var(--surface-container); }
+.mx-item.active { font-weight: 700; }
+.mx-item:focus-visible, .mx-close:focus-visible, .mx-me:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.mx-ic { flex: none; display: grid; place-items: center; width: 26px; font-size: 25px; }
+.mx-item > span:not(.mx-ic) { flex: 1; min-width: 0; }
+.mx-signout { color: #dc2626; }
+.mx-switch { position: relative; flex: none; width: 46px; height: 28px; border-radius: 999px; background: var(--border-strong); transition: background 0.18s; }
+.mx-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: transform 0.2s; }
+.mx-switch.on { background: var(--text); }
+.mx-switch.on::after { transform: translateX(18px); background: var(--bg); }
+@media (prefers-reduced-motion: reduce) { .menu-drawer.mx-drawer, .mx-overlay, .mx-switch::after { transition: none; } }
+
+/* the browser's own swipe-sideways-to-go-back doesn't fight the app (and the menu) */
+html, body { overscroll-behavior-x: none; }
+
+/* top bar: messages, alerts and your picture sit close together, all the avatar's size (34px) */
+.header .header-right { gap: 6px; }
+.header .header-right .header-icon-btn {
+  width: 34px; height: 34px; min-width: 34px; min-height: 34px; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--text);
+}
+.header .header-right .header-icon-btn svg { width: 26px; height: 26px; }
+.header .header-right .header-icon-btn:hover { background: var(--surface-container); transform: none; }
+.header .header-right .header-icon-btn.active { color: var(--text); }
+.header .header-right .header-profile-btn { width: 34px; height: 34px; min-width: 34px; min-height: 34px; padding: 0; }
+.header .header-right .header-badge { top: -1px; right: -3px; }
+.mx-ic svg { width: 26px; height: 26px; }

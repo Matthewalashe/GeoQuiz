@@ -3,9 +3,9 @@
 // static: hashed /assets/* files, cache-first, kept across deploys (their names change when they change)
 // media:  /images, /data, icons — stale-while-revalidate
 // world:  Lagos city data (?v=content hash) — cache-first, only the newest version kept
-const SHELL = 'wanda-shell-v30'
+const SHELL = 'wanda-shell-v31'
 const STATIC = 'wanda-static'
-const MEDIA = 'wanda-media'
+const MEDIA = 'wanda-media-v2'
 const WORLD = 'wanda-world'
 const KEEP = [SHELL, STATIC, MEDIA, WORLD]
 
@@ -96,8 +96,8 @@ self.addEventListener('push', (e) => {
   try { data = e.data ? e.data.json() : {} } catch { data = { body: e.data && e.data.text() } }
   const jobs = [self.registration.showNotification(data.title || 'Wanda', {
     body: data.body || 'Something new on Wanda!',
-    icon: data.icon || '/icon-192.png',
-    badge: '/icon-192.png',
+    icon: data.icon || '/icon-192.png?v=3',
+    badge: '/icon-192.png?v=3',
     tag: data.tag || 'wanda',
     renotify: !!data.tag, // a refreshed chat still buzzes
     vibrate: [100, 50, 100],

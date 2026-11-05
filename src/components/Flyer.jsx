@@ -255,7 +255,7 @@ export default function Flyer() {
           <p className="fl-muted">Ajala, the Wanda explorer (named after Ajala the legendary traveller), and the Wanda logo. Free to use when you talk about Wanda. Tap any of them to download.</p>
           <div className="fl-kit">
             <a className="fl-asset" href="/wanda-logo.png?v=2" download="wanda-logo.png"><img src="/wanda-logo.png?v=2" alt="" loading="lazy" /><small>Wanda logo</small></a>
-            <a className="fl-asset" href="/icon-512-maskable.png?v=2" download="wanda-app-icon.png"><img src="/icon-512-maskable.png?v=2" alt="" loading="lazy" /><small>App icon</small></a>
+            <a className="fl-asset" href="/icon-512-maskable.png?v=3" download="wanda-app-icon.png"><img src="/icon-512-maskable.png?v=3" alt="" loading="lazy" /><small>App icon</small></a>
             {AJALA.map(([f, label]) => (
               <a key={f} className="fl-asset" href={`/brand/ajala-${f}.png?v=2`} download={`ajala-${f}.png`}>
                 <img src={`/brand/ajala-${f}.png?v=2`} alt="" loading="lazy" /><small>Ajala · {label}</small>

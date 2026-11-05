@@ -10,7 +10,7 @@ const PUB = process.env.VAPID_PUBLIC_KEY || ''
 const PRIV = process.env.VAPID_PRIVATE_KEY || ''
 if (PUB && PRIV) webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:hello@visitnaija.online', PUB, PRIV)
 
-const ICON = '/icon-192.png'
+const ICON = '/icon-192.png?v=3'
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {

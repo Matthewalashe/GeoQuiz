@@ -83,7 +83,7 @@ function NairaTab({ account, preset, onAdded, onClose }) {
         tx_ref: reference, amount: value, currency: 'NGN', payment_options: 'card,banktransfer,ussd',
         customer: { email: account.email },
         meta: { user_id: account.userId, purpose: 'wallet_topup' },
-        customizations: { title: 'Wanda wallet', logo: 'https://visitnaija.online/icon-192.png' },
+        customizations: { title: 'Wanda wallet', logo: 'https://visitnaija.online/icon-192.png?v=3' },
       })
       setState('confirming')
       try {

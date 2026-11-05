@@ -79,7 +79,6 @@ input, select, textarea, button { font-family: inherit; }
   .tab-item .tab-label { font-size: 1.05rem !important; }
   .tab-item.active { background: transparent !important; color: var(--text) !important; font-weight: 800 !important; }
   .tab-item:hover { background: var(--surface-container) !important; }
-  .tab-item--world .tab-icon { color: var(--wanda-gold-strong); }
   .tab-cta {
     display: flex; align-items: center; justify-content: center; gap: 8px; margin: 14px 4px 0;
     padding: 13px 16px; border-radius: 999px; background: var(--text); color: var(--bg) !important;
@@ -91,14 +90,7 @@ input, select, textarea, button { font-family: inherit; }
   .app-footer { margin-left: 248px !important; }
   .fullscreen-game .app-main-full, .fullscreen-game .header { margin-left: 0 !important; }
 }
-/* Mobile tab bar: Wanda World in the middle, in gold */
-@media (max-width: 768px) {
-  .tab-item--world .tab-icon {
-    background: var(--wanda-gold) !important; color: var(--on-gold) !important;
-    border-radius: 14px; padding: 4px 12px !important;
-  }
-  .tab-item--world .tab-label { font-weight: 800; color: var(--text); }
-}
+/* every tab looks the same: Games is not singled out */
 
 /* ── Cards ───────────────────────────────────────────────────────────── */
 
@@ -229,6 +221,8 @@ html, body { overflow-x: clip; }
 /* ── Accessibility basics: tap targets, readable labels, motion ── */
 .header-logo { min-width: 44px; min-height: 44px; }
 .header-signin { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 10px; font-size: 0.875rem; }
+/* Sign in reads in both themes: the page's text colour as the button, its background as the words */
+.header .header-signin { background: var(--text); color: var(--bg) !important; }
 .auth-pw-toggle { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; }
 .lb2-game-chip, .disc-cat-chip, .disc-view-btn, .disc-sort-btn { min-height: 38px; }
 .ed .ed-link, .ed .ed-more { min-height: 32px; padding-top: 4px; padding-bottom: 4px; }
