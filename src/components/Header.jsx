@@ -6,6 +6,7 @@ import { getUnreadCount, subscribeToNotifications } from '../lib/push.js'
 
 import {
   CompassNorthwestRegular, AlertRegular, WeatherSunnyRegular, WeatherMoonRegular, SettingsRegular, StoreMicrosoftRegular, PersonRegular, SignOutRegular, DismissRegular, ShareRegular, MegaphoneRegular, CalendarLtrRegular,
+  ChatRegular, ChatFilled,
 } from '@fluentui/react-icons'
 
 // Initial avatars are monochrome (brand): black on light, white on dark. Kept as a function for callers.
@@ -34,7 +35,7 @@ function ProfileImg({ profile, size = 36, className = '' }) {
   )
 }
 
-// One entry per place: messages and alerts are header icons, artisans has a tab, and wallet,
+// One entry per place: messages and alerts are header icons, search and artisans have tabs, and wallet,
 // orders, saved places and settings open from your profile.
 const MENU_ITEMS = [
   { to: '/me', label: 'Your profile', icon: <PersonRegular />, section: 'main' },
@@ -45,7 +46,7 @@ const MENU_ITEMS = [
   { to: '/invite', label: 'Invite & win', icon: <ShareRegular />, section: 'discover' },
 ]
 
-export default function Header({ theme, toggleTheme, session, profile, unreadNotifs = 0 }) {
+export default function Header({ theme, toggleTheme, session, profile, unreadNotifs = 0, unreadMsgs = 0 }) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -139,6 +140,10 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
         <div className="header-right">
           {session ? (
             <>
+              <Link to="/messages" className={`header-icon-btn ${pathname.startsWith('/messages') ? 'active' : ''}`} aria-label={unreadMsgs > 0 ? `Messages, ${unreadMsgs} unread` : 'Messages'} style={{ position: 'relative' }}>
+                {pathname.startsWith('/messages') ? <ChatFilled fontSize={22} /> : <ChatRegular fontSize={22} />}
+                {unreadMsgs > 0 && <span className="header-badge">{unreadMsgs > 9 ? '9+' : unreadMsgs}</span>}
+              </Link>
               <Link to="/notifications" className="header-icon-btn" aria-label="Notifications" style={{ position: 'relative' }}>
                 <AlertRegular fontSize={22} />
                 {localUnread > 0 && <span className="header-badge">{localUnread > 9 ? '9+' : localUnread}</span>}

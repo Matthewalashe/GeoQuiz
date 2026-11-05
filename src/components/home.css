@@ -223,3 +223,5 @@
 .ho-card-img--logo img { position: relative; object-fit: contain; padding: 18%; background: #fff; }
 .ho-card:hover .ho-card-img--logo img { transform: none; }
 .ho-card b .ho-verified { vertical-align: -2px; margin-left: 4px; }
+/* Home opens on the featured cards (no greeting above them) */
+.ho > .ho-featured:first-of-type, .ho-rail:first-of-type .ho-featured { margin-top: 6px; }

@@ -8,7 +8,7 @@ import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { isLive, isVerified } from '../lib/plans.js'
 import { dailyShuffle } from '../lib/daily.js'
 import {
-  ChevronRightRegular, ChevronLeftRegular, SearchRegular, ArrowRightRegular, StarFilled, LocationRegular, AddRegular,
+  ChevronRightRegular, ChevronLeftRegular, ArrowRightRegular, StarFilled, LocationRegular, AddRegular,
   FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular, WrenchRegular,
   StoreMicrosoftRegular, CheckmarkStarburstFilled, SparkleRegular, HeartPulseRegular, BriefcaseRegular,
 } from '@fluentui/react-icons'
@@ -43,10 +43,6 @@ const hide = (e) => { e.currentTarget.style.visibility = 'hidden' }
 const DAY = 864e5
 const firstName = (p) => (p?.full_name || p?.username || '').trim().split(/\s+/)[0]
 
-function greeting() {
-  const h = new Date().getHours()
-  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
-}
 
 function Section({ title, link, linkText = 'See all', children }) {
   return (
@@ -202,11 +198,8 @@ export default function Landing({ session, profile }) {
 
   return (
     <div className="ho">
-      <header className="ho-top">
-        <h1>{session && name ? `${greeting()}, ${name}` : 'Discover Lagos'}</h1>
-        <p>{session ? 'What are we getting up to today?' : 'Discover places, events and Nigerian-made products near you.'}</p>
-        <Link to="/search" className="ho-search"><SearchRegular /> <span>Search places, shops, events…</span></Link>
-      </header>
+      {/* no greeting: Home opens on what's on. The heading is for screen readers and search engines. */}
+      <h1 className="sr-only">Wanda: places, events and Nigerian-made shops in Lagos</h1>
       {session?.user?.id && <BirthdayHome uid={session.user.id} name={name} />}
 
       <Rail className="ho-featured" label="Featured">

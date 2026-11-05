@@ -3,7 +3,7 @@ import { Routes, Route, useLocation, useParams, Link, Navigate } from 'react-rou
 import { useState, useEffect, Component } from 'react'
 import {
   HomeRegular, HomeFilled, CompassNorthwestRegular, CompassNorthwestFilled, PlayCircleRegular, PlayCircleFilled,
-  TicketDiagonalRegular, TicketDiagonalFilled, ChatRegular, ChatFilled, WrenchRegular, WrenchFilled, StoreMicrosoftRegular
+  TicketDiagonalRegular, TicketDiagonalFilled, SearchRegular, SearchFilled, WrenchRegular, WrenchFilled, StoreMicrosoftRegular
 } from '@fluentui/react-icons'
 import { getUnreadCount as getUnreadMsgCount } from './lib/messaging.js'
 import { createNotification, broadcastToBusinessUsers } from './lib/push.js'
@@ -342,7 +342,7 @@ export default function App() {
         </div>
       )}
 
-      {!isGamePage && !isStandalonePage && <Header theme={theme} toggleTheme={toggleTheme} session={session} profile={profile} />}
+      {!isGamePage && !isStandalonePage && <Header theme={theme} toggleTheme={toggleTheme} session={session} profile={profile} unreadMsgs={unreadMsgs} />}
       {!isStandalonePage && location.pathname !== '/world' && <InstallPrompt />}
       {/* ═══ APP NAVIGATION, shows on ALL pages except games/admin ═══ */}
       {!isGamePage && !isStandalonePage && (
@@ -371,11 +371,10 @@ export default function App() {
             <span className="tab-icon">{location.pathname === '/handymen' ? <WrenchFilled fontSize={24} /> : <WrenchRegular fontSize={24} />}</span>
             <span className="tab-label">Artisans</span>
           </Link>
-          {/* Messages has the tab; your profile is in the menu (avatar, top right), like X */}
-          <Link to={session ? '/messages' : '/auth?redirect=%2Fmessages'} className={`tab-item ${location.pathname.startsWith('/messages') ? 'active' : ''}`}>
-            <span className="tab-icon">{location.pathname.startsWith('/messages') ? <ChatFilled fontSize={24} /> : <ChatRegular fontSize={24} />}
-              {unreadMsgs > 0 && <span className="tab-badge">{unreadMsgs > 9 ? '9+' : unreadMsgs}</span>}</span>
-            <span className="tab-label">Messages</span>
+          {/* Search has the tab; messages are an icon in the top bar, beside alerts, like X */}
+          <Link to="/search" className={`tab-item ${location.pathname.startsWith('/search') ? 'active' : ''}`}>
+            <span className="tab-icon">{location.pathname.startsWith('/search') ? <SearchFilled fontSize={24} /> : <SearchRegular fontSize={24} />}</span>
+            <span className="tab-label">Search</span>
           </Link>
           <Link to="/list-your-business" className="tab-cta"><StoreMicrosoftRegular fontSize={20} /> List your business</Link>
         </nav>
