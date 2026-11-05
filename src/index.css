@@ -185,9 +185,7 @@ a:hover { text-decoration: underline; }
   height: 32px; width: auto;
   object-fit: contain;
 }
-[data-theme="dark"] .header-logo-img {
-  filter: invert(1);
-}
+/* the logo is gold on its own square, so it reads in both themes */
 .header-nav { display: flex; gap: 0.25rem; align-items: center; }
 .header-nav a {
   font-family: var(--font-head); font-weight: 500; font-size: 0.85rem;

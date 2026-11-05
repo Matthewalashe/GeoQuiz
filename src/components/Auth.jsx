@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { supabase, signIn, resetPassword, updatePassword, ensureProfile } from '../lib/supabase.js'
 import { playButtonTap, playStepComplete, vibrateTap } from '../engine/audio.js'
 import SignUpOnboarding from './SignUpOnboarding.jsx'
+import Intro from './Intro.jsx'
+import { introSeen } from '../lib/intro.js'
 import {
   PersonRegular, MailRegular, LockClosedRegular, ArrowRightRegular,
   ShieldCheckmarkRegular, EyeRegular, EyeOffRegular,
@@ -26,6 +28,8 @@ export default function Auth() {
   const [success, setSuccess] = useState(null)
   const [showPw, setShowPw] = useState(false)
   const [showOnboarding, setShowOnboarding] = useState(false)
+  // three welcome screens before the sign-in form, once per device (not for people arriving with an invite email)
+  const [intro, setIntro] = useState(() => !introSeen() && (initialMode === 'login' || initialMode === 'signup') && !searchParams.get('email'))
   const [authSession, setAuthSession] = useState(null)
   const [googleReady, setGoogleReady] = useState(false)
   const googleBtnRef = useRef(null)
@@ -243,7 +247,7 @@ export default function Auth() {
       <div className="auth-page">
         <div className="auth-card glass glass-glow">
           <div className="auth-header">
-            <Link to="/" className="auth-logo"><img src="/wanda-logo.png" alt="Wanda" className="auth-logo-img" /></Link>
+            <Link to="/" className="auth-logo"><img src="/wanda-logo.png?v=2" alt="Wanda" className="auth-logo-img" /></Link>
             <h1>Coming Soon</h1>
             <p>Authentication is being set up.</p>
           </div>
@@ -457,12 +461,14 @@ export default function Auth() {
     return <SignUpOnboarding username={formData.username} session={authSession} onComplete={handleOnboardingComplete} />
   }
 
+  if (intro) return <Intro onDone={(m) => { if (m) setMode(m); setIntro(false) }} />
+
   // ─── RENDER ────────────────────────────────────────────
   return (
     <div className="auth-page">
       <div className="auth-card glass glass-glow">
         <div className="auth-header">
-          <Link to="/" className="auth-logo"><img src="/wanda-logo.png" alt="Wanda" className="auth-logo-img" /></Link>
+          <Link to="/" className="auth-logo"><img src="/wanda-logo.png?v=2" alt="Wanda" className="auth-logo-img" /></Link>
           <h1>
             {mode === 'login' && 'Welcome back'}
             {mode === 'signup' && 'Create an account'}
@@ -585,7 +591,7 @@ export default function Auth() {
       <div className="auth-visual">
         <div className="auth-visual-overlay" />
         <div className="auth-visual-content">
-          <img src="/wanda-logo.png" alt="" style={{ height: 56, marginBottom: '1.5rem', filter: 'brightness(10)' }} />
+          <img src="/wanda-logo.png?v=2" alt="" style={{ height: 64, marginBottom: '1.5rem' }} />
           <div className="auth-quote">"The world is a book and those who do not travel read only one page."</div>
           <div className="auth-quote-author"> Augustine of Hippo</div>
           <div style={{ marginTop: '2rem', display: 'flex', gap: '1.5rem', fontSize: '0.85rem', opacity: 0.8 }}>

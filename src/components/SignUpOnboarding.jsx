@@ -100,7 +100,7 @@ export default function SignUpOnboarding({ username: initialUsername, session, o
           {/* Step 0: Welcome */}
           {step === 0 && (
             <div className="onboard-welcome">
-              <img src="/wanda-logo.png" alt="Wanda" className="onboard-logo" />
+              <img src="/wanda-logo.png?v=2" alt="Wanda" className="onboard-logo" />
               <div className="onboard-features">
                 <div className="onboard-feature"><MapRegular /> Explore 50+ real locations</div>
                 <div className="onboard-feature"><GamesRegular /> 8 unique game modes</div>

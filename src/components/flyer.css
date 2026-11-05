@@ -7,7 +7,7 @@
   background: radial-gradient(70% 90% at 80% 0%, rgba(245, 197, 24, 0.25), transparent 60%), #0f1419; color: #fff; overflow: hidden;
 }
 .fl-dafe { margin-bottom: -6px; }
-.fl-logo { width: 44px; height: 44px; filter: invert(1); position: absolute; top: 18px; left: 18px; }
+.fl-logo { width: 44px; height: 44px; position: absolute; top: 18px; left: 18px; }
 .fl-hero h1 { margin: 0; font-size: clamp(1.7rem, 6vw, 2.4rem); font-weight: 800; letter-spacing: -0.03em; }
 .fl-hero p { margin: 0; max-width: 460px; color: rgba(255, 255, 255, 0.75); line-height: 1.5; }
 .fl-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }

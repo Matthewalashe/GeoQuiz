@@ -1945,21 +1945,21 @@ const SEO_ROUTES = [
 ]
 
 const DEFAULT_OG_IMAGES = {
-  home: '/wanda-logo.png',
-  explore: '/wanda-logo.png',
-  play: '/wanda-logo.png',
-  pass: '/wanda-logo.png',
-  listBusiness: '/wanda-logo.png',
-  handymen: '/wanda-logo.png',
-  about: '/wanda-logo.png',
-  leaderboard: '/wanda-logo.png',
-  community: '/wanda-logo.png',
-  deals: '/wanda-logo.png',
-  discovery: '/wanda-logo.png',
-  rewards: '/wanda-logo.png',
-  wordGame: '/wanda-logo.png',
-  trivia: '/wanda-logo.png',
-  challenge: '/wanda-logo.png',
+  home: '/wanda-logo.png?v=2',
+  explore: '/wanda-logo.png?v=2',
+  play: '/wanda-logo.png?v=2',
+  pass: '/wanda-logo.png?v=2',
+  listBusiness: '/wanda-logo.png?v=2',
+  handymen: '/wanda-logo.png?v=2',
+  about: '/wanda-logo.png?v=2',
+  leaderboard: '/wanda-logo.png?v=2',
+  community: '/wanda-logo.png?v=2',
+  deals: '/wanda-logo.png?v=2',
+  discovery: '/wanda-logo.png?v=2',
+  rewards: '/wanda-logo.png?v=2',
+  wordGame: '/wanda-logo.png?v=2',
+  trivia: '/wanda-logo.png?v=2',
+  challenge: '/wanda-logo.png?v=2',
 }
 
 function SEOSection({ session }) {

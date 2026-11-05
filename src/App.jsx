@@ -310,16 +310,20 @@ export default function App() {
 
   // Process daily login XP
   /* eslint-disable react-hooks/set-state-in-effect */
+  // the daily XP and streak count only for signed-in people (guests on the sign-in page saw it too)
+  const signedIn = !!session?.user?.id
   useEffect(() => {
-
+    if (!signedIn) return undefined
     const result = processDailyLogin()
+    let t
     if (!result.alreadyLoggedIn) {
       setDailyToast(result)
-      setTimeout(() => setDailyToast(null), 4000)
+      t = setTimeout(() => setDailyToast(null), 4000)
     }
     // Start notification scheduler
     if (getNotifPermission() === 'granted') scheduleNotifChecks()
-  }, [])
+    return () => clearTimeout(t)
+  }, [signedIn])
   /* eslint-enable react-hooks/set-state-in-effect */  
 
   return (
@@ -345,7 +349,7 @@ export default function App() {
       {!isGamePage && !isStandalonePage && (
         <nav className="mobile-tab-bar" aria-label="Main navigation">
           <Link to="/" className="tab-brand" aria-label="Wanda home">
-            <img src="/wanda-logo.png" alt="" /><b>WANDA</b>
+            <img src="/wanda-logo.png?v=2" alt="" />
           </Link>
           <Link to="/" className={`tab-item ${location.pathname === '/' ? 'active' : ''}`}>
             <span className="tab-icon">{location.pathname === '/' ? <HomeFilled fontSize={24} /> : <HomeRegular fontSize={24} />}</span>
@@ -358,7 +362,7 @@ export default function App() {
           {/* Games and Wanda World share one button; the Play hub opens both */}
           <Link to="/play" className={`tab-item tab-item--world ${location.pathname === '/play' ? 'active' : ''}`}>
             <span className="tab-icon">{location.pathname === '/play' ? <PlayCircleFilled fontSize={24} /> : <PlayCircleRegular fontSize={24} />}</span>
-            <span className="tab-label">Play</span>
+            <span className="tab-label">Games</span>
           </Link>
           <Link to="/pass" className={`tab-item ${location.pathname === '/pass' || location.pathname.startsWith('/pass/') ? 'active' : ''}`}>
             <span className="tab-icon">{location.pathname === '/pass' || location.pathname.startsWith('/pass/') ? <TicketDiagonalFilled fontSize={24} /> : <TicketDiagonalRegular fontSize={24} />}</span>

@@ -73,7 +73,6 @@ input, select, textarea, button { font-family: inherit; }
   .mobile-tab-bar { width: 248px !important; padding: 12px 14px 16px !important; gap: 4px !important; }
   .tab-brand { display: flex; align-items: center; gap: 10px; padding: 10px 14px 18px; text-decoration: none !important; color: var(--text); }
   .tab-brand img { width: 34px; height: 34px; object-fit: contain; }
-  [data-theme="dark"] .tab-brand img { filter: invert(1); }
   .tab-brand b { font-size: 1.25rem; font-weight: 800; letter-spacing: 0.04em; }
   .tab-desktop { display: flex !important; }
   .tab-item { font-size: 1.05rem !important; padding: 11px 16px !important; border-radius: 999px !important; }

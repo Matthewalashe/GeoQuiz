@@ -233,7 +233,7 @@ export default function Flyer() {
             <img src={`/brand/${f}.png`} alt="" loading="lazy" /><small>{label}</small>
           </a>
         ))}
-        <a className="fl-asset" href="/wanda-logo.png" download="wanda-logo.png"><img src="/wanda-logo.png" alt="" loading="lazy" /><small>Wanda logo</small></a>
+        <a className="fl-asset" href="/wanda-logo.png?v=2" download="wanda-logo.png"><img src="/wanda-logo.png?v=2" alt="" loading="lazy" /><small>Wanda logo</small></a>
       </div>
 
       <p className="fl-foot">Made in Lagos by WhiteArts Technologies · <Link to="/about">About Wanda</Link></p>

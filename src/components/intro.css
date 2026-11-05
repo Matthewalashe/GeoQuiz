@@ -1,0 +1,29 @@
+/* Welcome screens before sign-in: a photo, a line, a sentence. Calm, lots of space. */
+.in { position: fixed; inset: 0; z-index: 10070; display: flex; background: var(--bg); color: var(--text); }
+.in-top { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: calc(10px + env(safe-area-inset-top)) 16px 0; }
+.in-logo img { display: block; width: 40px; height: 40px; border-radius: 10px; }
+.in-icon, .in-skip { display: grid; place-items: center; min-width: 44px; height: 44px; border: 0; border-radius: 22px; background: rgba(255, 255, 255, 0.9); color: #0f1419; font: inherit; cursor: pointer; backdrop-filter: blur(8px); }
+.in-icon { font-size: 22px; }
+.in-skip { padding: 0 18px; font-size: 0.95rem; font-weight: 600; }
+.in-view { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+.in-track { flex: 1; display: flex; min-height: 0; min-width: 0; transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.in-slide { flex: 0 0 100%; display: flex; flex-direction: column; min-width: 0; }
+.in-photo { position: relative; flex: 1; min-height: 0; background-size: cover; background-color: #e9e6dc; }
+.in-photo::after { content: ''; position: absolute; inset: auto 0 0; height: 30%; background: linear-gradient(to bottom, transparent, var(--bg)); }
+.in-credit { position: absolute; right: 10px; bottom: 34%; z-index: 1; padding: 3px 8px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); color: #fff; font-size: 0.68rem; opacity: 0.85; }
+.in-text { flex: none; padding: 8px 28px 0; text-align: center; }
+.in-text h1 { margin: 0 0 10px; font-size: clamp(1.7rem, 7vw, 2.1rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+.in-text p { margin: 0 auto; max-width: 32ch; color: var(--text-secondary); font-size: 1.02rem; line-height: 1.55; }
+.in-foot { flex: none; display: grid; gap: 18px; justify-items: center; padding: 22px 24px calc(22px + env(safe-area-inset-bottom)); }
+.in-dots { display: flex; gap: 8px; }
+.in-dots span { width: 8px; height: 8px; border-radius: 4px; background: var(--border-strong); transition: width 0.3s, background 0.3s; }
+.in-dots span.on { width: 24px; background: var(--text); }
+.in-main { width: 100%; max-width: 360px; min-height: 52px; font-size: 1.02rem; }
+.in-final { display: grid; gap: 6px; justify-items: center; width: 100%; }
+.in-link { min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.in-card { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; overflow: hidden; background: var(--bg); }
+@media (min-width: 720px) {
+  .in { display: grid; place-items: center; background: rgba(0, 0, 0, 0.55); }
+  .in-card { width: 420px; height: min(860px, 92vh); border-radius: 24px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35); }
+}
+@media (prefers-reduced-motion: reduce) { .in-track, .in-dots span { transition: none; } }

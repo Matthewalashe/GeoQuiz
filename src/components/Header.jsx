@@ -123,7 +123,7 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
       <header className="header">
         {/* Left: Logo always */}
         <Link to="/" className="header-logo">
-          <img src="/wanda-logo.png" alt="Wanda" className="header-logo-img" />
+          <img src="/wanda-logo.png?v=2" alt="Wanda" className="header-logo-img" />
         </Link>
 
         {/* Desktop nav links */}
