@@ -36,11 +36,12 @@ async function select(build) {
 }
 
 /** Polls (see update-2026-11-05-polls.sql): the choices, when it ends, the counts and your own vote. */
+let pollsOff = false // until the polls SQL runs, ask once and stop
 async function attachPolls(posts) {
-  if (!posts?.length) return posts || []
+  if (!posts?.length || pollsOff) return posts || []
   const ids = posts.map((p) => p.id)
   const [{ data: polls }, { data: res }] = await Promise.all([
-    supabase.from('post_polls').select('post_id, options, ends_at').in('post_id', ids).then((r) => r, () => ({ data: null })),
+    supabase.from('post_polls').select('post_id, options, ends_at').in('post_id', ids).then((r) => { if (r.error && /schema cache|does not exist|404/i.test(r.error.message + r.status)) pollsOff = true; return r }, () => ({ data: null })),
     supabase.rpc('poll_results', { p_posts: ids }).then((r) => r, () => ({ data: null })),
   ])
   if (!polls?.length) return posts

@@ -108,7 +108,9 @@ export default function Search() {
         if (supabase) {
           const { data } = await supabase
             .from('events')
-            .select('id, slug, title, venue_name, category, date, image_url')
+            // there's no 'date' column: events start on start_date (the old query failed, so events never showed in search)
+            .select('id, slug, title, venue_name, category, start_date, image_url')
+            .eq('visibility', 'public').eq('status', 'published')
             .or(`title.ilike.${searchStr},venue_name.ilike.${searchStr},category.ilike.${searchStr}`)
             .limit(15);
           eventsData = data || [];
@@ -321,7 +323,7 @@ export default function Search() {
                       </div>
                       <div className="srch-card-info">
                         <h4>{e.title}</h4>
-                        <p><CalendarRegular fontSize={13} /> {e.date ? new Date(e.date).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) : 'TBD'}</p>
+                        <p><CalendarRegular fontSize={13} /> {e.start_date ? new Date(e.start_date).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) : 'TBD'}</p>
                         <p><LocationRegular fontSize={13} /> {e.venue_name}</p>
                       </div>
                     </Link>
