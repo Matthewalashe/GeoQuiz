@@ -231,7 +231,7 @@ export default function Flyer() {
       </div>
 
       <h2 className="fl-h">Brand kit</h2>
-      <p className="fl-sub">Ajala, the Wanda explorer (named after Ajala the legendary traveller), the Wanda logo and our colours. Free to use when you talk about Wanda. Tap any of them to download.</p>
+      <p className="fl-sub">Ajala, the Wanda explorer (named after Ajala the legendary traveller), and the Wanda logo. Free to use when you talk about Wanda. Tap any of them to download.</p>
       <div className="fl-kit">
         <a className="fl-asset" href="/wanda-logo.png?v=2" download="wanda-logo.png"><img src="/wanda-logo.png?v=2" alt="" loading="lazy" /><small>Wanda logo</small></a>
         <a className="fl-asset" href="/icon-512-maskable.png?v=2" download="wanda-app-icon.png"><img src="/icon-512-maskable.png?v=2" alt="" loading="lazy" /><small>App icon</small></a>
@@ -241,12 +241,6 @@ export default function Flyer() {
           </a>
         ))}
       </div>
-      <div className="fl-colours">
-        {[['#F5C518', 'Wanda gold'], ['#0F1419', 'Ink'], ['#FFFFFF', 'White'], ['#0E8C6C', 'Naija green'], ['#D9472B', 'Explorer red']].map(([c, n]) => (
-          <span key={c}><i style={{ background: c }} /><b>{n}</b><small>{c}</small></span>
-        ))}
-      </div>
-      <p className="fl-muted">Typeface: Public Sans. Use the gold sparingly, on rewards and highlights.</p>
 
       <p className="fl-foot">Made in Lagos by WhiteArts Technologies · <Link to="/about">About Wanda</Link></p>
     </div>

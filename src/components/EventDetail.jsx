@@ -32,10 +32,26 @@ const longDate = (d) => d.toLocaleDateString('en-NG', { weekday: 'long', day: 'n
 const time = (d) => d.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })
 const guestName = (r) => r.guest_name || r.profiles?.full_name || r.profiles?.username || 'Guest'
 
+// WhatsApp formatting, which organisers paste in: *bold*, _italic_, ~strike~. Stray markers are dropped.
+const WA = /\*([^*\n]+)\*|_([^_\n]+)_|~([^~\n]+)~/
+function waFormat(s, key = 'w') {
+  const out = []
+  let rest = s, n = 0
+  for (let m = WA.exec(rest); m; m = WA.exec(rest)) {
+    if (m.index) out.push(clean(rest.slice(0, m.index)))
+    const inner = waFormat(m[1] ?? m[2] ?? m[3], `${key}${n}`)
+    out.push(m[1] != null ? <b key={`${key}${n}`}>{inner}</b> : m[2] != null ? <i key={`${key}${n}`}>{inner}</i> : <s key={`${key}${n}`}>{inner}</s>)
+    rest = rest.slice(m.index + m[0].length); n++
+  }
+  if (rest) out.push(clean(rest))
+  return out
+}
+const clean = (s) => s.replace(/(^|[\s:.,!])[*_~]+|[*_~]+(?=[\s:.,!]|$)/g, '$1')
+
 function Linkified({ text }) {
   return String(text || '').split(/(https?:\/\/[^\s]+)/g).map((p, i) => (i % 2
     ? <a key={i} href={p} target="_blank" rel="noopener noreferrer">{p.replace(/^https?:\/\//, '').slice(0, 40)}{p.length > 48 ? '…' : ''}</a>
-    : p))
+    : <span key={i}>{waFormat(p, `p${i}`)}</span>))
 }
 
 function Avatar({ src, name, size = 36 }) {
