@@ -72,3 +72,7 @@ html, body { overscroll-behavior-x: none; }
   .mx-drawer .mx-me-text .mx-me-stats { margin-top: 2px; }
   .mx-drawer .mx-guest small { display: none; }
 }
+/* the Wanda logo matches the icons and avatar on the right: 34px */
+.header .header-logo { display: inline-flex; align-items: center; min-width: 34px; min-height: 34px; }
+.header .header-logo .header-logo-img { width: 34px; height: 34px; border-radius: 9px; object-fit: contain; }
+@media (min-width: 769px) { .header .header-logo { display: none; } }
