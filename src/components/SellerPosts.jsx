@@ -3,9 +3,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import {
   DeleteRegular, ImageRegular, SendFilled, DismissRegular, ShareRegular, ArrowDownloadRegular, CopyRegular,
   HeartRegular, HeartFilled, ChatRegular, MoreHorizontalRegular, LinkRegular, CheckmarkStarburstFilled, ArrowClockwiseRegular, ComposeRegular, EditRegular, StickerRegular,
+  CameraRegular, GifRegular, PollRegular, AddRegular, CheckmarkCircleFilled,
 } from '@fluentui/react-icons'
 import { shareLink, copyText, toast } from '../lib/share.js'
-import { getFeed, getLikedIds, createPost, deletePost, uploadPostImage, checkPostImage, timeAgo, postUrl, postPhotos, MAX_PHOTOS } from '../lib/sellerPosts.js'
+import { getFeed, getLikedIds, createPost, deletePost, uploadPostImage, checkPostImage, timeAgo, postUrl, postPhotos, MAX_PHOTOS, createPoll, votePoll, POLL_CHOICE_MAX } from '../lib/sellerPosts.js'
 import { toggleLike, getComments, addComment, deleteComment, getLikedCommentIds, toggleCommentLike } from '../lib/reactions.js'
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { RichText, MentionSuggest } from './Mentions.jsx'
@@ -103,6 +104,9 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
   const close = () => (sheet ? onClose?.() : setOpen(false))
   const [body, setBody] = useState(readDraft)
   const [photos, setPhotos] = useState([]) // [{ file, url }]
+  const [gif, setGif] = useState(null) // a GIF replaces photos, like X
+  const [picker, setPicker] = useState(false)
+  const [poll, setPoll] = useState(null) // { options: ['', ''], days, hours, minutes }
   const [shops, setShops] = useState([])
   const [shopId, setShopId] = useState('')
   const [posting, setPosting] = useState(false)
@@ -206,20 +210,30 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
 
   async function submit(e) {
     e.preventDefault()
-    if (posting || (!body.trim() && !photos.length)) return
+    if (!canPost) return
     setPosting(true); setError(null)
     try {
-      const [images, imageMeta] = await Promise.all([
-        Promise.all(photos.map((p) => uploadPostImage(me, p.file))),
-        Promise.all(photos.map((p) => imageSize(p.file))),
-      ])
+      let images, imageMeta
+      if (gif) { images = [gif.url]; imageMeta = [gif.w && gif.h ? { w: gif.w, h: gif.h } : null] }
+      else {
+        ;[images, imageMeta] = await Promise.all([
+          Promise.all(photos.map((p) => uploadPostImage(me, p.file))),
+          Promise.all(photos.map((p) => imageSize(p.file))),
+        ])
+      }
       const row = await createPost({ listingId: shopId || null, userId: me, body, images, imageMeta })
+      let made = null
+      if (poll) {
+        // a poll without its question makes no sense: if the poll can't be saved, take the update back down
+        try { made = await createPoll(row.id, poll.options, pollMinutes) }
+        catch (err) { await deletePost(row.id).catch(() => {}); throw err }
+      }
       const shop = shops.find((s) => s.id === shopId)
-      onPosted?.({ ...row, profiles: profile ? { id: me, ...profile } : null, business_listings: shop || null })
-      trackFeature('updates.post', { photo: photos.length, shop: !!shopId })
+      onPosted?.({ ...row, ...(made ? { poll: made } : {}), profiles: profile ? { id: me, ...profile } : null, business_listings: shop || null })
+      trackFeature('updates.post', { photo: photos.length, gif: !!gif, poll: !!poll, shop: !!shopId })
       edit('')
       photos.forEach((p) => URL.revokeObjectURL(p.url))
-      setPhotos([]); close()
+      setPhotos([]); setGif(null); setPoll(null); close()
       toast('Update posted')
     } catch (err) {
       setError(err.message)
@@ -239,9 +253,13 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
   }
 
   const left = 500 - body.length
-  const canPost = !posting && (!!body.trim() || photos.length > 0)
+  const pollMinutes = poll ? poll.days * 1440 + poll.hours * 60 + poll.minutes : 0
+  const pollReady = !poll || (poll.options.filter((o) => o.trim()).length >= 2 && pollMinutes >= 5 && !!body.trim())
+  const canPost = !posting && pollReady && (!!body.trim() || photos.length > 0 || !!gif)
+  const setChoice = (i, v) => setPoll((p) => ({ ...p, options: p.options.map((o, k) => (k === i ? v.slice(0, POLL_CHOICE_MAX) : o)) }))
+  const startPoll = () => { setPoll({ options: ['', ''], days: 1, hours: 0, minutes: 0 }); setError(null); requestAnimationFrame(() => document.getElementById('up-choice-0')?.focus({ preventScroll: true })) }
   const form = (
-    <form className={`up-compose ${sheet ? 'up-compose--sheet' : ''}`} onSubmit={submit} onClick={(e) => e.stopPropagation()}>
+    <form className={`up-compose ${sheet ? 'up-compose--sheet' : ''} ${poll || gif || photos.length ? 'has-attach' : ''}`} onSubmit={submit} onClick={(e) => e.stopPropagation()}>
       {sheet && (
         <div className="up-compose-head">
           <button type="button" className="up-cancel" onClick={close} disabled={posting}>Cancel</button>
@@ -253,7 +271,7 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
         <Avatar src={profile?.avatar_url} name={name} />
         <textarea
           ref={textRef} value={body} rows={3} maxLength={500}
-          placeholder={shops.length ? 'New stock, a promo, an event? Tell people.' : 'What’s happening? Share it with Lagos.'}
+          placeholder={poll ? 'Ask a question' : shops.length ? 'New stock, a promo, an event? Tell people.' : 'What’s happening? Share it with Lagos.'}
           onChange={(e) => edit(e.target.value)}
           onPaste={(e) => { const fs = [...(e.clipboardData?.files || [])].filter((x) => x.type.startsWith('image/')); if (fs.length) { e.preventDefault(); pick(fs) } }}
         />
@@ -261,6 +279,45 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
       </div>
       <MentionSuggest inputRef={textRef} onPick={edit} />
 
+
+      {gif && (
+        <div className="up-compose-photo up-compose-gif">
+          <MediaView media={gif} max={420} />
+          <button type="button" aria-label="Remove GIF" onClick={() => setGif(null)}><DismissRegular /></button>
+        </div>
+      )}
+      {picker && <MediaPicker only="gif" onPick={(m) => { setGif(m); setError(null) }} onClose={() => setPicker(false)} />}
+
+      {poll && (
+        <fieldset className="up-poll-edit">
+          <legend className="sr-only">Poll</legend>
+          <div className="up-poll-choices">
+            {poll.options.map((o, i) => (
+              <div key={i} className="up-poll-row">
+                <label className="up-poll-field">
+                  <span>{`Choice ${i + 1}${i > 1 ? ' (optional)' : ''}`}</span>
+                  <input id={`up-choice-${i}`} value={o} maxLength={POLL_CHOICE_MAX} onChange={(e) => setChoice(i, e.target.value)} enterKeyHint="next" />
+                  <small aria-hidden="true">{o.length}/{POLL_CHOICE_MAX}</small>
+                </label>
+                {i === poll.options.length - 1 && poll.options.length < 4 && (
+                  <button type="button" className="up-poll-add" aria-label="Add a choice"
+                    onClick={() => { setPoll((p) => ({ ...p, options: [...p.options, ''] })); requestAnimationFrame(() => document.getElementById(`up-choice-${i + 1}`)?.focus()) }}><AddRegular /></button>
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="up-poll-len">
+            <b>Poll length</b>
+            <div className="up-poll-selects">
+              <label><span>Days</span><select value={poll.days} onChange={(e) => setPoll((p) => ({ ...p, days: +e.target.value, ...(+e.target.value === 7 ? { hours: 0, minutes: 0 } : {}) }))}>{Array.from({ length: 8 }, (_, d) => <option key={d} value={d}>{d}</option>)}</select></label>
+              <label><span>Hours</span><select value={poll.hours} disabled={poll.days === 7} onChange={(e) => setPoll((p) => ({ ...p, hours: +e.target.value }))}>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{h}</option>)}</select></label>
+              <label><span>Minutes</span><select value={poll.minutes} disabled={poll.days === 7} onChange={(e) => setPoll((p) => ({ ...p, minutes: +e.target.value }))}>{Array.from({ length: 60 }, (_, m) => <option key={m} value={m}>{m}</option>)}</select></label>
+            </div>
+            {pollMinutes < 5 && <p className="up-poll-hint" role="status">A poll runs for at least 5 minutes.</p>}
+          </div>
+          <button type="button" className="up-poll-remove" onClick={() => setPoll(null)}>Remove poll</button>
+        </fieldset>
+      )}
 
       {photos.length > 0 && (
         <div className={`up-compose-photos n${photos.length}`}>
@@ -288,12 +345,23 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
       </div>
 
       <div className="up-compose-bar">
-        <label className={`up-tool ${photos.length >= MAX_PHOTOS ? 'off' : ''}`} aria-label={photos.length ? `Add photos (${photos.length} of ${MAX_PHOTOS})` : 'Add photos'}>
+        <label className={`up-tool ${photos.length >= MAX_PHOTOS || gif || poll ? 'off' : ''}`} aria-label={photos.length ? `Add photos (${photos.length} of ${MAX_PHOTOS})` : 'Add photos'} title="Photos">
           <ImageRegular />
           {/* accept lists types as well as image/*: some installed (PWA) pickers on Android hide gallery apps for image/* alone */}
-          <input type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.heic" multiple hidden disabled={photos.length >= MAX_PHOTOS}
+          <input type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.heic" multiple hidden disabled={photos.length >= MAX_PHOTOS || !!gif || !!poll}
             onChange={(e) => { const fs = [...(e.target.files || [])]; e.target.value = ''; pick(fs) }} />
         </label>
+        <label className={`up-tool up-cam ${photos.length >= MAX_PHOTOS || gif || poll ? 'off' : ''}`} aria-label="Take a photo" title="Camera">
+          <CameraRegular />
+          <input type="file" accept="image/*" capture="environment" hidden disabled={photos.length >= MAX_PHOTOS || !!gif || !!poll}
+            onChange={(e) => { const fs = [...(e.target.files || [])]; e.target.value = ''; pick(fs) }} />
+        </label>
+        <button type="button" className={`up-tool ${photos.length || gif || poll ? 'off' : ''}`} aria-label="Add a GIF" title="GIF" disabled={photos.length > 0 || !!gif || !!poll} onClick={() => setPicker(true)}>
+          <GifRegular />
+        </button>
+        <button type="button" className={`up-tool ${photos.length || gif || poll ? 'off' : ''}`} aria-label="Add a poll" title="Poll" disabled={photos.length > 0 || !!gif || !!poll} onClick={startPoll}>
+          <PollRegular />
+        </button>
         <span className="up-bar-gap" />
         {body.length > 0 && (
           <span className={`up-ring ${left <= 0 ? 'full' : left <= 20 ? 'warn' : ''}`} aria-label={`${left} characters left`} role="img">
@@ -475,6 +543,59 @@ const fitRatio = (w, h) => (w && h ? Math.min(2, Math.max(4 / 5, w / h)) : null)
  * An update with like, comment and share. `detail` is the single-update page: comments open
  * and the text isn't shortened.
  */
+/** How long a poll has left, the way X says it. */
+function pollLeft(endsAt, now = Date.now()) {
+  const ms = new Date(endsAt).getTime() - now
+  if (ms <= 0) return 'Final results'
+  const m = Math.ceil(ms / 60000), h = Math.floor(m / 60), d = Math.floor(h / 24)
+  return d >= 1 ? `${d} day${d > 1 ? 's' : ''} left` : h >= 1 ? `${h} hour${h > 1 ? 's' : ''} left` : `${m} minute${m > 1 ? 's' : ''} left`
+}
+
+/** A poll in an update: choices to tap, then the results (after you vote, when it ends, or if it's yours). */
+function PollView({ post, me, onNeedSignIn }) {
+  const [state, setState] = useState(post.poll)
+  const [busy, setBusy] = useState(false)
+  const [now] = useState(() => Date.now())
+  const { options, counts, total, mine, endsAt } = state
+  const ended = new Date(endsAt).getTime() <= now
+  const results = mine != null || ended || post.user_id === me
+  const top = Math.max(...counts)
+  async function vote(i) {
+    if (!me) { onNeedSignIn?.(); return }
+    if (busy) return
+    const before = state
+    setBusy(true)
+    setState((s) => ({ ...s, mine: i, total: s.total + 1, counts: s.counts.map((c, k) => (k === i ? c + 1 : c)) }))
+    try { await votePoll(post.id, i); trackFeature('updates.poll_vote') }
+    catch (e) { setState(before); toast(e.message) }
+    setBusy(false)
+  }
+  return (
+    <div className="up-poll" onClick={(e) => e.stopPropagation()}>
+      {results ? (
+        <ul className="up-poll-results" aria-label="Poll results">
+          {options.map((o, i) => {
+            const pct = total ? Math.round((counts[i] / total) * 100) : 0
+            const win = total > 0 && counts[i] === top
+            return (
+              <li key={i} className={win ? 'win' : ''}>
+                <span className="up-poll-bar" style={{ width: `${pct}%` }} aria-hidden="true" />
+                <span className="up-poll-label">{o}{mine === i && <CheckmarkCircleFilled className="up-poll-mine" aria-label="Your vote" />}</span>
+                <span className="up-poll-pct">{pct}%</span>
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <div className="up-poll-options" role="group" aria-label="Vote">
+          {options.map((o, i) => <button key={i} type="button" className="up-poll-option" disabled={busy} onClick={() => vote(i)}>{o}</button>)}
+        </div>
+      )}
+      <p className="up-poll-meta">{total.toLocaleString()} vote{total === 1 ? '' : 's'} · {pollLeft(endsAt, now)}</p>
+    </div>
+  )
+}
+
 export function PostCard({ post, me, liked: likedAtStart = false, detail = false, onDeleted, onNeedSignIn }) {
   const navigate = useNavigate()
   const [liked, setLiked] = useState(likedAtStart)
@@ -559,6 +680,7 @@ export function PostCard({ post, me, liked: likedAtStart = false, detail = false
           {long && !expanded && <button type="button" className="up-more" onClick={(e) => { e.stopPropagation(); setExpanded(true) }}>Show more</button>}
         </div>
       )}
+      {post.poll && <PollView post={post} me={me} onNeedSignIn={onNeedSignIn} />}
 
       {pics.length > 0 && (
         <div className={`up-photos n${pics.length}`} style={pics.length === 1 && ratio ? { aspectRatio: String(ratio) } : undefined}>

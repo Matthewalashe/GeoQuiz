@@ -288,3 +288,49 @@
   .up-compose--sheet .up-compose-bar { flex: none; margin-top: 0; background: var(--surface); }
 }
 @media (max-width: 639px) and (prefers-reduced-motion: reduce) { .up-sheet { transition: none; } }
+
+/* ── Polls, X style ── */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.up-poll-edit { margin: 4px 0 0 52px; padding: 12px; border: 1px solid var(--border); border-radius: 16px; min-width: 0; }
+.up-poll-choices { display: grid; gap: 10px; }
+.up-poll-row { display: flex; align-items: center; gap: 8px; }
+.up-poll-field { position: relative; flex: 1; min-width: 0; display: grid; padding: 6px 10px 6px; border: 1px solid var(--border-strong); border-radius: 6px; }
+.up-poll-field:focus-within { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
+.up-poll-field span { color: var(--text-secondary); font-size: 0.8rem; }
+.up-poll-field:focus-within span { color: var(--text); }
+.up-poll-field input { min-width: 0; border: 0; padding: 2px 44px 2px 0; background: none; color: var(--text); font: inherit; font-size: 1rem; outline: none; }
+.up-poll-field small { position: absolute; top: 6px; right: 10px; color: var(--text-secondary); font-size: 0.75rem; opacity: 0; }
+.up-poll-field:focus-within small { opacity: 1; }
+.up-poll-add { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--text); font-size: 22px; cursor: pointer; }
+.up-poll-add:hover { background: var(--surface-container); }
+.up-poll-len { margin: 14px -12px 0; padding: 12px 12px 0; border-top: 1px solid var(--border); }
+.up-poll-len b { display: block; margin-bottom: 8px; font-size: 0.95rem; font-weight: 600; }
+.up-poll-selects { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.up-poll-selects label { display: grid; padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: 6px; }
+.up-poll-selects label:focus-within { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
+.up-poll-selects span { color: var(--text-secondary); font-size: 0.8rem; }
+.up-poll-selects select { min-width: 0; border: 0; padding: 2px 0; background: none; color: var(--text); font: inherit; font-size: 1rem; outline: none; }
+.up-poll-selects select:disabled { opacity: 0.4; }
+.up-poll-hint { margin: 8px 0 0; color: #b45309; font-size: 0.85rem; }
+.up-poll-remove { display: block; width: calc(100% + 24px); margin: 12px -12px -12px; min-height: 48px; border: 0; border-top: 1px solid var(--border); border-radius: 0 0 16px 16px; background: none; color: #dc2626; font: inherit; font-size: 0.95rem; cursor: pointer; }
+.up-poll-remove:hover { background: rgba(220, 38, 38, 0.06); }
+
+.up-poll { margin: 10px 0 4px; }
+.up-poll-options { display: grid; gap: 8px; }
+.up-poll-option { min-height: 40px; padding: 0 16px; border: 1px solid var(--text); border-radius: 999px; background: none; color: var(--text); font: inherit; font-weight: 600; font-size: 0.95rem; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.up-poll-option:hover { background: var(--surface-container); }
+.up-poll-option:disabled { opacity: 0.6; }
+.up-poll-results { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.up-poll-results li { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; padding: 0 10px; border-radius: 6px; overflow: hidden; }
+.up-poll-bar { position: absolute; left: 0; top: 0; bottom: 0; min-width: 0; border-radius: 6px; background: var(--surface-container); transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.up-poll-results li.win .up-poll-bar { background: rgba(245, 197, 24, 0.45); }
+.up-poll-label, .up-poll-pct { position: relative; font-size: 0.95rem; }
+.up-poll-label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.up-poll-results li.win .up-poll-label, .up-poll-results li.win .up-poll-pct { font-weight: 700; }
+.up-poll-mine { flex: none; font-size: 18px; color: var(--text); }
+.up-poll-meta { margin: 10px 0 0; color: var(--text-secondary); font-size: 0.875rem; }
+/* the camera opens straight from phones; computers use the photo picker */
+@media (hover: hover) and (pointer: fine) { .up-cam { display: none; } }
+@media (max-width: 639px) { .up-poll-edit { margin-left: 0; } }
+@media (prefers-reduced-motion: reduce) { .up-poll-bar { transition: none; } }
+.up-compose.has-attach textarea { min-height: 52px; }

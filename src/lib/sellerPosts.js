@@ -32,7 +32,37 @@ async function select(build) {
   if (error && staleSession(error) && await refreshed()) ({ data, error } = await build(supabase.from('seller_posts').select('*, business_listings:listing_id(*)')))
   if (error) ({ data, error } = await build(supabase.from('seller_posts').select('*')))
   if (error) throw new Error('Updates could not load. Check your connection and try again.')
-  return attachProfiles(data || [])
+  return attachPolls(await attachProfiles(data || []))
+}
+
+/** Polls (see update-2026-11-05-polls.sql): the choices, when it ends, the counts and your own vote. */
+async function attachPolls(posts) {
+  if (!posts?.length) return posts || []
+  const ids = posts.map((p) => p.id)
+  const [{ data: polls }, { data: res }] = await Promise.all([
+    supabase.from('post_polls').select('post_id, options, ends_at').in('post_id', ids).then((r) => r, () => ({ data: null })),
+    supabase.rpc('poll_results', { p_posts: ids }).then((r) => r, () => ({ data: null })),
+  ])
+  if (!polls?.length) return posts
+  const counts = Object.fromEntries((res || []).map((r) => [r.post_id, r]))
+  const map = Object.fromEntries(polls.map((q) => [q.post_id, { options: q.options, endsAt: q.ends_at, counts: counts[q.post_id]?.counts || q.options.map(() => 0), total: counts[q.post_id]?.total || 0, mine: counts[q.post_id]?.mine ?? null }]))
+  return posts.map((p) => (map[p.id] ? { ...p, poll: map[p.id] } : p))
+}
+
+export const POLL_CHOICE_MAX = 25
+/** Add a poll to an update you just posted. */
+export async function createPoll(postId, options, minutes) {
+  const endsAt = new Date(Date.now() + minutes * 60000).toISOString()
+  const clean = options.map((o) => o.trim()).filter(Boolean).slice(0, 4)
+  const { error } = await supabase.from('post_polls').insert({ post_id: postId, options: clean, ends_at: endsAt })
+  if (error) throw new Error(/relation|does not exist|schema cache/i.test(error.message) ? 'Polls aren’t switched on yet. Try again later.' : 'Your poll didn’t post. Try again.')
+  return { options: clean, endsAt, counts: clean.map(() => 0), total: 0, mine: null }
+}
+
+/** Vote in a poll (once). */
+export async function votePoll(postId, choice) {
+  const { error } = await supabase.from('post_poll_votes').insert({ post_id: postId, choice })
+  if (error) throw new Error(/duplicate|unique/i.test(error.message) ? 'You’ve already voted in this poll.' : /row-level|policy/i.test(error.message) ? 'This poll has ended.' : 'Your vote didn’t count. Try again.')
 }
 
 /**
