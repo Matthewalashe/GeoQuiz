@@ -16,6 +16,23 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const QUICK = [['all', 'All'], ['today', 'Today'], ['weekend', 'This weekend'], ['week', 'Next 7 days'], ['free', 'Free']]
+// what kind of event: films don't mix with conferences. Read from the organiser's category (and the title for films).
+const TYPES = [
+  ['movies', 'Movies', /movie|film|cinema|premiere|screening|netflix/],
+  ['music', 'Music & festivals', /music|concert|festival|gig|live band|carnival/],
+  ['comedy', 'Comedy & shows', /comedy|stand.?up|theatre|theater|show|play\b/],
+  ['parties', 'Parties', /party|parties|nightlife|club|rave|beach day|pool|hangout|birthday/],
+  ['food', 'Food & drink', /food|brunch|dinner|tasting|drink|cook|market/],
+  ['business', 'Business & tech', /conference|meeting|networking|tech|business|workshop|summit|career|training|seminar|webinar|hackathon/],
+  ['faith', 'Faith', /church|faith|worship|crusade|prayer|mosque|fellowship|retreat/],
+  ['sports', 'Sports & fitness', /sport|fitness|run\b|marathon|football|yoga|gym|tournament/],
+  ['art', 'Art & culture', /art\b|arts|culture|exhibition|craft|fashion|book|poetry/],
+]
+const eventType = (e) => {
+  const c = String(e.category || '').toLowerCase()
+  const hit = TYPES.find(([, , re]) => re.test(c)) || (/(in cinemas|on netflix)/i.test(e.title || '') ? TYPES[0] : null)
+  return hit ? hit[0] : 'other'
+}
 const priceLabel = (ev) => (ev.is_free ? 'Free' : currentPrice(ev) > 0 ? `${{ USD: '$', GBP: '£', EUR: '€' }[ev.currency] || '₦'}${currentPrice(ev).toLocaleString('en-NG')}` : 'Paid')
 
 function EventCard({ ev, status }) {
@@ -125,6 +142,7 @@ function WeekStrip({ events }) {
 export default function PassLanding() {
   const [tab, setTab] = useState('events')
   const [quick, setQuick] = useState('all')
+  const [type, setType] = useState('all')
   const [events, setEvents] = useState(() => (supabase ? null : []))
   const today = new Date()
   const [month, setMonth] = useState({ y: today.getFullYear(), m: today.getMonth() })
@@ -162,10 +180,16 @@ export default function PassLanding() {
     }[quick]
     return {
       // Premium (verified) events first, then the usual order
-      upcoming: all.filter((x) => !x.status.ended).filter(keep).sort((x, y) => Number(!!y.ev.premium) - Number(!!x.ev.premium) || Number(x.status.ongoing) - Number(y.status.ongoing)),
+      upcoming: all.filter((x) => !x.status.ended).filter(keep).filter((x) => type === 'all' || eventType(x.ev) === type).sort((x, y) => Number(!!y.ev.premium) - Number(!!x.ev.premium) || Number(x.status.ongoing) - Number(y.status.ongoing)),
       recent: all.filter((x) => x.status.ended).reverse().slice(0, 6),
     }
-  }, [events, quick])
+  }, [events, quick, type])
+  // only the kinds that have something coming up, busiest first
+  const types = useMemo(() => {
+    const n = {}
+    for (const e of events || []) if (!eventStatus(e, new Date()).ended) { const t = eventType(e); n[t] = (n[t] || 0) + 1 }
+    return TYPES.filter(([k]) => n[k]).sort((a, b) => n[b[0]] - n[a[0]])
+  }, [events])
 
   const cells = useMemo(() => {
     const first = new Date(month.y, month.m, 1).getDay()
@@ -191,10 +215,16 @@ export default function PassLanding() {
             <div className="ev-quick" role="tablist" aria-label="When">
               {QUICK.map(([k, l]) => <button key={k} role="tab" aria-selected={quick === k} className={quick === k ? 'on' : ''} onClick={() => setQuick(k)}>{l}</button>)}
             </div>
+            {types.length > 1 && (
+              <div className="ev-quick ev-types" role="tablist" aria-label="Kind of event">
+                <button role="tab" aria-selected={type === 'all'} className={type === 'all' ? 'on' : ''} onClick={() => setType('all')}>All kinds</button>
+                {types.map(([k, l]) => <button key={k} role="tab" aria-selected={type === k} className={type === k ? 'on' : ''} onClick={() => setType(k)}>{l}</button>)}
+              </div>
+            )}
             {!events ? (
               <div className="ev-grid">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="evc ev-skel"><div className="evc-media" /><div className="evc-body"><i /><i /><i /></div></div>)}</div>
             ) : upcoming.length === 0 ? (
-              <EmptyState icon={<TicketDiagonalRegular />} title={quick === 'all' ? 'No upcoming events yet' : 'Nothing listed for then'} action={<Link to="/pass/create" className="ui-btn ui-btn--primary">Create an event</Link>}>
+              <EmptyState icon={<TicketDiagonalRegular />} title={quick === 'all' && type === 'all' ? 'No upcoming events yet' : 'Nothing listed for that'} action={<Link to="/pass/create" className="ui-btn ui-btn--primary">Create an event</Link>}>
                 {quick === 'all' ? 'Hosting something? Publish it on Wanda, collect RSVPs and sell tickets in minutes.' : 'Try another filter, or put your own event on the map.'}
               </EmptyState>
             ) : (

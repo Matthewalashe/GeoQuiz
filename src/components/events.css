@@ -133,3 +133,8 @@
 .evc-verified { display: inline-flex; align-items: center; gap: 3px; color: var(--text); font-weight: 800; }
 .evc-verified svg { color: #b8860b; }
 @media (max-width: 360px) { .ev-wd small { font-size: 0.75rem; letter-spacing: -0.02em; } }
+
+/* kinds of event, under the When row */
+.ev-quick.ev-types { margin-top: -12px; }
+.ev-quick.ev-types button { background: none; }
+.ev-quick.ev-types button.on { background: var(--surface-container); border-color: var(--text); color: var(--text); }
