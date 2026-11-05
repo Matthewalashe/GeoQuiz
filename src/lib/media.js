@@ -1,11 +1,12 @@
 // GIFs and stickers for updates, comments and messages, plus photo sizes (so the feed can keep
 // space for each picture before it loads, the way X does).
 
-// ── Stickers: Wanda's own pack in /public/stickers (Dafe the danfo and Naija words) ──
+// ── Stickers: Wanda's own pack in /public/stickers (Ajala the explorer and Naija words). The old dafe-* files stay for messages already sent. ──
 const S = (id, label, pack) => ({ type: 'sticker', id, label, pack, url: `/stickers/${id}.webp`, w: 320, h: 320 })
 export const STICKERS = [
-  S('dafe-hello', 'Hello!', 'dafe'), S('dafe-congrats', 'Congrats!', 'dafe'), S('dafe-on-my-way', 'On my way!', 'dafe'),
-  S('dafe-hmm', 'Hmm…', 'dafe'), S('dafe-sorry', 'Ah, sorry', 'dafe'), S('dafe-bye', 'Bye bye!', 'dafe'),
+  S('ajala-hello', 'Hello!', 'ajala'), S('ajala-congrats', 'Congrats!', 'ajala'), S('ajala-on-my-way', 'On my way!', 'ajala'),
+  S('ajala-lets-go', 'Let’s go!', 'ajala'), S('ajala-chop-time', 'Chop time!', 'ajala'), S('ajala-where-you-dey', 'Where you dey?', 'ajala'),
+  S('ajala-busy', 'Busy o!', 'ajala'), S('ajala-hmm', 'Hmm…', 'ajala'), S('ajala-sorry', 'Ah, sorry', 'ajala'), S('ajala-bye', 'Bye bye!', 'ajala'),
   S('oya', 'Oya!', 'naija'), S('no-wahala', 'No wahala', 'naija'), S('e-choke', 'E choke!', 'naija'), S('omo', 'Omo!', 'naija'),
   S('abeg', 'Abeg', 'naija'), S('sharp-sharp', 'Sharp sharp', 'naija'), S('god-when', 'God when?', 'naija'), S('we-move', 'We move!', 'naija'),
   S('na-so', 'Na so!', 'naija'), S('gbam', 'Gbam!', 'naija'), S('ehen', 'Ehen?', 'naija'), S('enjoyment', 'Enjoyment!', 'naija'),

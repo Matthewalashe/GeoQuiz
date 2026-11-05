@@ -2,7 +2,7 @@ import Mascot from './Mascot.jsx'
 import './mascot.css'
 
 /**
- * Loading and transition screen: Dafe drives along a moving road. Optional title, subtitle and
+ * Loading and transition screen: Ajala travels along a moving road. Optional title, subtitle and
  * progress (0–100). `overlay` covers the screen; otherwise it fills its container.
  */
 export default function MascotLoader({ title = 'Loading…', subtitle, progress = null, mood = 'happy', overlay = false, dark = false }) {

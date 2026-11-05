@@ -16,7 +16,7 @@ import './games.css'
 /** Top bar while playing: exit, level, progress, timer, streak and score. */
 export function GameHud({ onExit, title, level, index, total, score, streak = 0, timeLeft = null, timeMax = null, floating = false }) {
   const [settings, setSettings] = useState(false)
-  // Dafe drives in with the level for a moment when a round starts
+  // Ajala arrives with the level for a moment when a round starts
   const [intro, setIntro] = useState(true)
   useEffect(() => { const t = setTimeout(() => setIntro(false), 1750); return () => clearTimeout(t) }, [])
   const progress = total ? Math.min(1, index / total) : 0

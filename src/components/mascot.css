@@ -1,4 +1,4 @@
-/* Dafe (Mascot.jsx): one explorer, many poses. Breathes and blinks; each pose has its own movement. */
+/* Ajala (Mascot.jsx): one explorer, many poses. Breathes and blinks; each pose has its own movement. */
 .mascot { display: block; overflow: visible; }
 .mascot-all, .mascot-torso, .mascot-limb, .mascot-lid, .mascot-shadow, .mascot-wheel, .mascot-lines { transform-box: view-box; }
 .mascot-all { transform-origin: 120px 250px; }
@@ -62,7 +62,7 @@
 @keyframes dafe-twinkle { to { opacity: 0.35; transform: scale(0.8); } }
 @media (prefers-reduced-motion: reduce) { .mascot--anim * { animation: none !important; } }
 
-/* level intro: Dafe drives in with the level, then the card slides away */
+/* level intro: Ajala drives in with the level, then the card slides away */
 .mm-intro {
   position: fixed; inset: 0; z-index: 12000; display: grid; place-items: center; background: #0f1419; color: #fff;
   animation: mm-intro-out 0.45s ease 1.25s forwards; pointer-events: none;
@@ -75,7 +75,7 @@
 @keyframes mm-rise { from { opacity: 0; transform: translateY(14px); } }
 @keyframes mm-intro-out { to { opacity: 0; transform: translateY(-30px); visibility: hidden; } }
 
-/* answer feedback: Dafe reacts next to the result */
+/* answer feedback: Ajala reacts next to the result */
 .mm-react { flex: none; animation: mm-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
 @keyframes mm-pop { from { transform: scale(0.3) rotate(-12deg); opacity: 0; } }
 
@@ -120,7 +120,7 @@
 .ml--overlay { position: fixed; inset: 0; z-index: 11000; min-height: 0; background: var(--bg); }
 .ml--dark { background: #0f1419; color: #fff; }
 .ml-stage { position: relative; display: grid; justify-items: center; }
-.ml-dafe .mascot-body { animation: ml-drive 0.5s ease-in-out infinite alternate !important; }
+.ml-dafe .mascot-all { animation: ml-drive 0.5s ease-in-out infinite alternate !important; }
 @keyframes ml-drive { from { transform: translateY(0) rotate(-1.5deg); } to { transform: translateY(-5px) rotate(1.5deg); } }
 .ml-road { width: 170px; height: 6px; margin-top: -6px; border-radius: 6px; overflow: hidden; background: color-mix(in srgb, currentColor 14%, transparent); }
 .ml-road i { display: block; height: 100%; width: 300%; background: repeating-linear-gradient(90deg, #F5C518 0 22px, transparent 22px 40px); animation: ml-road 0.6s linear infinite; }
@@ -130,4 +130,4 @@
 .ml--dark .ml-sub { color: rgba(255, 255, 255, 0.7); }
 .ml-bar { width: 200px; height: 8px; border-radius: 8px; overflow: hidden; background: color-mix(in srgb, currentColor 14%, transparent); }
 .ml-bar i { display: block; height: 100%; border-radius: 8px; background: #F5C518; transition: width 0.3s ease; }
-@media (prefers-reduced-motion: reduce) { .ml-dafe .mascot-body, .ml-road i { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .ml-dafe .mascot-all, .ml-road i { animation: none !important; } }

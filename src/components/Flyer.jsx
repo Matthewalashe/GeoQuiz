@@ -12,8 +12,8 @@ import QRCode from './ui/QRCode.jsx'
 import PrizeIcon from './PrizeIcon.jsx'
 import DemoVideo from './DemoVideo.jsx'
 
-// Dafe's poses in the brand kit (public/brand/dafe-*.png, exported from Mascot.jsx)
-const DAFE = [['happy', 'happy'], ['wave', 'waving'], ['cheer', 'cheering'], ['celebrate', 'celebrating'], ['walk', 'walking'], ['run', 'running'], ['jump', 'jumping'], ['roll', 'rolling'], ['bike', 'cycling'], ['phone', 'on the phone'], ['search', 'searching'], ['binoculars', 'looking out'], ['map', 'reading the map'], ['read', 'reading'], ['books', 'with books'], ['laptop', 'on the laptop'], ['sit', 'sitting'], ['eat', 'eating jollof'], ['think', 'thinking'], ['sad', 'sad']]
+// Ajala's poses in the brand kit (public/brand/ajala-*.png, exported from Mascot.jsx)
+const AJALA = [['happy', 'happy'], ['wave', 'waving'], ['cheer', 'cheering'], ['celebrate', 'celebrating'], ['walk', 'walking'], ['run', 'running'], ['jump', 'jumping'], ['roll', 'rolling'], ['bike', 'cycling'], ['phone', 'on the phone'], ['search', 'searching'], ['binoculars', 'looking out'], ['map', 'reading the map'], ['read', 'reading'], ['books', 'with books'], ['laptop', 'on the laptop'], ['sit', 'sitting'], ['eat', 'eating jollof'], ['think', 'thinking'], ['sad', 'sad']]
 import './flyer.css'
 
 const SITE = 'https://visitnaija.online'
@@ -231,13 +231,13 @@ export default function Flyer() {
       </div>
 
       <h2 className="fl-h">Brand kit</h2>
-      <p className="fl-sub">Dafe, the Wanda explorer, the Wanda logo and our colours. Free to use when you talk about Wanda. Tap any of them to download.</p>
+      <p className="fl-sub">Ajala, the Wanda explorer (named after Ajala the legendary traveller), the Wanda logo and our colours. Free to use when you talk about Wanda. Tap any of them to download.</p>
       <div className="fl-kit">
         <a className="fl-asset" href="/wanda-logo.png?v=2" download="wanda-logo.png"><img src="/wanda-logo.png?v=2" alt="" loading="lazy" /><small>Wanda logo</small></a>
         <a className="fl-asset" href="/icon-512-maskable.png?v=2" download="wanda-app-icon.png"><img src="/icon-512-maskable.png?v=2" alt="" loading="lazy" /><small>App icon</small></a>
-        {DAFE.map(([f, label]) => (
-          <a key={f} className="fl-asset" href={`/brand/dafe-${f}.png`} download={`dafe-${f}.png`}>
-            <img src={`/brand/dafe-${f}.png`} alt="" loading="lazy" /><small>Dafe · {label}</small>
+        {AJALA.map(([f, label]) => (
+          <a key={f} className="fl-asset" href={`/brand/ajala-${f}.png`} download={`ajala-${f}.png`}>
+            <img src={`/brand/ajala-${f}.png`} alt="" loading="lazy" /><small>Ajala · {label}</small>
           </a>
         ))}
       </div>

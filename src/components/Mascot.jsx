@@ -2,7 +2,7 @@ import { useId } from 'react'
 import './mascot.css'
 
 /**
- * Dafe, Wanda's explorer: a round gold character with a bold outline, big expressive eyes, a Wanda cap,
+ * Ajala, Wanda's explorer (named after Ajala the legendary traveller): a round gold character with a bold outline, big expressive eyes, a Wanda cap,
  * a backpack with a rolled map sticking out, white gloves and chunky sneakers.
  * One character, many poses (like Duolingo's Duo): pass `mood` (kept for older code) or `pose`.
  * Poses: happy, wave, cheer, sad, think, phone, search, binoculars, bike, run, walk, jump, roll, read,
@@ -192,7 +192,7 @@ function Mouth({ kind }) {
   }
 }
 
-export default function Mascot({ mood = 'happy', pose, size = 120, animate = true, className = '', title = 'Dafe, the Wanda explorer' }) {
+export default function Mascot({ mood = 'happy', pose, size = 120, animate = true, className = '', title = 'Ajala, the Wanda explorer' }) {
   const u = useId().replace(/[^a-zA-Z0-9]/g, '')
   const key = pose || mood
   const P = POSES[key] || POSES.happy
