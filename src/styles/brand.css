@@ -256,3 +256,10 @@ h1.pf-name, a.up-name { gap: 0; }
 /* the check icon has blank space inside its box, so the margins are small to look like X */
 h1.pf-name .pf-verified, a.up-name .up-verified { margin: 0 0 0 2px; }
 h1.pf-name .team-badge, a.up-name .team-badge { margin-left: 2px; }
+
+/* Tap targets found in the 5 November audit: post names and times, Show more, Forgot password, See all */
+a.up-name, .up-sub a { display: inline-flex; align-items: center; min-height: 32px; }
+.up-sub a { padding: 0 8px; margin: 0 -8px; }
+.up-more { min-height: 36px; }
+.auth-link-btn { display: inline-flex; align-items: center; min-height: 36px; }
+.ho-sec-head a { display: inline-flex; align-items: center; min-height: 36px; }

@@ -16,8 +16,7 @@ export default function WandaLogo({ size = 96, wordmark = true, animate = true, 
       viewBox={viewBox}
       width={size}
       height={size * (wordmark ? 800 / 724 : 600 / 724)}
-      role="img"
-      aria-label={label}
+      {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': 'true' })}
     >
       <polyline className="wl-stroke" points={MARK} pathLength="1" />
       {loop && <polyline className="wl-sheen" points={MARK} pathLength="1" />}

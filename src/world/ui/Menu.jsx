@@ -26,7 +26,7 @@ export function Loading() {
         <WandaLogo size={112} loop label="Wanda World" className="ww-loading-logo" />
         <div className="ww-loading-world">World</div>
         <p className="ww-sub">Real Lagos, in 3D. Explore it, quiz it, earn Wanda Coins.</p>
-        <div className="ww-progress" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}>
+        <div className="ww-progress" role="progressbar" aria-label="Loading Wanda World" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}>
           <div style={{ width: `${Math.round(progress * 100)}%` }} />
         </div>
         <div className="ww-loading-label">{label} {Math.round(progress * 100)}%</div>
