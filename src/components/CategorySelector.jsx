@@ -142,7 +142,7 @@ export default function CategorySelector({ session }) {
 
         <div className="gq-quick">
           <button type="button" className="gq-q gq-q--daily" onClick={startDaily}>
-            <CalendarLtrRegular /><span><b>Daily challenge</b><small>10 places · same for everyone</small></span>
+            <CalendarLtrRegular /><span><b>Daily challenge</b><small>Find 10 places · 45 seconds each</small></span>
           </button>
           <button type="button" className="gq-q" onClick={startBlitz}>
             <FlashRegular /><span><b>Blitz</b><small>As many as you can in 5 minutes</small></span>
@@ -189,7 +189,6 @@ export default function CategorySelector({ session }) {
   // ══════════════════════════════════════════
   // GAME HUB
   // ══════════════════════════════════════════
-  const today = new Date().toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' })
   return (
     <section className="play-page pz">
       <header className="pz-top">
@@ -221,9 +220,9 @@ export default function CategorySelector({ session }) {
       <DailyRewards streak={streak?.current_streak} />
 
       <button type="button" className="pz-daily" onClick={startDaily}>
-        <span className="pz-daily-icon"><CalendarLtrRegular /></span>
-        <span className="pz-daily-text"><small>Daily challenge · {today}</small><b>10 places. Same for everyone.</b><span>GeoQuiz with a 45-second clock</span></span>
-        <span className="pz-daily-go">Play <ArrowRightRegular /></span>
+        <span className="pz-daily-date" aria-hidden="true"><b>{new Date().getDate()}</b><small>{new Date().toLocaleDateString('en-NG', { month: 'short' })}</small></span>
+        <span className="pz-daily-text"><small>Daily challenge</small><b>Find 10 Lagos places on the map</b><span>45 seconds each · same 10 for everyone today</span></span>
+        <span className="pz-daily-go">Play</span>
       </button>
 
       <h2 className="pz-h">Games</h2>

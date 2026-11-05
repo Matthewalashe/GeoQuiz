@@ -59,3 +59,16 @@ html, body { overscroll-behavior-x: none; }
 .header .header-right .header-profile-btn { width: 34px; height: 34px; min-width: 34px; min-height: 34px; padding: 0; }
 .header .header-right .header-badge { top: -1px; right: -3px; }
 .mx-ic svg { width: 26px; height: 26px; }
+
+/* the whole menu fits the screen, no scrolling: rows, gaps and the header scale with its height
+   (15 rows at most: you, discover, business and the settings group, plus CMS for admins) */
+.menu-drawer.mx-drawer { overflow: hidden; }
+.mx-drawer .mx-item { min-height: clamp(36px, calc((100dvh - 210px) / 15), 54px); font-size: clamp(0.98rem, 2.1dvh, 1.12rem); }
+.mx-drawer .mx-group { padding: clamp(2px, 0.7dvh, 8px) 0; }
+.mx-drawer .mx-top { padding-bottom: clamp(8px, 1.6dvh, 16px); }
+.mx-drawer .mx-me { gap: clamp(6px, 1.2dvh, 12px); }
+@media (max-height: 700px) {
+  .mx-drawer .mx-me .pi-img, .mx-drawer .mx-me .pi-initial { width: 38px !important; height: 38px !important; }
+  .mx-drawer .mx-me-text .mx-me-stats { margin-top: 2px; }
+  .mx-drawer .mx-guest small { display: none; }
+}
