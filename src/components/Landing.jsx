@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { getListings, getConfig, parseStringArray } from '../lib/cms.js'
 import { supabase } from '../lib/supabase.js'
 import { eventStatus } from '../lib/events.js'
@@ -8,7 +8,7 @@ import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { isLive, isVerified } from '../lib/plans.js'
 import { dailyShuffle } from '../lib/daily.js'
 import {
-  ChevronRightRegular, SearchRegular, ArrowRightRegular, StarFilled, LocationRegular, AddRegular,
+  ChevronRightRegular, ChevronLeftRegular, SearchRegular, ArrowRightRegular, StarFilled, LocationRegular, AddRegular,
   FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular, WrenchRegular,
   StoreMicrosoftRegular, CheckmarkStarburstFilled, SparkleRegular, HeartPulseRegular, BriefcaseRegular,
 } from '@fluentui/react-icons'
@@ -60,6 +60,33 @@ function Section({ title, link, linkText = 'See all', children }) {
   )
 }
 
+/**
+ * A row that scrolls sideways. Phones swipe it; on a computer it gets back and next arrows
+ * (shown only while there is more to see), so nothing is left cut off at the edge.
+ */
+function Rail({ className, label, children }) {
+  const ref = useRef(null)
+  const [edge, setEdge] = useState({ start: true, end: true })
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return undefined
+    const update = () => setEdge({ start: el.scrollLeft < 8, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 8 })
+    const raf = requestAnimationFrame(update)
+    el.addEventListener('scroll', update, { passive: true })
+    const ro = new ResizeObserver(update); ro.observe(el)
+    const mo = new MutationObserver(update); mo.observe(el, { childList: true })
+    return () => { cancelAnimationFrame(raf); el.removeEventListener('scroll', update); ro.disconnect(); mo.disconnect() }
+  }, [])
+  const go = (dir) => { const el = ref.current; el?.scrollBy({ left: dir * el.clientWidth * 0.9, behavior: 'smooth' }) }
+  return (
+    <div className="ho-rail">
+      <div ref={ref} className={className} role="region" aria-label={label}>{children}</div>
+      {!edge.start && <button type="button" className="ho-arrow ho-arrow--prev" aria-label={`Back: ${label}`} onClick={() => go(-1)}><ChevronLeftRegular /></button>}
+      {!edge.end && <button type="button" className="ho-arrow ho-arrow--next" aria-label={`More: ${label}`} onClick={() => go(1)}><ChevronRightRegular /></button>}
+    </div>
+  )
+}
+
 const Skeletons = ({ n = 3, className }) => Array.from({ length: n }, (_, i) => <div key={i} className={`${className} ho-skel`} aria-hidden="true" />)
 
 /** A place, event or shop picture card. */
@@ -85,7 +112,7 @@ function Shop({ s }) {
     <Link to={brand ? `/brand/${s.brand_slug}` : `/business/${s.id}`} className="ho-shop">
       <span className="ho-shop-logo">{isImageUrl(pic) ? <img src={img(pic, 96)} alt="" loading="lazy" onError={hide} /> : s.name.charAt(0).toUpperCase()}</span>
       <span className="ho-shop-text">
-        <b>{s.name}{isVerified(s) && <CheckmarkStarburstFilled className="ho-verified" aria-label="Verified" />}</b>
+        <b><span className="ho-shop-name">{s.name}</span>{isVerified(s) && <CheckmarkStarburstFilled className="ho-verified" aria-label="Verified" />}</b>
         <small>{[s.listing_type === 'handyman' ? s.trade || 'Artisan' : s.subcategory || s.category, s.area].filter(Boolean).join(' · ')}</small>
       </span>
     </Link>
@@ -172,7 +199,7 @@ export default function Landing({ session, profile }) {
       </header>
       {session?.user?.id && <BirthdayHome uid={session.user.id} name={name} />}
 
-      <div className="ho-featured" role="region" aria-label="Featured">
+      <Rail className="ho-featured" label="Featured">
         {featured === null ? <Skeletons n={2} className="ho-feature" />
           : featured.map((s, i) => {
             const external = /^https?:/.test(s.link || '')
@@ -190,7 +217,7 @@ export default function Landing({ session, profile }) {
               ? <a key={i} className="ho-feature" href={s.link} target="_blank" rel="noopener noreferrer">{inner}</a>
               : <Link key={i} className="ho-feature" to={s.link || '/explore'}>{inner}</Link>
           })}
-      </div>
+      </Rail>
 
       <nav className="ho-shortcuts" aria-label="Browse">
         {SHORTCUTS.map((s) => <Link key={s.label} to={s.to} className="ho-shortcut"><span>{s.icon}</span>{s.label}</Link>)}
@@ -229,19 +256,19 @@ export default function Landing({ session, profile }) {
       </Section>
 
       <Section title="Popular places" link="/explore">
-        <div className="ho-row">
+        <Rail className="ho-row" label="Popular places">
           {popular === null ? <Skeletons className="ho-card" />
             : popular.map((l) => (
               <Card key={l.id} to={`/explore/${l.id}`} image={l.photos?.[0]} title={l.name} category={l.category}
                 meta={[l.subcategory || l.category, l.area].filter(Boolean).join(' · ')}
                 badge={l.rating > 0 && <span className="ho-badge"><StarFilled /> {Number(l.rating).toFixed(1)}</span>} />
             ))}
-        </div>
+        </Rail>
       </Section>
 
       {(events === null || events.length > 0) && (
         <Section title="Coming up" link="/pass">
-          <div className="ho-row">
+          <Rail className="ho-row" label="Coming up">
             {events === null ? <Skeletons className="ho-card" />
               : events.map((e) => {
                 const d = new Date(e.start_date)
@@ -251,7 +278,7 @@ export default function Landing({ session, profile }) {
                     badge={<span className="ho-date"><b>{d.getDate()}</b>{d.toLocaleDateString('en-NG', { month: 'short' })}</span>} />
                 )
               })}
-          </div>
+          </Rail>
         </Section>
       )}
 

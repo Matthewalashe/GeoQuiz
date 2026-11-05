@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import {
   CopyRegular, ArrowDownloadRegular, ShareRegular, ChatRegular, LinkRegular, ImageRegular, QrCodeRegular, CompassNorthwestRegular, GlobeRegular, GamesRegular,
   CalendarRegular, StoreMicrosoftRegular, WrenchRegular, ImageMultipleRegular, MegaphoneRegular,
+  VideoClipRegular, QuestionCircleRegular, TrophyRegular, PrintRegular, AppsRegular, ChevronDownRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { shareLink, copyText, toast } from '../lib/share.js'
@@ -17,6 +18,20 @@ const AJALA = [['happy', 'happy'], ['wave', 'waving'], ['cheer', 'cheering'], ['
 import './flyer.css'
 
 const SITE = 'https://visitnaija.online'
+
+/** A quiet row that opens its section in place. Closed sections aren't rendered, so the video and images load only when wanted. */
+function Fold({ id, icon, title, hint, open, onToggle, children }) {
+  return (
+    <section className={`fl-fold ${open ? 'is-open' : ''}`} id={id}>
+      <button type="button" className="fl-fold-btn" aria-expanded={open} aria-controls={`${id}-body`} onClick={onToggle}>
+        <span className="fl-fold-ic" aria-hidden="true">{icon}</span>
+        <span className="fl-fold-t"><b>{title}</b><small>{hint}</small></span>
+        <ChevronDownRegular className="fl-fold-chev" aria-hidden="true" />
+      </button>
+      {open && <div className="fl-fold-body" id={`${id}-body`}>{children}</div>}
+    </section>
+  )
+}
 const FEATURES = [
   [<CompassNorthwestRegular key="1" />, 'Explore Lagos', 'Restaurants, hotels, beaches and hidden gems, on a map and in lists.'],
   [<GamesRegular key="2" />, 'Games that teach', 'GeoQuiz, PostCards, Pin Drop and Trivia about Nigeria and Africa. Earn Wanda Coins.'],
@@ -105,6 +120,9 @@ export default function Flyer() {
     setMine(friend.toUpperCase()); toast(`Done! You joined with ${data.name ? `${data.name}’s` : 'your friend’s'} code.`)
   }
 
+  const [open, setOpen] = useState(() => (typeof window !== 'undefined' && window.location.hash === '#demo' ? 'demo' : null))
+  const fold = (id) => ({ id, open: open === id, onToggle: () => setOpen((o) => (o === id ? null : id)) })
+  useEffect(() => { if (open === 'demo' && window.location.hash === '#demo') document.getElementById('demo')?.scrollIntoView({ block: 'start' }) }, [open])
   const initials = (n) => n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()
   return (
     <div className="fl">
@@ -181,65 +199,70 @@ export default function Flyer() {
         </form>
       )}
 
-      <DemoVideo />
+      <div className="fl-folds">
+        <Fold {...fold('demo')} icon={<VideoClipRegular />} title="See Wanda in 2 minutes" hint="Sign up, install, and everything the app does">
+          <DemoVideo bare />
+        </Fold>
 
-      <section className="fl-section">
-        <h2>How it works</h2>
-        <ol className="fl-steps">
-          <li><span>1</span><div><b>Share your code</b><p>Send your link, or post your promo image on your status.</p></div></li>
-          <li><span>2</span><div><b>Friends sign up with it</b><p>They enter your code at sign-up, or open your link.</p></div></li>
-          <li><span>3</span><div><b>Qualify with 10 active friends</b><p>A friend counts once they use Wanda: play, RSVP, shop, plan a visit or post an update.</p></div></li>
-          <li><span>4</span><div><b>Earn more chances</b><p>The more you and your friends do, the better your chance to win.</p></div></li>
-        </ol>
-        <table className="fl-table">
-          <tbody>
-            <tr><td>Each active friend you invite</td><td>+1</td></tr>
-            <tr><td>Each friend <i>they</i> invite</td><td>+1</td></tr>
-            <tr><td>A friend creates an event</td><td>+2</td></tr>
-            <tr><td>A friend buys from a shop</td><td>+2</td></tr>
-            <tr><td>A friend plans a visit, posts an update or plays a game</td><td>+1</td></tr>
-            <tr><td>You or a friend tops the daily leaderboard 5 days in a row</td><td>+10</td></tr>
-          </tbody>
-        </table>
-      </section>
+        <Fold {...fold('how')} icon={<QuestionCircleRegular />} title="How it works" hint="Four steps, and how you earn more chances">
+          <ol className="fl-steps">
+            <li><span>1</span><div><b>Share your code</b><p>Send your link, or post your promo image on your status.</p></div></li>
+            <li><span>2</span><div><b>Friends sign up with it</b><p>They enter your code at sign-up, or open your link.</p></div></li>
+            <li><span>3</span><div><b>Qualify with 10 active friends</b><p>A friend counts once they use Wanda: play, RSVP, shop, plan a visit or post an update.</p></div></li>
+            <li><span>4</span><div><b>Earn more chances</b><p>The more you and your friends do, the better your chance to win.</p></div></li>
+          </ol>
+          <table className="fl-table">
+            <tbody>
+              <tr><td>Each active friend you invite</td><td>+1</td></tr>
+              <tr><td>Each friend <i>they</i> invite</td><td>+1</td></tr>
+              <tr><td>A friend creates an event</td><td>+2</td></tr>
+              <tr><td>A friend buys from a shop</td><td>+2</td></tr>
+              <tr><td>A friend plans a visit, posts an update or plays a game</td><td>+1</td></tr>
+              <tr><td>You or a friend tops the daily leaderboard 5 days in a row</td><td>+10</td></tr>
+            </tbody>
+          </table>
+        </Fold>
 
-      <section className="fl-section">
-        <h2>What you could win</h2>
-        <div className="fl-prizes">
-          {PRIZES.map(([k, l]) => <div key={k}><PrizeIcon name={k} /><span>{l}</span></div>)}
-        </div>
-        <p className="fl-muted">Friends must sign up with your code and use Wanda. Accounts are checked before rewards are given, and the Wanda team confirms all winners.</p>
-      </section>
-
-      <section className="fl-print">
-        <QRCode value={link} size={168} label="QR code for Wanda" />
-        <div>
-          <h2>Print it, post it</h2>
-          <p>Put the QR code on your shop counter, flyer or event poster. Anyone who scans it lands on Wanda{code ? ' with your code' : ''}.</p>
-          <div className="fl-row">
-            <button type="button" className="ui-btn" onClick={saveQr}><ArrowDownloadRegular /> Save QR code</button>
-            <a className="ui-btn" href="/og/wanda-preview.jpg" download="wanda.jpg"><ArrowDownloadRegular /> Save flyer image</a>
+        <Fold {...fold('prizes')} icon={<TrophyRegular />} title="What you could win" hint="The prizes, and how winners are confirmed">
+          <div className="fl-prizes">
+            {PRIZES.map(([k, l]) => <div key={k}><PrizeIcon name={k} /><span>{l}</span></div>)}
           </div>
-        </div>
-      </section>
+          <p className="fl-muted">Friends must sign up with your code and use Wanda. Accounts are checked before rewards are given, and the Wanda team confirms all winners.</p>
+        </Fold>
 
-      <h2 className="fl-h">Everything in one app</h2>
-      <div className="fl-grid">
-        {FEATURES.map(([icon, title, desc]) => (
-          <div key={title} className="fl-feature"><span>{icon}</span><b>{title}</b><small>{desc}</small></div>
-        ))}
-      </div>
+        <Fold {...fold('print')} icon={<PrintRegular />} title="Print it, post it" hint="Your QR code and a flyer for your shop or event">
+          <div className="fl-print">
+            <QRCode value={link} size={168} label="QR code for Wanda" />
+            <div>
+              <p>Put the QR code on your shop counter, flyer or event poster. Anyone who scans it lands on Wanda{code ? ' with your code' : ''}.</p>
+              <div className="fl-row">
+                <button type="button" className="ui-btn" onClick={saveQr}><ArrowDownloadRegular /> Save QR code</button>
+                <a className="ui-btn" href="/og/wanda-preview.jpg" download="wanda.jpg"><ArrowDownloadRegular /> Save flyer image</a>
+              </div>
+            </div>
+          </div>
+        </Fold>
 
-      <h2 className="fl-h">Brand kit</h2>
-      <p className="fl-sub">Ajala, the Wanda explorer (named after Ajala the legendary traveller), and the Wanda logo. Free to use when you talk about Wanda. Tap any of them to download.</p>
-      <div className="fl-kit">
-        <a className="fl-asset" href="/wanda-logo.png?v=2" download="wanda-logo.png"><img src="/wanda-logo.png?v=2" alt="" loading="lazy" /><small>Wanda logo</small></a>
-        <a className="fl-asset" href="/icon-512-maskable.png?v=2" download="wanda-app-icon.png"><img src="/icon-512-maskable.png?v=2" alt="" loading="lazy" /><small>App icon</small></a>
-        {AJALA.map(([f, label]) => (
-          <a key={f} className="fl-asset" href={`/brand/ajala-${f}.png?v=2`} download={`ajala-${f}.png`}>
-            <img src={`/brand/ajala-${f}.png?v=2`} alt="" loading="lazy" /><small>Ajala · {label}</small>
-          </a>
-        ))}
+        <Fold {...fold('app')} icon={<AppsRegular />} title="Everything in one app" hint="What your friends get when they join">
+          <div className="fl-grid">
+            {FEATURES.map(([icon, title, desc]) => (
+              <div key={title} className="fl-feature"><span>{icon}</span><b>{title}</b><small>{desc}</small></div>
+            ))}
+          </div>
+        </Fold>
+
+        <Fold {...fold('kit')} icon={<ImageMultipleRegular />} title="Brand kit" hint="Ajala and the Wanda logo, free to download">
+          <p className="fl-muted">Ajala, the Wanda explorer (named after Ajala the legendary traveller), and the Wanda logo. Free to use when you talk about Wanda. Tap any of them to download.</p>
+          <div className="fl-kit">
+            <a className="fl-asset" href="/wanda-logo.png?v=2" download="wanda-logo.png"><img src="/wanda-logo.png?v=2" alt="" loading="lazy" /><small>Wanda logo</small></a>
+            <a className="fl-asset" href="/icon-512-maskable.png?v=2" download="wanda-app-icon.png"><img src="/icon-512-maskable.png?v=2" alt="" loading="lazy" /><small>App icon</small></a>
+            {AJALA.map(([f, label]) => (
+              <a key={f} className="fl-asset" href={`/brand/ajala-${f}.png?v=2`} download={`ajala-${f}.png`}>
+                <img src={`/brand/ajala-${f}.png?v=2`} alt="" loading="lazy" /><small>Ajala · {label}</small>
+              </a>
+            ))}
+          </div>
+        </Fold>
       </div>
 
       <p className="fl-foot">Made in Lagos by WhiteArts Technologies · <Link to="/about">About Wanda</Link></p>

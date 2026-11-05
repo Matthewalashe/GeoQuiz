@@ -100,8 +100,20 @@
 .fl-demo-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; max-width: 420px; margin: 14px auto 0; }
 .fl-demo-actions .ui-btn { justify-content: center; min-height: 48px; }
 
-.fl-colours { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin: 16px 0 8px; }
-.fl-colours span { display: grid; gap: 2px; }
-.fl-colours i { display: block; height: 56px; border-radius: 12px; border: 1px solid var(--border); }
-.fl-colours b { font-size: 0.9rem; font-weight: 600; }
-.fl-colours small { color: var(--text-secondary); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+/* the folded sections: quiet rows that open in place */
+.fl-folds { display: grid; border-top: 1px solid var(--border); }
+.fl-fold { border-bottom: 1px solid var(--border); scroll-margin-top: 72px; }
+.fl-fold-btn { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 14px 4px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.fl-fold-btn:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 10px; }
+@media (hover: hover) { .fl-fold-btn:hover .fl-fold-t b { text-decoration: underline; text-underline-offset: 3px; } }
+.fl-fold-ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--border); color: var(--text); font-size: 20px; }
+.fl-fold-t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.fl-fold-t b { font-size: 1rem; font-weight: 600; }
+.fl-fold-t small { color: var(--text-secondary); font-size: 0.86rem; line-height: 1.35; }
+.fl-fold-chev { flex: none; font-size: 20px; color: var(--text-secondary); transition: transform .2s ease; }
+.fl-fold.is-open .fl-fold-chev { transform: rotate(180deg); }
+.fl-fold-body { display: grid; gap: 16px; padding: 4px 0 22px; animation: fl-open .22s ease-out; }
+.fl-fold-body .fl-section { padding: 0; }
+.fl-fold-body .fl-print { padding: 16px; }
+@keyframes fl-open { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fl-fold-body { animation: none; } .fl-fold-chev { transition: none; } }

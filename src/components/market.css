@@ -38,3 +38,17 @@
 .mk-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .mk-actions .ui-btn { min-height: 50px; justify-content: center; }
 @media (prefers-reduced-motion: reduce) { .mk-sheet, .mk-panel { animation: none; } }
+
+/* no products yet: the shops to visit instead */
+.mk-shops { margin-top: 8px; padding-top: 24px; border-top: 1px solid var(--border); }
+.mk-shops h2 { margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--text); }
+.mk-shops > p { margin: 4px 0 14px; color: var(--text-secondary); font-size: 0.92rem; }
+.mk-shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+.mk-shop { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); color: var(--text); text-decoration: none; }
+.mk-shop:hover { border-color: var(--border-strong); }
+.mk-shop-logo { flex: none; width: 46px; height: 46px; display: grid; place-items: center; overflow: hidden; border-radius: 14px; background: var(--wanda-gold-soft); font-weight: 800; }
+.mk-shop-logo img { width: 100%; height: 100%; object-fit: cover; }
+.mk-shop-text { min-width: 0; display: grid; gap: 1px; }
+.mk-shop-text b { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 0.93rem; font-weight: 700; }
+.mk-shop-text b > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-shop-text small { color: var(--text-secondary); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

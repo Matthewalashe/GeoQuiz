@@ -6,6 +6,7 @@ import {
   FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular, BriefcaseRegular, WrenchRegular,
   AppsRegular, CheckmarkCircleFilled, DismissRegular, StoreMicrosoftRegular, SparkleRegular, HeartPulseRegular, CheckmarkStarburstFilled, TagRegular, MoviesAndTvRegular,
 } from '@fluentui/react-icons'
+import { areaPoint, areaName } from '../lib/areas.js'
 import { supabase } from '../lib/supabase.js'
 import { parseStringArray } from '../lib/cms.js'
 import { img } from '../lib/imageOptimizer.js'
@@ -38,7 +39,12 @@ function haversineKm(lat1, lng1, lat2, lng2) {
   const a = Math.sin(dLat / 2) ** 2 + Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 }
-const formatDist = (km) => (km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`)
+// a place we only know by its area gets a rough distance ("Nearby", "~3 km"), never a false "0 m"
+const formatDist = (km, rough) => (rough ? (km < 1.5 ? 'Nearby' : `~${Math.round(km)} km`) : km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`)
+// "near me" shows the neighbourhood first, and widens only when there's too little close by
+const RADII = [2, 5, 10, 25]
+const ENOUGH = 6
+const PAGE = 40
 const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
 
 async function loadPlaces() {
@@ -100,6 +106,8 @@ export default function Explore() {
   const [nearMe, setNearMe] = useState(false)
   const [locating, setLocating] = useState(false)
   const [locError, setLocError] = useState(null)
+  const [radius, setRadius] = useState(null) // km chosen by the person; null = the neighbourhood (5 km, wider if needed)
+  const [shown, setShown] = useState(PAGE)
 
   useEffect(() => {
     let live = true
@@ -110,12 +118,13 @@ export default function Explore() {
   }, [retry])
 
   function pickGroup(id) {
-    setGroup(id)
+    setGroup(id); setShown(PAGE)
     trackFeature('explore.filter', { group: id })
     setParams((p) => { const n = new URLSearchParams(p); if (id === 'all') n.delete('category'); else n.set('category', id); return n }, { replace: true })
   }
 
   function toggleNearMe() {
+    setShown(PAGE); setRadius(null)
     if (nearMe) { setNearMe(false); return }
     if (userLoc) { setNearMe(true); return }
     if (!navigator.geolocation) { setLocError('Your browser does not share location.'); return }
@@ -127,28 +136,38 @@ export default function Explore() {
     )
   }
 
-  const filtered = useMemo(() => {
+  const { filtered, near } = useMemo(() => {
     let results = listings || []
     if (group === 'deals') results = results.filter((l) => l.deal)
     else if (group !== 'all') results = results.filter((l) => l.groups.includes(group))
     if (search.trim()) results = results.filter((l) => matches(l.search, search, l.groups))
-    if (nearMe && userLoc) {
-      results = results
-        .map((l) => ({ ...l, dist: l.lat && l.lng ? haversineKm(userLoc.lat, userLoc.lng, l.lat, l.lng) : null }))
-        .sort((a, b) => (a.dist ?? 1e9) - (b.dist ?? 1e9))
-    }
-    return results
-  }, [listings, search, group, nearMe, userLoc])
+    if (!(nearMe && userLoc)) return { filtered: results, near: null }
+    // distance from the exact pin, or the rough centre of the area a shop gave
+    const withDist = results.map((l) => {
+      const exact = Number.isFinite(l.lat) && Number.isFinite(l.lng)
+      const pt = exact ? [l.lat, l.lng] : areaPoint(l)
+      return { ...l, dist: pt ? haversineKm(userLoc.lat, userLoc.lng, pt[0], pt[1]) : null, rough: !exact }
+    }).filter((l) => l.dist != null).sort((a, b) => a.dist - b.dist)
+    const auto = radius == null
+    const km = auto ? (RADII.slice(1).find((r) => withDist.filter((l) => l.dist <= r).length >= ENOUGH) ?? RADII[RADII.length - 1]) : radius
+    const inside = withDist.filter((l) => l.dist <= km)
+    // the neighbourhood is the area most of the closest places are in
+    const counts = {}
+    for (const l of withDist.slice(0, 8)) { const a = areaName(l.area); if (a) counts[a] = (counts[a] || 0) + 1 }
+    const hood = withDist[0]?.dist <= 10 ? Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] : null
+    return { filtered: inside, near: { km, auto, widened: auto && km > 5, hood, total: withDist.length, closest: withDist[0]?.dist ?? null } }
+  }, [listings, search, group, nearMe, userLoc, radius])
+  const page = view === 'list' ? filtered.slice(0, shown) : filtered
 
   return (
     <section className="xp">
       <div className="xp-bar">
         <label className="xp-search">
           <SearchRegular />
-          <input type="search" placeholder="Search places, food, shops…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search places" />
+          <input type="search" placeholder="Search places, food, shops…" value={search} onChange={(e) => { setSearch(e.target.value); setShown(PAGE) }} aria-label="Search places" />
           {search && <button className="xp-clear" onClick={() => setSearch('')} aria-label="Clear search"><DismissRegular /></button>}
         </label>
-        <button className={`xp-icon ${nearMe ? 'on' : ''}`} onClick={toggleNearMe} disabled={locating} aria-pressed={nearMe} title="Sort by distance from me" aria-label="Sort by distance from me">
+        <button className={`xp-icon ${nearMe ? 'on' : ''}`} onClick={toggleNearMe} disabled={locating} aria-pressed={nearMe} title={nearMe ? 'Show all of Lagos' : 'Show places near me'} aria-label={nearMe ? 'Show all of Lagos' : 'Show places near me'}>
           <MyLocationRegular />
         </button>
         <button className="xp-icon" onClick={() => setView((v) => (v === 'list' ? 'map' : 'list'))} title={view === 'list' ? 'Map view' : 'Grid view'} aria-label={view === 'list' ? 'Show map' : 'Show grid'}>
@@ -179,9 +198,21 @@ export default function Explore() {
         <>
           {group === 'deals' && <p className="xp-intro"><b>Deals</b> Offers from shops on Wanda. Open one and tap “Get this deal” for your code.</p>}
           {group === 'artisans' && <p className="xp-intro"><b>Artisans</b> Skilled tradespeople across Lagos. Message them on Wanda and compare. <Link to="/handymen">Browse by trade</Link></p>}
-          <div className="xp-meta">
-            {filtered.length} {filtered.length === 1 ? 'place' : 'places'}{nearMe ? ' · nearest first' : ''}
-          </div>
+          {near ? (
+            <div className="xp-near" role="group" aria-label="How far from you">
+              <p className="xp-near-title">
+                <b>{near.hood ? `Around ${near.hood}` : 'Near you'}</b>
+                <span>{filtered.length} {filtered.length === 1 ? 'place' : 'places'} within {near.km} km{near.widened ? ', the closest we have' : ''}</span>
+              </p>
+              <div className="xp-radii">
+                {RADII.map((r) => (
+                  <button key={r} type="button" className={near.km === r ? 'on' : ''} aria-pressed={near.km === r} onClick={() => { setRadius(r); setShown(PAGE) }}>{r} km</button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="xp-meta">{filtered.length} {filtered.length === 1 ? 'place' : 'places'}</div>
+          )}
 
           {view === 'map' && (
             <div className="xp-map">
@@ -192,7 +223,7 @@ export default function Explore() {
               <MapContainer center={LAGOS_CENTER} zoom={11} style={{ width: '100%', height: '100%' }} attributionControl={false}>
                 <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />
                 <TransitLayers showBRT={showBRT} showRail={showRail} />
-                {filtered.filter((l) => Number.isFinite(l.lat) && Number.isFinite(l.lng)).map((l) => (
+                {page.filter((l) => Number.isFinite(l.lat) && Number.isFinite(l.lng)).map((l) => (
                   <CircleMarker key={l.id} center={[l.lat, l.lng]} radius={7} pathOptions={{ color: '#fff', weight: 2, fillColor: l.isBusiness ? '#D9A900' : '#0F1419', fillOpacity: 1 }}>
                     <Tooltip direction="top" offset={[0, -6]}><strong>{l.name}</strong><br />{l.subcategory}{l.rating ? ` · ★ ${l.rating}` : ''}</Tooltip>
                   </CircleMarker>
@@ -203,8 +234,9 @@ export default function Explore() {
 
           {view === 'list' && (
             filtered.length ? (
+              <>
               <div className="xp-grid">
-                {filtered.map((l) => (
+                {page.map((l) => (
                   <Link key={`${l.isBusiness ? 'b' : 'p'}-${l.id}`} to={l.path} className="xp-card">
                     <div className="xp-card-img">
                       <PlaceTile category={l.category} label={l.subcategory || l.category} />
@@ -222,12 +254,27 @@ export default function Explore() {
                       <div className="xp-card-foot">
                         {l.rating ? <span className="xp-rating"><StarFilled /> {l.rating.toFixed(1)}</span> : null}
                         {l.price_min > 0 && <span>From {naira(l.price_min)}</span>}
-                        {l.dist != null && <span className="xp-dist">{formatDist(l.dist)}</span>}
+                        {l.dist != null && <span className="xp-dist" title={l.rough ? 'Distance to the area it’s in' : undefined}>{formatDist(l.dist, l.rough)}</span>}
                       </div>
                     </div>
                   </Link>
                 ))}
               </div>
+              {filtered.length > shown && (
+                <div className="xp-more">
+                  <button type="button" className="ui-btn" onClick={() => setShown((n) => n + PAGE)}>Show more</button>
+                  <small>Showing {shown} of {filtered.length}</small>
+                </div>
+              )}
+              </>
+            ) : near ? (
+              <EmptyState icon={<MyLocationRegular />} title="Nothing on Wanda this close yet"
+                action={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+                  {near.km < 25 && <button className="ui-btn ui-btn--primary" onClick={() => setRadius(25)}>Look within 25 km</button>}
+                  <button className="ui-btn" onClick={toggleNearMe}>Show all of Lagos</button>
+                </div>}>
+                {near.closest != null ? `The closest place is ${formatDist(near.closest)} away.` : 'We couldn’t place any listings near you.'} More places join every week.
+              </EmptyState>
             ) : (
               <EmptyState icon={<SearchRegular />} title="Nothing matches yet" action={<button className="ui-btn" onClick={() => { setSearch(''); pickGroup('all') }}>Show everything</button>}>
                 Try another word or category. Know a great spot that's missing? Tell its owner to list it on Wanda.

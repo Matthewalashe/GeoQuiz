@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { SearchRegular, DismissRegular, CheckmarkStarburstFilled, StoreMicrosoftRegular, AppsRegular } from '@fluentui/react-icons'
-import { loadMarket } from '../lib/market.js'
+import { loadMarket, shopPath } from '../lib/market.js'
+import { supabase } from '../lib/supabase.js'
+import { isLive, isVerified } from '../lib/plans.js'
 import { GROUPS, matches } from '../lib/categories.js'
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { naira } from '../lib/plans.js'
@@ -51,9 +53,17 @@ export default function Marketplace() {
   const [q, setQ] = useState('')
   const [group, setGroup] = useState('all')
   const [open, setOpen] = useState(null)
+  const [shops, setShops] = useState([]) // while there are no products yet, the shops people can visit instead
   useEffect(() => {
     let live = true
-    loadMarket().then((d) => live && setItems(d)).catch((e) => { if (live) { setItems([]); setError(e.message) } })
+    loadMarket().then((d) => {
+      if (!live) return
+      setItems(d)
+      if (d.length || !supabase) return
+      supabase.from('business_listings').select('id, name, area, category, subcategory, logo_url, listing_type, verified_until, verified_brand, brand_slug, status, boost_until')
+        .eq('status', 'approved').or('listing_type.is.null,listing_type.neq.handyman').order('created_at', { ascending: false }).limit(24)
+        .then(({ data }) => { if (live) setShops((data || []).filter(isLive)) }, () => {})
+    }).catch((e) => { if (live) { setItems([]); setError(e.message) } })
     return () => { live = false }
   }, [])
   const groups = useMemo(() => GROUPS.filter((g) => g.id !== 'brands' && (items || []).some((i) => i.shop.groups.includes(g.id))), [items])
@@ -95,6 +105,20 @@ export default function Marketplace() {
           action={<Link to="/list-your-business" className="ui-btn ui-btn--primary">Sell on Wanda</Link>}>
           {error || 'Makers add their products from their shop page. Make things in Nigeria? Open a free shop and add yours.'}
         </EmptyState>
+      )}
+      {items?.length === 0 && !error && !q && shops.length > 0 && (
+        <section className="mk-shops" aria-label="Shops on Wanda">
+          <h2>Shops on Wanda</h2>
+          <p>Browse their pages and message them while their products go up.</p>
+          <div className="mk-shop-grid">
+            {shops.map((s) => (
+              <Link key={s.id} to={shopPath(s)} className="mk-shop">
+                <span className="mk-shop-logo">{isImageUrl(s.logo_url) ? <img src={img(s.logo_url, 96)} alt="" loading="lazy" /> : s.name.charAt(0).toUpperCase()}</span>
+                <span className="mk-shop-text"><b><span>{s.name}</span>{isVerified(s) && <CheckmarkStarburstFilled className="vmark" aria-label="Verified" />}</b><small>{[s.subcategory || s.category, s.area].filter(Boolean).join(' · ')}</small></span>
+              </Link>
+            ))}
+          </div>
+        </section>
       )}
       {open && <ProductSheet item={open} onClose={() => setOpen(null)} />}
     </section>

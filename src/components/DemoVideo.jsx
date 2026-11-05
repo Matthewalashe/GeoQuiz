@@ -8,7 +8,7 @@ const POSTER = '/video/wanda-demo-poster.jpg?v=1'
 const PAGE = 'https://visitnaija.online/invite#demo'
 
 /** The full app tour, with Download and Share. Share sends the video itself where the phone can, else the link. */
-export default function DemoVideo() {
+export default function DemoVideo({ bare = false }) {
   const [busy, setBusy] = useState(false)
   async function share() {
     if (busy) return
@@ -33,10 +33,10 @@ export default function DemoVideo() {
     shareLink({ title: 'Wanda in 2 minutes', text, url: PAGE })
   }
   return (
-    <section className="fl-section fl-demo" id="demo">
-      <h2>See Wanda in 2 minutes</h2>
-      <p className="fl-demo-sub">How to sign up, install it, and use everything: places, events, shops, bookings, updates and games.</p>
-      <video className="fl-demo-video" src={SRC} poster={POSTER} controls playsInline preload="none" onPlay={() => trackFeature('invite.demo_play')} />
+    <section className="fl-section fl-demo" id={bare ? undefined : 'demo'}>
+      {!bare && <h2>See Wanda in 2 minutes</h2>}
+      {!bare && <p className="fl-demo-sub">How to sign up, install it, and use everything: places, events, shops, bookings, updates and games.</p>}
+      <video className="fl-demo-video" src={SRC} poster={POSTER} controls playsInline preload={bare ? 'metadata' : 'none'} onPlay={() => trackFeature('invite.demo_play')} />
       <div className="fl-demo-actions">
         <a className="ui-btn" href={SRC} download="Wanda-demo.mp4" onClick={() => { trackFeature('invite.demo_download'); toast('Downloading the video…') }}><ArrowDownloadRegular /> Download</a>
         <button type="button" className="ui-btn ui-btn--primary" onClick={share} disabled={busy}><ShareRegular /> {busy ? 'Getting it ready…' : 'Share'}</button>

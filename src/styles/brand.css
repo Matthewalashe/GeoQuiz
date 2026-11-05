@@ -263,3 +263,19 @@ a.up-name, .up-sub a { display: inline-flex; align-items: center; min-height: 32
 .up-more { min-height: 36px; }
 .auth-link-btn { display: inline-flex; align-items: center; min-height: 36px; }
 .ho-sec-head a { display: inline-flex; align-items: center; min-height: 36px; }
+
+/* footer: the brand, the main links and who made it, readable on any screen */
+@media (max-width: 768px) { .app-footer { display: none !important; } }
+.app-footer { display: grid; justify-items: center; gap: 12px; padding: 28px 20px; background: var(--bg); color: var(--text-secondary); font-size: 0.88rem; }
+.app-footer .af-brand { display: flex; align-items: center; gap: 8px; color: var(--text); }
+.app-footer .af-brand img { border-radius: 8px; }
+.app-footer .af-brand b { font-weight: 800; }
+.app-footer .af-brand span { color: var(--text-secondary); }
+.app-footer .af-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; }
+.app-footer .af-links a, .app-footer .af-by a { color: var(--text); text-decoration: none; }
+.app-footer .af-links a:hover, .app-footer .af-by a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.app-footer .af-by { margin: 0; font-size: 0.8rem; }
+@media (min-width: 1100px) {
+  .app-footer { grid-template-columns: auto 1fr auto; align-items: center; justify-items: stretch; text-align: left; }
+  .app-footer .af-links { justify-content: center; }
+}

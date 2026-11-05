@@ -77,3 +77,24 @@
 .xp-card-img .xp-badge--deal { background: var(--wanda-gold); color: #0f1419; }
 .xp-card-img .xp-badge--deal svg { color: inherit; }
 .xp-card-img .xp-badge--gold svg { color: inherit; }
+
+/* near me: the neighbourhood, and how far to look */
+.xp-near { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 14px 0 12px; }
+.xp-near-title { margin: 0; display: grid; gap: 2px; }
+.xp-near-title b { font-size: 1.05rem; font-weight: 700; color: var(--text); }
+.xp-near-title span { color: var(--text-secondary); font-size: 0.86rem; }
+.xp-radii { display: flex; gap: 6px; }
+.xp-radii button { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.xp-radii button.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+.xp-more { display: grid; justify-items: center; gap: 6px; margin: 28px 0 8px; }
+.xp-more small { color: var(--text-secondary); font-size: 0.8rem; }
+/* computers: all the categories in view, and more cards across */
+@media (min-width: 1024px) {
+  .xp-chips { flex-wrap: wrap; overflow: visible; }
+}
+@media (min-width: 1280px) {
+  .xp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 1600px) {
+  .xp-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}

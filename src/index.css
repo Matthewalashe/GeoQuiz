@@ -4333,6 +4333,9 @@ button:disabled, .btn:disabled, [role="button"]:disabled {
     margin-left: 220px;
     padding: 2rem 2.5rem;
   }
+  /* the sidebar already carries the logo */
+  .header .header-logo { display: none; }
+  .header .header-right { margin-left: auto; }
 
   /* ─── 3. GAME PAGES: hide sidebar, no shift ─── */
   .fullscreen-game .mobile-tab-bar { display: none !important; }
