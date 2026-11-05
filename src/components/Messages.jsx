@@ -130,7 +130,7 @@ export default function Messages({ session }) {
                 <Avatar user={u} />
                 <span className="ms-row-text">
                   <span className="ms-row-top">
-                    <b>{u?.username || u?.full_name || 'Wanda user'}{(u?.role === 'admin' || c.lastMessage?.is_official) && <CheckmarkStarburstFilled className="cv-verified" />}</b>
+                    <b>{u?.username || u?.full_name || 'Wanda user'}{u?.role === 'admin' &&<CheckmarkStarburstFilled className="cv-verified" />}</b>
                     <small>{ago(c.lastMessage?.created_at || c.updated_at)}</small>
                   </span>
                   <span className="ms-row-bottom">

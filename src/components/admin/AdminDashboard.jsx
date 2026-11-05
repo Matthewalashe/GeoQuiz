@@ -2105,11 +2105,14 @@ function ReferralsSection() {
           .order('created_at', { ascending: false })
         if (refError) throw refError
 
-        // Fetch all profiles to map
-        const { data: profData, error: profError } = await supabase
-          .from('profiles')
-          .select('id, username, full_name')
-        if (profError) throw profError
+        // the profiles of just these people (all profiles would stop at the 1,000-row limit)
+        const ids = [...new Set((refData || []).flatMap(r => [r.referrer_id, r.referred_id]))]
+        const profData = []
+        for (let i = 0; i < ids.length; i += 200) {
+          const { data, error: profError } = await supabase.from('profiles').select('id, username, full_name').in('id', ids.slice(i, i + 200))
+          if (profError) throw profError
+          profData.push(...(data || []))
+        }
 
         const profileMap = {}
         if (profData) {
@@ -2134,8 +2137,18 @@ function ReferralsSection() {
   return (
     <>
       <div className="admin-toolbar">
-        <span style={{ color: '#64748b', fontSize: '0.85rem' }}>{referrals.length} total referrals</span>
+        <span style={{ color: '#64748b', fontSize: '0.85rem' }}>{referrals.length} total referrals · {new Set(referrals.map(r => r.referrer_id)).size} people inviting</span>
       </div>
+      {referrals.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '0 0 12px' }}>
+          {Object.values(referrals.reduce((m, r) => { const k = r.referrer_id; m[k] = m[k] || { who: r.referrer, n: 0 }; m[k].n++; return m }, {}))
+            .sort((a, b) => b.n - a.n).slice(0, 10).map((t, i) => (
+              <span key={i} style={{ fontSize: '0.8rem', border: '1px solid #e5e7eb', borderRadius: 8, padding: '4px 10px' }}>
+                {t.who.username || t.who.full_name || 'Unnamed'} <strong>{t.n}</strong>
+              </span>
+            ))}
+        </div>
+      )}
 
       <div className="admin-table-wrap">
         {loading ? (
