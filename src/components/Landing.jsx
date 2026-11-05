@@ -10,7 +10,7 @@ import { dailyShuffle } from '../lib/daily.js'
 import {
   ChevronRightRegular, ChevronLeftRegular, ArrowRightRegular, StarFilled, LocationRegular, AddRegular,
   FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular, WrenchRegular,
-  StoreMicrosoftRegular, CheckmarkStarburstFilled, SparkleRegular, HeartPulseRegular, BriefcaseRegular,
+  StoreMicrosoftRegular, CheckmarkStarburstFilled, ComposeRegular, SparkleRegular, HeartPulseRegular, BriefcaseRegular,
 } from '@fluentui/react-icons'
 import PlaceTile from './PlaceTile.jsx'
 import './home.css'
@@ -304,6 +304,9 @@ export default function Landing({ session, profile }) {
         <span><b>Run a business or a trade?</b><small>Open a shop on Wanda: get found, chat with customers and get paid.</small></span>
         <ChevronRightRegular />
       </Link>
+
+      {/* post an update from Home, the same button as on Updates */}
+      <Link to={session ? '/updates?new=1' : '/auth?redirect=%2Fupdates%3Fnew%3D1'} className="ho-fab" aria-label="Post an update"><ComposeRegular /></Link>
     </div>
   )
 }

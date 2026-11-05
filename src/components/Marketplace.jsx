@@ -54,6 +54,20 @@ export default function Marketplace() {
   const [group, setGroup] = useState('all')
   const [open, setOpen] = useState(null)
   const [shops, setShops] = useState([]) // while there are no products yet, the shops people can visit instead
+  const [myShop, setMyShop] = useState(null) // your own shop, if you have one with nothing in the Marketplace
+  useEffect(() => {
+    let live = true
+    supabase?.auth.getUser().then(({ data }) => {
+      const uid = data?.user?.id
+      if (!uid) return
+      supabase.from('business_listings').select('id, name, catalog, made_in_nigeria, listing_type, verified_brand, brand_slug').eq('submitted_by', uid).neq('status', 'rejected').limit(5)
+        .then(({ data: mine }) => {
+          const shop = (mine || []).find((s) => s.listing_type !== 'handyman' && !(s.made_in_nigeria && (Array.isArray(s.catalog) ? s.catalog : []).some((p) => p?.image && Number(p.price) > 0)))
+          if (live && shop) setMyShop(shop)
+        }, () => {})
+    }, () => {})
+    return () => { live = false }
+  }, [])
   useEffect(() => {
     let live = true
     loadMarket().then((d) => {
@@ -86,6 +100,13 @@ export default function Marketplace() {
           <button role="tab" aria-selected={group === 'all'} className={group === 'all' ? 'on' : ''} onClick={() => setGroup('all')}><AppsRegular /> All</button>
           {groups.map((g) => <button key={g.id} role="tab" aria-selected={group === g.id} className={group === g.id ? 'on' : ''} onClick={() => setGroup(g.id)}>{g.label}</button>)}
         </div>
+      )}
+      {myShop && (
+        <Link to={`${shopPath(myShop)}#catalogue`} className="mk-mine">
+          <StoreMicrosoftRegular />
+          <span><b>Put {myShop.name} in the Marketplace</b><small>Add a product with a photo and price, and confirm it’s made in Nigeria.</small></span>
+          <span className="mk-mine-go">Add products</span>
+        </Link>
       )}
       {items === null ? (
         <div className="pg-grid" aria-busy="true">{Array.from({ length: 8 }).map((_, i) => <div key={i} className="mk-skel"><span className="pg-img" /><i /><i /></div>)}</div>

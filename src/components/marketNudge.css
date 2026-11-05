@@ -1,0 +1,19 @@
+/* MarketNudge.jsx: the owner's two steps into the Marketplace */
+.mn { display: grid; gap: 10px; padding: 16px; border-radius: 20px; border: 1px solid rgba(245, 197, 24, 0.55); background: linear-gradient(160deg, rgba(245, 197, 24, 0.14), rgba(245, 197, 24, 0.03) 60%, var(--surface)); color: var(--text); }
+.mn span, .mn small, .mn b { font-size: inherit; }
+.mn h2 { margin: 0; font-size: 1.08rem; font-weight: 700; }
+.mn > p { margin: 0; color: var(--text-secondary); font-size: 0.9rem; line-height: 1.45; }
+.mn-steps { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.mn-steps li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 12px; border-radius: 14px; background: var(--bg); border: 1px solid var(--border); }
+.mn-steps li > span { flex: 1 1 180px; min-width: 0; display: grid; gap: 2px; }
+.mn-steps li b { font-size: 0.95rem; font-weight: 600; }
+.mn-steps li small { color: var(--text-secondary); font-size: 0.82rem; }
+.mn-steps li .ui-btn { min-height: 40px; }
+.mn-tick { flex: none; font-size: 22px; color: var(--text-secondary); }
+.mn-steps li.done .mn-tick { color: #16a34a; }
+.mn-steps li.done b { color: var(--text-secondary); text-decoration: line-through; text-decoration-color: var(--border-strong); }
+.mn--done { display: flex; align-items: center; gap: 12px; border-color: var(--border); background: var(--surface); text-decoration: none; }
+.mn--done > svg { flex: none; font-size: 24px; color: #16a34a; }
+.mn--done > span { display: grid; gap: 2px; }
+.mn--done b { font-weight: 700; }
+.mn--done small { color: var(--text-secondary); font-size: 0.85rem; }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AddRegular, ImageAddRegular, EditRegular, DeleteRegular } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { uploadPostImage } from '../lib/sellerPosts.js'
@@ -55,6 +55,12 @@ function ProductForm({ item, userId, onSave, onCancel }) {
 export default function CatalogManager({ listing, userId, onChange }) {
   const items = Array.isArray(listing.catalog) ? listing.catalog.filter((c) => c?.name) : []
   const [editing, setEditing] = useState(null) // an item, or 'new'
+  // the Marketplace card's "Add a product" opens the form here
+  useEffect(() => {
+    const open = () => setEditing((e) => e || 'new')
+    window.addEventListener('wanda:add-product', open)
+    return () => window.removeEventListener('wanda:add-product', open)
+  }, [])
   async function save(next, msg) {
     const { error } = await supabase.from('business_listings').update({ catalog: next }).eq('id', listing.id)
     if (error) { toast('That didn’t save. Try again.'); return false }

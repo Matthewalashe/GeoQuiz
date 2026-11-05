@@ -30,6 +30,7 @@ import { PlaceActions, InfoRow, MiniMap, OpenNow, WhatsAppIcon } from './PlacePa
 import { waNumber } from '../lib/place.js'
 import { openStatus } from '../lib/hours.js'
 import ShopCard from './ShopCard.jsx'
+import MarketNudge from './MarketNudge.jsx'
 import SEO from './SEO.jsx'
 import { shopSeo } from '../lib/seoData.js'
 import './business.css'
@@ -236,6 +237,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
 
         {isOwner && (
           <div className="bz-owner">
+            {!isHandyman && <MarketNudge listing={listing} onChange={(patch) => setListing((l) => ({ ...l, ...patch }))} />}
             <ShopProgress listing={listing} />
             <button className="ui-btn" onClick={() => navigate(`/list-your-business/form?edit=${listing.id}`)}><EditRegular /> Edit listing</button>
             <ShopCard listing={listing} photos={photos} verified={isVerified(listing)} />
