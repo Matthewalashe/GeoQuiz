@@ -19,7 +19,7 @@ export async function promoImage({ code, link, name }) {
   ctx.fillRect(0, 0, 1080, 1350)
   // photo across the top, fading into the card
   try {
-    const p = await load('/wanda-model-photo.png')
+    const p = await load('/onboarding/play.jpg') // a real photo of the model in the Wanda shirt
     const s = Math.max(1080 / p.width, 860 / p.height)
     ctx.drawImage(p, (1080 - p.width * s) / 2, -40, p.width * s, p.height * s)
   } catch { /* no photo: plain background */ }
@@ -27,7 +27,7 @@ export async function promoImage({ code, link, name }) {
   g.addColorStop(0, 'rgba(17,22,26,0)'); g.addColorStop(1, 'rgba(17,22,26,1)')
   ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 870)
   ctx.fillStyle = '#11161A'; ctx.fillRect(0, 860, 1080, 490)
-  try { const logo = await load('/wanda-logo.png?v=2'); round(ctx, 56, 52, 132, 132, 28); ctx.fillStyle = '#F5C518'; ctx.fill(); ctx.drawImage(logo, 70, 62, 104, 104 * (logo.height / logo.width)) } catch { /* no logo */ }
+  try { const logo = await load('/wanda-logo.png?v=2'); ctx.drawImage(logo, 56, 52, 132, 132) } catch { /* no logo */ }
   ctx.fillStyle = '#FAF8F1'
   ctx.font = font(800, 84)
   ctx.fillText('Join me on Wanda', 64, 700)

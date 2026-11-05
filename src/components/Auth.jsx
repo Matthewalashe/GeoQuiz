@@ -12,7 +12,7 @@ import {
 } from '@fluentui/react-icons'
 
 // App version: visible on auth page so we can verify PWA received the update
-const APP_VERSION = 'v5.6'
+const APP_VERSION = 'v5.7'
 
 // Google Client ID for in-app sign-in (no browser redirect)
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''

@@ -18,7 +18,7 @@
       ]
     },
     {
-      "source": "/((?!assets/|images/|world/|data/|og/|api/img|icon-|favicon|apple-touch-icon|wanda-logo|wanda-model-photo).*)",
+      "source": "/((?!assets/|images/|world/|data/|og/|api/img|icon-|favicon|apple-touch-icon|wanda-logo|wanda-model-photo|video/|events/|onboarding/).*)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -68,6 +68,15 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=604800, stale-while-revalidate=2592000"
+        }
+      ]
+    },
+    {
+      "source": "/video/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
         }
       ]
     }

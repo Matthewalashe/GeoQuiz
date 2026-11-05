@@ -16,6 +16,8 @@ import { img } from '../lib/imageOptimizer.js'
 import PhotoGallery, { FullscreenViewer } from './PhotoGallery.jsx'
 import { EmptyState } from './ui/index.jsx'
 import PlaceTile from './PlaceTile.jsx'
+import SEO from './SEO.jsx'
+import { placeSeo } from '../lib/seoData.js'
 import './business.css'
 
 // a quick game that fits each kind of place
@@ -134,6 +136,7 @@ export default function ListingDetail() {
 
   return (
     <section className="ld-page bz-page pl-page">
+      <SEO {...placeSeo(listing, photos)} />
       {fullscreenIdx !== null && photos.length > 0 && <FullscreenViewer images={photos} startIndex={fullscreenIdx} onClose={() => setFullscreenIdx(null)} />}
 
       <div className={`ld-hero ${photos.length ? '' : 'bz-hero--plain'}`}>

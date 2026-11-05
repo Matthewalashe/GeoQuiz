@@ -9,6 +9,9 @@ const STATIC = [
   ['/play', 'weekly', '0.8'], ['/world', 'monthly', '0.8'], ['/updates', 'hourly', '0.8'], ['/handymen', 'weekly', '0.7'],
   ['/list-your-business', 'monthly', '0.6'], ['/leaderboard', 'daily', '0.5'], ['/about', 'monthly', '0.5'],
   ['/postcards', 'monthly', '0.5'], ['/trivia', 'monthly', '0.5'], ['/pindrop', 'monthly', '0.5'],
+  ['/market', 'daily', '0.8'], ['/invite', 'weekly', '0.6'], ['/search', 'weekly', '0.5'],
+  // Explore's groups are landing pages for what people search ("fun places in Lagos", "food in Lagos")
+  ...['fun', 'see', 'food', 'stay', 'night', 'shop', 'beauty', 'health', 'artisans', 'learn', 'services'].map((g) => [`/explore?group=${g}`, 'weekly', '0.7']),
 ]
 
 async function rows(path) {
@@ -23,10 +26,13 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
 const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : null)
 
 export default async function handler(req, res) {
-  const [shops, events, posts] = await Promise.all([
+  const [shops, events, posts, places, people, bookings] = await Promise.all([
     rows('business_listings?status=eq.approved&select=id,brand_slug,updated_at,created_at&order=created_at.desc&limit=5000'),
     rows('events?status=eq.published&visibility=eq.public&select=slug,updated_at,created_at&order=start_date.desc&limit=2000'),
     rows('seller_posts?select=id,created_at&order=created_at.desc&limit=500'),
+    rows('cms_listings?status=eq.published&select=id,updated_at&limit=3000'),
+    rows('profiles?username=not.is.null&select=username&limit=3000'),
+    rows('booking_pages?active=eq.true&select=slug&limit=1000'),
   ])
   const urls = [
     ...STATIC.map(([path, freq, pri]) => ({ loc: `${SITE}${path}`, freq, pri })),
@@ -36,6 +42,9 @@ export default async function handler(req, res) {
     ]),
     ...(events || []).filter((e) => e.slug).map((e) => ({ loc: `${SITE}/pass/${e.slug}`, mod: day(e.updated_at || e.created_at), freq: 'daily', pri: '0.7' })),
     ...(posts || []).map((p) => ({ loc: `${SITE}/updates/${p.id}`, mod: day(p.created_at), freq: 'monthly', pri: '0.4' })),
+    ...(places || []).map((l) => ({ loc: `${SITE}/explore/${encodeURIComponent(l.id)}`, mod: day(l.updated_at), freq: 'weekly', pri: '0.7' })),
+    ...(people || []).filter((u) => /^[A-Za-z0-9_.]{3,20}$/.test(u.username || '')).map((u) => ({ loc: `${SITE}/u/${u.username}`, freq: 'weekly', pri: '0.3' })),
+    ...(bookings || []).map((b) => ({ loc: `${SITE}/book/${encodeURIComponent(b.slug)}`, freq: 'monthly', pri: '0.4' })),
   ]
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

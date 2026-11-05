@@ -93,3 +93,15 @@
 .fl-prizes { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
 .fl-prizes div { display: grid; justify-items: center; gap: 8px; padding: 16px 8px; border-radius: 16px; background: var(--surface-container); color: #d6a80f; text-align: center; }
 .fl-prizes span { color: var(--text); font-size: 0.85rem; font-weight: 500; }
+
+/* the full app tour, with Download and Share */
+.fl-demo-sub { margin: -4px 0 14px; color: var(--text-secondary); font-size: 0.95rem; line-height: 1.5; }
+.fl-demo-video { display: block; width: 100%; max-width: 420px; aspect-ratio: 9 / 16; margin: 0 auto; border-radius: 20px; background: #0f1419; object-fit: cover; }
+.fl-demo-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; max-width: 420px; margin: 14px auto 0; }
+.fl-demo-actions .ui-btn { justify-content: center; min-height: 48px; }
+
+.fl-colours { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin: 16px 0 8px; }
+.fl-colours span { display: grid; gap: 2px; }
+.fl-colours i { display: block; height: 56px; border-radius: 12px; border: 1px solid var(--border); }
+.fl-colours b { font-size: 0.9rem; font-weight: 600; }
+.fl-colours small { color: var(--text-secondary); font-size: 0.8rem; font-variant-numeric: tabular-nums; }

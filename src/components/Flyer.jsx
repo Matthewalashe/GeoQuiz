@@ -10,6 +10,10 @@ import { qrPng } from '../lib/qr.js'
 import { promoImage } from '../lib/promoImage.js'
 import QRCode from './ui/QRCode.jsx'
 import PrizeIcon from './PrizeIcon.jsx'
+import DemoVideo from './DemoVideo.jsx'
+
+// Dafe's poses in the brand kit (public/brand/dafe-*.png, exported from Mascot.jsx)
+const DAFE = [['happy', 'happy'], ['wave', 'waving'], ['cheer', 'cheering'], ['celebrate', 'celebrating'], ['walk', 'walking'], ['run', 'running'], ['jump', 'jumping'], ['roll', 'rolling'], ['bike', 'cycling'], ['phone', 'on the phone'], ['search', 'searching'], ['binoculars', 'looking out'], ['map', 'reading the map'], ['read', 'reading'], ['books', 'with books'], ['laptop', 'on the laptop'], ['sit', 'sitting'], ['eat', 'eating jollof'], ['think', 'thinking'], ['sad', 'sad']]
 import './flyer.css'
 
 const SITE = 'https://visitnaija.online'
@@ -105,7 +109,7 @@ export default function Flyer() {
   return (
     <div className="fl">
       <section className="fl-hero">
-        <img src="/wanda-model-photo.png" alt="" className="fl-hero-img" />
+        <img src="/onboarding/play.jpg" alt="" className="fl-hero-img" />
         <div className="fl-hero-text">
           <span className="fl-kicker">Invite & win</span>
           <h1>Bring your friends. Win great prizes.</h1>
@@ -177,6 +181,8 @@ export default function Flyer() {
         </form>
       )}
 
+      <DemoVideo />
+
       <section className="fl-section">
         <h2>How it works</h2>
         <ol className="fl-steps">
@@ -225,16 +231,22 @@ export default function Flyer() {
       </div>
 
       <h2 className="fl-h">Brand kit</h2>
-      <p className="fl-sub">Dafe, the Wanda danfo, and the Wanda logo. Free to use when you talk about Wanda.</p>
+      <p className="fl-sub">Dafe, the Wanda explorer, the Wanda logo and our colours. Free to use when you talk about Wanda. Tap any of them to download.</p>
       <div className="fl-kit">
-        {[['dafe-happy', 'Dafe · happy'], ['dafe-cheer', 'Dafe · cheering'], ['dafe-wave', 'Dafe · waving'], ['dafe-think', 'Dafe · thinking'], ['dafe-sad', 'Dafe · sad'],
-          ['dafe-icon-512', 'App icon 512'], ['dafe-favicon-256', 'Favicon 256']].map(([f, label]) => (
-          <a key={f} className="fl-asset" href={`/brand/${f}.png`} download={`${f}.png`}>
-            <img src={`/brand/${f}.png`} alt="" loading="lazy" /><small>{label}</small>
+        <a className="fl-asset" href="/wanda-logo.png?v=2" download="wanda-logo.png"><img src="/wanda-logo.png?v=2" alt="" loading="lazy" /><small>Wanda logo</small></a>
+        <a className="fl-asset" href="/icon-512-maskable.png?v=2" download="wanda-app-icon.png"><img src="/icon-512-maskable.png?v=2" alt="" loading="lazy" /><small>App icon</small></a>
+        {DAFE.map(([f, label]) => (
+          <a key={f} className="fl-asset" href={`/brand/dafe-${f}.png`} download={`dafe-${f}.png`}>
+            <img src={`/brand/dafe-${f}.png`} alt="" loading="lazy" /><small>Dafe · {label}</small>
           </a>
         ))}
-        <a className="fl-asset" href="/wanda-logo.png?v=2" download="wanda-logo.png"><img src="/wanda-logo.png?v=2" alt="" loading="lazy" /><small>Wanda logo</small></a>
       </div>
+      <div className="fl-colours">
+        {[['#F5C518', 'Wanda gold'], ['#0F1419', 'Ink'], ['#FFFFFF', 'White'], ['#0E8C6C', 'Naija green'], ['#D9472B', 'Explorer red']].map(([c, n]) => (
+          <span key={c}><i style={{ background: c }} /><b>{n}</b><small>{c}</small></span>
+        ))}
+      </div>
+      <p className="fl-muted">Typeface: Public Sans. Use the gold sparingly, on rewards and highlights.</p>
 
       <p className="fl-foot">Made in Lagos by WhiteArts Technologies · <Link to="/about">About Wanda</Link></p>
     </div>

@@ -25,6 +25,8 @@ import {
 } from '../lib/events.js'
 import './event.css'
 import { AnswerValue } from './FormFile.jsx'
+import SEO from './SEO.jsx'
+import { eventSeo } from '../lib/seoData.js'
 
 const longDate = (d) => d.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })
 const time = (d) => d.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })
@@ -233,6 +235,7 @@ export default function EventDetail() {
 
   return (
     <div className="ed">
+      <SEO {...eventSeo(event, { start, end, organizer: orgName })} />
       <div className="ed-poster" onClick={() => event.image_url && setViewer(true)}>
         {event.image_url ? (
           <>

@@ -203,3 +203,13 @@
 
 /* the gold-mark subscription, before it's taken */
 .sp-premium { border-color: var(--wanda-gold); background: linear-gradient(135deg, var(--wanda-gold-soft), transparent 60%), var(--surface); }
+
+/* the owner's shop card */
+.sc { display: grid; gap: 14px; padding: 18px; }
+.sc-head { display: grid; gap: 4px; }
+.sc-head b { font-size: 1.05rem; font-weight: 600; }
+.sc-head span { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.45; }
+.sc-preview img, .sc-skel { display: block; width: 100%; max-width: 360px; aspect-ratio: 4 / 5; margin: 0 auto; border-radius: 16px; box-shadow: 0 10px 30px rgba(15, 20, 25, 0.12); }
+.sc-skel { background: var(--surface-container); }
+.sc-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; max-width: 360px; width: 100%; margin: 0 auto; }
+.sc-actions .ui-btn { justify-content: center; min-height: 48px; }

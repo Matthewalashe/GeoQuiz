@@ -3,7 +3,7 @@
 // static: hashed /assets/* files, cache-first, kept across deploys (their names change when they change)
 // media:  /images, /data, icons — stale-while-revalidate
 // world:  Lagos city data (?v=content hash) — cache-first, only the newest version kept
-const SHELL = 'wanda-shell-v29'
+const SHELL = 'wanda-shell-v30'
 const STATIC = 'wanda-static'
 const MEDIA = 'wanda-media'
 const WORLD = 'wanda-world'
@@ -24,7 +24,7 @@ self.addEventListener('message', (e) => {
   if (e.data?.type === 'CLEAR_SHELL') caches.delete(SHELL)
 })
 
-const OFFLINE = '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,sans-serif;background:#000;color:#fff;text-align:center;padding:24px"><img src="/wanda-logo.png" alt="" width="64" height="64" style="filter:invert(1);margin-bottom:20px"><h2 style="margin:0 0 8px">You are offline</h2><p style="color:#8b98a5;margin:0 0 20px">Check your connection and try again.</p><button onclick="location.reload()" style="padding:12px 28px;border-radius:999px;background:#F5C518;color:#0F1419;border:0;font-weight:800;font-size:16px">Retry</button></body>'
+const OFFLINE = '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,sans-serif;background:#000;color:#fff;text-align:center;padding:24px"><img src="/wanda-logo.png?v=2" alt="" width="64" height="64" style="border-radius:14px;margin-bottom:20px"><h2 style="margin:0 0 8px">You are offline</h2><p style="color:#8b98a5;margin:0 0 20px">Check your connection and try again.</p><button onclick="location.reload()" style="padding:12px 28px;border-radius:999px;background:#F5C518;color:#0F1419;border:0;font-weight:800;font-size:16px">Retry</button></body>'
 
 function put(cacheName, req, res, max) {
   const copy = res.clone()

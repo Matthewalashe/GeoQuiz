@@ -9,8 +9,8 @@ const BASE_URL = 'https://visitnaija.online'
  */
 export const SEO_PAGES = {
   home: {
-    fullTitle: "Wanda: Nigeria's #1 City Experience App | Explore Lagos, Play Games, Find Services",
-    description: "Wanda is Nigeria's all-in-one city experience app. Explore Lagos attractions, restaurants, hotels and nightlife. Find trusted artisans, sabilists, and helpmeet services. Play Wanda games, earn coins, discover events. Wanda Nigeria: your sabi guide to everything Lagos.",
+    fullTitle: "Wanda (Visit Naija): Things to Do in Lagos, Events, Cinemas, Shops & Games",
+    description: "Find things to do in Lagos on Wanda: places to visit, fun spots, cinemas and what's showing, comedy shows, music festivals and Detty December, Nigerian-made shops, artisans, bookings and games. Free at visitnaija.online.",
     image: `${BASE_URL}/og/wanda-preview.jpg`,
     jsonLd: [
       {
@@ -26,7 +26,7 @@ export const SEO_PAGES = {
         author: { '@type': 'Organization', name: 'WhiteArts Technologies', url: BASE_URL },
         areaServed: { '@type': 'Country', name: 'Nigeria' },
         inLanguage: 'en',
-        keywords: 'Wanda, Wanda Nigeria, Wanda Travels, Wanda artisans, sabilists, helpmeet, sabi, Wanda art, Wanda game, Wanda Pass, Visit Naija, Visit Nigeria, visitnaija, visit naija, detty december, detty december Lagos, Lagos restaurants, Nigeria hotels, Lagos events, Lagos attractions, explore Lagos, things to do in Lagos, artisans Lagos, handymen Lagos',
+        keywords: 'Wanda, Wanda Nigeria, Wanda Travels, Wanda artisans, sabilists, helpmeet, sabi, Wanda art, Wanda game, Wanda Pass, Visit Naija, Visit Nigeria, visitnaija, visit naija, detty december, detty december Lagos, Lagos restaurants, Nigeria hotels, Lagos events, Lagos attractions, explore Lagos, things to do in Lagos, artisans Lagos, handymen Lagos, fun places in Lagos, places to visit in Lagos, things to do in Lagos this weekend, cinemas in Lagos, movies showing in Lagos, Nollywood movies in cinemas, Jagun Jagun 2, The Four Funke Akindele, Dear Ajayi, comedy shows in Lagos, music festivals in Lagos, Detty December 2026, Detty December Fest, spa in Lagos, amusement parks in Lagos, go karting Lagos, made in Nigeria products, Nigerian brands, shops in Lagos, book appointment Lagos, Lagos events this week, Wanda app',
         potentialAction: [{ '@type': 'SearchAction', target: `${BASE_URL}/search?q={search_term_string}`, 'query-input': 'required name=search_term_string' }],
       },
       {
@@ -41,8 +41,8 @@ export const SEO_PAGES = {
     ],
   },
   explore: {
-    fullTitle: 'Explore Lagos: Attractions, Restaurants, Hotels | Wanda',
-    description: "Browse restaurants, hotels, nightlife, parks, beaches, and attractions across Lagos. Find the best spots with ratings, reviews, and directions.",
+    fullTitle: "Things to Do in Lagos: Places to Visit, Fun Spots, Cinemas, Spas & Food | Wanda",
+    description: "The best places to visit in Lagos: beaches, parks, museums, cinemas, amusement parks, spas, restaurants, hotels and nightlife, with what each offers, prices, opening hours and directions.",
     image: `${BASE_URL}/og/wanda-preview.jpg`,
     jsonLd: {
       '@context': 'https://schema.org',
@@ -67,8 +67,8 @@ export const SEO_PAGES = {
     },
   },
   pass: {
-    fullTitle: 'Wanda Pass: One Pass, All of Lagos | Wanda',
-    description: "Discover events in Lagos and Nigeria. Create events, sell tickets, and manage your Wanda Pass for exclusive access to experiences.",
+    fullTitle: "Events in Lagos: Concerts, Movies in Cinemas, Comedy & Detty December | Wanda",
+    description: "What's on in Lagos this week: concerts, music festivals, Nollywood films in cinemas, comedy shows, parties, food fairs and meetups. RSVP, buy tickets and get your pass on Wanda.",
     image: `${BASE_URL}/og/wanda-preview.jpg`,
     jsonLd: {
       '@context': 'https://schema.org',

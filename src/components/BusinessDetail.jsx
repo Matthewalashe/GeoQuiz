@@ -29,6 +29,9 @@ import {
 import { PlaceActions, InfoRow, MiniMap, OpenNow, WhatsAppIcon } from './PlaceParts.jsx'
 import { waNumber } from '../lib/place.js'
 import { openStatus } from '../lib/hours.js'
+import ShopCard from './ShopCard.jsx'
+import SEO from './SEO.jsx'
+import { shopSeo } from '../lib/seoData.js'
 import './business.css'
 
 /**
@@ -168,6 +171,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
 
   return (
     <section className="ld-page bz-page pl-page">
+      <SEO {...shopSeo(listing, photos)} />
       {fullscreenIdx !== null && viewerPhotos.length > 0 && (
         <FullscreenViewer images={viewerPhotos} startIndex={fullscreenIdx} onClose={() => setFullscreenIdx(null)} />
       )}
@@ -234,6 +238,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
           <div className="bz-owner">
             <ShopProgress listing={listing} />
             <button className="ui-btn" onClick={() => navigate(`/list-your-business/form?edit=${listing.id}`)}><EditRegular /> Edit listing</button>
+            <ShopCard listing={listing} photos={photos} verified={isVerified(listing)} />
             <ShopPlan listing={listing} onChange={(patch) => setListing((l) => ({ ...l, ...patch }))} />
             {!isHandyman && <CatalogManager listing={listing} userId={currentUserId} onChange={(patch) => setListing((l) => ({ ...l, ...patch }))} />}
             {!isHandyman && <div id="payouts" className="bz-anchor"><PayoutSetup listingId={listing.id} accepting={listing.accepts_payments} onConnected={() => setListing((l) => ({ ...l, accepts_payments: true }))} /></div>}
