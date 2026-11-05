@@ -106,7 +106,7 @@ export async function shopCard(listing, { photos = [], verified = false } = {}) 
   ctx.fillText('Scan the code, or search our name', 330, 1210)
   ctx.fillStyle = '#FFFFFF'; ctx.font = font(700, 38); ctx.fillText('visitnaija.online', 330, 1272)
   // Ajala waves from the corner
-  try { const d = await load('/brand/ajala-wave.png'); ctx.drawImage(d, 868, 878, 190, 190 * (d.height / d.width)) } catch { /* no Dafe */ }
+  try { const d = await load('/brand/ajala-wave.png?v=2'); ctx.drawImage(d, 868, 878, 190, 190 * (d.height / d.width)) } catch { /* no Dafe */ }
 
   return new Promise((resolve) => c.toBlob((b) => resolve(b), 'image/png'))
 }

@@ -27,6 +27,8 @@ export default async function middleware(request) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return undefined
   if (!wantsPreview(request)) return undefined
   const url = new URL(request.url)
+  // files (/brand/ajala-wave.png) are never pages: let them through, or a preview page gets cached in their place
+  if (/\.[a-z0-9]{2,5}$/i.test(url.pathname)) return undefined
   try {
     const og = await fetch(new URL(`/api/og?path=${encodeURIComponent(url.pathname + url.search)}`, url.origin))
     if (!og.ok) return undefined
