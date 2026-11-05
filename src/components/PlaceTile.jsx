@@ -11,7 +11,7 @@ const ICONS = {
   shopping: ShoppingBagRegular, market: ShoppingBagRegular, trader: ShoppingBagRegular, fashion: ShoppingBagRegular,
   park: TreeDeciduousRegular, beach: BeachRegular,
   culture: LibraryRegular, 'arts-crafts': LibraryRegular,
-  experience: MoviesAndTvRegular, attraction: CameraRegular,
+  experience: MoviesAndTvRegular, attraction: CameraRegular, entertainment: MoviesAndTvRegular, cinema: MoviesAndTvRegular, spa: BuildingRegular,
   healthcare: BuildingRegular, tech: BriefcaseRegular, insurance: BriefcaseRegular,
   handyman: WrenchRegular, artisan: WrenchRegular,
   library: LibraryRegular, hub: BriefcaseRegular, coworking: BriefcaseRegular, sports: TreeDeciduousRegular,

@@ -4,7 +4,7 @@ import { MapContainer, TileLayer, CircleMarker, Tooltip } from 'react-leaflet'
 import {
   SearchRegular, MapRegular, GridRegular, StarFilled, VehicleBusRegular, VehicleSubwayRegular, MyLocationRegular,
   FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular, BriefcaseRegular, WrenchRegular,
-  AppsRegular, CheckmarkCircleFilled, DismissRegular, StoreMicrosoftRegular, SparkleRegular, HeartPulseRegular, CheckmarkStarburstFilled, TagRegular,
+  AppsRegular, CheckmarkCircleFilled, DismissRegular, StoreMicrosoftRegular, SparkleRegular, HeartPulseRegular, CheckmarkStarburstFilled, TagRegular, MoviesAndTvRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { parseStringArray } from '../lib/cms.js'
@@ -22,7 +22,7 @@ const LAGOS_CENTER = [6.52, 3.4]
 
 // what people look for (see lib/categories.js: a listing can be in several)
 const ICONS = {
-  food: <FoodRegular />, stay: <BedRegular />, see: <CameraRegular />, night: <DrinkMargaritaRegular />, shop: <ShoppingBagRegular />,
+  food: <FoodRegular />, stay: <BedRegular />, see: <CameraRegular />, night: <DrinkMargaritaRegular />, fun: <MoviesAndTvRegular />, shop: <ShoppingBagRegular />,
   beauty: <SparkleRegular />, health: <HeartPulseRegular />, services: <BriefcaseRegular />, artisans: <WrenchRegular />, brands: <CheckmarkStarburstFilled />,
 }
 // All, then Brands and the Marketplace up front, then Deals and the rest

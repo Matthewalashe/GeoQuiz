@@ -14,6 +14,9 @@ export const GROUPS = [
     words: ['hotel', 'apartment', 'shortlet', 'short let', 'guest house', 'guesthouse', 'lodge', 'resort', 'suite', 'airbnb', 'inn', 'hostel', 'accommodation'] },
   { id: 'see', label: 'Things to do', cats: ['attraction', 'culture', 'park', 'beach', 'experience', 'heritage', 'art', 'entertainment', 'sports'],
     words: ['attraction', 'museum', 'gallery', 'park', 'beach', 'heritage', 'monument', 'cinema', 'tour', 'experience', 'zoo', 'amusement', 'theatre', 'theater', 'garden', 'lake', 'island', 'arcade', 'bowling', 'games', 'stadium', 'arena', 'sports'] },
+  // cinemas, comedy, amusement and water parks, karting, paintball, spas: a member asked for one place for all of it
+  { id: 'fun', label: 'Fun & relax', cats: ['entertainment', 'spa', 'cinema'],
+    words: ['cinema', 'movie', 'film', 'imax', 'comedy', 'stand up', 'amusement', 'theme park', 'water park', 'waterpark', 'go kart', 'karting', 'bowling', 'paintball', 'trampoline', 'arcade', 'laser tag', 'jet ski', 'spa', 'massage', 'relaxation', 'recreation', 'resort', 'fun'] },
   { id: 'learn', label: 'Learn & work', cats: ['library', 'hub', 'coworking'],
     words: ['library', 'reading room', 'coworking', 'co-working', 'workspace', 'innovation hub', 'tech hub', 'incubator', 'incubation', 'accelerator', 'bootcamp'] },
   { id: 'night', label: 'Nightlife', cats: ['nightlife'],
@@ -61,7 +64,8 @@ export const groupOfCategory = (category) => groupsOf({ category, name: '' })[0]
 const ALIASES = {
   food: ['food', 'eat', 'eating', 'drink', 'drinks', 'restaurant', 'restaurants'],
   stay: ['stay', 'hotel', 'hotels', 'sleep', 'accommodation', 'apartment', 'apartments', 'shortlet'],
-  see: ['things', 'fun', 'attraction', 'attractions', 'tourist', 'sightseeing', 'outing'],
+  see: ['things', 'attraction', 'attractions', 'tourist', 'sightseeing', 'outing'],
+  fun: ['fun', 'relax', 'relaxation', 'recreation', 'cinema', 'cinemas', 'movies', 'comedy', 'spa'],
   night: ['nightlife', 'night', 'party', 'bar', 'bars', 'club', 'clubs', 'lounge'],
   shop: ['shopping', 'shop', 'shops', 'store', 'stores', 'buy'],
   beauty: ['fashion', 'beauty', 'style'],
