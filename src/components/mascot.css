@@ -1,16 +1,37 @@
-/* Dafe the danfo (Mascot.jsx) and the moments it appears in (game transitions, coin effects) */
+/* Dafe (Mascot.jsx): breathes with a little squash and stretch, blinks, and moves with each mood */
 .mascot { display: block; overflow: visible; }
-.mascot-body { transform-origin: 110px 236px; }
-.mascot--anim.mascot--happy .mascot-body, .mascot--anim.mascot--wave .mascot-body { animation: mascot-bob 1.6s ease-in-out infinite; }
-.mascot--anim.mascot--cheer .mascot-body { animation: mascot-jump 0.9s cubic-bezier(0.3, 1.6, 0.5, 1) infinite; }
-.mascot--anim.mascot--sad .mascot-body { animation: mascot-droop 2.4s ease-in-out infinite; }
-.mascot--anim.mascot--think .mascot-body { animation: mascot-tilt 2.4s ease-in-out infinite; }
-.mascot--anim .mascot-sparks { animation: mascot-twinkle 0.9s ease-in-out infinite alternate; transform-origin: center; }
-@keyframes mascot-bob { 50% { transform: translateY(-5px); } }
-@keyframes mascot-jump { 0%, 100% { transform: translateY(0) scale(1, 1); } 15% { transform: translateY(0) scale(1.06, 0.92); } 50% { transform: translateY(-22px) scale(0.96, 1.05); } }
-@keyframes mascot-droop { 50% { transform: rotate(-4deg) translateY(3px); } }
-@keyframes mascot-tilt { 50% { transform: rotate(5deg); } }
+.mascot-body, .mascot-torso, .mascot-arm, .mascot-lid, .mascot-shadow { transform-box: view-box; }
+.mascot-body { transform-origin: 110px 238px; }
+.mascot-torso { transform-origin: 110px 206px; }
+.mascot-shadow { transform-origin: 110px 240px; }
+.mascot-arm { transform: rotate(var(--rest)); }
+.mascot-lid { transform: scaleY(0); }
+.mascot--anim .mascot-lid { animation: mascot-blink 4.2s infinite; }
+.mascot--anim .mascot-torso { animation: mascot-breathe 2.6s ease-in-out infinite; }
+.mascot--anim.mascot--happy .mascot-body { animation: mascot-bob 2.2s ease-in-out infinite; }
+.mascot--anim.mascot--happy .mascot-shadow, .mascot--anim.mascot--wave .mascot-shadow { animation: mascot-shadow 2.2s ease-in-out infinite; }
+.mascot--anim.mascot--wave .mascot-body { animation: mascot-sway 2.2s ease-in-out infinite; }
+.mascot--anim.mascot--wave .mascot-arm--r { animation: mascot-wave 0.9s ease-in-out infinite; }
+.mascot--anim.mascot--cheer .mascot-body { animation: mascot-jump 0.95s cubic-bezier(0.3, 1.5, 0.5, 1) infinite; }
+.mascot--anim.mascot--cheer .mascot-shadow { animation: mascot-shadow-jump 0.95s cubic-bezier(0.3, 1.5, 0.5, 1) infinite; }
+.mascot--anim.mascot--cheer .mascot-arm { animation: mascot-shake 0.48s ease-in-out infinite alternate; }
+.mascot--anim.mascot--sad .mascot-body { animation: mascot-droop 3s ease-in-out infinite; }
+.mascot--anim.mascot--think .mascot-body { animation: mascot-tilt 3s ease-in-out infinite; }
+.mascot--anim .mascot-sparks { animation: mascot-twinkle 0.8s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+.mascot--anim .mascot-dots { animation: mascot-twinkle 1.4s ease-in-out infinite alternate; }
+@keyframes mascot-blink { 0%, 92%, 100% { transform: scaleY(0); } 95% { transform: scaleY(1); } }
+@keyframes mascot-breathe { 50% { transform: scale(1.025, 0.985); } }
+@keyframes mascot-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes mascot-shadow { 50% { transform: scale(0.9); opacity: 0.8; } }
+@keyframes mascot-sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg) translateY(-3px); } }
+@keyframes mascot-wave { 0%, 100% { transform: rotate(var(--rest)); } 50% { transform: rotate(calc(var(--rest) + 28deg)); } }
+@keyframes mascot-jump { 0%, 100% { transform: translateY(0) scale(1, 1); } 12% { transform: translateY(0) scale(1.1, 0.88); } 45% { transform: translateY(-26px) scale(0.94, 1.08); } 80% { transform: translateY(0) scale(1.06, 0.94); } }
+@keyframes mascot-shadow-jump { 45% { transform: scale(0.6); opacity: 0.5; } }
+@keyframes mascot-shake { from { transform: rotate(calc(var(--rest) - 10deg)); } to { transform: rotate(calc(var(--rest) + 10deg)); } }
+@keyframes mascot-droop { 0%, 100% { transform: rotate(-3deg) translateY(2px) scale(1.02, 0.97); } 50% { transform: rotate(-5deg) translateY(4px) scale(1.03, 0.96); } }
+@keyframes mascot-tilt { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(6deg); } }
 @keyframes mascot-twinkle { to { opacity: 0.35; transform: scale(0.8); } }
+@media (prefers-reduced-motion: reduce) { .mascot--anim * { animation: none !important; } }
 
 /* level intro: Dafe drives in with the level, then the card slides away */
 .mm-intro {
