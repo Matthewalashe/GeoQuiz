@@ -168,7 +168,7 @@ export default function Profile() {
         {isMe && <UserProgress />}
         {isMe && <WalletCard />}
         {isMe && (
-          <nav className="pf-space" aria-label="Your space">
+          <nav className="pf-space" aria-label="Your account">
             {[['orders', 'Orders', <ReceiptRegular key="o" />], ['listings', 'My shop', <StoreMicrosoftRegular key="s" />], ['events', 'Events', <CalendarRegular key="e" />],
               ['saved', 'Saved', <HeartRegular key="h" />], ['wallet', 'Wallet', <WalletRegular key="w" />], ['account', 'Settings', <SettingsRegular key="a" />]].map(([id, label, icon]) => (
               <Link key={id} to={`/dashboard?tab=${id}`}>{icon}<span>{label}</span></Link>
@@ -258,7 +258,7 @@ function GamesTab({ profile, isMe, name }) {
         <span><TrophyRegular /><b>{level}</b><small>level</small></span>
       </div>
       <div className="pf-games-actions">
-        {isMe ? <Link className="ui-btn" to="/journey"><TrophyRegular /> Game journey</Link>
+        {isMe ? <Link className="ui-btn" to="/play#rewards"><TrophyRegular /> Daily rewards</Link>
           : <Link className="ui-btn" to="/play"><PlayRegular /> Play against {name.split(' ')[0]}</Link>}
         <Link className="ui-btn" to="/leaderboard">Leaderboard</Link>
       </div>

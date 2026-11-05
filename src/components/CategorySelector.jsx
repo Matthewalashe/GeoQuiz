@@ -8,6 +8,7 @@ import { trackFeature } from '../lib/analytics.js'
 import { getXPData } from '../engine/xp.js'
 import { cardCount, POSTCARDS } from '../world/game/album.js'
 import GameSettings from './games/GameSettings.jsx'
+import DailyRewards from './games/DailyRewards.jsx'
 import './play.css'
 import {
   getWallet, getStreak, getGameProgress, loadGameConfig, processDailyLogin, getUserRank,
@@ -206,8 +207,8 @@ export default function CategorySelector({ session }) {
       {userId ? (
         <div className="pz-stats">
           <button type="button" className="pz-stat pz-stat--coins" onClick={() => openTopUp('coins')} title="Get coins"><CoinIcon /><b>{(wallet?.coins ?? 0).toLocaleString('en-NG')}</b><small>coins</small></button>
-          <Link to="/journey" className="pz-stat"><FireRegular /><b>{streak?.current_streak ?? xpNow.streakDays ?? 0}</b><small>day streak</small></Link>
-          <Link to="/journey" className="pz-stat"><StarRegular /><b>{(xpNow.totalXP || 0).toLocaleString('en-NG')}</b><small>XP</small></Link>
+          <a href="#rewards" className="pz-stat"><FireRegular /><b>{streak?.current_streak ?? xpNow.streakDays ?? 0}</b><small>day streak</small></a>
+          <Link to="/leaderboard" className="pz-stat"><StarRegular /><b>{(xpNow.totalXP || 0).toLocaleString('en-NG')}</b><small>XP</small></Link>
           <Link to="/leaderboard" className="pz-stat"><TrophyRegular /><b>{userRank?.rank ? `#${userRank.rank}` : '-'}</b><small>rank</small></Link>
         </div>
       ) : (
@@ -216,6 +217,8 @@ export default function CategorySelector({ session }) {
       {dailyResult && !dailyResult.already_logged_in && dailyResult.daily_coins?.awarded && (
         <p className="pz-bonus">Daily login bonus: <Coins n={dailyResult.daily_coins.amount} sign="+" /></p>
       )}
+
+      <DailyRewards streak={streak?.current_streak} />
 
       <button type="button" className="pz-daily" onClick={startDaily}>
         <span className="pz-daily-icon"><CalendarLtrRegular /></span>
@@ -246,11 +249,6 @@ export default function CategorySelector({ session }) {
           <span>Walk or drive real streets, play Building Hunter and fill your album.</span>
         </span>
         <span className="pz-world-go"><PlayRegular /></span>
-      </Link>
-
-      <Link to="/journey" className="pz-album pz-journey">
-        <TrophyRegular />
-        <span><b>Your game journey</b><small>Daily rewards, your streak and the road from Tafawa Balewa Square to Grandmaster.</small></span>
       </Link>
 
       <Link to="/world" className="pz-album">

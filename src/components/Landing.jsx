@@ -153,14 +153,26 @@ export default function Landing({ session, profile }) {
       // only events that haven't finished (multi-day events that started earlier still count)
       .then(({ data }) => setEvents((data || []).filter((e) => !eventStatus(e, Date.now()).ended).sort((a, b) => Number(!!b.premium) - Number(!!a.premium)).slice(0, 8)), () => setEvents([]))
 
-    supabase.from('business_listings').select('*').eq('status', 'approved')
+  }, [])
+
+  // shops and artisans: "New on Wanda" is the newest shops their owners opened or claimed, newest
+  // first, so a shop shows up as soon as it's approved; artisans rotate daily so each gets a turn.
+  // It loads again whenever you come back to the page.
+  useEffect(() => {
+    if (!supabase) return undefined
+    let live = true
+    const load = () => supabase.from('business_listings').select('*').eq('status', 'approved')
       .order('created_at', { ascending: false }).limit(200)
       .then(({ data }) => {
-        const live = (data || []).filter(isLive).map((d) => ({ ...d, photos: parseStringArray(d.photos) }))
-        // a different set of shops and pros each day, so every business gets its turn
-        setShops(dailyShuffle(live.filter((d) => d.listing_type !== 'handyman'), 'shops').slice(0, 8))
-        setPros(dailyShuffle(live.filter((d) => d.listing_type === 'handyman'), 'pros').slice(0, 8))
-      }, () => { setShops([]); setPros([]) })
+        if (!live) return
+        const ok = (data || []).filter(isLive).map((d) => ({ ...d, photos: parseStringArray(d.photos) }))
+        setShops(ok.filter((d) => d.listing_type !== 'handyman' && d.submitted_by).slice(0, 10))
+        setPros(dailyShuffle(ok.filter((d) => d.listing_type === 'handyman'), 'pros').slice(0, 8))
+      }, () => { if (live) { setShops([]); setPros([]) } })
+    load()
+    const again = () => { if (document.visibilityState === 'visible') load() }
+    document.addEventListener('visibilitychange', again)
+    return () => { live = false; document.removeEventListener('visibilitychange', again) }
   }, [])
 
   // popular places: a fresh pick from the well-rated ones every day

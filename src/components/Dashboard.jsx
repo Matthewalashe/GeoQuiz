@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { img } from '../lib/imageOptimizer.js'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { goBack } from '../lib/nav.js'
 import { WalletSection, OrdersSection } from './dashboard/MoneySections.jsx'
 import MyEvents from './dashboard/MyEvents.jsx'
@@ -120,6 +120,9 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
     setParams({ tab: id })
   }
 
+  // no "Your space" start page any more: your profile links straight to each section
+  if (!active) return <Navigate to="/me" replace />
+
 
   return (
     <div className="user-layout">
@@ -134,7 +137,6 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
         </Link>
         <nav className="user-nav">
           <Link to={`/profile/${session.user.id}`} className="user-nav-item"><span className="user-nav-icon"><PersonRegular /></span><span className="user-nav-label">Your profile</span><ChevronRightRegular className="user-nav-arrow" fontSize={14} /></Link>
-          <Link to="/journey" className="user-nav-item"><span className="user-nav-icon"><CompassNorthwestRegular /></span><span className="user-nav-label">Game journey</span><ChevronRightRegular className="user-nav-arrow" fontSize={14} /></Link>
           {SIDEBAR_SECTIONS.map((s) => (
             <button key={s.id} className={`user-nav-item ${active === s.id ? 'active' : ''}`} onClick={() => handleNav(s.id)}>
               <span className="user-nav-icon">{s.icon}</span>
@@ -153,7 +155,7 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
       <main className="user-main">
         <div className="user-mobile-header">
           <button className="user-menu-btn" aria-label="Back" onClick={() => goBack(navigate, '/dashboard')}><ArrowLeftRegular fontSize={22} /></button>
-          <h2>{SIDEBAR_SECTIONS.find((s) => s.id === active)?.label || 'Your space'}</h2>
+          <h2>{SIDEBAR_SECTIONS.find((s) => s.id === active)?.label || 'Account'}</h2>
         </div>
 
         <div className="user-content">

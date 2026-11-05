@@ -1,326 +1,197 @@
-import { useState, useEffect, useMemo } from 'react'
-import { useLocation } from 'react-router-dom'
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet'
-import L from 'leaflet'
-import { DISCOVERY_CATEGORIES } from '../data/discovery.js'
-import { getDiscoveryPOIs } from '../lib/cms.js'
-import { distanceTo, saveCheckIn, hasCheckedIn } from '../engine/exploration.js'
-import { addXP } from '../engine/xp.js'
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { MapContainer, TileLayer, CircleMarker, Tooltip } from 'react-leaflet'
 import {
-  LocationRegular, StarRegular, StarFilled, NavigationRegular,
-  SearchRegular
+  MyLocationRegular, NavigationRegular, CheckmarkCircleFilled, LocationRegular, StarFilled, MapRegular, GridRegular,
+  FoodRegular, CameraRegular, MoviesAndTvRegular, DrinkMargaritaRegular, BedRegular, ShoppingBagRegular, AppsRegular,
 } from '@fluentui/react-icons'
+import { loadPlaces, haversineKm } from '../lib/places.js'
+import { areaPoint, areaName } from '../lib/areas.js'
+import { saveCheckIn, hasCheckedIn } from '../engine/exploration.js'
+import { addXP } from '../engine/xp.js'
+import { img } from '../lib/imageOptimizer.js'
+import { trackFeature } from '../lib/analytics.js'
+import { toast } from '../lib/share.js'
+import { EmptyState } from './ui/index.jsx'
+import PlaceTile from './PlaceTile.jsx'
+import './discovery.css'
 
-// Star rating renderer
-function Stars({ rating }) {
+const CHECK_IN_M = 200 // you must be this close to check in
+const NEAR_KM = 5
+const KINDS = [
+  { id: 'all', label: 'All', icon: <AppsRegular /> }, { id: 'food', label: 'Food & drink', icon: <FoodRegular /> },
+  { id: 'see', label: 'Things to do', icon: <CameraRegular /> }, { id: 'fun', label: 'Fun & relax', icon: <MoviesAndTvRegular /> },
+  { id: 'night', label: 'Nightlife', icon: <DrinkMargaritaRegular /> }, { id: 'stay', label: 'Stay', icon: <BedRegular /> },
+  { id: 'shop', label: 'Shopping', icon: <ShoppingBagRegular /> },
+]
+const fmt = (km) => (km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(km < 10 ? 1 : 0)} km`)
+const directions = (l) => (Number.isFinite(l.lat) && Number.isFinite(l.lng)
+  ? `https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}`
+  : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([l.name, l.address || l.area, 'Lagos'].filter(Boolean).join(', '))}`)
+
+/** One place: photo, what and where, how far, directions, and check in when you're there. */
+function Place({ l, onCheckIn, checked }) {
+  const exact = Number.isFinite(l.lat) && Number.isFinite(l.lng)
+  const canCheck = exact && l.dist != null && l.dist * 1000 <= CHECK_IN_M
   return (
-    <span className="disc-stars">
-      {[1, 2, 3, 4, 5].map(i => (
-        i <= Math.round(rating)
-          ? <StarFilled key={i} fontSize={13} style={{ color: '#fbbf24' }} />
-          : <StarRegular key={i} fontSize={13} style={{ color: '#fbbf24' }} />
-      ))}
-      <span className="disc-rating-num">{rating.toFixed(1)}</span>
-    </span>
-  )
-}
-
-// Distance badge
-function DistBadge({ userPos, poi }) {
-  if (!userPos) return null
-  const km = distanceTo(userPos.lat, userPos.lng, poi.lat, poi.lng)
-  const label = km < 1 ? `${Math.round(km * 1000)}m` : `${km.toFixed(1)}km`
-  return <span className="disc-dist">{label} away</span>
-}
-
-// Check-in button
-function CheckInBtn({ poi, userPos, onCheckedIn }) {
-  const [status, setStatus] = useState(() => hasCheckedIn(poi.id) ? 'done' : 'idle')
-  const [loading, setLoading] = useState(false)
-
-  async function handleCheckIn() {
-    setLoading(true)
-    if (!userPos) {
-      alert('Turn on location to check in here.')
-      setLoading(false)
-      return
-    }
-    const dist = distanceTo(userPos.lat, userPos.lng, poi.lat, poi.lng)
-    if (dist > 0.2) {
-      alert(`You need to be within 200m of ${poi.name} to check in. (You're ${Math.round(dist * 1000)}m away)`)
-      setLoading(false)
-      return
-    }
-    saveCheckIn(poi)
-    addXP('CHECK_IN')
-    setStatus('done')
-    setLoading(false)
-    onCheckedIn && onCheckedIn(poi)
-  }
-
- if (status === 'done') return <span className="disc-checkin-done"> Checked In</span>
-  return (
-    <button className="disc-checkin-btn" onClick={handleCheckIn} disabled={loading}>
- {loading ? '...' : 'Check In (+50 XP)'}
-    </button>
-  )
-}
-
-// POI Card
-function POICard({ poi, userPos, onCheckedIn }) {
-  return (
-    <div className={`disc-card ${poi.sponsored ? 'sponsored' : ''}`}>
- {poi.sponsored && <span className="disc-sponsored-badge"> Featured</span>}
-      <div className="disc-card-header">
-        <span className="disc-cat-icon">
- {DISCOVERY_CATEGORIES.find(c => c.id === poi.category)?.icon || ''}
-        </span>
-        <div className="disc-card-info">
-          <h3 className="disc-name">{poi.name}</h3>
-          <div className="disc-meta">
-            <span className="disc-area">
-              <LocationRegular fontSize={12} /> {poi.area}
-            </span>
-            <Stars rating={poi.rating} />
-            <DistBadge userPos={userPos} poi={poi} />
-          </div>
+    <article className="dv-card">
+      <Link to={l.path} className="dv-img" aria-label={l.name}>
+        <PlaceTile category={l.category} label={l.subcategory || l.category} />
+        {l.photos?.[0] && <img src={img(l.photos[0], 560)} alt="" loading="lazy" decoding="async" />}
+        {l.dist != null && <span className="dv-dist">{l.rough ? (l.dist < 1.5 ? 'Nearby' : `~${Math.round(l.dist)} km`) : fmt(l.dist)}</span>}
+      </Link>
+      <div className="dv-body">
+        <Link to={l.path} className="dv-name">{l.name}</Link>
+        <p className="dv-meta">
+          <span>{[l.subcategory || l.category, l.area].filter(Boolean).join(' · ')}</span>
+          {l.rating > 0 && <span className="dv-rating"><StarFilled /> {l.rating.toFixed(1)}</span>}
+        </p>
+        <div className="dv-actions">
+          <a className="dv-btn" href={directions(l)} target="_blank" rel="noopener noreferrer" onClick={() => trackFeature('discovery.directions')}><NavigationRegular /> Directions</a>
+          {checked
+            ? <span className="dv-btn dv-btn--done"><CheckmarkCircleFilled /> Checked in</span>
+            : <button type="button" className={`dv-btn ${canCheck ? 'dv-btn--go' : ''}`} onClick={() => onCheckIn(l, canCheck)}>
+                <LocationRegular /> {canCheck ? 'Check in · +50 XP' : 'Check in'}
+              </button>}
         </div>
       </div>
-      <p className="disc-desc">{poi.description}</p>
-      <div className="disc-actions">
-        <a
-          href={poi.mapUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="disc-cta-btn"
-        >
-          <NavigationRegular fontSize={14} /> {poi.cta}
-        </a>
-        <CheckInBtn poi={poi} userPos={userPos} onCheckedIn={onCheckedIn} />
-      </div>
-    </div>
+    </article>
   )
 }
 
-// POI map marker icon
-const poiIcon = (sponsored) => L.divIcon({
-  className: '',
-  html: `<div class="disc-map-pin ${sponsored ? 'sponsored' : ''}"></div>`,
-  iconSize: [14, 14],
-  iconAnchor: [7, 7],
-})
-
+/**
+ * Discovery: what's around you right now, with directions, and a check-in (+50 XP) when you
+ * visit. The same places as Explore; without your location it shows the best-rated ones.
+ */
 export default function Discovery() {
-  const location = useLocation()
-  const [activeCategory, setActiveCategory] = useState(() => {
-    const params = new URLSearchParams(location.search)
-    return params.get('category') || 'all'
-  })
-  const [view, setView] = useState(() => {
-    const params = new URLSearchParams(location.search)
-    return params.get('view') || 'list'
-  })
-  const [search, setSearch] = useState('')
-  const [userPos, setUserPos] = useState(null)
-  const [checkInToast, setCheckInToast] = useState(null)
-  const [sortBy, setSortBy] = useState('default')
-  const [poisList, setPoisList] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [fetchError, setFetchError] = useState(null)
+  const [places, setPlaces] = useState(null)
+  const [error, setError] = useState(null)
+  const [me, setMe] = useState(null)
+  const [locating, setLocating] = useState(false)
+  const [locMsg, setLocMsg] = useState('')
+  const [kind, setKind] = useState('all')
+  const [view, setView] = useState('list')
+  const [checked, setChecked] = useState(() => new Set())
 
-  function fetchPOIs() {
-    getDiscoveryPOIs()
-      .then(({ data, error }) => {
-        if (error) setFetchError(error)
-        setPoisList(data)
-        setLoading(false)
-      })
-      .catch(err => {
-        setFetchError(err.message || 'Failed to load places.')
-        setLoading(false)
-      })
-  }
-  function loadPOIs() { setLoading(true); setFetchError(null); fetchPOIs() }
-
-  // Fetch POIs
-  useEffect(() => { fetchPOIs() }, [])
-
-  // Request user location
   useEffect(() => {
-    if ('geolocation' in navigator) {
-      navigator.geolocation.getCurrentPosition(
-        pos => setUserPos({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-        () => {} // silently fail
-      )
-    }
+    let live = true
+    loadPlaces().then((l) => live && setPlaces(l)).catch((e) => { if (live) { setPlaces([]); setError(e.message || 'Couldn’t load places.') } })
+    return () => { live = false }
   }, [])
 
-  // Sync with URL parameters
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
-    const params = new URLSearchParams(location.search)
-    const cat = params.get('category')
-    if (cat) setActiveCategory(cat)
-    
-    const v = params.get('view')
-    if (v === 'map' || v === 'list') setView(v)
-  }, [location.search])
-  /* eslint-enable react-hooks/set-state-in-effect */
-
-  function handleCheckedIn(poi) {
-    setCheckInToast(poi)
-    setTimeout(() => setCheckInToast(null), 3500)
+  function locate() {
+    if (!navigator.geolocation) { setLocMsg('This browser can’t share your location.'); return }
+    setLocating(true); setLocMsg('')
+    navigator.geolocation.getCurrentPosition(
+      (p) => { setMe({ lat: p.coords.latitude, lng: p.coords.longitude }); setLocating(false); trackFeature('discovery.located') },
+      (e) => { setLocating(false); setLocMsg(e.code === 1 ? 'Location is blocked. Allow it in your browser settings to see what’s around you.' : 'We couldn’t find you. Try again.') },
+      { enableHighAccuracy: true, timeout: 12000 },
+    )
   }
+  // if location was already allowed, find them straight away
+  useEffect(() => {
+    let live = true
+    navigator.permissions?.query({ name: 'geolocation' }).then((s) => { if (live && s.state === 'granted') locate() }, () => {})
+    return () => { live = false }
+  }, [])
 
-  // Filter POIs
-  const pois = useMemo(() => {
-    let results = poisList
-    if (activeCategory !== 'all') {
-      results = results.filter(p => p.category === activeCategory)
+  const { list, hood, wide } = useMemo(() => {
+    const all = (places || []).filter((l) => !l.isBusiness || l.photos?.length) // places to go, not every artisan
+    const byKind = kind === 'all' ? all : all.filter((l) => l.groups.includes(kind))
+    if (!me) {
+      // no location yet: the best-rated places with a photo
+      return { list: [...byKind].filter((l) => l.photos?.length).sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 24), hood: null, wide: false }
     }
-    if (search.trim()) {
-      const q = search.toLowerCase()
-      results = results.filter(p =>
-        p.name.toLowerCase().includes(q) ||
-        p.area.toLowerCase().includes(q) ||
-        p.description.toLowerCase().includes(q)
-      )
+    const withDist = byKind.map((l) => {
+      const exact = Number.isFinite(l.lat) && Number.isFinite(l.lng)
+      const pt = exact ? [l.lat, l.lng] : areaPoint(l)
+      return { ...l, rough: !exact, dist: pt ? haversineKm(me.lat, me.lng, pt[0], pt[1]) : null }
+    }).filter((l) => l.dist != null).sort((a, b) => a.dist - b.dist)
+    // places you can picture come first, each group nearest first
+    const pictured = (arr) => [...arr.filter((l) => l.photos?.length), ...arr.filter((l) => !l.photos?.length)]
+    const near = withDist.filter((l) => l.dist <= NEAR_KM)
+    const counts = {}
+    for (const l of withDist.slice(0, 8)) { const a = areaName(l.area); if (a) counts[a] = (counts[a] || 0) + 1 }
+    return {
+      list: pictured(near.length >= 6 ? near : withDist.slice(0, 40)).slice(0, 40),
+      hood: withDist[0]?.dist <= 10 ? Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] : null,
+      wide: near.length < 6,
     }
-    if (sortBy === 'rating') {
-      results = [...results].sort((a, b) => b.rating - a.rating)
-    } else if (sortBy === 'distance' && userPos) {
-      results = [...results].sort((a, b) =>
-        distanceTo(userPos.lat, userPos.lng, a.lat, a.lng) -
-        distanceTo(userPos.lat, userPos.lng, b.lat, b.lng)
-      )
-    } else {
-      // Sponsored first
-      results = [...results].sort((a, b) => (b.sponsored ? 1 : 0) - (a.sponsored ? 1 : 0))
+  }, [places, kind, me])
+
+  function checkIn(l, ok) {
+    if (!me) { locate(); toast('Turn on your location to check in.'); return }
+    if (!ok) {
+      toast(l.rough || !Number.isFinite(l.lat) ? 'Check-ins work at places with a map pin. Open the place to see more.' : `Get within ${CHECK_IN_M} m of ${l.name} to check in. You’re ${fmt(l.dist)} away.`)
+      return
     }
-    return results
-  }, [poisList, activeCategory, search, sortBy, userPos])
+    if (hasCheckedIn(l.id)) { setChecked((s) => new Set(s).add(l.id)); return }
+    saveCheckIn({ id: l.id, name: l.name, area: l.area, category: l.category, lat: l.lat, lng: l.lng })
+    addXP('CHECK_IN')
+    setChecked((s) => new Set(s).add(l.id))
+    trackFeature('discovery.check_in')
+    toast(`Checked in at ${l.name}. +50 XP`)
+  }
+  const isChecked = (id) => checked.has(id) || hasCheckedIn(id)
+  const pinned = list.filter((l) => Number.isFinite(l.lat) && Number.isFinite(l.lng))
 
   return (
-    <section className="discovery">
-      {/* Check-in toast */}
-      {checkInToast && (
-        <div className="checkin-toast">
- <span> Checked in at <strong>{checkInToast.name}</strong> · +50 XP!</span>
+    <section className="dv">
+      <header className="dv-top">
+        <div>
+          <h1>Discovery</h1>
+          <p>Places around you. Visit one and check in for +50 XP.</p>
         </div>
-      )}
-
-      {/* Header */}
-      <div className="disc-hero">
-        <h1 className="disc-title">Discover Lagos</h1>
-        <p className="disc-subtitle">Explore the best spots in your city</p>
-
-        {/* Search */}
-        <div className="disc-search-wrap">
-          <SearchRegular fontSize={18} className="disc-search-icon" />
-          <input
-            className="disc-search"
-            placeholder="Search places, areas..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-          />
+        <div className="dv-views" role="group" aria-label="View">
+          <button type="button" aria-pressed={view === 'list'} className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}><GridRegular /> List</button>
+          <button type="button" aria-pressed={view === 'map'} className={view === 'map' ? 'on' : ''} onClick={() => setView('map')}><MapRegular /> Map</button>
         </div>
+      </header>
 
-        {/* View toggle */}
-        <div className="disc-hero-actions">
-          <div className="disc-view-toggle">
- <button className={`disc-view-btn ${view === 'list' ? 'active' : ''}`} onClick={() => setView('list')}> List</button>
- <button className={`disc-view-btn ${view === 'map' ? 'active' : ''}`} onClick={() => setView('map')}> Map</button>
-          </div>
-        </div>
-      </div>
-
-      {/* Category chips */}
-      <div className="disc-cats">
-        {DISCOVERY_CATEGORIES.map(cat => (
-          <button
-            key={cat.id}
-            className={`disc-cat-chip ${activeCategory === cat.id ? 'active' : ''}`}
-            onClick={() => setActiveCategory(cat.id)}
-          >
-            {cat.icon} {cat.label}
-          </button>
-        ))}
-      </div>
-
-      {loading ? (
-        <div className="ex-empty" style={{ minHeight: '40vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-          <p style={{ marginTop: '1rem', color: 'var(--text-secondary)' }}>Loading spots...</p>
-        </div>
-      ) : fetchError ? (
-        <div className="ex-empty" style={{ minHeight: '40vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem' }}>
-          <p style={{ color: '#ef4444', fontSize: '0.95rem', textAlign: 'center' }}>{fetchError}</p>
-          <button onClick={loadPOIs} style={{ padding: '0.6rem 1.5rem', background: '#0F1419', color: '#fff', border: 'none', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer' }}>Try Again</button>
+      {!me ? (
+        <div className="dv-locate">
+          <span className="dv-locate-ic" aria-hidden="true"><MyLocationRegular /></span>
+          <span className="dv-locate-text"><b>See what’s around you</b><small>{locMsg || 'Share your location to find places nearby and check in when you visit.'}</small></span>
+          <button type="button" className="ui-btn ui-btn--primary" onClick={locate} disabled={locating}>{locating ? 'Finding you…' : 'Use my location'}</button>
         </div>
       ) : (
-        <>
-          {/* Sort bar (list only) */}
-          {view === 'list' && (
-            <div className="disc-sort-bar">
-              <span className="disc-count">{pois.length} places</span>
-              <div className="disc-sort-btns">
-                <button className={`disc-sort-btn ${sortBy === 'default' ? 'active' : ''}`} onClick={() => setSortBy('default')}>Featured</button>
- <button className={`disc-sort-btn ${sortBy === 'rating' ? 'active' : ''}`} onClick={() => setSortBy('rating')}> Rating</button>
- {userPos && <button className={`disc-sort-btn ${sortBy === 'distance' ? 'active' : ''}`} onClick={() => setSortBy('distance')}> Nearby</button>}
-              </div>
-            </div>
-          )}
-
-          {/* Location notice */}
-          {!userPos && (
-            <div className="disc-location-notice">
- Enable location for distance info &amp; check-ins
-            </div>
-          )}
-
-          {/* ── LIST VIEW ── */}
-          {view === 'list' && (
-            <div className="disc-list">
-              {pois.length === 0 ? (
-                <div className="disc-empty">No places found. Try a different search.</div>
-              ) : (
-                pois.map(poi => (
-                  <POICard key={poi.id} poi={poi} userPos={userPos} onCheckedIn={handleCheckedIn} />
-                ))
-              )}
-            </div>
-          )}
-
-          {/* ── MAP VIEW ── */}
-          {view === 'map' && (
-            <div className="disc-map-wrap">
-              <MapContainer
-                center={[6.52, 3.40]}
-                zoom={11}
-                style={{ width: '100%', height: '100%' }}
-                zoomControl={true}
-                attributionControl={false}
-              >
-                <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="© OpenStreetMap contributors" />
-                {pois.map(poi => {
-                  if (!poi.lat || !poi.lng || isNaN(poi.lat) || isNaN(poi.lng)) return null
-                  return (
-                    <Marker key={poi.id} position={[poi.lat, poi.lng]} icon={poiIcon(poi.sponsored)}>
-                      <Popup className="disc-popup">
-                        <strong>{poi.name}</strong>
- <br />{poi.area} · {poi.rating}
-                        <br />
-                        <a href={poi.mapUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)' }}>
-                          {poi.cta} →
-                        </a>
-                      </Popup>
-                    </Marker>
-                  )
-                })}
-              </MapContainer>
-            </div>
-          )}
-        </>
+        <div className="dv-here">
+          <b>{hood ? `Around ${hood}` : 'Near you'}</b>
+          <small>{wide ? 'Not much is pinned this close yet, so these are the nearest places we have.' : `Within ${NEAR_KM} km, nearest first`}</small>
+        </div>
       )}
+
+      <div className="dv-chips" role="group" aria-label="What kind of place">
+        {KINDS.map((k) => <button key={k.id} type="button" aria-pressed={kind === k.id} className={kind === k.id ? 'on' : ''} onClick={() => setKind(k.id)}>{k.icon}{k.label}</button>)}
+      </div>
+
+      {!me && <h2 className="dv-h">Top rated in Lagos</h2>}
+
+      {error ? (
+        <EmptyState mark title="Couldn’t load places" action={<button className="ui-btn" onClick={() => window.location.reload()}>Try again</button>}>{error}</EmptyState>
+      ) : places === null ? (
+        <div className="dv-grid" aria-busy="true">{Array.from({ length: 6 }, (_, i) => <div key={i} className="dv-card dv-skel"><div className="dv-img" /><div className="dv-body"><i /><i /></div></div>)}</div>
+      ) : list.length === 0 ? (
+        <EmptyState icon={<LocationRegular />} title="Nothing here yet" action={<button className="ui-btn" onClick={() => setKind('all')}>Show everything</button>}>No places of this kind near you yet. Try another kind.</EmptyState>
+      ) : view === 'map' ? (
+        <div className="dv-map">
+          <MapContainer center={me ? [me.lat, me.lng] : [6.52, 3.4]} zoom={me ? 13 : 11} style={{ width: '100%', height: '100%' }} attributionControl={false}>
+            <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+            {me && <CircleMarker center={[me.lat, me.lng]} radius={9} pathOptions={{ color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }}><Tooltip direction="top">You are here</Tooltip></CircleMarker>}
+            {pinned.map((l) => (
+              <CircleMarker key={l.id} center={[l.lat, l.lng]} radius={7} pathOptions={{ color: '#fff', weight: 2, fillColor: '#0F1419', fillOpacity: 1 }}>
+                <Tooltip direction="top" offset={[0, -6]}><strong>{l.name}</strong><br />{l.subcategory || l.category}{l.dist != null ? ` · ${fmt(l.dist)}` : ''}</Tooltip>
+              </CircleMarker>
+            ))}
+          </MapContainer>
+        </div>
+      ) : (
+        <div className="dv-grid">
+          {list.map((l) => <Place key={`${l.isBusiness ? 'b' : 'p'}-${l.id}`} l={l} onCheckIn={checkIn} checked={isChecked(l.id)} />)}
+        </div>
+      )}
+
+      <p className="dv-foot">Looking for something specific? <Link to="/explore">Search every place on Explore</Link></p>
     </section>
   )
 }

@@ -1,0 +1,24 @@
+/* Daily rewards and streak (DailyRewards.jsx) on the Games page */
+.dr { display: grid; gap: 14px; margin: 16px 0 4px; padding: 16px; border-radius: 22px; border: 1px solid var(--border); background: var(--surface); scroll-margin-top: 72px; }
+.dr span, .dr small, .dr b { font-size: inherit; }
+.dr-head { display: flex; align-items: center; gap: 12px; }
+.dr-fire { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: rgba(249, 115, 22, 0.12); color: #f97316; font-size: 24px; }
+.dr-title { min-width: 0; display: grid; gap: 2px; }
+.dr-title b { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 1.05rem; font-weight: 700; color: var(--text); }
+.dr-title em { display: inline-flex; align-items: center; gap: 3px; font-style: normal; font-size: 0.78rem; font-weight: 600; color: #0284c7; }
+.dr-title small { color: var(--text-secondary); font-size: 0.84rem; line-height: 1.4; }
+.dr-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.dr-day { display: grid; justify-items: center; align-content: start; gap: 4px; min-width: 0; padding: 8px 2px; border-radius: 14px; background: var(--surface-container); text-align: center; }
+.dr .dr-day small { color: var(--text-secondary); font-size: 0.72rem; font-weight: 600; line-height: 1.15; white-space: nowrap; }
+.dr-day i { font-style: normal; font-size: 20px; color: var(--text); }
+.dr-day.done { background: rgba(22, 163, 74, 0.1); }
+.dr-day.done i { color: #16a34a; }
+.dr-day.today { background: var(--wanda-gold); box-shadow: 0 0 0 3px var(--wanda-gold-soft); animation: dr-glow 1.6s ease-in-out infinite; }
+.dr .dr-day.today small, .dr-day.today i { color: #0f1419; }
+.dr-claim { min-height: 48px; justify-content: center; }
+.dr-note { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--text-secondary); font-size: 0.9rem; font-weight: 500; }
+@keyframes dr-glow { 50% { box-shadow: 0 0 0 6px var(--wanda-gold-soft); } }
+@media (max-width: 360px) { .dr-days { gap: 4px; } .dr-day { padding: 6px 1px; } .dr .dr-day small { font-size: 0.66rem; } }
+@media (prefers-reduced-motion: reduce) { .dr-day.today { animation: none; } }
+.dr .dr-next { margin: -4px 0 0; color: var(--text-secondary); font-size: 0.86rem; }
+.dr .dr-next b { color: var(--text); font-weight: 600; }

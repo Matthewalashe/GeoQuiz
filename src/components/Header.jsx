@@ -5,7 +5,7 @@ import { img } from '../lib/imageOptimizer.js'
 import { getUnreadCount, subscribeToNotifications } from '../lib/push.js'
 
 import {
-  CompassNorthwestRegular, AlertRegular, WeatherSunnyRegular, WeatherMoonRegular, SettingsRegular, StoreMicrosoftRegular, PersonRegular, SignOutRegular, DismissRegular, DataBarVerticalRegular, ShareRegular, MegaphoneRegular, TrophyRegular, CalendarLtrRegular,
+  CompassNorthwestRegular, AlertRegular, WeatherSunnyRegular, WeatherMoonRegular, SettingsRegular, StoreMicrosoftRegular, PersonRegular, SignOutRegular, DismissRegular, ShareRegular, MegaphoneRegular, CalendarLtrRegular,
 } from '@fluentui/react-icons'
 
 // Initial avatars are monochrome (brand): black on light, white on dark. Kept as a function for callers.
@@ -35,11 +35,9 @@ function ProfileImg({ profile, size = 36, className = '' }) {
 }
 
 // One entry per place: messages and alerts are header icons, artisans has a tab, and wallet,
-// orders, saved places and settings live in Your space.
+// orders, saved places and settings open from your profile.
 const MENU_ITEMS = [
   { to: '/me', label: 'Your profile', icon: <PersonRegular />, section: 'main' },
-  { to: '/dashboard', label: 'Your space', icon: <DataBarVerticalRegular />, section: 'main' },
-  { to: '/journey', label: 'Game journey', icon: <TrophyRegular />, section: 'main' },
   { to: '/updates', label: 'Updates', icon: <MegaphoneRegular />, section: 'discover' },
   { to: '/pass/calendar', label: 'Calendar', icon: <CalendarLtrRegular />, section: 'discover' },
   { to: '/discovery', label: 'Discovery', icon: <CompassNorthwestRegular />, section: 'discover' },
