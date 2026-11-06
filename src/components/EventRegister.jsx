@@ -229,7 +229,6 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
       if (guest.name.trim().length < 2) return 'Enter your name'
       if ((needEmail || collect.email || account.on || guest.email.trim()) && !emailOk(guest.email)) return paid ? 'Enter your email for the receipt' : screened ? 'Enter your email so the host can send your pass' : account.on ? 'Enter your email for your account' : 'Check your email address'
       if (needPhone && guest.phone.replace(/\D/g, '').length < 7) return 'The organiser needs your phone number'
-      if (account.on && pwProblem(account.password)) return pwProblem(account.password)
     } else {
       if (collect.email && !emailOk(mine.email)) return 'The organiser needs your email'
       if (needPhone && mine.phone.replace(/\D/g, '').length < 7) return 'The organiser needs your phone number'
@@ -258,7 +257,6 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
       if (guest.name.trim().length < 2) return setError('Enter your name')
       if ((needEmail || collect.email || account.on || guest.email.trim()) && !emailOk(guest.email)) return setError(paid ? 'Enter your email for the receipt' : screened ? 'Enter your email so the host can send your pass' : account.on ? 'Enter your email for your account' : 'Check your email address')
       if (needPhone && guest.phone.replace(/\D/g, '').length < 7) return setError('The organiser needs your phone number')
-      if (account.on && pwProblem(account.password)) return setError(pwProblem(account.password))
     } else {
       if (collect.email && !emailOk(mine.email)) return setError('The organiser needs your email')
       if (needPhone && mine.phone.replace(/\D/g, '').length < 7) return setError('The organiser needs your phone number')
@@ -274,7 +272,10 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
     // a guest who chose to make an account: sign up with the same details (they confirm by email)
     // The account is a bonus: if it can't be made, the ticket still goes ahead as a guest, and the
     // page after offers the account again. Nothing here may stop someone getting their ticket.
-    if (!me && account.on) {
+    // the account is optional: a password that doesn't meet the checklist yet skips the account, not the ticket
+    if (!me && account.on && pwProblem(account.password)) {
+      setAccountNote('Your Wanda account wasn’t made because the password didn’t meet the checklist. You can make it below.')
+    } else if (!me && account.on) {
       try {
         const { error: se } = await supabase.auth.signUp({ email: guest.email.trim(), password: account.password, options: { data: { full_name: guest.name.trim(), phone: guest.phone.trim() || undefined } } })
         setMade(!se)
@@ -450,7 +451,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
               </label>
               {account.on && <label className="er-q"><span>Choose a password<em aria-hidden="true"> *</em></span><input type="password" autoComplete="new-password" minLength={8} value={account.password} onChange={(e) => setAccount({ ...account, password: e.target.value })} placeholder="e.g. Lagos2026!" /></label>}
               {account.on && (
-                <ul className="er-pw" aria-label="Your password needs">
+                <ul className="er-pw" aria-label="For your account, the password needs">
                   {PW_RULES.map(([re, label]) => <li key={label} className={re.test(account.password) ? 'ok' : ''}>{label}</li>)}
                 </ul>
               )}
