@@ -339,6 +339,9 @@ export async function myEventPayout() {
 export async function buyTickets({ eventId, qty, answers, guest }) {
   const start = await payCall('checkout', { event_id: eventId, qty, answers, guest })
   // an earlier payment of theirs already went through, or is still on its way: no second payment
+  // their own earlier payment: show the pass, or wait for the transfer. Someone else's (matched by
+  // email only): just the message, the form stays as it is.
+  if ((start.already_paid || start.pending) && !start.rsvp_id) throw new Error(start.message || 'There’s already a ticket for this email.')
   if (start.already_paid) return { rsvpId: start.rsvp_id, already: true }
   if (start.pending) return { rsvpId: start.rsvp_id, pending: true, reference: start.reference }
   const { checkout, reference, rsvp_id } = start

@@ -94,10 +94,13 @@ revoke execute on function public.event_mark_paid(text, integer, text) from publ
 
 -- Server only: the payment attempts on a ticket for this event by this buyer (newest first), so a
 -- new attempt can first check whether an earlier one already went through or is still on its way.
-create or replace function public.event_pay_attempts(p_event uuid, p_user uuid, p_email text)
-returns table (reference text, rsvp_id uuid, payment_status text, created_at timestamptz)
+-- "mine" is true only for the signed-in buyer's own tickets: a match by email alone must never hand
+-- out the ticket's id (the id is the pass), only a message.
+drop function if exists public.event_pay_attempts(uuid, uuid, text);
+create function public.event_pay_attempts(p_event uuid, p_user uuid, p_email text)
+returns table (reference text, rsvp_id uuid, payment_status text, created_at timestamptz, mine boolean)
 language sql stable security definer set search_path = public as $$
-  select f.reference, r.id, r.payment_status, f.created_at
+  select f.reference, r.id, r.payment_status, f.created_at, coalesce(p_user is not null and r.user_id = p_user, false)
     from event_pay_refs f join event_rsvps r on r.id = f.rsvp_id
    where r.event_id = p_event
      and ((p_user is not null and r.user_id = p_user) or (coalesce(p_email, '') <> '' and lower(r.guest_email) = lower(p_email)))
