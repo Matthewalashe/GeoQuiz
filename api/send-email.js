@@ -152,41 +152,6 @@ function _fRow(title, desc) {
     + '</tr></table></td></tr>';
 }
 
-function buildChallenge(data) {
-  var name = esc(data.challengerName || 'A friend');
-  var url = data.challengeUrl || 'https://visitnaija.online/play';
-  var subj = name + ' challenged you on Wanda! ⚔️';
-  var html = [
-    '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="margin:0;padding:0;background:#f8f9fa;font-family:Arial,Helvetica,sans-serif">',
-    '<div style="max-width:600px;margin:0 auto;padding:24px 16px">',
-    '<div style="background:#ffffff;border-radius:16px;border:1px solid #e5e7eb;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.06)">',
-    '<div style="text-align:center;padding:32px 24px 16px;background:linear-gradient(135deg,#FFF8ED,#ffffff)">',
-    '<img src="' + SITE_URL + '/wanda-logo.png" alt="Wanda" style="height:48px;margin-bottom:12px">',
-    '<div style="font-size:3rem;margin-bottom:8px">⚔️</div>',
-    '<h1 style="color:#B07C2E;font-size:22px;margin:0 0 4px">You\'ve Been Challenged!</h1>',
-    '<p style="color:#6b7280;font-size:14px;margin:0">' + name + ' thinks they can beat you</p>',
-    '</div>',
-    '<div style="padding:28px 24px;color:#374151;font-size:15px;line-height:1.7">',
-    '<p style="margin:0 0 16px"><strong>' + name + '</strong> just completed a geography quiz on Wanda and is daring you to beat their score!</p>',
-    '<p style="margin:0 0 16px">You\'ll get the exact same questions they had. Think you can do better? 🗺️</p>',
-    '<div style="background:#FFFBF0;border:1px solid #F0DDB8;border-radius:12px;padding:16px;margin:16px 0;text-align:center">',
-    '<div style="font-size:1.5rem;margin-bottom:4px">🎮</div>',
-    '<div style="color:#B07C2E;font-weight:600;font-size:16px">Same questions. Same rules. Who wins?</div>',
-    '</div>',
-    '</div>',
-    '<div style="text-align:center;padding:8px 24px 28px">',
-    '<a href="' + esc(url) + '" style="display:inline-block;background:linear-gradient(135deg,#C8963E,#E8C97A);color:#ffffff;padding:14px 32px;border-radius:12px;text-decoration:none;font-weight:700;font-size:15px;box-shadow:0 2px 8px rgba(200,150,62,0.3)">Accept Challenge ⚔️</a>',
-    '</div>',
-    '</div>',
-    '<div style="text-align:center;padding:20px 24px">',
-    '<p style="color:#9ca3af;font-size:12px;margin:0 0 4px">Wanda · Experience Nigeria</p>',
-    '<p style="color:#9ca3af;font-size:12px;margin:0">Built with love by <a href="' + SITE_URL + '" style="color:#B07C2E;text-decoration:none">WhiteArts Technologies</a></p>',
-    '</div>',
-    '</div></body></html>'
-  ].join('\n');
-  return { subject: subj, html: html };
-}
-
 function buildBusinessUpdate(data) {
   var name = esc(data.businessName || 'your business');
   var subj = '🏪 Update your profile on Wanda, new features available!';
@@ -538,7 +503,8 @@ async function sendBooking(req, res, body) {
 }
 
 export default function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Origin', SITE_URL);
+  res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
@@ -551,12 +517,7 @@ export default function handler(req, res) {
 
   // Health check
   if (req.method === 'GET') {
-    res.status(200).json({
-      ok: true,
-      hasKey: !!RESEND_API_KEY,
-      from: FROM_EMAIL,
-      keyPrefix: RESEND_API_KEY ? RESEND_API_KEY.slice(0, 8) + '...' : 'NOT_SET'
-    });
+    res.status(200).json({ ok: true, hasKey: !!RESEND_API_KEY });
     return;
   }
 
@@ -598,20 +559,31 @@ export default function handler(req, res) {
     return;
   }
 
-  if (!to || !type) { res.status(400).json({ error: 'Missing: type, to' }); return; }
+  if (!type) { res.status(400).json({ error: 'Missing: type' }); return; }
   if (!RESEND_API_KEY) { res.status(500).json({ error: 'RESEND_API_KEY not set' }); return; }
+  if (type !== 'welcome' && type !== 'listing_approved' && type !== 'business_update') { res.status(400).json({ error: 'Unknown type' }); return; }
+  sendSignedIn(req, res, type, to, data).catch(function(err) { console.error('[send-email] ' + type + ': ' + err.message); res.status(500).json({ error: 'Failed' }); });
+}
 
+// Emails anyone used to be able to send to any address (a spam and phishing relay in our name).
+// Now: a welcome goes only to the signed-in new account itself, once, within 30 minutes of signing
+// up; listing and business emails need a Wanda staff sign-in.
+var STAFF = ['admin', 'super_admin', 'moderator', 'editor'];
+async function sendSignedIn(req, res, type, to, data) {
+  if (!supabaseConfigured()) { res.status(500).json({ error: 'Server not configured' }); return; }
+  var who = await userFromToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
+  if (!who) { res.status(401).json({ error: 'Sign in again' }); return; }
   var email;
   if (type === 'welcome') {
-    email = buildWelcome(data);
-  } else if (type === 'listing_approved') {
-    email = buildApproval(data);
-  } else if (type === 'challenge') {
-    email = buildChallenge(data);
-  } else if (type === 'business_update') {
-    email = buildBusinessUpdate(data);
+    if (!who.email || Date.now() - new Date(who.created_at || 0).getTime() > 30 * 60e3) { res.status(409).json({ error: 'Not a new account' }); return; }
+    to = who.email;
+    var meta = who.user_metadata || {};
+    email = buildWelcome({ username: meta.name || meta.full_name || meta.username || who.email.split('@')[0] });
   } else {
-    res.status(400).json({ error: 'Unknown type: ' + type }); return;
+    var me = await serviceRest('profiles?id=eq.' + who.id + '&select=role');
+    if (!me || !me[0] || STAFF.indexOf(String(me[0].role || '').toLowerCase()) < 0) { res.status(403).json({ error: 'Wanda staff only' }); return; }
+    if (!to || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(to))) { res.status(400).json({ error: 'Missing email' }); return; }
+    email = type === 'listing_approved' ? buildApproval(data) : buildBusinessUpdate(data);
   }
 
   var payload = {
@@ -621,19 +593,8 @@ export default function handler(req, res) {
     html: email.html
   };
 
-  console.log('[send-email] Sending ' + type + ' to ' + to);
 
-  postResend(payload)
-    .then(function(result) {
-      console.log('[send-email] Resend responded: ' + result.status + ' ' + JSON.stringify(result.data));
-      if (result.ok) {
-        res.status(200).json({ success: true, id: result.data.id });
-      } else {
-        res.status(result.status || 500).json({ error: result.data.message || 'Failed', detail: result.data });
-      }
-    })
-    .catch(function(err) {
-      console.error('[send-email] Error: ' + err.message);
-      res.status(500).json({ error: err.message });
-    });
+  var result = await postResend(payload);
+  if (result.ok) res.status(200).json({ success: true, id: result.data.id });
+  else res.status(result.status || 500).json({ error: (result.data && result.data.message) || 'Failed' });
 }

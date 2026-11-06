@@ -3,6 +3,7 @@
  * Handles Web Push API registration and notification CRUD via Supabase.
  */
 import { supabase } from './supabase.js'
+import { sendEmail } from './email.js'
 
 // ── In-App Notifications ──────────────────────────────
 
@@ -52,14 +53,18 @@ export async function deleteNotification(id) {
 /** Create an in-app notification */
 export async function createNotification(userId, { type, title, body, icon, link }) {
   if (!supabase || !userId) return null
-  const { data, error } = await supabase.from('notifications').insert({
-    user_id: userId,
-    type,
-    title,
-    body,
- icon: icon || '',
-    link: link || null,
-  }).select().single()
+  // links stay inside Wanda (the database refuses outside links in someone else's notifications)
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://visitnaija.online'
+  const path = typeof link === 'string' && link.startsWith(origin) ? link.slice(origin.length) || '/' : link
+  const me = (await supabase.auth.getSession()).data?.session?.user?.id
+  const row = { user_id: userId, type, title, body, icon: icon || '', link: path || null }
+  if (userId !== me) {
+    // someone else's notification: we can't read it back, and the pop-up is theirs, not ours
+    const { error } = await supabase.from('notifications').insert(row)
+    if (error) console.warn('Notification insert failed:', error.message)
+    return null
+  }
+  const { data, error } = await supabase.from('notifications').insert(row).select().single()
   if (error) { console.warn('Notification insert failed:', error.message); return null }
 
   // Also fire a browser notification if permission granted
@@ -236,15 +241,7 @@ export function notifyBusinessPortfolio(userId) {
 export async function notifyBusinessEmail(email, businessName) {
   if (!email) return
   try {
-    await fetch('/api/send-email', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        type: 'business_update',
-        to: email,
-        data: { businessName: businessName || 'your business' },
-      }),
-    })
+    await sendEmail({ type: 'business_update', to: email, data: { businessName: businessName || 'your business' } })
   } catch (e) {
     console.warn('Business update email failed:', e.message)
   }

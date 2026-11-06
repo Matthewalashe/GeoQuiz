@@ -18,6 +18,7 @@ const Prices = lazy(() => import('./Prices.jsx'))
 import {
   DataBarVerticalRegular, LocationRegular, DiamondRegular, MapRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular, DismissCircleRegular, MailInboxRegular, WrenchRegular, PeopleRegular, PersonRegular, ShieldCheckmarkRegular, EditRegular, PlayCircleRegular, BookQuestionMarkRegular, ImageRegular, GlobeRegular, ChatRegular, PulseRegular, DismissRegular, ReceiptRegular, MoneyRegular,
 } from '@fluentui/react-icons'
+import { sendEmail } from '../../lib/email.js'
 
 // Section configs
 const SECTIONS = [
@@ -1352,7 +1353,7 @@ function SubmissionsSection({ session }) {
         })
         // Approval email (fire-and-forget)
         if (sub.email || sub.whatsapp) {
-          fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'listing_approved', to: sub.email || '', data: { name: sub.name, listingType: 'handyman', listingId: sub.id } }) }).catch(() => {})
+          sendEmail({ type: 'listing_approved', to: sub.email || '', data: { name: sub.name, listingType: 'handyman', listingId: sub.id } }).catch(() => {})
         }
         loadSubmissions()
         setActioning(null)
@@ -1432,7 +1433,7 @@ function SubmissionsSection({ session }) {
       })
       // Approval email (fire-and-forget)
       if (sub.email || sub.whatsapp) {
-        fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'listing_approved', to: sub.email || '', data: { name: sub.name, listingType: sub.listing_type || 'business', listingId: slug } }) }).catch(() => {})
+        sendEmail({ type: 'listing_approved', to: sub.email || '', data: { name: sub.name, listingType: sub.listing_type || 'business', listingId: slug } }).catch(() => {})
       }
       loadSubmissions()
     } catch (e) {
@@ -1672,7 +1673,7 @@ function HandymenCMSSection() {
       })
       // Approval email
       if (item.email) {
-        fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'listing_approved', to: item.email, data: { name: item.name, listingType: 'handyman', listingId: item.id } }) }).catch(() => {})
+        sendEmail({ type: 'listing_approved', to: item.email, data: { name: item.name, listingType: 'handyman', listingId: item.id } }).catch(() => {})
       }
       loadHandymen()
     } catch (e) { setToast({ msg: 'Error: ' + e.message, type: 'error' }) }

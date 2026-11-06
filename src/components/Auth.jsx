@@ -10,6 +10,7 @@ import {
   ShieldCheckmarkRegular, EyeRegular, EyeOffRegular,
   CheckmarkCircleRegular
 } from '@fluentui/react-icons'
+import { sendEmail } from '../lib/email.js'
 
 // App version: visible on auth page so we can verify PWA received the update
 const APP_VERSION = 'v5.7'
@@ -214,7 +215,7 @@ export default function Auth() {
         }
 
         if (isNewUser) {
-          fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'welcome', to: data.user.email, data: { username: data.user.user_metadata?.name || data.user.user_metadata?.username || data.user.email?.split('@')[0], referralLink: `${window.location.origin}/auth?ref=${data.user.id.slice(0, 8)}` } }) }).catch(() => {})
+          sendEmail({ type: 'welcome' }).catch(() => {})
         }
         playStepComplete()
         vibrateTap()
@@ -348,7 +349,7 @@ export default function Auth() {
       }
 
       if (isNewSignup) {
-        fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'welcome', to: email, data: { username: username || email.split('@')[0], referralLink: `${window.location.origin}/auth?ref=${signupUser.id.slice(0, 8)}` } }) }).catch(() => {})
+        sendEmail({ type: 'welcome' }).catch(() => {})
       }
 
       if (data?.session?.user) {
