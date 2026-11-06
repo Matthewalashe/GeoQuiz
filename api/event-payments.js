@@ -13,7 +13,11 @@
 import { supabaseConfigured, userFromToken, serviceRest, serviceRpc } from './_supabase.js'
 import { paymentsConfigured, verifyTransaction, checkoutFor, upsertSubaccount, profilePhone, banks, resolveAccount, markTicketPaid, markBookingPaid, COMMISSION_PERCENT, ORDER_MIN, ORDER_MAX } from './_payments.js'
 
+import crypto from 'crypto'
+
 const bad = (res, code, error) => res.status(code).json({ error })
+// the unguessable end of a payment reference (a reference can be used to look its ticket up)
+const rand = () => crypto.randomBytes(8).toString('hex')
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
@@ -123,7 +127,7 @@ export default async function handler(req, res) {
             : { pending: true, message: 'A payment with this email is still being confirmed. The pass is emailed as soon as it lands, so please don’t pay again.' })
         }
       }
-      const reference = `wev_${ev.id.slice(0, 8)}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+      const reference = `wev_${ev.id.slice(0, 8)}_${Date.now().toString(36)}${rand()}`
       const commission = Math.round((amount * COMMISSION_PERCENT) / 100)
       const hold = await serviceRpc('event_hold_paid', {
         p_event: ev.id, p_user: user?.id || null, p_guest: guest, p_answers: body.answers && typeof body.answers === 'object' ? body.answers : {},
@@ -171,7 +175,7 @@ export default async function handler(req, res) {
       }
       const email = user?.email || guest.email
       if (!email || !EMAIL.test(email)) return bad(res, 400, 'Enter your email so we can send your receipt')
-      const reference = `wbk_${pg.id.slice(0, 8)}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+      const reference = `wbk_${pg.id.slice(0, 8)}_${Date.now().toString(36)}${rand()}`
       const commission = Math.round((amount * COMMISSION_PERCENT) / 100)
       const hold = await serviceRpc('booking_hold_paid', {
         p_page: pg.id, p_user: user?.id || null, p_start: start.toISOString(), p_guest: guest,
