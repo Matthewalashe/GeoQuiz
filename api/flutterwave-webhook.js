@@ -1,19 +1,59 @@
 // POST /api/flutterwave-webhook: Flutterwave calls this for every completed charge, so a payment is
 // confirmed even if the payer closed the app before the app's own confirm call ran.
-// In the Flutterwave dashboard (Settings > Webhooks) set the URL to https://<your-domain>/api/flutterwave-webhook
+// In the Flutterwave dashboard (Settings > Webhooks) set the URL to https://visitnaija.online/api/flutterwave-webhook
 // and the secret hash to the same value as the FLW_SECRET_HASH env var.
+// Flutterwave proves a call is theirs either way: the "verif-hash" header (the secret hash itself) or,
+// on newer accounts, "flutterwave-signature" (an HMAC-SHA256 of the raw body with the secret hash).
+// Every payment is still re-checked with Flutterwave's API before anything is marked paid.
 import crypto from 'crypto'
 import { configured, verifyTransaction, checkCharge, creditTopup, topupOwner } from './_wallet.js'
 import { markOrderPaid, markTicketPaid, markBookingPaid } from './_payments.js'
 
-const HASH = process.env.FLW_SECRET_HASH || ''
+export const config = { api: { bodyParser: false } } // the signature is over the exact bytes sent
+
+const HASH = String(process.env.FLW_SECRET_HASH || '').trim()
 const same = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b))
+
+function rawBody(req) {
+  if (typeof req.body === 'string') return Promise.resolve(req.body)
+  if (req.body && typeof req.body === 'object') return Promise.resolve(JSON.stringify(req.body))
+  return new Promise((resolve, reject) => {
+    const chunks = []
+    req.on('data', (c) => { chunks.push(c); if (chunks.reduce((n, x) => n + x.length, 0) > 1e6) reject(new Error('too large')) })
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
+    req.on('error', reject)
+  })
+}
+
+function genuine(req, raw) {
+  const plain = String(req.headers['verif-hash'] || '').trim()
+  if (plain && same(plain, HASH)) return true
+  const sig = String(req.headers['flutterwave-signature'] || '').trim()
+  if (sig) {
+    const mac = crypto.createHmac('sha256', HASH).update(raw)
+    const b64 = mac.digest('base64')
+    const hex = crypto.createHmac('sha256', HASH).update(raw).digest('hex')
+    if (same(sig, b64) || same(sig, hex)) return true
+  }
+  return false
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') { res.status(405).end(); return }
-  if (!configured() || !HASH) { res.status(503).end(); return }
-  if (!same(String(req.headers['verif-hash'] || ''), HASH)) { res.status(401).end(); return }
-  const event = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}
+  if (!configured() || !HASH) { console.error('flutterwave-webhook: not configured (FLW_SECRET_KEY, FLW_SECRET_HASH or Supabase keys missing)'); res.status(503).end(); return }
+  let raw
+  try { raw = await rawBody(req) } catch { res.status(400).end(); return }
+  if (!genuine(req, raw)) {
+    // say why in the logs, never the secret itself
+    console.warn('flutterwave-webhook: rejected', JSON.stringify({
+      verifHash: req.headers['verif-hash'] ? `present, ${String(req.headers['verif-hash']).trim().length} chars` : 'missing',
+      signature: req.headers['flutterwave-signature'] ? 'present' : 'missing',
+      expectedLength: HASH.length,
+    }))
+    res.status(401).end(); return
+  }
+  let event
+  try { event = JSON.parse(raw || '{}') } catch { res.status(200).end(); return }
   const reference = event?.data?.tx_ref || event?.txRef
   // acknowledge everything we don't handle so Flutterwave stops retrying
   if (!reference || !/^charge\.completed$/.test(event?.event || event?.['event.type'] || 'charge.completed')) { res.status(200).end(); return }
