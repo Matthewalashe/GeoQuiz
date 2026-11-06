@@ -141,6 +141,11 @@ export function FieldInput({ field, value, onChange, preview = false, scopeId })
  * The RSVP sheet: who's coming, the organiser's questions, tickets (paid in the app when the
  * organiser sells them on Wanda), then a confirmation with the pass.
  */
+// Wanda passwords: at least 8 characters with a capital, a small letter, a number and a symbol
+// (the same rule as the sign-up page; Supabase refuses anything else)
+const PW_RULES = [[/.{8,}/, '8 or more characters'], [/[A-Z]/, 'a capital letter'], [/[a-z]/, 'a small letter'], [/[0-9]/, 'a number'], [/[^A-Za-z0-9]/, 'a symbol, like ! or @']]
+const pwProblem = (pw) => { const miss = PW_RULES.find(([re]) => !re.test(pw || '')); return miss ? `Your password needs ${miss[1]}` : null }
+
 export default function EventRegister({ event, me, myName, placesLeft, salesOn, onClose, onDone, onShare }) {
   const fields = Array.isArray(event.registration_fields) ? event.registration_fields : []
   const paid = paysInApp(event) && salesOn
@@ -159,6 +164,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
   const [mine, setMine] = useState({ email: '', phone: '' }) // a signed-in guest's details for the organiser
   const [account, setAccount] = useState({ on: false, password: '' }) // a guest making a Wanda account as they RSVP
   const [made, setMade] = useState(false)
+  const [accountNote, setAccountNote] = useState('')
   const full = placesLeft === 0
   const waitlisting = full && !!event.allow_waitlist && !paid
   useEffect(() => {
@@ -223,7 +229,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
       if (guest.name.trim().length < 2) return 'Enter your name'
       if ((needEmail || collect.email || account.on || guest.email.trim()) && !emailOk(guest.email)) return paid ? 'Enter your email for the receipt' : screened ? 'Enter your email so the host can send your pass' : account.on ? 'Enter your email for your account' : 'Check your email address'
       if (needPhone && guest.phone.replace(/\D/g, '').length < 7) return 'The organiser needs your phone number'
-      if (account.on && account.password.length < 8) return 'Choose a password of at least 8 characters'
+      if (account.on && pwProblem(account.password)) return pwProblem(account.password)
     } else {
       if (collect.email && !emailOk(mine.email)) return 'The organiser needs your email'
       if (needPhone && mine.phone.replace(/\D/g, '').length < 7) return 'The organiser needs your phone number'
@@ -252,7 +258,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
       if (guest.name.trim().length < 2) return setError('Enter your name')
       if ((needEmail || collect.email || account.on || guest.email.trim()) && !emailOk(guest.email)) return setError(paid ? 'Enter your email for the receipt' : screened ? 'Enter your email so the host can send your pass' : account.on ? 'Enter your email for your account' : 'Check your email address')
       if (needPhone && guest.phone.replace(/\D/g, '').length < 7) return setError('The organiser needs your phone number')
-      if (account.on && account.password.length < 8) return setError('Choose a password of at least 8 characters')
+      if (account.on && pwProblem(account.password)) return setError(pwProblem(account.password))
     } else {
       if (collect.email && !emailOk(mine.email)) return setError('The organiser needs your email')
       if (needPhone && mine.phone.replace(/\D/g, '').length < 7) return setError('The organiser needs your phone number')
@@ -266,10 +272,14 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
       ? (collect.email || collect.phone ? { email: collect.email ? mine.email.trim() : '', phone: collect.phone ? mine.phone.trim() : '' } : null)
       : { name: guest.name.trim(), email: guest.email.trim(), phone: guest.phone.trim() }
     // a guest who chose to make an account: sign up with the same details (they confirm by email)
+    // The account is a bonus: if it can't be made, the ticket still goes ahead as a guest, and the
+    // page after offers the account again. Nothing here may stop someone getting their ticket.
     if (!me && account.on) {
-      const { error: se } = await supabase.auth.signUp({ email: guest.email.trim(), password: account.password, options: { data: { full_name: guest.name.trim(), phone: guest.phone.trim() || undefined } } })
-      if (se && !/already|registered/i.test(se.message)) return setError(se.message)
-      setMade(!se)
+      try {
+        const { error: se } = await supabase.auth.signUp({ email: guest.email.trim(), password: account.password, options: { data: { full_name: guest.name.trim(), phone: guest.phone.trim() || undefined } } })
+        setMade(!se)
+        if (se) setAccountNote(/already|registered/i.test(se.message) ? 'You already have a Wanda account with this email: sign in to see this pass there.' : 'We couldn’t make your Wanda account this time. Your ticket is fine; you can make the account below.')
+      } catch { setAccountNote('We couldn’t make your Wanda account this time. Your ticket is fine; you can make the account below.') }
       trackFeature('event.signup_from_rsvp')
     }
     try {
@@ -388,6 +398,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
           </div>
           {result?.id && (event.is_free || paid) && (me || guest.email.trim()) && <p className="er-fine er-mailed">We’ve emailed you a copy too{!me && guest.email.trim() ? ` (${guest.email.trim()})` : ''}.</p>}
           {made && <p className="er-fine er-mailed">Your Wanda account is ready: confirm it from the email we sent.</p>}
+          {!made && accountNote && <p className="er-fine er-mailed">{accountNote}</p>}
           {me || made ? <HostNudge /> : <JoinWanda email={guest.email.trim()} back={result?.id ? passPath(event.slug, result.id) : `/pass/${event.slug}`} />}
         </div>
       </div>
@@ -437,7 +448,12 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
                 <input type="checkbox" checked={account.on} onChange={(e) => setAccount({ ...account, on: e.target.checked })} />
                 <span><b>Create a free Wanda account with these details</b><small>Keep all your passes in one place, get reminders on your phone, and RSVP in one tap next time.</small></span>
               </label>
-              {account.on && <label className="er-q"><span>Choose a password<em aria-hidden="true"> *</em></span><input type="password" autoComplete="new-password" minLength={8} value={account.password} onChange={(e) => setAccount({ ...account, password: e.target.value })} placeholder="At least 8 characters" /></label>}
+              {account.on && <label className="er-q"><span>Choose a password<em aria-hidden="true"> *</em></span><input type="password" autoComplete="new-password" minLength={8} value={account.password} onChange={(e) => setAccount({ ...account, password: e.target.value })} placeholder="e.g. Lagos2026!" /></label>}
+              {account.on && (
+                <ul className="er-pw" aria-label="Your password needs">
+                  {PW_RULES.map(([re, label]) => <li key={label} className={re.test(account.password) ? 'ok' : ''}>{label}</li>)}
+                </ul>
+              )}
               <p className="er-fine">Your name and contact details are shared with the organiser for this event. Have an account? <Link to={`/auth?redirect=${encodeURIComponent(`/pass/${event.slug}`)}`}>Sign in</Link>.</p>
             </section>
           )}
