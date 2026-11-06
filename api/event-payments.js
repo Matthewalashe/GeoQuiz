@@ -25,6 +25,10 @@ const HOLD_ERRORS = {
   name_required: 'Enter your name',
   bad_email: 'Enter a valid email address',
   already_paid: 'You already have a paid ticket for this event',
+  email_required: 'Enter your email: the organiser needs it',
+  phone_required: 'Enter your phone number: the organiser needs it',
+  payment_required: 'This event needs payment to book',
+  bad_status: 'Something went wrong. Please try again.',
 }
 
 export default async function handler(req, res) {
@@ -80,7 +84,14 @@ export default async function handler(req, res) {
       const unit = Math.round(Number(change ?? ev.price))
       const amount = unit * qty
       if (!(unit >= ORDER_MIN && amount <= ORDER_MAX)) return bad(res, 400, 'This ticket price cannot be paid online')
-      const guest = user ? null : {
+      // the contact details the organiser collects: a guest's from the form; a signed-in buyer's
+      // from the form too (their account email if they left it out). Dropping them for signed-in
+      // buyers made "email/phone required" refusals that stopped people paying.
+      const guest = user ? {
+        name: '',
+        email: String(body.guest?.email || user.email || '').trim().toLowerCase().slice(0, 120),
+        phone: String(body.guest?.phone || '').trim().slice(0, 30),
+      } : {
         name: String(body.guest?.name || '').trim().slice(0, 60),
         email: String(body.guest?.email || '').trim().toLowerCase().slice(0, 120),
         phone: String(body.guest?.phone || '').trim().slice(0, 30),
@@ -95,11 +106,13 @@ export default async function handler(req, res) {
       })
       if (!hold?.success) {
         const msg = hold?.reason === 'missing_answer' ? `Answer “${hold.field}” first`
+          : hold?.reason === 'ineligible' && hold.message ? String(hold.message)
           : hold?.reason === 'full' && hold.left > 0 ? `Only ${hold.left} ${hold.left === 1 ? 'place' : 'places'} left` : HOLD_ERRORS[hold?.reason] || 'Could not reserve your place'
+        console.warn('ticket hold refused', ev.id, hold?.reason || hold)
         return bad(res, 400, msg)
       }
       const checkout = checkoutFor({
-        reference, amount, email, name: guest?.name, phone: guest?.phone, subaccount: payout.subaccount_code, title: ev.title,
+        reference, amount, email, name: guest?.name || undefined, phone: guest?.phone || undefined, subaccount: payout.subaccount_code, title: ev.title,
         meta: { purpose: 'ticket', event_id: ev.id, rsvp_id: hold.id, user_id: user?.id || null, qty },
       })
       return res.status(200).json({ checkout, reference, rsvp_id: hold.id, amount })
