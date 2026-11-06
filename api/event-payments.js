@@ -98,6 +98,22 @@ export default async function handler(req, res) {
       }
       const email = user?.email || guest?.email
       if (!email || !EMAIL.test(email)) return bad(res, 400, 'Enter your email so we can send your receipt')
+      // Before taking a new payment, look at this buyer's earlier attempts with Flutterwave: one that
+      // went through means they already have a ticket; a transfer still on its way means "wait", not
+      // "pay again". (Skipped quietly until update-2026-11-06-ticket-payments.sql has run.)
+      const earlier = await serviceRpc('event_pay_attempts', { p_event: ev.id, p_user: user?.id || null, p_email: guest?.email || email }).catch(() => null)
+      for (const a of Array.isArray(earlier) ? earlier : []) {
+        if (a.payment_status === 'paid') return res.status(200).json({ already_paid: true, rsvp_id: a.rsvp_id })
+        if (a.payment_status !== 'pending' || Date.now() - Date.parse(a.created_at) > 2 * 864e5) continue
+        const tx = await verifyTransaction(a.reference)
+        if (tx?.status === 'success') {
+          const r = await markTicketPaid(tx).catch(() => null)
+          if (r?.id) return res.status(200).json({ already_paid: true, rsvp_id: r.id })
+        }
+        // Flutterwave holds a transfer account open about 15 minutes: within half an hour of an attempt,
+        // wait for it; after that a new payment is fine (a late one still counts, and a double is flagged)
+        if (tx?.status === 'pending' && Date.now() - Date.parse(a.created_at) < 30 * 60e3) return res.status(200).json({ pending: true, rsvp_id: a.rsvp_id, reference: a.reference })
+      }
       const reference = `wev_${ev.id.slice(0, 8)}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
       const commission = Math.round((amount * COMMISSION_PERCENT) / 100)
       const hold = await serviceRpc('event_hold_paid', {

@@ -337,7 +337,11 @@ export async function myEventPayout() {
  * Resolves with { rsvpId }; rejects with { cancelled: true } if the buyer closes the checkout.
  */
 export async function buyTickets({ eventId, qty, answers, guest }) {
-  const { checkout, reference, rsvp_id } = await payCall('checkout', { event_id: eventId, qty, answers, guest })
+  const start = await payCall('checkout', { event_id: eventId, qty, answers, guest })
+  // an earlier payment of theirs already went through, or is still on its way: no second payment
+  if (start.already_paid) return { rsvpId: start.rsvp_id, already: true }
+  if (start.pending) return { rsvpId: start.rsvp_id, pending: true, reference: start.reference }
+  const { checkout, reference, rsvp_id } = start
   await openCheckout(checkout)
   // cards confirm in seconds; a bank transfer can take minutes. If it hasn't landed yet the ticket
   // is "pending" and the form keeps checking (the webhook confirms it too, even if they leave).
