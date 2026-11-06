@@ -182,12 +182,6 @@ export async function syncPush() {
   } catch (e) { console.warn('push sync failed:', e.message) }
 }
 
-/** Request notification permission (and subscribe this device for phone notifications). */
-export async function requestPushPermission() {
-  const s = await enablePush()
-  return s === 'on' ? 'granted' : s === 'off' ? 'default' : s
-}
-
 /** Show a browser notification (if granted) */
 export function showBrowserNotification(title, body) {
   if (!pushSupported()) return

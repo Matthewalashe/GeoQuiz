@@ -384,8 +384,6 @@ export async function payBooking({ pageId, start, answers, guest, note }) {
 
 /** Screening applies to free events and events paid outside the app. */
 export const canScreen = (ev) => !(ev?.pay_in_app && !ev?.is_free)
-/** A guest is waiting for the host, or was turned down. */
-export const awaitingHost = (r) => r?.approval_status === 'pending'
 export const declined = (r) => r?.approval_status === 'declined'
 
 /**

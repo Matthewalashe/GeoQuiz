@@ -6,7 +6,7 @@ import { groupsOf, searchText, matches } from '../lib/categories.js'
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { goBack } from '../lib/nav.js'
 import { supabase } from '../lib/supabase.js';
-import { getListings, getDiscoveryPOIs } from '../lib/cms.js';
+import { getListings } from '../lib/cms.js';
 import { 
   SearchRegular, 
   ArrowLeftRegular, 
@@ -87,40 +87,29 @@ export default function Search() {
       }
       setLoading(true);
       const q = debouncedQuery.trim();
-      const searchStr = `%${q}%`;
+      // commas, brackets and wildcards would bend the database filter: search for the words only
+      const searchStr = `%${q.replace(/[,()%*\\]/g, ' ').trim()}%`;
+      const found = (l) => matches(searchText(l), q, groupsOf(l));
 
       try {
-        // 1. People: from the first letter, by name or username
-        const peopleData = await searchUsers(q);
-
-        // 2. Businesses: every word typed, in any order, with everyday words ("hair" finds wig makers)
-        const found = (l) => matches(searchText(l), q, groupsOf(l));
-        let businessData = [];
-        if (supabase) {
-          const { data } = await supabase.from('business_listings').select('*').eq('status', 'approved').limit(1000);
-          businessData = (data || []).filter(isLive).filter(found).slice(0, 20);
-        }
-        const shops = businessData.filter(b => b.listing_type !== 'handyman');
-        const services = businessData.filter(b => b.listing_type === 'handyman');
-
-        // 3. Events
-        let eventsData = [];
-        if (supabase) {
-          const { data } = await supabase
-            .from('events')
-            // there's no 'date' column: events start on start_date (the old query failed, so events never showed in search)
+        // people, shops, events and places all at once (one after another made search feel slow)
+        const [peopleData, businessRows, eventsRows, listingsResult] = await Promise.all([
+          searchUsers(q).catch(() => []),
+          supabase ? supabase.from('business_listings').select('*').eq('status', 'approved').limit(1000).then((r) => r.data || [], () => []) : [],
+          supabase ? supabase.from('events')
             .select('id, slug, title, venue_name, category, start_date, image_url')
             .eq('visibility', 'public').eq('status', 'published')
             .or(`title.ilike.${searchStr},venue_name.ilike.${searchStr},category.ilike.${searchStr}`)
-            .limit(15);
-          eventsData = data || [];
-        }
-
-        // 4. Places (CMS listings + discovery)
-        const listingsResult = await getListings();
-        const discoveryResult = await getDiscoveryPOIs();
-        const allPlaces = [...(Array.isArray(listingsResult?.data) ? listingsResult.data : []), ...(Array.isArray(discoveryResult?.data) ? discoveryResult.data : [])];
-        const places = allPlaces.filter(found).slice(0, 15);
+            .limit(15).then((r) => r.data || [], () => []) : [],
+          getListings().catch(() => null),
+        ]);
+        // businesses: every word typed, in any order, with everyday words ("hair" finds wig makers)
+        const businessData = businessRows.filter(isLive).filter(found).slice(0, 20);
+        const shops = businessData.filter(b => b.listing_type !== 'handyman');
+        const services = businessData.filter(b => b.listing_type === 'handyman');
+        const eventsData = eventsRows;
+        // places: the live listings only (the old Discovery list duplicated them with stale details)
+        const places = (Array.isArray(listingsResult?.data) ? listingsResult.data : []).filter(found).slice(0, 15);
 
         setResults({ people: peopleData, places, shops, events: eventsData, services });
 

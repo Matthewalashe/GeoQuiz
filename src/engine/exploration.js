@@ -28,39 +28,6 @@ export function markExplored(lat, lng, label = '') {
   saveExplored(spots)
 }
 
-// Lagos area bbox for percentage calculation
-// Approximate: Lagos State spans ~3,577 km²
-// We divide it into a grid and see what fraction is "lit"
-const LAGOS_BBOX = { minLat: 6.35, maxLat: 6.70, minLng: 2.70, maxLng: 4.10 }
-const GRID_CELLS = 200 // resolution
-
-export function getExplorationPercent() {
-  const spots = getExplored()
-  if (spots.length === 0) return 0
-
-  const cellW = (LAGOS_BBOX.maxLng - LAGOS_BBOX.minLng) / GRID_CELLS
-  const cellH = (LAGOS_BBOX.maxLat - LAGOS_BBOX.minLat) / GRID_CELLS
-  const exploredCells = new Set()
-  const RADIUS_DEG = 0.018 // ≈ 2km
-
-  spots.forEach(({ lat, lng }) => {
-    const col0 = Math.floor((lng - RADIUS_DEG - LAGOS_BBOX.minLng) / cellW)
-    const col1 = Math.ceil((lng + RADIUS_DEG - LAGOS_BBOX.minLng) / cellW)
-    const row0 = Math.floor((lat - RADIUS_DEG - LAGOS_BBOX.minLat) / cellH)
-    const row1 = Math.ceil((lat + RADIUS_DEG - LAGOS_BBOX.minLat) / cellH)
-    for (let r = row0; r <= row1; r++) {
-      for (let c = col0; c <= col1; c++) {
-        if (r >= 0 && r < GRID_CELLS && c >= 0 && c < GRID_CELLS)
-          exploredCells.add(`${r},${c}`)
-      }
-    }
-  })
-
-  // Lagos state is ~50% of the bounding box (the rest is water/neighbouring states)
-  const LAGOS_CELLS_ESTIMATE = GRID_CELLS * GRID_CELLS * 0.5
-  return Math.min(100, Math.round((exploredCells.size / LAGOS_CELLS_ESTIMATE) * 100))
-}
-
 // ── Check-ins ──
 export function getCheckIns() {
   try { return JSON.parse(localStorage.getItem(CHECKIN_KEY) || '[]') }

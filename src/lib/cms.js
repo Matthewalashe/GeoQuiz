@@ -148,36 +148,6 @@ export async function getSponsors() {
   }
 }
 
-// ---- Discovery POIs ----
-export async function getDiscoveryPOIs() {
-  const c = cached('discovery')
-  if (c) return c
-  if (!supabase) {
-    return { data: [], error: 'Database connection unavailable.' }
-  }
-  try {
-    const { data, error } = await supabase
-      .from('cms_discovery')
-      .select('*')
-      .eq('status', 'published')
-      .order('name')
-    if (error) throw error
-    const mapped = (data || []).map(d => ({
-      ...d,
-      lat: d.lat ? parseFloat(d.lat) : null,
-      lng: d.lng ? parseFloat(d.lng) : null,
-      rating: d.rating ? parseFloat(d.rating) : 5.0,
-      mapUrl: d.map_url,
-    }))
-    const result = { data: mapped, error: null }
-    setCache('discovery', result)
-    return result
-  } catch (e) {
-    console.warn('CMS discovery fetch error:', e.message)
-    return { data: [], error: friendlyError(e) || 'Failed to load discoveries.' }
-  }
-}
-
 // ---- Questions ----
 export async function getQuestions() {
   const c = cached('questions')
@@ -300,26 +270,6 @@ export async function getPostcards() {
   } catch (e) {
     console.warn('CMS postcards fetch error:', e.message)
     return { data: [], error: friendlyError(e) || 'Failed to load postcards.' }
-  }
-}
-
-// ---- Game Cards (dashboard card overrides) ----
-export async function getGameCards() {
-  const c = cached('game_cards')
-  if (c) return c
-  if (!supabase) return { data: [], error: 'Database connection unavailable.' }
-  try {
-    const { data, error } = await supabase
-      .from('cms_game_cards')
-      .select('*')
-      .order('sort_order')
-    if (error) throw error
-    const result = { data: data || [], error: null }
-    setCache('game_cards', result)
-    return result
-  } catch (e) {
-    console.warn('CMS game_cards fetch error:', e.message)
-    return { data: [], error: friendlyError(e) || 'Failed to load game cards.' }
   }
 }
 

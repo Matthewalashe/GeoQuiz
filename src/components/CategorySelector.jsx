@@ -11,7 +11,7 @@ import GameSettings from './games/GameSettings.jsx'
 import DailyRewards from './games/DailyRewards.jsx'
 import './play.css'
 import {
-  getWallet, getStreak, getGameProgress, loadGameConfig, processDailyLogin, getUserRank,
+  getWallet, getStreak, getGameProgress, processDailyLogin, getUserRank,
 } from '../lib/gameService.js'
 import {
   MapRegular, CameraRegular, BrainCircuitRegular, TargetRegular, GlobeRegular, PlayRegular, SettingsRegular,
@@ -81,7 +81,7 @@ export default function CategorySelector({ session }) {
   useEffect(() => {
     let live = true
     if (userId) {
-      loadGameConfig().then(() => processDailyLogin(userId)).then((dr) => { if (live) setDailyResult(dr) }).catch(() => {}).then(refresh)
+      processDailyLogin(userId).then((dr) => { if (live) setDailyResult(dr) }).catch(() => {}).then(refresh)
     }
     return () => { live = false }
   }, [userId, refresh])

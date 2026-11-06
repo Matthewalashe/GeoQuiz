@@ -14,9 +14,6 @@ export function prepareQuestion({ q, o, a, fact }) {
   return { q, options: order.map((i) => o[i]), correctIndex: order.indexOf(a), fact }
 }
 
-/** Distance score used by pin modes: 5000 at the spot, decaying with distance. */
-export const distanceScore = (metres, falloff) => Math.round(5000 * Math.exp(-metres / falloff))
-
 export function landmarkWorld(lm) {
   const w = toWorld(lm.lat, lm.lng)
   return new THREE.Vector3(w.x, 0, w.z)
@@ -35,13 +32,6 @@ export function nearestPlaceName(city, x, z, maxDist = 1800) {
 export function districtOf(x, z) {
   const { lat, lng } = toLatLng(x, z)
   return districtAt(lat, lng)
-}
-
-/** Aerial overview pose that frames two points. */
-export function framePoints(a, b) {
-  const mid = a.clone().add(b).multiplyScalar(0.5)
-  const d = Math.max(700, a.distanceTo(b) * 1.7)
-  return { target: mid, distance: d }
 }
 
 /** Idle aerial orbit behind the menus. */

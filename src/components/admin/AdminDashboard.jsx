@@ -16,7 +16,7 @@ const ClaimsReview = lazy(() => import('./ClaimsReview.jsx'))
 const Activity = lazy(() => import('./Activity.jsx'))
 const Prices = lazy(() => import('./Prices.jsx'))
 import {
-  DataBarVerticalRegular, LocationRegular, DiamondRegular, MapRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular, DismissCircleRegular, MailInboxRegular, WrenchRegular, PeopleRegular, PersonRegular, ShieldCheckmarkRegular, EditRegular, PlayCircleRegular, BookQuestionMarkRegular, ImageRegular, GlobeRegular, ChatRegular, PulseRegular, DismissRegular, ReceiptRegular, MoneyRegular,
+  DataBarVerticalRegular, LocationRegular, DiamondRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular, DismissCircleRegular, MailInboxRegular, WrenchRegular, PeopleRegular, PersonRegular, ShieldCheckmarkRegular, EditRegular, PlayCircleRegular, BookQuestionMarkRegular, ImageRegular, GlobeRegular, ChatRegular, PulseRegular, DismissRegular, ReceiptRegular, MoneyRegular,
 } from '@fluentui/react-icons'
 import { sendEmail } from '../../lib/email.js'
 
@@ -28,7 +28,6 @@ const SECTIONS = [
   { id: 'listings', label: 'Listings', icon: <LocationRegular />, table: 'cms_listings' },
   { id: 'sponsors', label: 'Sponsors', icon: <DiamondRegular />, table: 'cms_sponsors' },
   { id: 'world_ads', label: 'World Billboards', icon: <ImageRegular />, table: 'cms_world_ads' },
-  { id: 'discovery', label: 'Discovery', icon: <MapRegular />, table: 'cms_discovery' },
   { id: 'questions', label: 'Questions', icon: <QuestionRegular />, table: 'cms_questions' },
   // ─── Game Content CMS ───
   { id: '_divider_content', label: '── Game Content ──', divider: true },
@@ -615,7 +614,7 @@ function Overview() {
 
   useEffect(() => {
     async function load() {
-      const tables = ['cms_listings','cms_postcards','cms_sponsors','cms_discovery','cms_questions','cms_trivia_packs']
+      const tables = ['cms_listings','cms_postcards','cms_sponsors','cms_questions','cms_trivia_packs']
       const s = {}
       for (const t of tables) {
         try { s[t] = (await adminFetch(t)).length } catch { s[t] = 0 }
@@ -630,7 +629,7 @@ function Overview() {
     load()
   }, [])
 
-  const totalContent = (stats.cms_listings || 0) + (stats.cms_postcards || 0) + (stats.cms_sponsors || 0) + (stats.cms_discovery || 0) + (stats.cms_questions || 0) + (stats.cms_trivia_packs || 0)
+  const totalContent = (stats.cms_listings || 0) + (stats.cms_postcards || 0) + (stats.cms_sponsors || 0) + (stats.cms_questions || 0) + (stats.cms_trivia_packs || 0)
 
   return (
     <>
@@ -639,7 +638,6 @@ function Overview() {
         <div className="admin-stat-card"><div className="stat-icon"><LocationRegular /></div><div className="stat-value">{stats.cms_listings || 0}</div><div className="stat-label">Listings</div></div>
         <div className="admin-stat-card"><div className="stat-icon"><ImageRegular /></div><div className="stat-value">{stats.cms_postcards || 0}</div><div className="stat-label">PostCards</div></div>
         <div className="admin-stat-card"><div className="stat-icon"><DiamondRegular /></div><div className="stat-value">{stats.cms_sponsors || 0}</div><div className="stat-label">Sponsors</div></div>
-        <div className="admin-stat-card"><div className="stat-icon"><MapRegular /></div><div className="stat-value">{stats.cms_discovery || 0}</div><div className="stat-label">Discovery</div></div>
         <div className="admin-stat-card"><div className="stat-icon"><QuestionRegular /></div><div className="stat-value">{stats.cms_questions || 0}</div><div className="stat-label">Questions</div></div>
         <div className="admin-stat-card"><div className="stat-icon"><BookQuestionMarkRegular /></div><div className="stat-value">{stats.cms_trivia_packs || 0}</div><div className="stat-label">Trivia packs</div></div>
         <div className="admin-stat-card"><div className="stat-icon"><PeopleRegular /></div><div className="stat-value">{userCount}</div><div className="stat-label">Users</div></div>
