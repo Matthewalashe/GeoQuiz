@@ -12,7 +12,7 @@ import { supabase } from '../lib/supabase.js'
 
 import { img } from '../lib/imageOptimizer.js'
 import {
-  rsvpEvent, buyTickets, checkAnswers, visibleFields, eligibilityProblem, pagesOf, isOther, OTHER_PREFIX, currentPrice, priceNote, paysInApp, naira, eventWindow, downloadIcs, passPath, checkLink, rememberPass, canScreen, emailPass,
+  rsvpEvent, buyTickets, checkTicketPayment, checkAnswers, visibleFields, eligibilityProblem, pagesOf, isOther, OTHER_PREFIX, currentPrice, priceNote, paysInApp, naira, eventWindow, downloadIcs, passPath, checkLink, rememberPass, canScreen, emailPass,
 } from '../lib/events.js'
 import { trackFeature } from '../lib/analytics.js'
 import JoinWanda from './JoinWanda.jsx'
@@ -155,7 +155,8 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
   const [guest, setGuest] = useState({ name: '', email: '', phone: '' })
   const [answers, setAnswers] = useState({})
   const [qty, setQty] = useState(1)
-  const [state, setState] = useState('form') // form | saving | paying | done
+  const [state, setState] = useState('form') // form | saving | paying | confirming | done
+  const [waiting, setWaiting] = useState(null) // a payment on its way: { id, reference, slow }
   const [error, setError] = useState(null)
   const [result, setResult] = useState(null)
   const [ineligible, setIneligible] = useState(null)
@@ -287,7 +288,17 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
       let id, waitlist = false
       if (paid) {
         setState('paying')
-        ;({ rsvpId: id } = await buyTickets({ eventId: event.id, qty, answers, guest: g }))
+        const bought = await buyTickets({ eventId: event.id, qty, answers, guest: g })
+        id = bought.rsvpId
+        if (bought.pending) {
+          // a transfer still on its way: wait for it here, never send them back to Pay
+          if (!me && id) rememberPass(event.slug, id)
+          clearDraft(event.id, !!me).catch(() => {})
+          setWaiting({ id, reference: bought.reference })
+          setState('confirming')
+          trackFeature('event.ticket_pending')
+          return
+        }
         trackFeature('event.ticket_bought', { qty })
       } else {
         setState('saving')
@@ -308,7 +319,30 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
     }
   }
 
-  const busy = state === 'saving' || state === 'paying'
+  const busy = state === 'saving' || state === 'paying' || state === 'confirming'
+
+  // waiting for a transfer: check every few seconds for 10 minutes; the pass shows the moment it lands
+  useEffect(() => {
+    if (state !== 'confirming' || !waiting) return undefined
+    let live = true, timer = 0
+    const since = Date.now()
+    const tick = async () => {
+      const ok = await checkTicketPayment(waiting.reference)
+      if (!live) return
+      if (ok) {
+        emailPass(waiting.id)
+        setResult({ id: waiting.id, waitlist: false })
+        setState('done')
+        trackFeature('event.ticket_bought', { qty, late: true })
+        onDone?.({ id: waiting.id, status: 'interested', guest: !me, has_paid: true })
+        return
+      }
+      if (Date.now() - since < 10 * 60e3) timer = setTimeout(tick, 6000)
+      else setWaiting((w) => ({ ...w, slow: true }))
+    }
+    timer = setTimeout(tick, 4000)
+    return () => { live = false; clearTimeout(timer) }
+  }, [state, waiting?.id, waiting?.reference, me, qty, onDone]) // eslint-disable-line react-hooks/exhaustive-deps
   const unit = currentPrice(event)
   const total = unit * qty
 
@@ -363,6 +397,29 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
             </div>
           </div>
           {!me && !made && <JoinWanda email={guest.email.trim()} back={`/pass/${event.slug}`} title="Get your pass the moment you’re approved" />}
+        </div>
+      </div>
+    )
+  }
+
+  if (state === 'confirming' && waiting) {
+    const where = me ? 'in your Wanda account' : guest.email.trim() ? `by email (${guest.email.trim()})` : 'on this phone'
+    return (
+      <div className="er" role="dialog" aria-modal="true" aria-label="Confirming your payment" onClick={onClose}>
+        <div className="er-panel er-done" onClick={(e) => e.stopPropagation()}>
+          <button type="button" className="er-x" aria-label="Close" onClick={onClose}><DismissRegular /></button>
+          {waiting.slow ? <span className="er-burst" aria-hidden="true"><CheckmarkCircleFilled /></span> : <span className="er-wait" aria-hidden="true" />}
+          <h2>{waiting.slow ? 'Your place is held' : 'Confirming your payment'}</h2>
+          <p className="er-sub" role="status">
+            {waiting.slow
+              ? `We haven’t received the transfer yet. As soon as it lands, your pass is ready ${where}. You don’t need to pay again.`
+              : 'Bank transfers can take a few minutes. Keep this open, or come back later: your pass appears as soon as the money lands.'}
+          </p>
+          <p className="er-fine">Please don’t pay again for this ticket.</p>
+          <div className="er-done-actions">
+            <Link className="ui-btn ui-btn--primary" to={passPath(event.slug, me ? null : waiting.id)}><TicketDiagonalRegular /> Open my pass</Link>
+            <button type="button" className="ui-btn" onClick={onClose}>Close</button>
+          </div>
         </div>
       </div>
     )

@@ -339,14 +339,19 @@ export async function myEventPayout() {
 export async function buyTickets({ eventId, qty, answers, guest }) {
   const { checkout, reference, rsvp_id } = await payCall('checkout', { event_id: eventId, qty, answers, guest })
   await openCheckout(checkout)
-  // the webhook also confirms it, so a dropped connection here still ends with a valid pass
+  // cards confirm in seconds; a bank transfer can take minutes. If it hasn't landed yet the ticket
+  // is "pending" and the form keeps checking (the webhook confirms it too, even if they leave).
   for (let i = 0; i < 3; i++) {
-    try { const r = await payCall('confirm', { reference }, { auth: false }); return { rsvpId: r.rsvp_id || rsvp_id } } catch (e) {
-      if (i === 2) throw new Error(`${e.message}. If you were charged, your pass appears shortly.`, { cause: e })
-      await new Promise((r) => setTimeout(r, 1500))
-    }
+    const r = await checkTicketPayment(reference)
+    if (r) return { rsvpId: r || rsvp_id }
+    await new Promise((res) => setTimeout(res, 1500))
   }
-  return { rsvpId: rsvp_id }
+  return { rsvpId: rsvp_id, pending: true, reference }
+}
+
+/** Has this ticket's payment landed? The ticket's id when it has, null while it hasn't. */
+export async function checkTicketPayment(reference) {
+  try { const r = await payCall('confirm', { reference }, { auth: false }); return r.rsvp_id || true } catch { return null }
 }
 
 /** Email the access card for a fresh RSVP or ticket (the server checks it's new and sends once). */

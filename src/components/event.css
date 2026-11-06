@@ -389,3 +389,8 @@ body:has(.ed-bar) .ui-toast { bottom: calc(150px + env(safe-area-inset-bottom, 0
 .er-pw li::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--border-strong); }
 .er-pw li.ok { color: #15803d; background: rgba(22, 163, 74, 0.1); }
 .er-pw li.ok::before { content: '✓'; width: auto; height: auto; background: none; font-size: 0.8rem; font-weight: 700; }
+
+/* waiting for a bank transfer to land */
+.er-wait { display: block; width: 56px; height: 56px; margin: 6px auto 4px; border-radius: 50%; border: 4px solid var(--border); border-top-color: var(--wanda-gold); animation: er-spin 0.9s linear infinite; }
+@keyframes er-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .er-wait { animation-duration: 3s; } }

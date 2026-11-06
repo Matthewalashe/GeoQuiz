@@ -240,8 +240,8 @@ export default function EventPass() {
   }
   if (state === 'not_going') {
     return (
-      <EmptyState icon={<TicketDiagonalRegular />} title={pass?.status === 'pending' ? 'Payment not finished' : 'You don’t have a pass yet'} action={<Link to={`/pass/${slug}`} className="ui-btn ui-btn--primary">Go to the event</Link>}>
-        {pass?.status === 'pending' ? 'Finish paying on the event page and your pass appears here.' : 'RSVP on the event page and your pass appears here.'}
+      <EmptyState icon={<TicketDiagonalRegular />} title={pass?.status === 'pending' ? 'Waiting for your payment' : 'You don’t have a pass yet'} action={<Link to={`/pass/${slug}`} className="ui-btn ui-btn--primary">Go to the event</Link>}>
+        {pass?.status === 'pending' ? 'Paid by bank transfer? It can take a few minutes to land, and your pass appears here when it does. Please don’t pay again. If you didn’t finish paying, go back to the event page.' : 'RSVP on the event page and your pass appears here.'}
       </EmptyState>
     )
   }
