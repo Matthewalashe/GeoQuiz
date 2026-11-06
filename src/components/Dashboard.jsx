@@ -73,7 +73,6 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
       if (document.visibilityState !== 'visible') return
       supabase.auth.getSession().then(({ data: { session: s } }) => {
         if (s && !session) {
-          console.log('[Dashboard] Session found on resume')
           setSession(s)
           setLoading(false)
           getProfile(s.user.id).then((data) => { if (data) setProfile(data) }).catch(() => {})

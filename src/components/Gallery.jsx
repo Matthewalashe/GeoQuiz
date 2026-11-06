@@ -8,6 +8,7 @@ import {
   HeartRegular, Heart16Filled, DeleteRegular, AddRegular, DismissRegular,
   ChevronLeftRegular, ChevronRightRegular, PlayRegular, DocumentPdfRegular
 } from '@fluentui/react-icons'
+import { toast } from '../lib/share.js'
 
 function FullscreenLightbox({ items, startIndex, onClose }) {
   const [idx, setIdx] = useState(startIndex || 0)
@@ -159,7 +160,7 @@ export default function Gallery({ listingId, isOwner, session }) {
 
   const handleLike = async (e, postId) => {
     e.stopPropagation()
-    if (!session?.user?.id) return alert('Please login to like posts')
+    if (!session?.user?.id) return toast('Sign in to like posts')
     
     // Optimistic update
     const isLiked = userLikes.has(postId)

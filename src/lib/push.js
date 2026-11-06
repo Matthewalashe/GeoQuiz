@@ -272,7 +272,6 @@ export async function broadcastToBusinessUsers() {
         if (email) notifyBusinessEmail(email, biz.name).catch(() => {})
       } catch { /* skip this user, continue with others */ }
     }
-    console.log(`[Push] Broadcast sent to ${uniqueOwners.length} business users`)
   } catch (e) {
     console.warn('broadcastToBusinessUsers failed:', e.message)
   }

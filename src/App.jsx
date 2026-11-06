@@ -287,7 +287,6 @@ export default function App() {
 
     // Listen for ALL auth changes (login, signup, OAuth callback, token refresh)
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      console.log('[Auth]', event, session?.user?.email || 'no user')
       setSession(session)
       setAnalyticsToken(session?.access_token)
       if (session?.user) {

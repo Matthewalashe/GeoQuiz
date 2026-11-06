@@ -17,6 +17,7 @@ import {
   MapRegular, CameraRegular, BrainCircuitRegular, TargetRegular, GlobeRegular, PlayRegular, SettingsRegular,
   CalendarLtrRegular, FlashRegular, TrophyRegular, ArrowLeftRegular, ArrowRightRegular, ImageMultipleRegular, FireRegular, StarRegular,
 } from '@fluentui/react-icons'
+import { toast } from '../lib/share.js'
 
 const QUESTION_COUNTS = [10, 15, 20, 25, 30]
 const DIFFICULTIES = [
@@ -110,7 +111,7 @@ export default function CategorySelector({ session }) {
 
   function startGame() {
     trackFeature('games.quiz')
-    if (available.length < 5) { alert('Not enough questions.'); return }
+    if (available.length < 5) { toast('Not enough questions here yet. Try another region or category.'); return }
     navigate('/game', { state: { categories: selectedCats, difficulty, count: Math.min(questionCount, available.length), timer, region } })
   }
 
