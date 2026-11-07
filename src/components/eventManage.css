@@ -120,3 +120,9 @@
 .mg-slide input { width: 100%; accent-color: var(--text); }
 .mg-dp .mg-textbtn { margin-top: 0; }
 @media (max-width: 480px) { .mg-tabs { gap: 15px; } .mg-tabs button { font-size: 0.92rem; } }
+
+/* hand tags: who to print for */
+.mg-tags { display: grid; gap: 10px; margin: 4px 0 12px; padding: 14px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); }
+.mg-tags p { margin: 0; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.45; }
+.mg-tags p b { display: block; color: var(--text); font-size: 0.95rem; }
+.mg-tags-btns { display: flex; flex-wrap: wrap; gap: 8px; }

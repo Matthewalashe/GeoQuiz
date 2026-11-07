@@ -2,7 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowDownloadRegular, ArrowLeftRegular, CheckmarkRegular, CheckmarkStarburstFilled, ChevronDownRegular, ChevronRightRegular, CopyRegular,
-  EditRegular, ImageRegular, LinkRegular, OpenRegular, QrCodeRegular, ReceiptRegular, SearchRegular, ShareRegular,
+  EditRegular, ImageRegular, LinkRegular, OpenRegular, PrintRegular, QrCodeRegular, ReceiptRegular, SearchRegular, ShareRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { editImage } from '../lib/editImage.jsx'
@@ -12,6 +12,7 @@ import { copyText, shareLink, toast } from '../lib/share.js'
 import { openPrivateDoc } from '../lib/upload.js'
 import { openTopUp } from '../lib/topup.js'
 import { qrPng } from '../lib/qr.js'
+import { printHandTags } from '../lib/handTags.js'
 import { trackFeature } from '../lib/analytics.js'
 import { getPrices } from '../lib/plans.js'
 import {
@@ -176,6 +177,7 @@ function Guests({ event, rsvps, setRsvps, canAdmin, initialFilter, reload }) {
   const [open, setOpen] = useState(null)
   const [scanner, setScanner] = useState(false)
   const [scanResult, setScanResult] = useState(null)
+  const [tags, setTags] = useState(false) // the hand-tag printing choices
   const fields = Array.isArray(event.registration_fields) ? event.registration_fields : []
   const inApp = paysInApp(event)
   const list = rsvps.filter((r) => r.status === 'interested' || r.status === 'pending')
@@ -257,7 +259,25 @@ function Guests({ event, rsvps, setRsvps, canAdmin, initialFilter, reload }) {
       <div className="mg-guests-top">
         <label className="mg-search"><SearchRegular aria-hidden="true" /><input type="search" placeholder="Search guests" aria-label="Search guests by name, email or phone" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         <button type="button" className="ui-btn ui-btn--primary" onClick={() => { setScanResult(null); setScanner(true) }}><QrCodeRegular /> Scan passes</button>
+        <button type="button" className="ui-btn" aria-expanded={tags} onClick={() => setTags((v) => !v)}><PrintRegular /> Print tags</button>
       </div>
+      {tags && (
+        <div className="mg-tags">
+          <p><b>Hand tags</b> Paper wristbands with each guest’s name and a QR code to their pass. Ten to an A4 sheet: cut, wrap, stick.</p>
+          <div className="mg-tags-btns">
+            {[['checked', 'Checked-in guests'], ['going', 'Everyone going']].map(([k, label]) => {
+              const who = groups[k].filter(isIn)
+              return (
+                <button key={k} type="button" className="ui-btn" disabled={!who.length}
+                  onClick={() => { try { printHandTags(event, who.map((r) => ({ ...r, name: guestName(r) }))); trackFeature('event.hand_tags', { n: who.length }) } catch (e) { toast(e.message) } }}>
+                  {label} ({who.length})
+                </button>
+              )
+            })}
+            <button type="button" className="ui-btn" onClick={() => { try { printHandTags(event, [], { blanks: 10 }) } catch (e) { toast(e.message) } }}>10 blank tags</button>
+          </div>
+        </div>
+      )}
       <div className="mg-subtabs" role="tablist" aria-label="Filter guests">
         {tabs.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={filter === k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{l} <small>{groups[k].length}</small></button>)}
       </div>

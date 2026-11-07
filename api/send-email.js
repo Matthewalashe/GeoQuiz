@@ -266,6 +266,13 @@ function buildAccessCard(ev, rsvp, name, mode) {
     '<div style="text-align:center;padding:20px 0 6px">',
     '<a href="' + pass + '" style="display:inline-block;background:#F5C518;color:#0f1419;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px">Open my pass</a>',
     '</div>',
+    // what to do next, in three short lines
+    '<div style="background:#ffffff;border-radius:16px;border:1px solid #e5e7eb;padding:14px 20px;margin-top:14px;font-size:14px;line-height:1.6;color:#374151">',
+    '<p style="margin:0 0 6px;color:#0f1419;font-weight:700">What’s next</p>',
+    '<p style="margin:0">1. At the door, show the code above (on your phone or printed).</p>',
+    ev.premium ? '<p style="margin:0">2. <a href="' + SITE_URL + '/pass/' + ev.slug + '/dp" style="color:#0f1419;font-weight:700">Make your “I’m going” picture</a> and share it.</p>' : '',
+    '<p style="margin:0">' + (ev.premium ? '3' : '2') + '. <a href="' + SITE_URL + '/pass/' + ev.slug + '" style="color:#0f1419;font-weight:700">Add it to your calendar or invite friends</a>.</p>',
+    '</div>',
     // guests without an account: the one clear invitation to join (their pass moves into it)
     !rsvp.user_id && rsvp.guest_email ? joinBlock(rsvp.guest_email, '/pass/' + ev.slug + '/ticket?t=' + rsvp.id) :
       '<p style="text-align:center;margin:8px 0 0;font-size:13px"><a href="' + SITE_URL + '/dashboard?tab=events" style="color:#0f1419">See all my RSVPs</a> · <a href="' + SITE_URL + '/pass/' + ev.slug + '" style="color:#0f1419">Event page</a></p>',
@@ -290,7 +297,7 @@ async function sendAccessCard(req, res, body, mode) {
   if (!supabaseConfigured()) { res.status(500).json({ error: 'Server not configured' }); return; }
   var id = String(body.rsvpId || '');
   if (!/^[0-9a-f-]{36}$/i.test(id)) { res.status(400).json({ error: 'Bad RSVP' }); return; }
-  var cols = 'id,user_id,guest_name,guest_email,qty,status,approval_status,payment_status,created_at,updated_at,events(id,title,slug,start_date,start_time,venue_type,venue_name,venue_address,description,image_url,organizer_id';
+  var cols = 'id,user_id,guest_name,guest_email,qty,status,approval_status,payment_status,created_at,updated_at,events(id,title,slug,start_date,start_time,venue_type,venue_name,venue_address,description,image_url,organizer_id,premium';
   // pass_style arrives with the 18 October update; before that, ask without it
   var rows = await serviceRest('event_rsvps?id=eq.' + id + '&select=' + cols + ',pass_style)').catch(function () { return serviceRest('event_rsvps?id=eq.' + id + '&select=' + cols + ')'); });
   var rsvp = rows && rows[0];

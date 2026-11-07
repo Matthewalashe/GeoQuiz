@@ -45,7 +45,10 @@ export default async function handler(req, res) {
   try { raw = await rawBody(req) } catch { res.status(400).end(); return }
   if (!genuine(req, raw)) {
     // say why in the logs, never the secret itself
+    let ref = null
+    try { ref = String(JSON.parse(raw || '{}')?.data?.tx_ref || '').slice(0, 60) || null } catch { /* not JSON */ }
     console.warn('flutterwave-webhook: rejected', JSON.stringify({
+      reference: ref, // which payment it was about, so it can be checked by hand
       verifHash: req.headers['verif-hash'] ? `present, ${String(req.headers['verif-hash']).trim().length} chars` : 'missing',
       signature: req.headers['flutterwave-signature'] ? 'present' : 'missing',
       expectedLength: HASH.length,
@@ -63,7 +66,14 @@ export default async function handler(req, res) {
     if (!tx) { res.status(200).end(); return }
     if (reference.startsWith('wev_')) {
       // event ticket (settled to the organiser's bank); a ticket we can't match is logged, not retried
-      await markTicketPaid(tx).catch((e) => { if (!/^(Ticket not found|The amount|Payment )/.test(e.message)) throw e; console.error('ticket webhook', reference, e.message) })
+      const r = await markTicketPaid(tx).catch((e) => { if (!/^(Ticket not found|The amount|Payment )/.test(e.message)) throw e; console.error('ticket webhook', reference, e.message); return null })
+      // the pass by email too, for buyers who closed the page before the money landed (sent once:
+      // if the app already emailed it, this does nothing)
+      if (r?.id && !r.already) {
+        await fetch('https://visitnaija.online/api/send-email', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'rsvp_pass', to: 'guest', rsvpId: r.id }),
+        }).catch((e) => console.error('ticket webhook email', reference, e.message))
+      }
     } else if (reference.startsWith('wbk_')) {
       // a booking paid to its host (settled to their bank)
       await markBookingPaid(tx).catch((e) => { if (!/^(Booking not found|The amount|Payment )/.test(e.message)) throw e; console.error('booking webhook', reference, e.message) })
