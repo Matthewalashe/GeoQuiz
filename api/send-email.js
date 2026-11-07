@@ -231,6 +231,9 @@ export function joinBlock(email, back) {
   ].join('\n');
 }
 
+// the rest of Wanda, linked from transactional emails as one plain line
+var MORE_ON_WANDA = [['Explore places', '/explore'], ['Events', '/pass'], ['Create an event', '/pass/create'], ['Open a shop', '/list-your-business'], ['Book a service', '/handymen'], ['Play', '/play']];
+
 function buildAccessCard(ev, rsvp, name, mode) {
   var approved = mode === 'approved';
   var pass = SITE_URL + '/pass/' + ev.slug + '/ticket?t=' + rsvp.id;
@@ -276,9 +279,29 @@ function buildAccessCard(ev, rsvp, name, mode) {
     // guests without an account: the one clear invitation to join (their pass moves into it)
     !rsvp.user_id && rsvp.guest_email ? joinBlock(rsvp.guest_email, '/pass/' + ev.slug + '/ticket?t=' + rsvp.id) :
       '<p style="text-align:center;margin:8px 0 0;font-size:13px"><a href="' + SITE_URL + '/dashboard?tab=events" style="color:#0f1419">See all my RSVPs</a> · <a href="' + SITE_URL + '/pass/' + ev.slug + '" style="color:#0f1419">Event page</a></p>',
-    '<p style="text-align:center;color:#9ca3af;font-size:12px;margin:18px 0 0">Wanda · Experience Nigeria</p>',
+    // the rest of Wanda: one quiet line of plain links (promo blocks would send this to Promotions)
+    '<p style="text-align:center;margin:18px 0 0;font-size:13px;line-height:1.8;color:#6b7280">More on Wanda: ' + MORE_ON_WANDA.map(function (m) { return '<a href="' + SITE_URL + m[1] + '" style="color:#374151">' + m[0] + '</a>'; }).join(' · ') + '</p>',
+    '<p style="text-align:center;color:#9ca3af;font-size:12px;margin:10px 0 0">Wanda · Experience Nigeria</p>',
     '</div></body></html>'
   ].join('\n');
+  // a plain-text copy too: personal mail has one, and mail without it looks like bulk mail
+  var text = [
+    'Hi ' + name + ',',
+    '',
+    (approved ? 'Good news: the host approved your request.' : mode === 'paid' ? 'The organiser confirmed your payment.' : rsvp.payment_status === 'paid' ? 'Your ticket is confirmed.' : 'You’re on the list.') + ' Show the code on your pass at the door.',
+    '',
+    ev.title,
+    'When: ' + fmtWhen(ev),
+    'Where: ' + where,
+    (rsvp.qty > 1 ? 'Admits ' + rsvp.qty : 'Admit one') + ' · Pass ' + rsvp.id.slice(0, 8).toUpperCase(),
+    '',
+    'Your pass: ' + pass,
+    ev.premium ? 'Make your “I’m going” picture: ' + SITE_URL + '/pass/' + ev.slug + '/dp' : '',
+    '',
+    'More on Wanda: ' + MORE_ON_WANDA.map(function (m) { return m[0] + ' ' + SITE_URL + m[1]; }).join(' | '),
+    '',
+    'Wanda · Experience Nigeria'
+  ].join('\n').replace(/\n{3,}/g, '\n\n');
   var qr = qrcode(0, 'M');
   qr.addData(pass);
   qr.make();
@@ -286,6 +309,7 @@ function buildAccessCard(ev, rsvp, name, mode) {
   return {
     subject: 'You’re in: ' + ev.title,
     html: html,
+    text: text,
     attachments: [{ filename: 'pass.gif', content: gif, content_id: 'pass-qr', content_type: 'image/gif' }]
   };
 }
@@ -323,7 +347,7 @@ async function sendAccessCard(req, res, body, mode) {
     name = p && p[0] && (p[0].full_name || p[0].username);
   }
   var email = buildAccessCard(ev, rsvp, name || 'there', mode);
-  var result = await postResend({ from: FROM_EMAIL, to: [to], subject: email.subject, html: email.html, attachments: email.attachments });
+  var result = await postResend({ from: FROM_EMAIL, to: [to], reply_to: 'hello@visitnaija.online', subject: email.subject, html: email.html, text: email.text, attachments: email.attachments });
   if (result.ok) res.status(200).json({ success: true });
   else res.status(result.status || 500).json({ error: (result.data && result.data.message) || 'Failed' });
 }
