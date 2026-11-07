@@ -171,7 +171,7 @@ function Overview({ event, setEvent, rsvps, canAdmin, isOwner, payout, setPayout
 }
 
 // ── Guests ──
-function Guests({ event, rsvps, setRsvps, canAdmin, initialFilter, reload }) {
+function Guests({ event, rsvps, setRsvps, canAdmin, initialFilter, reload, onSeePremium }) {
   const [filter, setFilter] = useState(initialFilter || 'all')
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(null)
@@ -261,7 +261,13 @@ function Guests({ event, rsvps, setRsvps, canAdmin, initialFilter, reload }) {
         <button type="button" className="ui-btn ui-btn--primary" onClick={() => { setScanResult(null); setScanner(true) }}><QrCodeRegular /> Scan passes</button>
         <button type="button" className="ui-btn" aria-expanded={tags} onClick={() => setTags((v) => !v)}><PrintRegular /> Print tags</button>
       </div>
-      {tags && (
+      {tags && !event.premium && (
+        <div className="mg-tags">
+          <p><b>Hand tags are part of Premium</b> Paper wristbands with each guest’s name and a QR code to their pass, ten to an A4 sheet.</p>
+          <div className="mg-tags-btns"><button type="button" className="ui-btn ui-btn--primary" onClick={onSeePremium}>See Premium</button></div>
+        </div>
+      )}
+      {tags && event.premium && (
         <div className="mg-tags">
           <p><b>Hand tags</b> Paper wristbands with each guest’s name and a QR code to their pass. Ten to an A4 sheet: cut, wrap, stick.</p>
           <div className="mg-tags-btns">
@@ -334,6 +340,7 @@ const BENEFITS = [
   ['Message all your guests', 'Phone notification and email, up to 5 times.'],
   ['Your own short link', 'visitnaija.online/e/yourevent, in place of random letters.'],
   ['“I’m going” pictures', 'Guests add their photo and post it, with your artwork if you like.'],
+  ['Hand tags', 'Print paper wristbands with each guest’s name and a QR code to their pass.'],
 ]
 
 function CustomLink({ event, setEvent, disabled }) {
@@ -570,7 +577,7 @@ export default function EventManage() {
       <div className="mg-body">
         {!rsvps && tab !== 'team' && tab !== 'premium' ? <div className="ed-skel" style={{ height: 200, borderRadius: 12 }} aria-busy="true" />
           : tab === 'overview' ? <Overview event={event} setEvent={setEvent} rsvps={rsvps} canAdmin={canAdmin} isOwner={isOwner} payout={payout} setPayout={setPayout} sales={sales} go={go} />
-          : tab === 'guests' ? <Guests key={guestFilter} event={event} rsvps={rsvps} setRsvps={setRsvps} canAdmin={canAdmin} initialFilter={guestFilter} reload={() => loadGuests(event.id)} />
+          : tab === 'guests' ? <Guests key={guestFilter} event={event} rsvps={rsvps} setRsvps={setRsvps} canAdmin={canAdmin} initialFilter={guestFilter} reload={() => loadGuests(event.id)} onSeePremium={() => go('premium')} />
           : tab === 'responses' ? <EventResponses event={event} rsvps={rsvps} onSeePremium={() => go('premium')} />
           : tab === 'team' ? <TeamPanel event={event} isOwner={isOwner} me={uid} />
           : <Premium event={event} setEvent={setEvent} isOwner={isOwner} canAdmin={canAdmin} price={price} />}
