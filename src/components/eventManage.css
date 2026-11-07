@@ -126,3 +126,22 @@
 .mg-tags p { margin: 0; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.45; }
 .mg-tags p b { display: block; color: var(--text); font-size: 0.95rem; }
 .mg-tags-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* attendance sheet (AttendanceSheet.jsx) */
+.att { display: grid; gap: 12px; }
+.att-row { display: grid; gap: 6px; }
+.att-label { color: var(--text-secondary); font-size: 0.8rem; font-weight: 600; }
+.att-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.att-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: 0.85rem; font-weight: 500; cursor: pointer; }
+.att-chip.on { background: var(--text); border-color: var(--text); color: var(--bg); font-weight: 600; }
+.att-chip.fixed, .att-chip:disabled { cursor: default; opacity: 1; }
+.att-chip button { display: grid; place-items: center; width: 20px; height: 20px; margin-right: -4px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.2); color: inherit; font-size: 12px; cursor: pointer; }
+.att-add { display: flex; gap: 8px; }
+.att-add input { flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }
+.att-suggest { display: flex; flex-wrap: wrap; gap: 6px; }
+.att-suggest button { min-height: 30px; padding: 0 10px; border-radius: 999px; border: 1px dashed var(--border-strong); background: none; color: var(--text-secondary); font: inherit; font-size: 0.8rem; cursor: pointer; }
+.att-blanks input { width: 110px; min-height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }
+.att-sum { margin: 0; color: var(--text-secondary); font-size: 0.82rem; }
+.att-get { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.att-get .ui-btn { justify-content: center; }
+@media (max-width: 380px) { .att-get { grid-template-columns: 1fr 1fr; } }

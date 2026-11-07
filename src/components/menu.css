@@ -76,3 +76,20 @@ html, body { overscroll-behavior-x: none; }
 .header .header-logo { display: inline-flex; align-items: center; min-width: 34px; min-height: 34px; }
 .header .header-logo .header-logo-img { width: 34px; height: 34px; border-radius: 9px; object-fit: contain; }
 @media (min-width: 769px) { .header .header-logo { display: none; } }
+
+/* shorter phones (iPhone SE, small Androids): the profile becomes one row, rows and gaps a little
+   tighter, so even the longest menu (signed in, with CMS admin) fits. If a tiny screen still can't
+   fit it, the menu scrolls rather than hiding anything. */
+.menu-drawer.mx-drawer { overflow-y: auto; }
+@media (max-height: 760px) {
+  .mx-drawer .mx-me { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
+  .mx-drawer .mx-me .pi-img, .mx-drawer .mx-me .pi-initial { width: 42px !important; height: 42px !important; }
+  .mx-drawer .mx-me-text b { font-size: 1.02rem; }
+  .mx-drawer .mx-me-text small { font-size: 0.82rem; }
+  .mx-drawer .mx-me-text .mx-me-stats { margin-top: 0; }
+  .mx-drawer .mx-top { padding-top: 0; padding-bottom: 10px; }
+  .mx-drawer .mx-group { padding: 2px 0; }
+  .mx-drawer .mx-item { min-height: 32px; font-size: 0.98rem; gap: 16px; }
+  .mx-drawer .mx-ic svg { width: 22px; height: 22px; }
+  .menu-drawer.mx-drawer { padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+}

@@ -2,7 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowDownloadRegular, ArrowLeftRegular, CheckmarkRegular, CheckmarkStarburstFilled, ChevronDownRegular, ChevronRightRegular, CopyRegular,
-  EditRegular, ImageRegular, LinkRegular, OpenRegular, PrintRegular, QrCodeRegular, ReceiptRegular, SearchRegular, ShareRegular,
+  ClipboardTaskListLtrRegular, EditRegular, ImageRegular, LinkRegular, OpenRegular, PrintRegular, QrCodeRegular, ReceiptRegular, SearchRegular, ShareRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { editImage } from '../lib/editImage.jsx'
@@ -13,6 +13,7 @@ import { openPrivateDoc } from '../lib/upload.js'
 import { openTopUp } from '../lib/topup.js'
 import { qrPng } from '../lib/qr.js'
 import { printHandTags } from '../lib/handTags.js'
+import AttendanceSheet from './AttendanceSheet.jsx'
 import { trackFeature } from '../lib/analytics.js'
 import { getPrices } from '../lib/plans.js'
 import {
@@ -178,6 +179,7 @@ function Guests({ event, rsvps, setRsvps, canAdmin, initialFilter, reload, onSee
   const [scanner, setScanner] = useState(false)
   const [scanResult, setScanResult] = useState(null)
   const [tags, setTags] = useState(false) // the hand-tag printing choices
+  const [sheet, setSheet] = useState(false) // the attendance sheet
   const fields = Array.isArray(event.registration_fields) ? event.registration_fields : []
   const inApp = paysInApp(event)
   const list = rsvps.filter((r) => r.status === 'interested' || r.status === 'pending')
@@ -259,8 +261,21 @@ function Guests({ event, rsvps, setRsvps, canAdmin, initialFilter, reload, onSee
       <div className="mg-guests-top">
         <label className="mg-search"><SearchRegular aria-hidden="true" /><input type="search" placeholder="Search guests" aria-label="Search guests by name, email or phone" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         <button type="button" className="ui-btn ui-btn--primary" onClick={() => { setScanResult(null); setScanner(true) }}><QrCodeRegular /> Scan passes</button>
-        <button type="button" className="ui-btn" aria-expanded={tags} onClick={() => setTags((v) => !v)}><PrintRegular /> Print tags</button>
+        <button type="button" className="ui-btn" aria-expanded={tags} onClick={() => { setTags((v) => !v); setSheet(false) }}><PrintRegular /> Print tags</button>
+        <button type="button" className="ui-btn" aria-expanded={sheet} onClick={() => { setSheet((v) => !v); setTags(false) }}><ClipboardTaskListLtrRegular /> Attendance sheet</button>
       </div>
+      {sheet && !event.premium && (
+        <div className="mg-tags">
+          <p><b>Attendance sheets are part of Premium</b> S/N, names, phone numbers, emails, organisation and your own columns, filled with your guests or blank. Download as Excel, PDF, Word or JPEG.</p>
+          <div className="mg-tags-btns"><button type="button" className="ui-btn ui-btn--primary" onClick={onSeePremium}>See Premium</button></div>
+        </div>
+      )}
+      {sheet && event.premium && (
+        <div className="mg-tags">
+          <p><b>Attendance sheet</b> The sheet for registering guests at the door.</p>
+          <AttendanceSheet event={event} rsvps={rsvps} />
+        </div>
+      )}
       {tags && !event.premium && (
         <div className="mg-tags">
           <p><b>Hand tags are part of Premium</b> Paper wristbands with each guest’s name and a QR code to their pass, ten to an A4 sheet.</p>
@@ -341,6 +356,7 @@ const BENEFITS = [
   ['Your own short link', 'visitnaija.online/e/yourevent, in place of random letters.'],
   ['“I’m going” pictures', 'Guests add their photo and post it, with your artwork if you like.'],
   ['Hand tags', 'Print paper wristbands with each guest’s name and a QR code to their pass.'],
+  ['Attendance sheet', 'S/N, names, phones, emails, organisation and your own columns. Excel, PDF, Word or JPEG.'],
 ]
 
 function CustomLink({ event, setEvent, disabled }) {

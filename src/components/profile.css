@@ -5,7 +5,7 @@
 .pf-top { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 12px; padding: 6px 8px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); }
 .pf-top > div { display: grid; line-height: 1.2; }
 .pf-top small { color: var(--text-secondary); }
-.pf-cover { height: clamp(120px, 28vw, 200px); background: radial-gradient(120% 140% at 85% 0%, rgba(245, 197, 24, 0.55), transparent 60%), linear-gradient(135deg, #F7EFD6, #EFE4C4); background-position: center; background-size: cover; background-repeat: no-repeat; }
+.pf-cover { height: clamp(120px, 28vw, 200px); background-color: var(--surface-container); background: radial-gradient(120% 140% at 85% 0%, rgba(245, 197, 24, 0.55), transparent 60%), linear-gradient(135deg, #F7EFD6, #EFE4C4); background-position: center; background-size: cover; background-repeat: no-repeat; }
 [data-theme="dark"] .pf-cover:not([style*="url"]) { background: radial-gradient(120% 140% at 85% 0%, rgba(245, 197, 24, 0.35), transparent 60%), #1C2126; }
 .pf-body { padding: 0 16px; }
 .pf-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: -44px; }
@@ -87,3 +87,6 @@
 .pe-field input:focus, .pe-field textarea:focus { outline: none; }
 .pe-field em { color: var(--text-secondary); font-style: normal; font-size: 0.78rem; }
 .pe-err { margin: 0; padding: 10px 14px; border-radius: 12px; background: rgba(185, 28, 28, 0.1); color: #b91c1c; font-weight: 700; }
+
+/* a cover photo that's slow or fails shows a soft colour, never a blank white gap */
+.pf-cover[style*="url"] { background-color: var(--surface-container); }

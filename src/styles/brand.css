@@ -231,8 +231,14 @@ html, body { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
-.up-name { display: inline-flex; align-items: center; min-height: 28px; }
-.up-head a, .up-who a { min-height: 24px; display: inline-flex; align-items: center; }
+/* post headers: name and @handle sit tight together like X; the links keep a big tap area through an
+   invisible halo that doesn't push the lines apart */
+.up-head { align-items: flex-start; }
+.up-head > a:first-child { flex: none; margin-top: 2px; }
+.up-who { gap: 0; padding-top: 1px; }
+.up-who a.up-name, .up-who .up-sub a { position: relative; min-height: 0; line-height: 1.3; }
+.up-who a.up-name::after, .up-who .up-sub a::after { content: ''; position: absolute; inset: -7px -6px; }
+.up-sub { line-height: 1.3; }
 .disc-checkin-btn { min-height: 40px; }
 .user-signout-btn .user-nav-label, .user-signout-btn { color: #b91c1c; }
 .pp2-toggle, .mg-view, .mg-textbtn, .fl-text { min-height: 32px; display: inline-flex; align-items: center; }
@@ -252,8 +258,7 @@ h1.pf-name .pf-verified, a.up-name .up-verified { margin: 0 0 0 2px; }
 h1.pf-name .team-badge, a.up-name .team-badge { margin-left: 2px; }
 
 /* Tap targets found in the 5 November audit: post names and times, Show more, Forgot password, See all */
-a.up-name, .up-sub a { display: inline-flex; align-items: center; min-height: 32px; }
-.up-sub a { padding: 0 8px; margin: 0 -8px; }
+a.up-name, .up-sub a { display: inline-flex; align-items: center; }
 .up-more { min-height: 36px; }
 .auth-link-btn { display: inline-flex; align-items: center; min-height: 36px; }
 .ho-sec-head a { display: inline-flex; align-items: center; min-height: 36px; }
