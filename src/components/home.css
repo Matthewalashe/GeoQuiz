@@ -236,4 +236,20 @@
 .ho-fab:hover { transform: scale(1.05); }
 .ho-fab:active { transform: scale(0.95); }
 .ho-fab svg { width: 26px; height: 26px; }
+button.ho-fab { border: 0; cursor: pointer; padding: 0; -webkit-tap-highlight-color: transparent; }
+.ho-fab.open { z-index: 1002; }
+.ho-fab-scrim { position: fixed; inset: 0; z-index: 1000; background: rgba(15, 20, 25, 0.62); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+.ho-fab-scrim.open { opacity: 1; pointer-events: auto; }
+.ho-fab-menu { position: fixed; z-index: 1001; right: 16px; bottom: calc(84px + 58px + 14px + env(safe-area-inset-bottom)); display: grid; gap: 14px; justify-items: end; pointer-events: none; }
+.ho-fab-menu.open { pointer-events: auto; }
+.ho-fab-opt { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: #fff; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  opacity: 0; transform: translateY(16px) scale(0.9); transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2); transition-delay: calc(var(--i) * 30ms); }
+.ho-fab-menu.open .ho-fab-opt { opacity: 1; transform: none; }
+.ho-fab-label { padding: 8px 14px; border-radius: 12px; background: var(--bg); color: var(--text); font-size: 0.95rem; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22); }
+.ho-fab-mini { display: grid; place-items: center; width: 50px; height: 50px; margin-right: 4px; border-radius: 50%; background: var(--wanda-gold); color: #0f1419; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28); transition: transform 0.15s ease; }
+.ho-fab-mini svg { width: 23px; height: 23px; }
+.ho-fab-opt:active .ho-fab-mini { transform: scale(0.94); }
+.ho-fab-opt:focus-visible .ho-fab-mini { outline: 2px solid #fff; outline-offset: 2px; }
+@media (min-width: 1024px) { .ho-fab-menu { bottom: calc(28px + 58px + 14px); right: max(28px, calc((100vw - 1180px) / 2)); } }
+@media (prefers-reduced-motion: reduce) { .ho-fab-opt, .ho-fab-scrim { transition: none; } }
 @media (min-width: 1024px) { .ho-fab { bottom: 28px; right: max(28px, calc((100vw - 1180px) / 2)); } }

@@ -152,8 +152,13 @@ export default function App() {
   useEffect(() => {
     if (!session?.user?.id) return
     let live = true
-    getUnreadMsgCount().then((n) => { if (live) setUnreadMsgs(n || 0) }).catch(() => {})
-    return () => { live = false }
+    const me = session.user.id
+    const refresh = () => getUnreadMsgCount(me).then((n) => { if (live) setUnreadMsgs(n || 0) }).catch(() => {})
+    refresh()
+    // a new message arrives, or a chat is read: the count follows
+    window.addEventListener('wanda:messages-changed', refresh)
+    window.addEventListener('wanda:messages-read', refresh)
+    return () => { live = false; window.removeEventListener('wanda:messages-changed', refresh); window.removeEventListener('wanda:messages-read', refresh) }
   }, [session?.user?.id, location.pathname])
   const [authReady, setAuthReady] = useState(false)
   const [walletTab, setWalletTab] = useState(null) // null = closed, 'coins' | 'naira'

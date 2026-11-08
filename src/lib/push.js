@@ -13,6 +13,7 @@ export async function getNotifications(limit = 50) {
   const { data } = await supabase
     .from('notifications')
     .select('*')
+    .neq('type', 'message') // chats live in Messages, with their own count
     .order('created_at', { ascending: false })
     .limit(limit)
   return data || []
@@ -25,6 +26,7 @@ export async function getUnreadCount() {
     .from('notifications')
     .select('*', { count: 'exact', head: true })
     .eq('read', false)
+    .neq('type', 'message') // messages are counted on the Messages icon
   return count || 0
 }
 
@@ -291,7 +293,14 @@ export function subscribeToNotifications(userId, onNew) {
         if (onNew) onNew(payload.new)
         // Also show browser notification
         showBrowserNotification(payload.new.title, payload.new.body, payload.new.icon)
+        if (payload.new?.type === 'message') window.dispatchEvent(new Event('wanda:messages-changed'))
       }
+    )
+    // a chat's alert is refreshed (not re-added) by each new message: the Messages count updates
+    .on(
+      'postgres_changes',
+      { event: 'UPDATE', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
+      (payload) => { if (payload.new?.type === 'message' && !payload.new.read) window.dispatchEvent(new Event('wanda:messages-changed')) }
     )
     .subscribe()
   return channel

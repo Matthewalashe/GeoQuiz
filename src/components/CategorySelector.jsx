@@ -58,6 +58,8 @@ export default function CategorySelector({ session }) {
   const [progress, setProgress] = useState([])
   const [dailyResult, setDailyResult] = useState(null)
   const [userRank, setUserRank] = useState(null)
+  // the account's streak, or this phone's if it's further along (it counts even where the server's can't)
+  const streakDays = Math.max(streak?.current_streak || 0, xpNow.streakDays || 0)
   const userId = session?.user?.id
   const available = getQuestionsByRegion(region, selectedCats, difficulty)
   const album = { have: cardCount(), all: POSTCARDS.length }
@@ -207,7 +209,7 @@ export default function CategorySelector({ session }) {
       {userId ? (
         <div className="pz-stats">
           <button type="button" className="pz-stat pz-stat--coins" onClick={() => openTopUp('coins')} title="Get coins"><CoinIcon /><b>{(wallet?.coins ?? 0).toLocaleString('en-NG')}</b><small>coins</small></button>
-          <a href="#rewards" className="pz-stat"><FireRegular /><b>{streak?.current_streak ?? xpNow.streakDays ?? 0}</b><small>day streak</small></a>
+          <a href="#rewards" className="pz-stat"><FireRegular /><b>{streakDays}</b><small>day streak</small></a>
           <Link to="/leaderboard" className="pz-stat"><StarRegular /><b>{(xpNow.totalXP || 0).toLocaleString('en-NG')}</b><small>XP</small></Link>
           <Link to="/leaderboard" className="pz-stat"><TrophyRegular /><b>{userRank?.rank ? `#${userRank.rank}` : '-'}</b><small>rank</small></Link>
         </div>
@@ -218,7 +220,7 @@ export default function CategorySelector({ session }) {
         <p className="pz-bonus">Daily login bonus: <Coins n={dailyResult.daily_coins.amount} sign="+" /></p>
       )}
 
-      <DailyRewards streak={streak?.current_streak} />
+      <DailyRewards streak={streakDays} />
 
       <button type="button" className="pz-daily" onClick={startDaily}>
         <span className="pz-daily-date" aria-hidden="true"><b>{new Date().getDate()}</b><small>{new Date().toLocaleDateString('en-NG', { month: 'short' })}</small></span>

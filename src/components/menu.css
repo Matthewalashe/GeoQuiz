@@ -60,36 +60,27 @@ html, body { overscroll-behavior-x: none; }
 .header .header-right .header-badge { top: -1px; right: -3px; }
 .mx-ic svg { width: 26px; height: 26px; }
 
-/* the whole menu fits the screen, no scrolling: rows, gaps and the header scale with its height
-   (15 rows at most: you, discover, business and the settings group, plus CMS for admins) */
-.menu-drawer.mx-drawer { overflow: hidden; }
-.mx-drawer .mx-item { min-height: clamp(36px, calc((100dvh - 210px) / 15), 54px); font-size: clamp(0.98rem, 2.1dvh, 1.12rem); }
-.mx-drawer .mx-group { padding: clamp(2px, 0.7dvh, 8px) 0; }
-.mx-drawer .mx-top { padding-bottom: clamp(8px, 1.6dvh, 16px); }
-.mx-drawer .mx-me { gap: clamp(6px, 1.2dvh, 12px); }
-@media (max-height: 700px) {
-  .mx-drawer .mx-me .pi-img, .mx-drawer .mx-me .pi-initial { width: 38px !important; height: 38px !important; }
-  .mx-drawer .mx-me-text .mx-me-stats { margin-top: 2px; }
-  .mx-drawer .mx-guest small { display: none; }
-}
+/* the whole menu always fits the screen and never scrolls: the rows are flex children of the drawer
+   and share whatever height there is (up to 48px each), so any phone, any browser bar, any font
+   setting fits. Groups keep their hairline under their last row. */
+.menu-drawer.mx-drawer { overflow: hidden; padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+.mx-drawer .mx-top { flex: none; padding: 0 20px clamp(8px, 1.4dvh, 14px); }
+.mx-drawer .mx-me { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
+.mx-drawer .mx-me .pi-img, .mx-drawer .mx-me .pi-initial { width: 44px !important; height: 44px !important; }
+.mx-drawer .mx-me-text b { font-size: 1.02rem; }
+.mx-drawer .mx-me-text small { font-size: 0.84rem; }
+.mx-drawer .mx-me-text .mx-me-stats { margin-top: 0; }
+.mx-drawer .mx-group { display: contents; }
+.mx-drawer .mx-item { flex: 1 1 0; min-height: 0; max-height: 48px; gap: 16px; font-size: 1rem; overflow: hidden; }
+.mx-drawer .mx-group > .mx-item:last-child { border-bottom: 1px solid var(--border); }
+.mx-drawer .mx-group--end > .mx-item:last-child { border-bottom: 0; }
+.mx-drawer .mx-group--end > .mx-item:first-child { margin-top: auto; }
+.mx-drawer .mx-ic { width: 24px; }
+.mx-drawer .mx-ic svg { width: 22px; height: 22px; }
+.mx-drawer .mx-guest small { font-size: 0.84rem; }
+@media (max-height: 640px) { .mx-drawer .mx-item { font-size: 0.94rem; } .mx-drawer .mx-guest small { display: none; } }
 /* the Wanda logo matches the icons and avatar on the right: 34px */
 .header .header-logo { display: inline-flex; align-items: center; min-width: 34px; min-height: 34px; }
 .header .header-logo .header-logo-img { width: 34px; height: 34px; border-radius: 9px; object-fit: contain; }
 @media (min-width: 769px) { .header .header-logo { display: none; } }
 
-/* shorter phones (iPhone SE, small Androids): the profile becomes one row, rows and gaps a little
-   tighter, so even the longest menu (signed in, with CMS admin) fits. If a tiny screen still can't
-   fit it, the menu scrolls rather than hiding anything. */
-.menu-drawer.mx-drawer { overflow-y: auto; }
-@media (max-height: 760px) {
-  .mx-drawer .mx-me { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
-  .mx-drawer .mx-me .pi-img, .mx-drawer .mx-me .pi-initial { width: 42px !important; height: 42px !important; }
-  .mx-drawer .mx-me-text b { font-size: 1.02rem; }
-  .mx-drawer .mx-me-text small { font-size: 0.82rem; }
-  .mx-drawer .mx-me-text .mx-me-stats { margin-top: 0; }
-  .mx-drawer .mx-top { padding-top: 0; padding-bottom: 10px; }
-  .mx-drawer .mx-group { padding: 2px 0; }
-  .mx-drawer .mx-item { min-height: 32px; font-size: 0.98rem; gap: 16px; }
-  .mx-drawer .mx-ic svg { width: 22px; height: 22px; }
-  .menu-drawer.mx-drawer { padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
-}

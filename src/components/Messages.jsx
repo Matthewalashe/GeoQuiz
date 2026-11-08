@@ -91,7 +91,9 @@ export default function Messages({ session }) {
   useEffect(() => {
     if (!me) return
     const sub = subscribeToInbox(me, load)
-    return () => sub.unsubscribe()
+    // a chat you just read stops showing as unread here
+    window.addEventListener('wanda:messages-read', load)
+    return () => { sub.unsubscribe(); window.removeEventListener('wanda:messages-read', load) }
   }, [me, load])
 
   if (!session) {

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { ArrowLeftRegular, SendFilled, EmojiRegular, CheckmarkStarburstFilled, StoreMicrosoftRegular, PaymentRegular, ArrowClockwiseRegular, StickerRegular } from '@fluentui/react-icons'
 import MediaPicker, { MediaView } from './MediaPicker.jsx'
@@ -55,10 +55,17 @@ export default function ChatView({ conversationId, session, embedded = false }) 
   const typingChannel = useRef(null)
   const typingDebounce = useRef(null)
 
-  const scrollDown = (smooth) => requestAnimationFrame(() => {
-    const el = listRef.current
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' })
-  })
+  // a chat opens at the latest message and stays pinned there while pictures, GIFs and stickers load,
+  // unless you've scrolled up to read older ones
+  const pinned = useRef(true)
+  const scrollDown = (smooth) => {
+    pinned.current = true
+    const go = () => { const el = listRef.current; if (el) el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }) }
+    requestAnimationFrame(() => { go(); if (!smooth) setTimeout(go, 120) })
+  }
+  const keepPinned = () => { const el = listRef.current; if (el && pinned.current) el.scrollTop = el.scrollHeight }
+  const onListScroll = () => { const el = listRef.current; if (el) pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80 }
+  useLayoutEffect(() => { if (loaded) keepPinned() }, [loaded, messages.length])
 
   // load the conversation
   useEffect(() => {
@@ -181,7 +188,7 @@ export default function ChatView({ conversationId, session, embedded = false }) 
         </div>
       )}
 
-      <div className="cv-msgs" ref={listRef}>
+      <div className="cv-msgs" ref={listRef} onScroll={onListScroll} onLoadCapture={keepPinned}>
         {loaded && messages.length === 0 && (
           <div className="cv-empty">
             <b>Say hello to {name}</b>

@@ -2,7 +2,8 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowDownloadRegular, ArrowLeftRegular, CheckmarkRegular, CheckmarkStarburstFilled, ChevronDownRegular, ChevronRightRegular, CopyRegular,
-  ClipboardTaskListLtrRegular, EditRegular, ImageRegular, LinkRegular, OpenRegular, PrintRegular, QrCodeRegular, ReceiptRegular, SearchRegular, ShareRegular,
+  ClipboardTaskListLtrRegular, DataBarVerticalRegular, DismissRegular, EditRegular, ImageRegular, LinkRegular, LockClosedRegular, MegaphoneRegular,
+  OpenRegular, PeopleTeamRegular, PrintRegular, QrCodeRegular, ReceiptRegular, SearchRegular, ShareRegular, StarRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { editImage } from '../lib/editImage.jsx'
@@ -27,6 +28,7 @@ import { AnswerValue } from './FormFile.jsx'
 import { EmptyState } from './ui/index.jsx'
 import { drawDp } from '../lib/eventDp.js'
 import './event.css'
+import './WalletSheet.css'
 import './eventManage.css'
 
 const PassScanner = lazy(() => import('./PassScanner.jsx'))
@@ -50,6 +52,53 @@ function exportGuests(event, rsvps) {
   const a = Object.assign(document.createElement('a'), { href: url, download: `${event.slug}-guests.csv` })
   document.body.appendChild(a); a.click(); a.remove()
   URL.revokeObjectURL(url)
+}
+
+/** A sheet over the page (hand tags, attendance sheet, Premium locks). */
+function Sheet({ title, onClose, children }) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <div className="wt-backdrop mg-sheet-back" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="wt-sheet mg-sheet" role="dialog" aria-modal="true" aria-label={title}>
+        <header><h2>{title}</h2><button type="button" className="wt-x" onClick={onClose} aria-label="Close"><DismissRegular /></button></header>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/** A Premium tool that's locked: what it does, and the way to Premium. */
+function Locked({ what, onSeePremium }) {
+  return (
+    <div className="mg-locked">
+      <p>{what}</p>
+      <button type="button" className="ui-btn ui-btn--gold" onClick={onSeePremium}><StarRegular /> See Premium</button>
+    </div>
+  )
+}
+
+/** Check in, undo and approve, shared by the guest list and the door. */
+function useGuestActions(setRsvps) {
+  const patch = useCallback((id, p) => setRsvps((all) => all.map((x) => (x.id === id ? { ...x, ...p } : x))), [setRsvps])
+  const checkIn = useCallback(async (id, undo = false) => {
+    try {
+      const r = await checkInGuest(id, undo)
+      toast(undo ? 'Check-in undone' : r.already ? 'Already checked in' : 'Checked in')
+      patch(id, { checked_in_at: r.checked_in_at })
+    } catch (e) { toast(e.message) }
+  }, [patch])
+  const review = useCallback(async (r, decision) => {
+    try {
+      await reviewRsvp(r.id, decision)
+      patch(r.id, { approval_status: decision })
+      toast(decision === 'approved' ? 'Approved. We’ve emailed their pass.' : 'Request declined')
+    } catch (e) { toast(e.message) }
+  }, [patch])
+  return { patch, checkIn, review }
 }
 
 function Row({ icon, title, sub, onClick, to, href, tone }) {
@@ -120,22 +169,30 @@ function Overview({ event, setEvent, rsvps, canAdmin, isOwner, payout, setPayout
     navigate('/dashboard?tab=events', { replace: true })
   }
 
+  const responses = rsvps.filter((r) => r.status !== 'not_interested').length
+  const pct = event.max_capacity > 0 ? Math.min(100, (going / event.max_capacity) * 100) : 0
+
   return (
     <div className="mg-stack">
-      <dl className="mg-stats">
-        <div><dt>Going</dt><dd>{going}{event.max_capacity ? <small> of {event.max_capacity}</small> : null}</dd></div>
-        <div><dt>Checked in</dt><dd>{checked}</dd></div>
-        <div><dt>Requests</dt><dd>{asking}</dd></div>
-        {inApp ? <div><dt>Your earnings</dt><dd>{naira(revenue)}</dd></div> : <div><dt>Responses</dt><dd>{rsvps.filter((r) => r.status !== 'not_interested').length}</dd></div>}
-      </dl>
-      {event.max_capacity > 0 && <div className="mg-cap" role="progressbar" aria-valuemin={0} aria-valuemax={event.max_capacity} aria-valuenow={going} aria-label="Places taken"><i style={{ width: `${Math.min(100, (going / event.max_capacity) * 100)}%` }} /></div>}
+      <section className="mg-hero" aria-label="At a glance">
+        <div className="mg-hero-main">
+          <span className="mg-hero-label">Going</span>
+          <b className="mg-hero-num">{going.toLocaleString('en-NG')}{event.max_capacity ? <small> / {event.max_capacity.toLocaleString('en-NG')}</small> : null}</b>
+          {event.max_capacity > 0 && <div className="mg-cap" role="progressbar" aria-valuemin={0} aria-valuemax={event.max_capacity} aria-valuenow={going} aria-label="Places taken"><i style={{ width: `${pct}%` }} /></div>}
+        </div>
+        <dl className="mg-hero-row">
+          <div><dt>Checked in</dt><dd>{checked}</dd></div>
+          <div><dt>Requests</dt><dd>{asking}</dd></div>
+          {inApp ? <div><dt>Earnings</dt><dd>{naira(revenue)}</dd></div> : <div><dt>Responses</dt><dd>{responses}</dd></div>}
+        </dl>
+      </section>
 
       {(asking > 0 || confirm > 0 || needBank) && canAdmin && (
         <section>
           <h2>Needs your attention</h2>
-          <div className="mg-rows">
-            {asking > 0 && <Row title={`${asking} ${asking === 1 ? 'request' : 'requests'} to review`} sub="Approve or decline each guest" onClick={() => go('guests', 'requests')} />}
-            {confirm > 0 && <Row title={`${confirm} ${confirm === 1 ? 'payment' : 'payments'} to confirm`} sub="Check your bank, then confirm" onClick={() => go('guests', 'payments')} />}
+          <div className="mg-alerts">
+            {asking > 0 && <button type="button" className="mg-alert" onClick={() => go('guests', 'requests')}><b>{asking}</b><span>{asking === 1 ? 'request' : 'requests'} to review</span><ChevronRightRegular aria-hidden="true" /></button>}
+            {confirm > 0 && <button type="button" className="mg-alert" onClick={() => go('guests', 'payments')}><b>{confirm}</b><span>{confirm === 1 ? 'payment' : 'payments'} to confirm</span><ChevronRightRegular aria-hidden="true" /></button>}
           </div>
           {needBank && <div className="mg-bank"><h3>Connect your bank to sell tickets</h3><p>People can’t buy tickets until you add the account Flutterwave pays into.</p><EventPayoutSetup commission={sales.commission} onConnected={setPayout} /></div>}
         </section>
@@ -147,10 +204,11 @@ function Overview({ event, setEvent, rsvps, canAdmin, isOwner, payout, setPayout
           <span>{link.replace('https://', '')}</span>
           <button type="button" className="ui-btn" onClick={() => copyText(link, 'Link copied')}><CopyRegular /> Copy</button>
         </div>
-        <div className="mg-rows">
-          <Row icon={<ShareRegular />} title="Share event" onClick={share} />
-          <Row icon={<CopyRegular />} title="Copy invite" sub="The date, place and link, ready for your groups" onClick={copyInvite} />
-          <Row icon={<QrCodeRegular />} title="Download QR code" sub="For flyers and screens at the venue" onClick={saveQr} />
+        <div className="mg-quick">
+          <button type="button" onClick={share}><i><ShareRegular /></i><span>Share</span></button>
+          <button type="button" onClick={copyInvite}><i><CopyRegular /></i><span>Invite</span></button>
+          <button type="button" onClick={saveQr}><i><QrCodeRegular /></i><span>QR code</span></button>
+          <button type="button" onClick={() => go('door')}><i><PeopleTeamRegular /></i><span>Check-in</span></button>
         </div>
       </section>
 
@@ -172,14 +230,11 @@ function Overview({ event, setEvent, rsvps, canAdmin, isOwner, payout, setPayout
 }
 
 // ── Guests ──
-function Guests({ event, rsvps, setRsvps, canAdmin, initialFilter, reload, onSeePremium }) {
+function Guests({ event, rsvps, setRsvps, canAdmin, initialFilter, onDoor }) {
   const [filter, setFilter] = useState(initialFilter || 'all')
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(null)
-  const [scanner, setScanner] = useState(false)
-  const [scanResult, setScanResult] = useState(null)
-  const [tags, setTags] = useState(false) // the hand-tag printing choices
-  const [sheet, setSheet] = useState(false) // the attendance sheet
+  const { patch, checkIn, review } = useGuestActions(setRsvps)
   const fields = Array.isArray(event.registration_fields) ? event.registration_fields : []
   const inApp = paysInApp(event)
   const list = rsvps.filter((r) => r.status === 'interested' || r.status === 'pending')
@@ -193,22 +248,6 @@ function Guests({ event, rsvps, setRsvps, canAdmin, initialFilter, reload, onSee
   const tabs = [['all', 'All'], ['going', 'Going'], ...(groups.requests.length || event.require_approval ? [['requests', 'Requests']] : []), ['checked', 'Checked in'], ...(groups.payments.length ? [['payments', 'To confirm']] : [])]
   const term = q.trim().toLowerCase()
   const shown = (groups[filter] || list).filter((r) => !term || [guestName(r), r.guest_email, r.guest_phone, r.profiles?.username].join(' ').toLowerCase().includes(term))
-  const patch = (id, p) => setRsvps((all) => all.map((x) => (x.id === id ? { ...x, ...p } : x)))
-
-  async function checkIn(id, undo = false) {
-    try {
-      const r = await checkInGuest(id, undo)
-      toast(undo ? 'Check-in undone' : r.already ? 'Already checked in' : 'Checked in')
-      patch(id, { checked_in_at: r.checked_in_at })
-    } catch (e) { toast(e.message) }
-  }
-  async function review(r, decision) {
-    try {
-      await reviewRsvp(r.id, decision)
-      patch(r.id, { approval_status: decision })
-      toast(decision === 'approved' ? 'Approved. We’ve emailed their pass.' : 'Request declined')
-    } catch (e) { toast(e.message) }
-  }
   async function openReceipt(value) {
     const tab = window.open('', '_blank')
     try { const url = await openPrivateDoc(value); if (tab) tab.location.href = url; else window.location.href = url } catch (e) { tab?.close(); toast(e.message) }
@@ -223,30 +262,6 @@ function Guests({ event, rsvps, setRsvps, canAdmin, initialFilter, reload, onSee
     }
     toast(received ? 'Payment confirmed. We’ve sent them their pass.' : 'Marked as not received. They’ve been told.')
   }
-  // one scan at the door: look the pass up, check valid guests in straight away, explain anything else
-  async function doorScan(id) {
-    const t = await getTicket(id)
-    const row = rsvps.find((r) => r.id === id)
-    const p = t && t.event_id === event.id ? { ...row, ...t } : row ? { ...row, name: guestName(row) } : null
-    const at = Date.now()
-    const timeOf = (iso) => new Date(iso).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })
-    if (!p) { setScanResult({ at, tone: 'bad', title: 'Not on your guest list', sub: 'This pass is for another event or was removed.' }); return }
-    const who = `${p.name || 'Guest'}${p.qty > 1 ? ` · admits ${p.qty}` : ''}`
-    if (p.status !== 'interested') { setScanResult({ at, tone: 'bad', title: `${p.name || 'This guest'} isn’t going`, sub: p.status === 'pending' ? 'Their payment didn’t go through.' : 'They changed their RSVP.' }); return }
-    if (p.approval_status === 'declined') { setScanResult({ at, tone: 'bad', title: `${p.name} was declined`, sub: 'This request was turned down.' }); return }
-    if (p.approval_status === 'pending') {
-      setScanResult({ at, tone: 'warn', title: `${p.name} is waiting for approval`, sub: canAdmin ? 'Approve to let them in.' : 'Ask the organiser or a co-admin to approve them.', action: canAdmin ? { label: 'Approve and check in', run: async () => { await review(p, 'approved'); doorScan(id) } } : undefined })
-      return
-    }
-    const unpaid = !event.is_free && p.payment_status !== 'paid' && !p.organizer_confirmed
-    if (p.checked_in_at) { setScanResult({ at, tone: 'warn', title: `Already checked in at ${timeOf(p.checked_in_at)}`, sub: who }); return }
-    try {
-      const r = await checkInGuest(id)
-      patch(id, { checked_in_at: r.checked_in_at })
-      setScanResult({ at, tone: unpaid ? 'warn' : 'ok', title: `Welcome, ${who}`, sub: unpaid ? (p.has_paid ? 'Checked in. They say they’ve paid: confirm it later.' : 'Checked in, but not paid yet.') : event.is_free ? 'Checked in' : 'Checked in · paid' })
-    } catch (e) { setScanResult({ at, tone: 'bad', title: e.message }) }
-  }
-
   const stateOf = (r) => {
     if (isAsking(r)) return r.waitlist ? 'Waitlist' : 'Request'
     if (r.approval_status === 'declined') return 'Declined'
@@ -260,45 +275,8 @@ function Guests({ event, rsvps, setRsvps, canAdmin, initialFilter, reload, onSee
     <div className="mg-guests">
       <div className="mg-guests-top">
         <label className="mg-search"><SearchRegular aria-hidden="true" /><input type="search" placeholder="Search guests" aria-label="Search guests by name, email or phone" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-        <button type="button" className="ui-btn ui-btn--primary" onClick={() => { setScanResult(null); setScanner(true) }}><QrCodeRegular /> Scan passes</button>
-        <button type="button" className="ui-btn" aria-expanded={tags} onClick={() => { setTags((v) => !v); setSheet(false) }}><PrintRegular /> Print tags</button>
-        <button type="button" className="ui-btn" aria-expanded={sheet} onClick={() => { setSheet((v) => !v); setTags(false) }}><ClipboardTaskListLtrRegular /> Attendance sheet</button>
+        <button type="button" className="mg-iconbtn" onClick={onDoor} aria-label="Check-in: scan passes" title="Check-in"><QrCodeRegular /></button>
       </div>
-      {sheet && !event.premium && (
-        <div className="mg-tags">
-          <p><b>Attendance sheets are part of Premium</b> S/N, names, phone numbers, emails, organisation and your own columns, filled with your guests or blank. Download as Excel, PDF, Word or JPEG.</p>
-          <div className="mg-tags-btns"><button type="button" className="ui-btn ui-btn--primary" onClick={onSeePremium}>See Premium</button></div>
-        </div>
-      )}
-      {sheet && event.premium && (
-        <div className="mg-tags">
-          <p><b>Attendance sheet</b> The sheet for registering guests at the door.</p>
-          <AttendanceSheet event={event} rsvps={rsvps} />
-        </div>
-      )}
-      {tags && !event.premium && (
-        <div className="mg-tags">
-          <p><b>Hand tags are part of Premium</b> Paper wristbands with each guest’s name and a QR code to their pass, ten to an A4 sheet.</p>
-          <div className="mg-tags-btns"><button type="button" className="ui-btn ui-btn--primary" onClick={onSeePremium}>See Premium</button></div>
-        </div>
-      )}
-      {tags && event.premium && (
-        <div className="mg-tags">
-          <p><b>Hand tags</b> Paper wristbands with each guest’s name and a QR code to their pass. Ten to an A4 sheet: cut, wrap, stick.</p>
-          <div className="mg-tags-btns">
-            {[['checked', 'Checked-in guests'], ['going', 'Everyone going']].map(([k, label]) => {
-              const who = groups[k].filter(isIn)
-              return (
-                <button key={k} type="button" className="ui-btn" disabled={!who.length}
-                  onClick={() => { try { printHandTags(event, who.map((r) => ({ ...r, name: guestName(r) }))); trackFeature('event.hand_tags', { n: who.length }) } catch (e) { toast(e.message) } }}>
-                  {label} ({who.length})
-                </button>
-              )
-            })}
-            <button type="button" className="ui-btn" onClick={() => { try { printHandTags(event, [], { blanks: 10 }) } catch (e) { toast(e.message) } }}>10 blank tags</button>
-          </div>
-        </div>
-      )}
       <div className="mg-subtabs" role="tablist" aria-label="Filter guests">
         {tabs.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={filter === k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{l} <small>{groups[k].length}</small></button>)}
       </div>
@@ -340,6 +318,111 @@ function Guests({ event, rsvps, setRsvps, canAdmin, initialFilter, reload, onSee
         </ul>
       )}
       {list.length > 0 && canAdmin && <button type="button" className="mg-textbtn" onClick={() => exportGuests(event, rsvps)}><ArrowDownloadRegular /> Download guest list (CSV)</button>}
+    </div>
+  )
+}
+
+// ── Check-in: the scanner, who's in, and what to print for the door ──
+function Door({ event, rsvps, setRsvps, canAdmin, reload, onSeePremium }) {
+  const [scanner, setScanner] = useState(false)
+  const [scanResult, setScanResult] = useState(null)
+  const [tool, setTool] = useState(null) // 'tags' | 'sheet'
+  const { patch, review } = useGuestActions(setRsvps)
+  const going = rsvps.filter(isIn)
+  const total = going.reduce((s, r) => s + (r.qty || 1), 0)
+  const inside = going.filter((r) => r.checked_in_at)
+  const checked = inside.reduce((s, r) => s + (r.qty || 1), 0)
+  const recent = [...inside].sort((a, b) => new Date(b.checked_in_at) - new Date(a.checked_in_at)).slice(0, 5)
+  const pct = total ? Math.round((checked / total) * 100) : 0
+  const timeOf = (iso) => new Date(iso).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })
+  const close = useCallback(() => setTool(null), [])
+
+  // one scan at the door: look the pass up, check valid guests in straight away, explain anything else
+  async function doorScan(id) {
+    const t = await getTicket(id)
+    const row = rsvps.find((r) => r.id === id)
+    const p = t && t.event_id === event.id ? { ...row, ...t } : row ? { ...row, name: guestName(row) } : null
+    const at = Date.now()
+    if (!p) { setScanResult({ at, tone: 'bad', title: 'Not on your guest list', sub: 'This pass is for another event or was removed.' }); return }
+    const who = `${p.name || 'Guest'}${p.qty > 1 ? ` · admits ${p.qty}` : ''}`
+    if (p.status !== 'interested') { setScanResult({ at, tone: 'bad', title: `${p.name || 'This guest'} isn’t going`, sub: p.status === 'pending' ? 'Their payment didn’t go through.' : 'They changed their RSVP.' }); return }
+    if (p.approval_status === 'declined') { setScanResult({ at, tone: 'bad', title: `${p.name} was declined`, sub: 'This request was turned down.' }); return }
+    if (p.approval_status === 'pending') {
+      setScanResult({ at, tone: 'warn', title: `${p.name} is waiting for approval`, sub: canAdmin ? 'Approve to let them in.' : 'Ask the organiser or a co-admin to approve them.', action: canAdmin ? { label: 'Approve and check in', run: async () => { await review(p, 'approved'); doorScan(id) } } : undefined })
+      return
+    }
+    const unpaid = !event.is_free && p.payment_status !== 'paid' && !p.organizer_confirmed
+    if (p.checked_in_at) { setScanResult({ at, tone: 'warn', title: `Already checked in at ${timeOf(p.checked_in_at)}`, sub: who }); return }
+    try {
+      const r = await checkInGuest(id)
+      patch(id, { checked_in_at: r.checked_in_at })
+      setScanResult({ at, tone: unpaid ? 'warn' : 'ok', title: `Welcome, ${who}`, sub: unpaid ? (p.has_paid ? 'Checked in. They say they’ve paid: confirm it later.' : 'Checked in, but not paid yet.') : event.is_free ? 'Checked in' : 'Checked in · paid' })
+    } catch (e) { setScanResult({ at, tone: 'bad', title: e.message }) }
+  }
+
+
+  return (
+    <div className="mg-stack">
+      <section className="mg-door" aria-label="Check-in">
+        <div className="mg-door-top">
+          <span>Checked in</span>
+          <b>{checked}<small> / {total}</small></b>
+        </div>
+        <div className="mg-door-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Guests checked in"><i style={{ width: `${pct}%` }} /></div>
+        <button type="button" className="mg-door-scan" onClick={() => { setScanResult(null); setScanner(true) }}><QrCodeRegular /> Scan passes</button>
+      </section>
+
+      {recent.length > 0 && (
+        <section>
+          <h2>Just arrived</h2>
+          <ul className="mg-arrived">
+            {recent.map((r) => <li key={r.id}><span className="mg-face">{r.profiles?.avatar_url ? <img src={img(r.profiles.avatar_url, 80)} alt="" loading="lazy" /> : guestName(r).charAt(0).toUpperCase()}</span><b>{guestName(r)}{r.qty > 1 ? ` +${r.qty - 1}` : ''}</b><small>{timeOf(r.checked_in_at)}</small></li>)}
+          </ul>
+        </section>
+      )}
+
+      {canAdmin && (
+        <section>
+          <h2>For the door</h2>
+          <div className="mg-tools">
+            <button type="button" className="mg-tool" onClick={() => setTool('tags')}>
+              <i><PrintRegular /></i>
+              <span><b>Hand tags</b><small>Paper wristbands with a QR to each pass</small></span>
+              {!event.premium && <LockClosedRegular className="mg-lock" aria-label="Premium" />}
+            </button>
+            <button type="button" className="mg-tool" onClick={() => setTool('sheet')}>
+              <i><ClipboardTaskListLtrRegular /></i>
+              <span><b>Attendance sheet</b><small>Excel, PDF, Word or JPEG</small></span>
+              {!event.premium && <LockClosedRegular className="mg-lock" aria-label="Premium" />}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {tool === 'tags' && (
+        <Sheet title="Hand tags" onClose={close}>
+          {!event.premium ? <Locked onSeePremium={onSeePremium} what="Print paper wristbands with each guest’s name and a QR code to their pass, ten to an A4 sheet. Part of Premium." /> : (
+            <div className="mg-pick">
+              <p className="mg-note">Ten to an A4 sheet: cut, wrap, stick.</p>
+              {[['checked', 'Checked-in guests', inside], ['going', 'Everyone going', going]].map(([k, label, who]) => (
+                <button key={k} type="button" className="mg-pick-row" disabled={!who.length}
+                  onClick={() => { try { printHandTags(event, who.map((r) => ({ ...r, name: guestName(r) }))); trackFeature('event.hand_tags', { n: who.length }) } catch (e) { toast(e.message) } }}>
+                  <span>{label}</span><small>{who.length}</small><ChevronRightRegular aria-hidden="true" />
+                </button>
+              ))}
+              <button type="button" className="mg-pick-row" onClick={() => { try { printHandTags(event, [], { blanks: 10 }) } catch (e) { toast(e.message) } }}>
+                <span>Blank tags</span><small>10</small><ChevronRightRegular aria-hidden="true" />
+              </button>
+            </div>
+          )}
+        </Sheet>
+      )}
+      {tool === 'sheet' && (
+        <Sheet title="Attendance sheet" onClose={close}>
+          {!event.premium ? <Locked onSeePremium={onSeePremium} what="S/N, names, phone numbers, emails, organisation and your own columns, filled with your guests or blank. Download as Excel, PDF, Word or JPEG. Part of Premium." />
+            : <AttendanceSheet event={event} rsvps={rsvps} />}
+        </Sheet>
+      )}
       {scanner && <Suspense fallback={null}><PassScanner onPass={doorScan} result={scanResult} onClose={() => { setScanner(false); reload() }} /></Suspense>}
     </div>
   )
@@ -406,7 +489,7 @@ function Broadcast({ event }) {
     setBusy(false)
   }
   return (
-    <section>
+    <section id="mg-broadcast">
       <h2>Message your guests</h2>
       <p className="mg-note">Everyone going gets a phone notification and an email. {left > 0 ? `You have ${left} of 5 left.` : 'You’ve used all 5.'}</p>
       <form className="mg-form" onSubmit={send}>
@@ -466,7 +549,7 @@ function DpSettings({ event, setEvent, slug }) {
   )
 }
 
-function Premium({ event, setEvent, isOwner, canAdmin, price }) {
+function Premium({ event, setEvent, isOwner, canAdmin, price, go }) {
   const [busy, setBusy] = useState(false)
   async function upgrade() {
     setBusy(true)
@@ -481,21 +564,31 @@ function Premium({ event, setEvent, isOwner, canAdmin, price }) {
   if (!event.premium) {
     return (
       <div className="mg-premium">
-        <h2>Make this a Premium event</h2>
-        <p className="mg-price"><b>{naira(price)}</b> one payment for this event</p>
-        <ul>
+        <section className="mg-prem-hero">
+          <CheckmarkStarburstFilled aria-hidden="true" />
+          <h2>Premium event</h2>
+          <p>Everything to fill the room and run the door, for one payment.</p>
+          <b className="mg-prem-price">{naira(price)}</b>
+          {isOwner
+            ? <button type="button" className="ui-btn ui-btn--gold" disabled={busy} onClick={upgrade}>{busy ? 'Upgrading…' : 'Upgrade this event'}</button>
+            : <p className="mg-note">Ask the organiser to upgrade this event.</p>}
+          {isOwner && <small>Paid once from your Wanda wallet. It never renews.</small>}
+        </section>
+        <ul className="mg-perks">
           {BENEFITS.map(([t, d]) => <li key={t}><CheckmarkRegular aria-hidden="true" /><span><b>{t}</b><small>{d}</small></span></li>)}
         </ul>
-        {isOwner
-          ? <button type="button" className="ui-btn ui-btn--gold" disabled={busy} onClick={upgrade}>{busy ? 'Upgrading…' : `Upgrade for ${naira(price)}`}</button>
-          : <p className="mg-note">Ask the organiser to upgrade this event.</p>}
-        {isOwner && <p className="mg-note">Paid once from your Wanda wallet. It never renews.</p>}
       </div>
     )
   }
   return (
     <div className="mg-stack">
-      <p className="mg-isprem"><CheckmarkStarburstFilled aria-hidden="true" /> This event is Premium. Its verified mark, top spot and charts are on.</p>
+      <p className="mg-isprem"><CheckmarkStarburstFilled aria-hidden="true" /><span><b>This event is Premium</b><small>Verified mark, top spot on Events and Home, and charts are on.</small></span></p>
+      <div className="mg-tools mg-tools--grid">
+        <button type="button" className="mg-tool" onClick={() => go('door')}><i><PrintRegular /></i><span><b>Hand tags</b><small>In Check-in</small></span></button>
+        <button type="button" className="mg-tool" onClick={() => go('door')}><i><ClipboardTaskListLtrRegular /></i><span><b>Attendance sheet</b><small>In Check-in</small></span></button>
+        <button type="button" className="mg-tool" onClick={() => go('responses')}><i><DataBarVerticalRegular /></i><span><b>Charts and exports</b><small>In Responses</small></span></button>
+        {canAdmin && <a className="mg-tool" href="#mg-broadcast"><i><MegaphoneRegular /></i><span><b>Message guests</b><small>Below</small></span></a>}
+      </div>
       <CustomLink event={event} setEvent={setEvent} disabled={!isOwner} />
       {canAdmin && <Broadcast event={event} />}
       {canAdmin && <DpSettings event={event} setEvent={setEvent} slug={event.slug} />}
@@ -553,8 +646,8 @@ export default function EventManage() {
   const isOwner = !!uid && event?.organizer_id === uid
   const canAdmin = isOwner || teamRole === 'admin'
   const tabs = useMemo(() => (canAdmin
-    ? [['overview', 'Overview'], ['guests', 'Guests'], ['responses', 'Responses'], ['team', 'Team'], ['premium', 'Premium']]
-    : [['guests', 'Guests']]), [canAdmin])
+    ? [['overview', 'Overview'], ['guests', 'Guests'], ['door', 'Check-in'], ['responses', 'Responses'], ['team', 'Team'], ['premium', 'Premium']]
+    : [['door', 'Check-in'], ['guests', 'Guests']]), [canAdmin])
   const asked = params.get('tab')
   const tab = tabs.some(([k]) => k === asked) ? asked : tabs[0][0]
   const go = (next, filter) => {
@@ -577,6 +670,7 @@ export default function EventManage() {
     <div className="mg">
       <button type="button" className="mg-back" onClick={() => navigate('/dashboard?tab=events')}><ArrowLeftRegular /> My events</button>
       <header className="mg-head">
+        {event.image_url && <img className="mg-cover" src={img(event.image_url, 160)} alt="" />}
         <div>
           <h1>{event.title}{event.premium && <CheckmarkStarburstFilled className="ed-verified" aria-label="Verified event" />}</h1>
           <p>{[start && longDate(start), place, state].filter(Boolean).join(' · ')}</p>
@@ -593,10 +687,11 @@ export default function EventManage() {
       <div className="mg-body">
         {!rsvps && tab !== 'team' && tab !== 'premium' ? <div className="ed-skel" style={{ height: 200, borderRadius: 12 }} aria-busy="true" />
           : tab === 'overview' ? <Overview event={event} setEvent={setEvent} rsvps={rsvps} canAdmin={canAdmin} isOwner={isOwner} payout={payout} setPayout={setPayout} sales={sales} go={go} />
-          : tab === 'guests' ? <Guests key={guestFilter} event={event} rsvps={rsvps} setRsvps={setRsvps} canAdmin={canAdmin} initialFilter={guestFilter} reload={() => loadGuests(event.id)} onSeePremium={() => go('premium')} />
+          : tab === 'guests' ? <Guests key={guestFilter} event={event} rsvps={rsvps} setRsvps={setRsvps} canAdmin={canAdmin} initialFilter={guestFilter} onDoor={() => go('door')} />
+          : tab === 'door' ? <Door event={event} rsvps={rsvps} setRsvps={setRsvps} canAdmin={canAdmin} reload={() => loadGuests(event.id)} onSeePremium={() => go('premium')} />
           : tab === 'responses' ? <EventResponses event={event} rsvps={rsvps} onSeePremium={() => go('premium')} />
           : tab === 'team' ? <TeamPanel event={event} isOwner={isOwner} me={uid} />
-          : <Premium event={event} setEvent={setEvent} isOwner={isOwner} canAdmin={canAdmin} price={price} />}
+          : <Premium event={event} setEvent={setEvent} isOwner={isOwner} canAdmin={canAdmin} price={price} go={go} />}
       </div>
     </div>
   )

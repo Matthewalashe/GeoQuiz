@@ -22,7 +22,7 @@ export default function AttendanceSheet({ event, rsvps }) {
   const [busy, setBusy] = useState('')
   const questions = useMemo(() => (Array.isArray(event.registration_fields) ? event.registration_fields : [])
     .filter((f) => f.type !== 'section' && f.type !== 'file' && f.label && f.label.length <= 40).map((f) => f.label), [event.registration_fields])
-  const suggestions = [...SUGGEST, ...questions].filter((s, i, a) => a.indexOf(s) === i && !extra.some((e) => e.toLowerCase() === s.toLowerCase())).slice(0, 8)
+  const suggestions = [...SUGGEST, ...questions].filter((s, i, a) => a.indexOf(s) === i && !extra.some((e) => e.toLowerCase() === s.toLowerCase()) && !BASE_COLUMNS.some((c) => c.label.toLowerCase() === s.toLowerCase())).slice(0, 8)
   const remember = (patch) => { try { localStorage.setItem(keyOf(event), JSON.stringify({ cols, extra, fill, blanks, ...patch })) } catch { /* storage blocked */ } }
   const toggle = (k) => { const next = cols.includes(k) ? cols.filter((x) => x !== k) : [...cols, k]; setCols(next); remember({ cols: next }) }
   const add = (label) => { const l = label.trim().slice(0, 40); if (!l || extra.length >= 8 || extra.some((e) => e.toLowerCase() === l.toLowerCase())) return; const next = [...extra, l]; setExtra(next); setDraft(''); remember({ extra: next }) }

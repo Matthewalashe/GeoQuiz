@@ -91,8 +91,8 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
   // Real-time notification subscription
   useEffect(() => {
     if (!session?.user?.id) return
-    const channel = subscribeToNotifications(session.user.id, () => {
-      setLocalUnread(prev => prev + 1)
+    const channel = subscribeToNotifications(session.user.id, (n) => {
+      if (n?.type !== 'message') setLocalUnread(prev => prev + 1) // messages count on the Messages icon
     })
     return () => { if (channel) channel.unsubscribe() }
   }, [session?.user?.id])

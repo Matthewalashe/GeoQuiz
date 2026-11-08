@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { getListings, getConfig, parseStringArray } from '../lib/cms.js'
 import { supabase } from '../lib/supabase.js'
@@ -11,6 +11,7 @@ import {
   ChevronRightRegular, ChevronLeftRegular, ArrowRightRegular, StarFilled, LocationRegular, AddRegular,
   FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular, WrenchRegular,
   StoreMicrosoftRegular, CheckmarkStarburstFilled, ComposeRegular, SparkleRegular, HeartPulseRegular, BriefcaseRegular,
+  DismissRegular, CalendarAddRegular, CalendarClockRegular, MegaphoneRegular,
 } from '@fluentui/react-icons'
 import PlaceTile from './PlaceTile.jsx'
 import './home.css'
@@ -117,6 +118,42 @@ const STORY_TONES = [
   { background: '#0f1419', color: '#fff' }, { background: '#F5C518', color: '#0f1419' }, { background: '#14532d', color: '#fff' },
   { background: '#7c2d12', color: '#fff' }, { background: '#1e3a8a', color: '#fff' }, { background: '#581c87', color: '#fff' },
 ]
+
+// the compose button: tap it and four buttons of the same kind rise above it (share an update,
+// open a shop, create an event, book an appointment); tap again, the backdrop or Esc to close
+const COMPOSE = [
+  { label: 'Share an update', to: '/updates?new=1', icon: <MegaphoneRegular />, auth: true },
+  { label: 'Open a shop', to: '/list-your-business', icon: <StoreMicrosoftRegular /> },
+  { label: 'Create an event', to: '/pass/create', icon: <CalendarAddRegular />, auth: true },
+  { label: 'Book an appointment', to: '/handymen', icon: <CalendarClockRegular /> },
+]
+function ComposeFab({ session }) {
+  const [open, setOpen] = useState(false)
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+  const go = (o) => { setOpen(false); navigate(o.auth && !session ? `/auth?redirect=${encodeURIComponent(o.to)}` : o.to) }
+  return (
+    <>
+      <div className={`ho-fab-scrim ${open ? 'open' : ''}`} onClick={() => setOpen(false)} aria-hidden="true" />
+      <div className={`ho-fab-menu ${open ? 'open' : ''}`} role="menu" aria-label="Create" inert={!open}>
+        {COMPOSE.map((o, i) => (
+          <button key={o.to} type="button" role="menuitem" className="ho-fab-opt" style={{ '--i': COMPOSE.length - 1 - i }} onClick={() => go(o)}>
+            <span className="ho-fab-label">{o.label}</span>
+            <span className="ho-fab-mini" aria-hidden="true">{o.icon}</span>
+          </button>
+        ))}
+      </div>
+      <button type="button" className={`ho-fab ${open ? 'open' : ''}`} aria-label={open ? 'Close' : 'Create'} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        {open ? <DismissRegular /> : <ComposeRegular />}
+      </button>
+    </>
+  )
+}
 
 export default function Landing({ session, profile }) {
   const [places, setPlaces] = useState(null)
@@ -306,7 +343,7 @@ export default function Landing({ session, profile }) {
       </Link>
 
       {/* post an update from Home, the same button as on Updates */}
-      <Link to={session ? '/updates?new=1' : '/auth?redirect=%2Fupdates%3Fnew%3D1'} className="ho-fab" aria-label="Post an update"><ComposeRegular /></Link>
+      <ComposeFab session={session} />
     </div>
   )
 }

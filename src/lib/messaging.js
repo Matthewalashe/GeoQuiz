@@ -196,18 +196,28 @@ export async function sendMessage(conversationId, senderId, content, isOfficial 
  */
 export async function markAsRead(conversationId, userId) {
   if (!supabase || !conversationId || !userId) return
-  await supabase
-    .from('conversation_participants')
-    .update({ last_read_at: new Date().toISOString() })
-    .eq('conversation_id', conversationId)
-    .eq('user_id', userId)
+  // read up to the newest message, even when this phone's clock is behind the server's (a clock a
+  // few minutes slow used to leave the latest messages counted as unread forever)
+  const { data: last } = await supabase.from('messages').select('created_at').eq('conversation_id', conversationId)
+    .order('created_at', { ascending: false }).limit(1).maybeSingle()
+  const now = new Date()
+  const newest = last?.created_at ? new Date(last.created_at) : null
+  const at = newest && newest > now ? new Date(newest.getTime() + 1000) : now
+  await Promise.all([
+    supabase.from('conversation_participants').update({ last_read_at: at.toISOString() }).eq('conversation_id', conversationId).eq('user_id', userId),
+    // this chat's alert is done too
+    supabase.from('notifications').update({ read: true }).eq('user_id', userId).eq('type', 'message').eq('read', false).eq('link', `/messages/${conversationId}`),
+  ])
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('wanda:messages-read'))
 }
 
 /**
  * Get total unread message count across all conversations.
  */
 export async function getUnreadCount(userId) {
-  if (!supabase || !userId) return 0
+  if (!supabase) return 0
+  if (!userId) userId = (await supabase.auth.getSession()).data?.session?.user?.id
+  if (!userId) return 0
 
   const { data: parts } = await supabase
     .from('conversation_participants')
@@ -216,18 +226,18 @@ export async function getUnreadCount(userId) {
 
   if (!parts?.length) return 0
 
-  let total = 0
-  for (const p of parts) {
-    const { count } = await supabase
+  const counts = await Promise.all(parts.map(async (p) => {
+    let q = supabase
       .from('messages')
       .select('id', { count: 'exact', head: true })
       .eq('conversation_id', p.conversation_id)
       .eq('is_deleted', false)
       .neq('sender_id', userId)
-      .gt('created_at', p.last_read_at)
-    total += (count || 0)
-  }
-  return total
+    if (p.last_read_at) q = q.gt('created_at', p.last_read_at)
+    const { count } = await q
+    return count || 0
+  }))
+  return counts.reduce((a, b) => a + b, 0)
 }
 
 /**
