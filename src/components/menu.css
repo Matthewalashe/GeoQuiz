@@ -84,3 +84,6 @@ html, body { overscroll-behavior-x: none; }
 .header .header-logo .header-logo-img { width: 34px; height: 34px; border-radius: 9px; object-fit: contain; }
 @media (min-width: 769px) { .header .header-logo { display: none; } }
 
+
+/* the phone keyboard is up: the bottom bar and the compose button step aside instead of riding up on it */
+@media (max-width: 768px) { html.kb-open .mobile-tab-bar, html.kb-open .ho-fab, html.kb-open .up-fab { display: none !important; } }

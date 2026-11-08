@@ -33,3 +33,4 @@
 .mo-status--paid { background: var(--wanda-gold-soft); }
 .mo-status--fulfilled { background: rgba(0, 163, 108, 0.14); color: #00875a; }
 .mo-status--failed, .mo-status--cancelled { background: rgba(244, 33, 46, 0.12); color: var(--red); }
+.mo-card .ui-btn { margin-top: 10px; }

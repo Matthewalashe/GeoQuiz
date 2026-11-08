@@ -22,7 +22,7 @@ function CoinsTab({ account, nairaBal, onNeedNaira, onBought, onClose }) {
   if (account === null) {
     return (
       <>
-        <p className="wt-note">You're playing as a guest with play coins. Sign in to buy Wanda Coins and keep them on every device.</p>
+        <p className="wt-note">Sign in to buy Wanda Coins.</p>
         <Link to="/auth" className="btn-gold wt-pay" onClick={onClose}>Sign in</Link>
       </>
     )
@@ -53,7 +53,7 @@ function CoinsTab({ account, nairaBal, onNeedNaira, onBought, onClose }) {
         ))}
       </div>
       {msg && <p className={msg.ok ? 'wt-ok' : 'wt-err'}>{msg.text}</p>}
-      <p className="wt-fine">Paid from your Naira balance ({naira(nairaBal)}). {COINS_PER_NAIRA} coins per ₦1. Coins are for play and can't be turned back into Naira.</p>
+      <p className="wt-fine">From your Naira balance · {COINS_PER_NAIRA} coins per ₦1</p>
       {nairaBal < COIN_PACKS[0] && account && (
         <button className="wt-linkbtn" onClick={() => onNeedNaira(1000)}>Add Naira to your wallet <ArrowRightRegular /></button>
       )}
@@ -107,7 +107,7 @@ function NairaTab({ account, preset, onAdded, onClose }) {
   if (!account) {
     return (
       <>
-        <p className="wt-note">Sign in so the money lands in your own wallet and follows you on every device.</p>
+        <p className="wt-note">Sign in to add money.</p>
         <Link to="/auth" className="btn-gold wt-pay" onClick={onClose}>Sign in to add money</Link>
       </>
     )
@@ -133,7 +133,7 @@ function NairaTab({ account, preset, onAdded, onClose }) {
       <button className="btn-gold wt-pay" disabled={!valid || busy} onClick={pay}>
         {state === 'paying' ? 'Opening checkout…' : state === 'confirming' ? 'Confirming payment…' : `Pay ${naira(value)}`}
       </button>
-      <p className="wt-fine"><LockClosedRegular /> Card, bank transfer or USSD through Flutterwave. Use your Naira for Wanda Coins, ads, billboards and your shop. It can't be withdrawn.</p>
+      <p className="wt-fine"><LockClosedRegular /> Card, transfer or USSD</p>
     </>
   )
 }
@@ -167,10 +167,10 @@ export default function WalletSheet({ tab: initialTab = 'naira', onClose }) {
         </header>
         <div className="wt-balances">
           <button className={`wt-balance ${tab === 'coins' ? 'on' : ''}`} onClick={() => setTab('coins')}>
-            <small>Wanda Coins · game money</small><b><Coins n={coins} /></b>
+            <small>Wanda Coins</small><b><Coins n={coins} /></b>
           </button>
           <button className={`wt-balance ${tab === 'naira' ? 'on' : ''}`} onClick={() => setTab('naira')}>
-            <small>Naira · real money</small><b>{account ? naira(nairaBal) : '-'}</b>
+            <small>Naira</small><b>{account ? naira(nairaBal) : '-'}</b>
           </button>
         </div>
         <div className="wt-tabs" role="tablist">

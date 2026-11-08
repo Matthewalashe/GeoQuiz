@@ -7,9 +7,10 @@ import MyEvents from './dashboard/MyEvents.jsx'
 import { signOut, getProfile, getFavorites, toggleFavorite, supabase } from '../lib/supabase.js'
 import ListBusiness from './ListBusiness.jsx'
 import { ProfileImg } from './Header.jsx'
-import { PersonRegular, EditRegular, CheckmarkCircleRegular, CompassNorthwestRegular, SettingsRegular, HeartRegular, StoreMicrosoftRegular, SignOutRegular, ChevronRightRegular, ArrowLeftRegular, ShieldCheckmarkRegular, DeleteRegular, CalendarRegular, ShareRegular, WalletRegular, ReceiptRegular } from '@fluentui/react-icons'
+import { PersonRegular, EditRegular, CheckmarkCircleRegular, CompassNorthwestRegular, SettingsRegular, HeartRegular, StoreMicrosoftRegular, SignOutRegular, ChevronRightRegular, ArrowLeftRegular, DeleteRegular, CalendarRegular, ShareRegular, WalletRegular, ReceiptRegular } from '@fluentui/react-icons'
 
 import { UpdatesFeed } from './SellerPosts.jsx'
+import Settings from './Settings.jsx'
 import './dashboard.css'
 
 
@@ -21,7 +22,7 @@ const SIDEBAR_SECTIONS = [
   { id: 'events', label: 'My Events', icon: <CalendarRegular /> },
   { id: 'listings', label: 'My Shop', icon: <StoreMicrosoftRegular /> },
   { id: 'saved', label: 'Saved Places', icon: <HeartRegular /> },
-  { id: 'account', label: 'Account', icon: <SettingsRegular /> },
+  { id: 'account', label: 'Settings', icon: <SettingsRegular /> },
 ]
 
 
@@ -167,7 +168,7 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
           {active === 'events' && <MyEvents session={session} />}
           {active === 'saved' && <SavedSection session={session} />}
           {active === 'seller' && <SellerSection session={session} />}
-          {active === 'account' && <AccountSection session={session} profile={profile} />}
+          {active === 'account' && <Settings session={session} profile={profile} />}
         </div>
       </main>
       )}
@@ -244,29 +245,6 @@ function SellerSection() {
   return (
     <div className="user-section">
       <ListBusiness embedded={true} />
-    </div>
-  )
-}
-
-// ─── ACCOUNT ─────────────────────────────────────────────
-function AccountSection({ session, profile }) {
-  const navigate = useNavigate()
-  return (
-    <div className="user-section">
-      <div className="user-account-card">
-        <h3><ShieldCheckmarkRegular fontSize={18} /> Account Details</h3>
-        <div className="user-account-rows">
-          <div className="user-account-row"><span className="user-account-label">Email</span><span className="user-account-value">{session?.user?.email}</span></div>
-          <div className="user-account-row"><span className="user-account-label">Role</span><span className="user-account-value">{profile?.role || 'user'}</span></div>
-          <div className="user-account-row"><span className="user-account-label">Member Since</span><span className="user-account-value">{profile?.created_at ? new Date(profile.created_at).toLocaleDateString() : '-'}</span></div>
-        </div>
-      </div>
-      <div className="user-account-actions">
-        <Link to="/auth?mode=reset" className="btn btn-outline" style={{ width: '100%' }}>Change Password</Link>
-        <button className="btn btn-outline" style={{ width: '100%', color: '#ef4444', borderColor: '#ef444444' }} onClick={() => { signOut(); navigate('/') }}>
-          <SignOutRegular fontSize={16} /> Sign Out
-        </button>
-      </div>
     </div>
   )
 }

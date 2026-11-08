@@ -139,6 +139,19 @@ function useTheme() {
 export default function App() {
   const location = useLocation()
   useEffect(() => { trackPage(location.pathname) }, [location.pathname])
+  // while the phone keyboard is up the bottom bar steps aside (it used to ride up on the keyboard)
+  useEffect(() => {
+    if (!navigator.maxTouchPoints) return undefined
+    const root = document.documentElement
+    const typing = (el) => el && (el.isContentEditable || el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range|file|color|reset|image)$/i.test(el.type)) || el.tagName === 'SELECT')
+    const vv = window.visualViewport
+    const update = () => root.classList.toggle('kb-open', typing(document.activeElement) || (!!vv && vv.height < window.innerHeight - 150))
+    const later = () => setTimeout(update, 50)
+    document.addEventListener('focusin', update)
+    document.addEventListener('focusout', later)
+    vv?.addEventListener('resize', update)
+    return () => { document.removeEventListener('focusin', update); document.removeEventListener('focusout', later); vv?.removeEventListener('resize', update); root.classList.remove('kb-open') }
+  }, [])
   const GAME_ROUTES = ['/game', '/quiz', '/trivia', '/pinpoint', '/pindrop', '/postcards', '/world']
   const isGamePage = GAME_ROUTES.includes(location.pathname)
   const isAdminPage = location.pathname === '/admin'

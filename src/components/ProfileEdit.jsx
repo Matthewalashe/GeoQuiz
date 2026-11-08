@@ -12,8 +12,9 @@ import './profile.css'
 
 const LIMITS = { full_name: 50, username: 20, bio: 160, location: 30, website: 100, phone: 20 }
 
-/** Edit profile, like X: cover and photo at the top, then name, bio, location and website. */
-export default function ProfileEdit() {
+/** Edit profile, like X: cover and photo at the top, then name, bio, location and website.
+ *  `embedded`: inside Settings (no top bar; Save at the bottom and you stay on the page). */
+export default function ProfileEdit({ embedded = false }) {
   const navigate = useNavigate()
   const [uid, setUid] = useState(null)
   const [form, setForm] = useState(null)
@@ -73,6 +74,8 @@ export default function ProfileEdit() {
       const nb = bday.month && bday.day ? { month: bday.month, day: bday.day, year: bday.year || null } : {}
       if (JSON.stringify(nb) !== bdayLoaded.current && (nb.month || bdayLoaded.current !== '{}')) await saveMyBirthday(uid, nb)
       toast('Profile saved')
+      window.dispatchEvent(new CustomEvent('wanda:profile-updated', { detail: { id: uid, full_name: name, username, bio: form.bio.trim() } }))
+      if (embedded) { setSaving(false); setAvatar(null); setCover(null); return }
       navigate(`/profile/${uid}`, { replace: true })
     } catch (e) {
       setError(e.message || 'Your profile didn’t save. Try again.')
@@ -93,12 +96,12 @@ export default function ProfileEdit() {
   )
 
   return (
-    <div className="pe">
-      <header className="pe-head">
+    <div className={`pe ${embedded ? 'pe--embedded' : ''}`}>
+      {!embedded && <header className="pe-head">
         <button type="button" className="cv-icon" aria-label="Cancel" onClick={() => goBack(navigate, uid ? `/profile/${uid}` : '/')}><DismissRegular /></button>
         <b>Edit profile</b>
         <button type="button" className="ui-btn ui-btn--primary" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save'}</button>
-      </header>
+      </header>}
 
       <button type="button" className="pe-cover" style={coverSrc ? { backgroundImage: `url(${coverSrc})` } : undefined} onClick={() => coverInput.current?.click()} aria-label="Change cover photo">
         <span className="pe-cam"><CameraRegular /></span>
@@ -123,6 +126,7 @@ export default function ProfileEdit() {
           <BirthdayPicker value={bday} onChange={setBday} withYear />
           <em>Private. We’ll celebrate you on the day. The year is optional.</em>
         </div>
+        {embedded && <button type="button" className="ui-btn ui-btn--primary pe-save" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save profile'}</button>}
       </div>
     </div>
   )
