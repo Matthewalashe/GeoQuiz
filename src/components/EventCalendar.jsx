@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  ArrowLeftRegular, ChevronLeftRegular, ChevronRightRegular, AddRegular, CalendarAddRegular, DismissRegular, LocationRegular, ClockRegular, DeleteRegular, TicketDiagonalRegular, CalendarTodayRegular, EditRegular, AlertRegular,
+  ArrowLeftRegular, ChevronLeftRegular, ChevronRightRegular, AddRegular, CalendarAddRegular, DismissRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { eventWindow, downloadIcs } from '../lib/events.js'
@@ -139,7 +139,8 @@ export default function EventCalendar() {
     const addEvent = (e, tag) => {
       if (seen.has(e.id)) return
       seen.add(e.id)
-      for (const k of daysOf(e)) put(k, { type: tag, e })
+      const days = daysOf(e)
+      days.forEach((k, i) => put(k, { type: tag, e, first: i === 0, long: days.length > 3 }))
     }
     if (filter === 'all' || filter === 'mine') {
       mine.going.forEach((e) => addEvent(e, 'going'))
@@ -219,129 +220,128 @@ export default function EventCalendar() {
   }
 
   const upcoming = useMemo(() => {
-    const evs = (publicEvents || []).filter((e) => (eventWindow(e).end || 0) >= today).slice(0, 4).map((e) => ({ type: 'event', e, date: eventWindow(e).start }))
+    const evs = (publicEvents || []).filter((e) => (eventWindow(e).start || 0) >= today).slice(0, 4).map((e) => ({ type: 'event', e, date: eventWindow(e).start }))
     const sd = upcomingSeeds(today, 6).map((s) => ({ type: 'seed', s, date: s.date }))
     return [...evs, ...sd].sort((a, b) => a.date - b.date).slice(0, 8)
   }, [publicEvents, today])
+
+  const mineTypes = ['going', 'hosting', 'appointment', 'booking']
+  const label = { going: 'Going', hosting: 'Hosting', appointment: 'Appointment', booking: 'Booking' }
+  const when = (e) => (e.start_time ? timeLabel(e.start_time) : 'All day')
 
   return (
     <section className="cal">
       <header className="cal-top">
         <button className="cal-icon" aria-label="Back to events" onClick={() => navigate('/pass')}><ArrowLeftRegular /></button>
         <h1>Calendar</h1>
-        <button className="ui-btn cal-today" onClick={goToday}><CalendarTodayRegular /> Today</button>
+        <button className="cal-today" onClick={goToday}>Today</button>
       </header>
 
-      <div className="cal-filters" role="tablist" aria-label="Show">
-        {FILTERS.map(([k, label]) => <button key={k} role="tab" aria-selected={filter === k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{label}</button>)}
-      </div>
+      <nav className="cal-filters" role="tablist" aria-label="Show">
+        {FILTERS.map(([k, l]) => <button key={k} role="tab" aria-selected={filter === k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{l}</button>)}
+      </nav>
 
       <div className="cal-layout">
         <div className="cal-month">
           <div className="cal-month-head">
-            <button className="cal-icon" onClick={() => shift(-1)} aria-label="Previous month"><ChevronLeftRegular /></button>
-            <b>{MONTHS[month.m]} {month.y}</b>
-            <button className="cal-icon" onClick={() => shift(1)} aria-label="Next month"><ChevronRightRegular /></button>
+            <b>{MONTHS[month.m]} <span>{month.y}</span></b>
+            <span>
+              <button className="cal-icon" onClick={() => shift(-1)} aria-label="Previous month"><ChevronLeftRegular /></button>
+              <button className="cal-icon" onClick={() => shift(1)} aria-label="Next month"><ChevronRightRegular /></button>
+            </span>
           </div>
           <div className="cal-grid">
-            {WEEK.map((d) => <span key={d} className="cal-wd">{d.slice(0, 1)}<i>{d.slice(1)}</i></span>)}
+            {WEEK.map((d) => <span key={d} className="cal-wd">{d.slice(0, 1)}</span>)}
             {cells.map((d, i) => {
               if (!d) return <span key={`x${i}`} />
               const k = dayKey(d)
               const its = byDay.get(k) || []
               const sd = seedsFor(d)
-              const has = (t) => its.some((x) => x.type === t)
               const holiday = sd.some((s) => s.kind === 'holiday')
+              const yours = its.some((x) => mineTypes.includes(x.type))
+              // one quiet dot at most: gold when it's yours, grey when something's on
+              const on = yours || its.some((x) => !x.long || x.first) || sd.some((s) => s.kind !== 'holiday')
               return (
                 <button key={k} className={`cal-day ${k === selKey ? 'on' : ''} ${+d === +today ? 'today' : ''} ${d < today ? 'past' : ''} ${holiday ? 'holiday' : ''}`}
                   onClick={() => pick(d)} aria-pressed={k === selKey}
                   aria-label={`${d.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' })}${its.length ? `, ${its.length} on` : ''}${sd.length ? `, ${sd.map((s) => s.title).join(', ')}` : ''}`}>
                   <span className="cal-num">{d.getDate()}</span>
-                  <span className="cal-dots">
-                    {(has('going') || has('hosting')) && <i className="dot mine" />}
-                    {(has('appointment') || has('booking')) && <i className="dot appt" />}
-                    {has('event') && <i className="dot ev" />}
-                    {sd.some((s) => s.kind !== 'holiday') && <i className="dot seed" />}
-                  </span>
+                  <i className={`cal-dot ${yours ? 'yours' : on ? 'on' : ''}`} aria-hidden="true" />
                 </button>
               )
             })}
           </div>
-          <div className="cal-legend">
-            <span><i className="dot ev" /> Events</span><span><i className="dot mine" /> Going or hosting</span>
-            <span><i className="dot appt" /> Appointments</span><span><i className="dot seed" /> Festivals and days</span><span><i className="swatch" /> Public holiday</span>
-          </div>
+          <p className="cal-key"><span><i className="cal-dot yours" /> Yours</span><span><i className="cal-dot on" /> On in Lagos</span><span><b>1</b> Public holiday</span></p>
         </div>
 
         <div className="cal-agenda">
           <div className="cal-agenda-head">
             <span><small>{+selected === +today ? 'Today' : selected.toLocaleDateString('en-NG', { weekday: 'long' })}</small>
               <b>{selected.toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: selected.getFullYear() === today.getFullYear() ? undefined : 'numeric' })}</b></span>
-          </div>
-          {!past && (
-            <div className="cal-actions">
-              <Link className="ui-btn ui-btn--primary" to={`/pass/create?date=${selKey}`}><AddRegular /> New event</Link>
-              <button className="ui-btn" onClick={() => setSheet(true)}><CalendarAddRegular /> Appointment</button>
-            </div>
-          )}
-
-          {seeds.map((s) => (
-            <div key={s.id} className={`cal-item seed ${s.kind}`}>
-              <span className="cal-tag">{s.kind === 'holiday' ? 'Public holiday' : s.kind === 'festival' ? 'Yearly festival' : 'Special day'}</span>
-              <b>{s.title}</b>
-              <small>{s.note}</small>
-              {s.place && <small className="cal-meta"><LocationRegular /> {s.place}</small>}
-            </div>
-          ))}
-
-          {publicEvents === null && <div className="cal-item cal-skel" />}
-          {items.map(({ type, e }) => (type === 'booking' ? (
-            <Link key={`b${e.id}`} to={`/book/${e.slug}?b=${e.id}`} className="cal-item appt">
-              <span className="cal-tag">Booking</span>
-              <b>{e.title}</b>
-              <small className="cal-meta"><ClockRegular /> {timeLabel(e.start_time)}{e.venue_name && <><LocationRegular /> {e.venue_name}</>}</small>
-            </Link>
-          ) : type === 'appointment' ? (
-            <div key={`a${e.id}`} className="cal-item appt">
-              <span className="cal-tag">Appointment</span>
-              <b>{e.title}</b>
-              {(e.start_time || e.venue_name) && <small className="cal-meta">{e.start_time && <><ClockRegular /> {timeLabel(e.start_time)}</>}{e.venue_name && <><LocationRegular /> {e.venue_name}</>}</small>}
-              {e.description && <small>{e.description}</small>}
-              {e.remind_before != null && <small className="cal-meta"><AlertRegular /> {REMIND.find(([v]) => v === String(e.remind_before))?.[1] || 'Reminder on'}</small>}
-              <div className="cal-item-actions">
-                {!e.local && <button className="cal-link" onClick={() => downloadIcs(e)}><CalendarAddRegular /> Phone calendar</button>}
-                <button className="cal-link" onClick={() => setSheet(e)}><EditRegular /> Edit</button>
-                <button className="cal-link" onClick={() => removeAppointment(e)}><DeleteRegular /> Delete</button>
-              </div>
-            </div>
-          ) : (
-            <Link key={`e${e.id}`} to={`/pass/${e.slug}`} className={`cal-item ev ${type}`}>
-              {e.image_url && <img src={img(e.image_url, 160)} alt="" loading="lazy" />}
-              <span className="cal-item-text">
-                <span className="cal-tag">{type === 'going' ? 'You’re going' : type === 'hosting' ? 'You’re hosting' : e.category || 'Event'}</span>
-                <b>{e.title}</b>
-                <small className="cal-meta">{e.start_time && <><ClockRegular /> {timeLabel(e.start_time)}</>}{e.venue_name && <><LocationRegular /> {e.venue_name.split(',')[0]}</>}</small>
+            {!past && (
+              <span className="cal-add">
+                <button className="cal-icon" onClick={() => setSheet(true)} aria-label="Add an appointment" title="Appointment"><CalendarAddRegular /></button>
+                <Link className="cal-icon cal-icon--fill" to={`/pass/create?date=${selKey}`} aria-label="Create an event" title="New event"><AddRegular /></Link>
               </span>
-            </Link>
-          )))}
+            )}
+          </div>
+
+          <ul className="cal-list">
+            {seeds.map((s) => (
+              <li key={s.id} className="cal-row">
+                <span className="cal-when">{s.kind === 'holiday' ? 'Holiday' : 'All day'}</span>
+                <span className="cal-what"><b>{s.title}</b><small>{[s.kind === 'festival' ? 'Yearly festival' : s.kind === 'holiday' ? 'Public holiday' : null, s.place].filter(Boolean).join(' · ') || s.note}</small></span>
+              </li>
+            ))}
+            {publicEvents === null && <li className="cal-row cal-skel" />}
+            {items.map(({ type, e }) => {
+              const sub = [label[type], e.venue_name?.split(',')[0]].filter(Boolean).join(' · ') || e.category || 'Event'
+              if (type === 'appointment') return (
+                <li key={`a${e.id}`} className="cal-row">
+                  <span className="cal-when">{when(e)}</span>
+                  <span className="cal-what"><b>{e.title}</b><small>{sub}{e.remind_before != null ? ' · reminder on' : ''}</small>
+                    <span className="cal-acts">
+                      {!e.local && <button className="cal-link" onClick={() => downloadIcs(e)}>Add to phone</button>}
+                      <button className="cal-link" onClick={() => setSheet(e)}>Edit</button>
+                      <button className="cal-link" onClick={() => removeAppointment(e)}>Delete</button>
+                    </span>
+                  </span>
+                </li>
+              )
+              const to = type === 'booking' ? `/book/${e.slug}?b=${e.id}` : `/pass/${e.slug}`
+              return (
+                <li key={`${type}${e.id}`}>
+                  <Link to={to} className="cal-row">
+                    <span className="cal-when">{when(e)}</span>
+                    <span className="cal-what"><b>{e.title}</b><small className={mineTypes.includes(type) ? 'mine' : ''}>{sub}</small></span>
+                    {e.image_url && <img src={img(e.image_url, 120)} alt="" loading="lazy" />}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
 
           {publicEvents !== null && !items.length && !seeds.length && (
-            <p className="cal-empty">{past ? 'Nothing was on this day.' : 'Nothing on yet. Plan something.'}</p>
+            <p className="cal-empty">{past ? 'Nothing was on this day.' : 'Nothing on this day.'}</p>
           )}
 
           <h2 className="cal-h">Coming up</h2>
-          <div className="cal-up">
+          <ul className="cal-list">
             {upcoming.map((u) => {
               const d = u.date
+              const date = <span className="cal-when cal-when--date"><b>{d.getDate()}</b>{MONTHS[d.getMonth()].slice(0, 3)}</span>
               const body = u.type === 'event'
-                ? <><b>{u.e.title}</b><small>{u.e.venue_name?.split(',')[0] || 'Lagos'}</small></>
-                : <><b>{u.s.title}</b><small>{u.s.kind === 'holiday' ? 'Public holiday' : u.s.place || 'Nationwide'}</small></>
-              const date = <span className="cal-up-date"><b>{d.getDate()}</b>{MONTHS[d.getMonth()].slice(0, 3)}</span>
-              return u.type === 'event'
-                ? <Link key={u.e.id} to={`/pass/${u.e.slug}`} className="cal-up-row">{date}<span>{body}</span><TicketDiagonalRegular /></Link>
-                : <button key={u.s.id} className="cal-up-row" onClick={() => { setMonth({ y: d.getFullYear(), m: d.getMonth() }); pick(d) }}>{date}<span>{body}</span></button>
+                ? <span className="cal-what"><b>{u.e.title}</b><small>{u.e.venue_name?.split(',')[0] || 'Lagos'}</small></span>
+                : <span className="cal-what"><b>{u.s.title}</b><small>{u.s.kind === 'holiday' ? 'Public holiday' : u.s.place || 'Nationwide'}</small></span>
+              return (
+                <li key={u.type === 'event' ? u.e.id : u.s.id}>
+                  {u.type === 'event'
+                    ? <Link to={`/pass/${u.e.slug}`} className="cal-row">{date}{body}</Link>
+                    : <button className="cal-row" onClick={() => { setMonth({ y: d.getFullYear(), m: d.getMonth() }); pick(d) }}>{date}{body}</button>}
+                </li>
+              )
             })}
-          </div>
+          </ul>
         </div>
       </div>
 
