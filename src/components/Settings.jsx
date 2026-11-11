@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { CheckmarkRegular, ChevronRightRegular, EyeRegular, EyeOffRegular } from '@fluentui/react-icons'
 import { supabase, signOut, resetPassword, updatePassword } from '../lib/supabase.js'
 import { enablePush, pushState } from '../lib/push.js'
@@ -68,6 +68,7 @@ function Account({ session, profile }) {
           <Row tone="danger" title="Delete account" sub="We’ll remove your account and data"
             href={`mailto:hello@visitnaija.online?subject=${encodeURIComponent('Delete my Wanda account')}&body=${encodeURIComponent(`Please delete my Wanda account (${email}).`)}`} />
         </div>
+        <p className="st-muted"><Link to="/privacy">Privacy policy</Link></p>
       </section>
     </div>
   )

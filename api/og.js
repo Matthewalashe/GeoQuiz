@@ -19,6 +19,7 @@ const STATIC_ROUTES = {
   '/list-your-business': { key: 'listBusiness', title: 'Open a shop on Wanda', description: 'Get found by people exploring Lagos, chat with customers and get paid on Wanda.' },
   '/handymen': { key: 'handymen', title: 'Artisans in Lagos | Wanda', description: 'Plumbers, electricians, tailors and more. Message them on Wanda.' },
   '/about': { key: 'about', title: 'About Wanda', description: "Wanda is Nigeria's city experience app, built by WhiteArts Technologies." },
+  '/privacy': { key: 'about', title: 'Privacy policy | Wanda', description: 'What Wanda collects when you use it, why, who handles it, and how to get it changed or removed.' },
   '/updates': { key: 'home', title: 'Updates | Wanda', description: 'New stock, promos and news from shops and people around Lagos.' },
   '/leaderboard': { key: 'leaderboard', title: 'Leaderboard | Wanda', description: 'Top explorers on Wanda this week and all time.' },
 }
@@ -168,7 +169,10 @@ function page({ title, description, image, url, large }) {
 
 export default async function handler(req, res) {
   const [rawPath, rawQuery = ''] = String(req.query.path || '/').split('?')
-  const path = rawPath.replace(/\/+$/, '') || '/'
+  // always a path on our own site: "@evil.com" or ".evil.com" here used to turn the page's links
+  // into https://visitnaija.online@evil.com (someone else's site with our name in front)
+  const clean = /^\/[A-Za-z0-9\-._~%!$&'()*+,;=:@/]*$/.test(rawPath) && !rawPath.includes('//') ? rawPath : '/'
+  const path = clean.replace(/\/+$/, '') || '/'
   const query = new URLSearchParams(rawQuery)
   let meta = await dynamicRoute(path, query)
   const url = `${SITE_URL}${path === '/' ? '' : path}${meta?.keepQuery ? `?${query}` : ''}`

@@ -106,6 +106,7 @@ export default function Explore() {
 
   return (
     <section className="xp">
+      <h1 className="sr-only">Things to do in Lagos</h1>
       <div className="xp-bar">
         <label className="xp-search">
           <SearchRegular />

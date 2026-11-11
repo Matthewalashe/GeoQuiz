@@ -53,6 +53,7 @@ const GameScreen = lazy(() => import('./components/GameScreen.jsx'))
 const ResultsScreen = lazy(() => import('./components/ResultsScreen.jsx'))
 const Leaderboard = lazy(() => import('./components/Leaderboard.jsx'))
 const About = lazy(() => import('./components/About.jsx'))
+const Privacy = lazy(() => import('./components/Privacy.jsx'))
 const Challenge = lazy(() => import('./components/Challenge.jsx'))
 const Dashboard = lazy(() => import('./components/Dashboard.jsx'))
 const PostCards = lazy(() => import('./components/PostCards.jsx'))
@@ -415,6 +416,7 @@ export default function App() {
             <Route path="/results" element={<><SEO title="Results" description="See how you scored on the quiz!" /><ResultsScreen /></>} />
             <Route path="/leaderboard" element={<><SEO {...SEO_PAGES.leaderboard} /><Leaderboard /></>} />
             <Route path="/about" element={<><SEO {...SEO_PAGES.about} /><About /></>} />
+            <Route path="/privacy" element={<><SEO title="Privacy policy" description="What Wanda collects when you use it, why, who handles it, and how to get it changed or removed." /><Privacy /></>} />
             <Route path="/challenge" element={<><SEO title="Daily Challenge" description="Take on today's geography challenge and compete with other players." /><Challenge /></>} />
             <Route path="/dashboard" element={<><SEO {...SEO_PAGES.dashboard} /><Dashboard session={session} profile={profile} /></>} />
             <Route path="/postcards" element={<><SEO title="Postcards" description="Collect beautiful digital postcards of Nigerian landmarks and places." /><PostCards /></>} />
@@ -467,7 +469,7 @@ export default function App() {
           <div className="af-brand"><img src="/wanda-logo.png?v=2" alt="" width="28" height="28" /><b>Wanda</b><span>Discover Nigeria</span></div>
           <nav className="af-links" aria-label="Footer">
             <Link to="/explore">Explore</Link><Link to="/pass">Events</Link><Link to="/market">Marketplace</Link><Link to="/handymen">Find artisans</Link>
-            <Link to="/list-your-business">List your business</Link><Link to="/invite">Invite &amp; win</Link><Link to="/about">About</Link>
+            <Link to="/list-your-business">List your business</Link><Link to="/invite">Invite &amp; win</Link><Link to="/about">About</Link><Link to="/privacy">Privacy</Link>
           </nav>
           <p className="af-by">By <a href="https://wa.me/2348184495633" target="_blank" rel="noopener noreferrer">WhiteArts Technologies</a> &middot; <a href="mailto:donghinny91@gmail.com">Contact</a></p>
         </footer>

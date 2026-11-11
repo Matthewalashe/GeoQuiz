@@ -11,6 +11,7 @@ import { PersonRegular, EditRegular, CheckmarkCircleRegular, CompassNorthwestReg
 
 import { UpdatesFeed } from './SellerPosts.jsx'
 import Settings from './Settings.jsx'
+import SEO from './SEO.jsx'
 import './dashboard.css'
 
 
@@ -126,6 +127,7 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
 
   return (
     <div className="user-layout">
+      <SEO title={SIDEBAR_SECTIONS.find((s) => s.id === active)?.label || 'Account'} noIndex />
       {/* sections: a sidebar on wide screens, the start page on phones */}
       <aside className={`user-sidebar ${active ? '' : 'user-sidebar--home'}`}>
         <Link to={`/profile/${session.user.id}`} className="user-sidebar-profile">
@@ -201,17 +203,13 @@ function SavedSection({ session }) {
 
   return (
     <div className="user-section">
-      <div className="user-saved-header">
-        <h3><HeartRegular fontSize={20} /> Your Saved Places</h3>
-        <p className="user-saved-subtitle">Places you've saved from Explore. Tap the heart on any listing to save it here.</p>
-      </div>
       {loading ? (
         <div className="user-empty-state"><p>Loading...</p></div>
       ) : favorites.length === 0 ? (
         <div className="user-empty-state">
           <div className="user-empty-icon"><HeartRegular /></div>
           <h3>No saved places yet</h3>
-          <p>Browse listings and tap the heart icon to save your favorites here.</p>
+          <p>Tap the heart on any place to keep it here.</p>
           <Link to="/explore" className="btn btn-primary">Explore Lagos</Link>
         </div>
       ) : (
@@ -353,19 +351,14 @@ function MyListingsSection({ session }) {
 
   return (
     <div className="user-section">
-      <div className="user-saved-header">
-        <h3><StoreMicrosoftRegular fontSize={20} /> My Business Listings</h3>
-        <p className="user-saved-subtitle">Manage your submitted listings. Edit details anytime.</p>
-      </div>
-
       {loading ? (
         <div className="user-empty-state"><p>Loading your listings...</p></div>
       ) : listings.length === 0 ? (
         <div className="user-empty-state">
           <div className="user-empty-icon"><StoreMicrosoftRegular /></div>
-          <h3>No listings yet</h3>
+          <h3>No shop yet</h3>
           <p>Add your business or trade so people can find you.</p>
-          <Link to="/list-your-business/form" className="btn btn-primary">List Your Business</Link>
+          <Link to="/list-your-business/form" className="btn btn-primary">Open a shop</Link>
         </div>
       ) : (
         <div className="my-listings-grid">
@@ -501,9 +494,11 @@ function MyListingsSection({ session }) {
         </div>
       )}
 
-      <div style={{ marginTop: '1.5rem', textAlign: 'center' }}>
-        <Link to="/list-your-business/form" className="btn btn-primary">+ Open a Shop</Link>
-      </div>
+      {listings.length > 0 && (
+        <div style={{ marginTop: '1.5rem', textAlign: 'center' }}>
+          <Link to="/list-your-business/form" className="btn btn-primary">Add another shop</Link>
+        </div>
+      )}
 
       {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
     </div>

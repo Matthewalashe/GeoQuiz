@@ -67,7 +67,8 @@
 .auth-alert-success { background: var(--green-container); color: var(--green); border: 1px solid var(--green); }
 
 .auth-footer { margin-top: 1.5rem; text-align: center; color: var(--text-secondary); font-size: 0.9rem; }
-.auth-footer button { background: none; border: none; color: var(--primary); font-weight: 600; cursor: pointer; padding: 0; }
+.auth-footer button { background: none; border: none; color: var(--primary); font-weight: 600; cursor: pointer; padding: 10px 6px; margin: -10px -2px; font-size: inherit; }
+.auth-footer a { display: inline-block; padding: 8px; color: var(--text-secondary); }
 .auth-footer button:hover { text-decoration: underline; }
 
 .auth-security-badge {

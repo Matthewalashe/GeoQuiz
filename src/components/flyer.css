@@ -41,7 +41,7 @@
 /* invite & win */
 .fl .fl-hero { position: relative; display: block; min-height: 380px; padding: 0; overflow: hidden; border-radius: 24px; background: #11161A; text-align: left; }
 .fl-hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 25%; }
-.fl .fl-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(17, 22, 26, 0) 30%, rgba(17, 22, 26, 0.92) 78%); }
+.fl .fl-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(17, 22, 26, 0.1) 0%, rgba(17, 22, 26, 0.78) 42%, rgba(17, 22, 26, 0.96) 80%); }
 .fl-hero-text { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: grid; gap: 8px; padding: 24px; color: #FAF8F1; }
 .fl-kicker { justify-self: start; padding: 5px 12px; border-radius: 8px; background: #F5C518; color: #11161A; font-size: 0.82rem; font-weight: 700; }
 .fl .fl-hero-text h1 { margin: 0; font-size: clamp(1.6rem, 6.5vw, 2.3rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.12; color: #FAF8F1; }

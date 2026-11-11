@@ -278,7 +278,7 @@ export default function EventPass() {
         <span className="ps-glow" aria-hidden="true" />
         <span className="ps-sheen" aria-hidden="true" />
         <div className="ps-poster">
-          {event.image_url ? <img src={img(event.image_url, 720)} alt="" /> : <span className="ps-poster-blank" />}
+          {event.image_url ? <img src={img(event.image_url, 720)} alt={event.title} /> : <span className="ps-poster-blank" />}
           <div className="ps-poster-top">
             <span className="ps-brand"><img src="/wanda-logo.png?v=2" alt="" /> Wanda Pass</span>
             <span className="ps-admit">Admit {pass.qty > 1 ? pass.qty : 'one'}</span>

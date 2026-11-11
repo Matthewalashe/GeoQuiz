@@ -687,7 +687,7 @@ export function PostCard({ post, me, liked: likedAtStart = false, detail = false
           {pics.map((src, i) => (
             <div key={src} className="up-photo" onClick={(e) => tapPhoto(i, e.timeStamp)} role="button" tabIndex={0} aria-label={`Open photo ${i + 1}, double tap to like`}
               onKeyDown={(e) => e.key === 'Enter' && setViewer(i)}>
-              <img src={img(src, pics.length > 1 ? 640 : 960)} alt="" loading={detail ? 'eager' : 'lazy'} decoding="async"
+              <img src={img(src, pics.length > 1 ? 640 : 960)} alt={pics.length > 1 ? `Photo ${i + 1} of ${pics.length}` : 'Photo'} loading={detail ? 'eager' : 'lazy'} decoding="async"
                 onLoad={pics.length === 1 && !saved ? (e) => setMeasured(fitRatio(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)) : undefined} />
             </div>
           ))}

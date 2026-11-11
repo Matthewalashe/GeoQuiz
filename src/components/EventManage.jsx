@@ -20,7 +20,7 @@ import { getPrices } from '../lib/plans.js'
 import {
   SITE, answerText, checkInGuest, eventStatus, eventWindow, getTicket, money, myEventPayout, naira, paysInApp, reviewRsvp, shortLink, ticketSales,
 } from '../lib/events.js'
-import { broadcastToGuests, buyEventPremium, guestName } from '../lib/responses.js'
+import { broadcastToGuests, buyEventPremium, csvCell, guestName } from '../lib/responses.js'
 import EventPayoutSetup from './EventPayoutSetup.jsx'
 import EventResponses from './EventResponses.jsx'
 import { TeamPanel } from './EventExtras.jsx'
@@ -47,7 +47,7 @@ function exportGuests(event, rsvps) {
     r.checked_in_at ? new Date(r.checked_in_at).toLocaleString('en-NG') : '', new Date(r.created_at).toLocaleString('en-NG'),
     ...fields.map((f) => answerText(r.answers?.[f.id])),
   ])
-  const csv = [head, ...rows].map((row) => row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n')
+  const csv = [head, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')
   const url = URL.createObjectURL(new Blob(['﻿', csv], { type: 'text/csv' }))
   const a = Object.assign(document.createElement('a'), { href: url, download: `${event.slug}-guests.csv` })
   document.body.appendChild(a); a.click(); a.remove()

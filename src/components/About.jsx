@@ -28,7 +28,7 @@ export default function About() {
     <section className="about-page">
       {/* Mission */}
       <div className="about-section">
-        <div className="about-badge">About Wanda</div>
+        <h1 className="about-badge">About Wanda</h1>
         <h2>Why Wanda?</h2>
         <div className="about-grid">
           <div className="about-card">

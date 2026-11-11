@@ -181,7 +181,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
       {/* Brands: a cover. Others: their photos, or a plain header when there are none yet */}
       <div className={`ld-hero ${isBrand ? 'bz-cover' : photos.length ? '' : 'bz-hero--plain'}`}>
         {isBrand ? (
-          cover ? <img src={img(cover, 1280)} alt="" className="bz-cover-img" fetchPriority="high" /> : <div className="bz-cover-img bz-cover-blank" />
+          cover ? <img src={img(cover, 1280)} alt={listing.name} className="bz-cover-img" fetchPriority="high" /> : <div className="bz-cover-img bz-cover-blank" />
         ) : photos.length > 0 ? (
           <PhotoGallery photos={photos} name={listing.name} onPhotoClick={(i) => setFullscreenIdx(i)} />
         ) : (

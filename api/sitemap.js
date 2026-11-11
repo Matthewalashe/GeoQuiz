@@ -7,7 +7,7 @@ const KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY 
 const STATIC = [
   ['/', 'daily', '1.0'], ['/explore', 'daily', '0.9'], ['/pass', 'daily', '0.9'], ['/pass/calendar', 'weekly', '0.7'],
   ['/play', 'weekly', '0.8'], ['/world', 'monthly', '0.8'], ['/updates', 'hourly', '0.8'], ['/handymen', 'weekly', '0.7'],
-  ['/list-your-business', 'monthly', '0.6'], ['/leaderboard', 'daily', '0.5'], ['/about', 'monthly', '0.5'],
+  ['/list-your-business', 'monthly', '0.6'], ['/leaderboard', 'daily', '0.5'], ['/about', 'monthly', '0.5'], ['/privacy', 'yearly', '0.3'],
   ['/postcards', 'monthly', '0.5'], ['/trivia', 'monthly', '0.5'], ['/pindrop', 'monthly', '0.5'],
   ['/market', 'daily', '0.8'], ['/invite', 'weekly', '0.6'], ['/search', 'weekly', '0.5'],
   // Explore's groups are landing pages for what people search ("fun places in Lagos", "food in Lagos")

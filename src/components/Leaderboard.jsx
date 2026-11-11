@@ -79,7 +79,7 @@ export default function Leaderboard({ isEmbedded = false }) {
     <section className="lb-page">
       {/* Header */}
       <div className="lb-header">
-        <h2>Leaderboard</h2>
+        <h1>Leaderboard</h1>
         <p className="lb-subtitle">{gameFilter === 'all' ? 'XP from every game and Wanda World' : 'Best scores in this game'}</p>
       </div>
 

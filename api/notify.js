@@ -4,7 +4,15 @@
 // first, so a call can't invent a message and each notification is pushed once.
 // Env: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, plus the Supabase keys (see _supabase.js).
 import webpush from 'web-push'
-import { serviceRest, supabaseConfigured } from './_supabase.js'
+import { serviceRest, supabaseConfigured, userFromToken } from './_supabase.js'
+
+const STAFF = new Set(['admin', 'super_admin', 'moderator', 'editor'])
+async function isStaff(req) {
+  const user = await userFromToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, '')).catch(() => null)
+  if (!user) return false
+  const [me] = await serviceRest(`profiles?id=eq.${user.id}&select=role`).catch(() => [])
+  return STAFF.has(String(me?.role || '').toLowerCase())
+}
 
 const PUB = process.env.VAPID_PUBLIC_KEY || ''
 const PRIV = process.env.VAPID_PRIVATE_KEY || ''
@@ -14,9 +22,9 @@ const ICON = '/icon-192.png?v=3'
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {
-    const out = { ok: true, push: !!(PUB && PRIV), db: supabaseConfigured(), key: PUB.slice(0, 12) }
-    // ?check=1: totals only (no names or messages), to see where phone notifications stop
-    if (req.query?.check && supabaseConfigured()) {
+    const out = { ok: true, push: !!(PUB && PRIV), db: supabaseConfigured() }
+    // ?check=1 (Wanda staff, signed in): totals only (no names or messages), to see where phone notifications stop
+    if (req.query?.check && supabaseConfigured() && await isStaff(req)) {
       const since = new Date(Date.now() - 48 * 3600e3).toISOString()
       const [subs, recent] = await Promise.all([
         serviceRest('push_subscriptions?select=user_id,updated_at&order=updated_at.desc&limit=1000').catch((e) => ({ error: e.message })),

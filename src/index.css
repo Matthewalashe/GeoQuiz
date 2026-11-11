@@ -325,10 +325,7 @@ a:hover { text-decoration: underline; }
   transition: transform 0.2s, box-shadow 0.2s;
 }
 .card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
-.card-accent-top { border-top: 6px solid var(--primary); }
-.card-accent-red { border-top: 6px solid var(--red); }
-.card-accent-yellow { border-top: 6px solid var(--yellow); }
-.card-accent-blue { border-top: 6px solid var(--blue); }
+.card-accent-top, .card-accent-red, .card-accent-yellow, .card-accent-blue { border-top: 1px solid var(--border); }
 
 /* ---- LANDING ---- */
 .landing { padding: 0 2rem 3rem; max-width: 1200px; margin: 0 auto; }
@@ -1056,7 +1053,7 @@ a:hover { text-decoration: underline; }
    ================================================ */
 .lb-page { max-width: 600px; margin: 0 auto; padding: 1.5rem 1rem; }
 .lb-header { margin-bottom: 1rem; }
-.lb-header h2 { font-family: var(--font-head); font-size: 1.5rem; margin-bottom: 0.2rem; }
+.lb-header h2, .lb-header h1 { font-family: var(--font-head); font-size: 1.5rem; margin: 0 0 0.2rem; }
 .lb-subtitle { color: var(--text-secondary); font-size: 0.9rem; }
 
 .lb-reset-hint { text-align: center; margin: 0.5rem 0; font-size: 0.8rem; color: var(--primary); font-weight: 600; }
@@ -1107,7 +1104,7 @@ a:hover { text-decoration: underline; }
 .lb-row-name { display: block; font-family: var(--font-head); font-weight: 600; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb-row-meta { display: block; font-size: 0.75rem; color: var(--text-secondary); }
 .lb-col-score { width: 3rem; text-align: right; font-family: var(--font-head); font-weight: 700; font-size: 0.9rem; flex-shrink: 0; }
-.lb-col-pct { width: 2.5rem; text-align: right; font-size: 0.75rem; color: var(--text-secondary); flex-shrink: 0; }
+.lb-col-pct { width: 3.4rem; padding-left: 0.6rem; text-align: right; font-size: 0.75rem; color: var(--text-secondary); flex-shrink: 0; }
 .lb-cta-row { display: flex; justify-content: center; gap: 1rem; margin-top: 1.5rem; }
 .lb-empty { text-align: center; padding: 3rem 1rem; color: var(--text-secondary); }
 /* ================================================

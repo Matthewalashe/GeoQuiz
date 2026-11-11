@@ -110,7 +110,7 @@ export default function ClaimPlace() {
   const photo = place.photos?.[0]
   const card = (
     <div className="cl-place">
-      {photo ? <img src={img(photo, 240)} alt="" /> : <span className="cl-ini">{place.name.charAt(0)}</span>}
+      {photo ? <img src={img(photo, 240)} alt={place.name} /> : <span className="cl-ini">{place.name.charAt(0)}</span>}
       <div>
         <b>{place.name}</b>
         <small><LocationRegular /> {[place.address, place.area].filter(Boolean).join(', ') || 'Lagos'}</small>

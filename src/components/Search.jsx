@@ -106,12 +106,20 @@ export default function Search() {
           getListings().catch(() => null),
         ]);
         // businesses: every word typed, in any order, with everyday words ("hair" finds wig makers)
-        const businessData = businessRows.filter(isLive).filter(found).slice(0, 20);
+        const t = q.toLowerCase();
+        const rank = (l) => {
+          const name = String(l.name || '').toLowerCase();
+          const kind = `${l.category || ''} ${l.subcategory || ''} ${l.trade || ''}`.toLowerCase();
+          const hasPhoto = (Array.isArray(l.photos) && l.photos.length) || l.logo_url ? 0 : 0.5;
+          return (name.startsWith(t) ? 0 : name.includes(t) ? 1 : kind.includes(t) ? 2 : groupsOf(l)[0] === t ? 3 : 4) + hasPhoto;
+        };
+        const byRank = (list) => list.map((l, i) => [rank(l), i, l]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+        const businessData = byRank(businessRows.filter(isLive).filter(found)).slice(0, 20);
         const shops = businessData.filter(b => b.listing_type !== 'handyman');
         const services = businessData.filter(b => b.listing_type === 'handyman');
         const eventsData = eventsRows;
         // places: the live listings only (the old Discovery list duplicated them with stale details)
-        const places = (Array.isArray(listingsResult?.data) ? listingsResult.data : []).filter(found).slice(0, 15);
+        const places = byRank((Array.isArray(listingsResult?.data) ? listingsResult.data : []).filter(found)).slice(0, 15);
 
         setResults({ people: peopleData, places, shops, events: eventsData, services });
 
@@ -146,6 +154,7 @@ export default function Search() {
 
   return (
     <div className="srch">
+      <h1 className="sr-only">Search Wanda</h1>
 
       {/* ─── Sticky Header ─── */}
       <div className="srch-head">

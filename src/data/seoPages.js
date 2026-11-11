@@ -32,10 +32,10 @@ export const SEO_PAGES = {
       {
         '@context': 'https://schema.org',
         '@type': 'SiteNavigationElement',
-        name: ['Explore Lagos', 'Wanda Games', 'Wanda Pass Events', 'List Business', 'Find Artisans & Sabilists', 'Search Wanda', 'Wanda Rewards', 'Wanda Community'],
+        name: ['Explore Lagos', 'Games', 'Events in Lagos', 'Open a shop', 'Artisans in Lagos', 'Marketplace', 'Search', 'Updates'],
         url: [
           `${BASE_URL}/explore`, `${BASE_URL}/play`, `${BASE_URL}/pass`, `${BASE_URL}/list-your-business`,
-          `${BASE_URL}/handymen`, `${BASE_URL}/search`, `${BASE_URL}/rewards`, `${BASE_URL}/community`,
+          `${BASE_URL}/handymen`, `${BASE_URL}/market`, `${BASE_URL}/search`, `${BASE_URL}/updates`,
         ],
       },
     ],
@@ -54,14 +54,14 @@ export const SEO_PAGES = {
     },
   },
   play: {
-    fullTitle: 'Play Nigerian Geography Games, 8 Modes, 260+ Questions | Wanda',
-    description: "Play fun geography quiz games about Nigeria. Guess locations on the map, unscramble words, solve trivia, earn XP and coins. Test your knowledge of Lagos and Nigeria!",
+    fullTitle: 'Games About Lagos and Nigeria: GeoQuiz, PostCards, Pin Drop, Trivia | Wanda',
+    description: "Free games about real Lagos and Nigeria: find places on the map in GeoQuiz and Pin Drop, name landmarks in PostCards, answer Trivia, and explore Lagos in 3D in Wanda World. Earn XP and Wanda Coins as you play.",
     image: `${BASE_URL}/og/wanda-preview.jpg`,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
       name: 'Play Nigerian Geography Games',
-      description: 'Play fun geography quiz games about Nigeria with 8 game modes and 260+ questions.',
+      description: 'Free games about real Lagos and Nigeria: GeoQuiz, PostCards, Pin Drop, Trivia and Wanda World.',
       url: `${BASE_URL}/play`,
       isPartOf: { '@type': 'WebSite', name: 'Wanda: Experience Nigeria', url: BASE_URL },
     },
@@ -80,14 +80,14 @@ export const SEO_PAGES = {
     },
   },
   listBusiness: {
-    fullTitle: "List Your Business Free on Wanda | Nigeria's Discovery App",
-    description: "Get your Nigerian business discovered by thousands. List your restaurant, hotel, service, or experience on Wanda. Reach new customers today.",
+    fullTitle: "Open a Shop on Wanda: List Your Business in Lagos Free",
+    description: "List your business, shop or trade on Wanda for free. Get found by people exploring Lagos, chat with customers and get paid straight to your bank.",
     image: `${BASE_URL}/og/wanda-preview.jpg`,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
       name: 'List Your Business on Wanda',
-      description: 'Get your Nigerian business discovered by thousands. Chat with customers and get paid on Wanda.',
+      description: 'List your business, shop or trade on Wanda for free. Chat with customers and get paid on Wanda.',
       url: `${BASE_URL}/list-your-business`,
       isPartOf: { '@type': 'WebSite', name: 'Wanda: Experience Nigeria', url: BASE_URL },
     },
@@ -99,18 +99,18 @@ export const SEO_PAGES = {
   },
   discovery: {
     title: 'Discovery',
-    description: "Discover curated places, hidden gems, and sponsored experiences across Lagos. Handpicked recommendations from local experts.",
+    description: "Places around you in Lagos: food, things to do, shops and more, on a list or a map. Visit one and check in for XP.",
     image: `${BASE_URL}/og/wanda-preview.jpg`,
   },
   handymen: {
-    fullTitle: 'Find Trusted Handymen in Lagos | Wanda',
-    description: "Find trusted handymen, electricians, plumbers, painters, and service professionals in Lagos. Verified reviews and instant contact.",
+    fullTitle: 'Artisans in Lagos: Plumbers, Electricians, Tailors, Hair & More | Wanda',
+    description: "Find artisans across Lagos: plumbers, electricians, tailors, hair and make-up, bakers, AC repair and more. See their work, call them or message them on Wanda.",
     image: `${BASE_URL}/og/wanda-preview.jpg`,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
       name: 'Find Trusted Handymen in Lagos',
-      description: 'Find trusted handymen, electricians, plumbers, painters, and service professionals in Lagos.',
+      description: 'Find artisans across Lagos: plumbers, electricians, tailors, hair and make-up, bakers and more.',
       url: `${BASE_URL}/handymen`,
       isPartOf: { '@type': 'WebSite', name: 'Wanda: Experience Nigeria', url: BASE_URL },
     },
@@ -130,7 +130,7 @@ export const SEO_PAGES = {
   },
   leaderboard: {
     title: 'Leaderboard',
-    description: "See who's the top geography champion! View global and weekly leaderboards for Wanda's Nigerian geography games.",
+    description: "Top players on Wanda this week, this season and all time, across GeoQuiz, PostCards, Pin Drop, Trivia and Wanda World.",
     image: `${BASE_URL}/og/wanda-preview.jpg`,
   },
   dashboard: {

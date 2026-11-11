@@ -18,6 +18,10 @@ const APP_VERSION = 'v5.7'
 // Google Client ID for in-app sign-in (no browser redirect)
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
 
+// where to go after signing in: only a page inside Wanda (a link like /auth?redirect=https://… or
+// //other.site used to leave people stuck on this page)
+const safeRedirect = (to) => (typeof to === 'string' && /^\/(?![/\\])/.test(to) ? to : null)
+
 export default function Auth() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -57,7 +61,7 @@ export default function Auth() {
     } catch (err) {
       console.warn('[Auth] ensureProfile failed:', err)
     }
-    const redirectTo = searchParams.get('redirect')
+    const redirectTo = safeRedirect(searchParams.get('redirect'))
     navigate(redirectTo || '/dashboard', { replace: true })
   }, [navigate, searchParams])
 
@@ -225,7 +229,7 @@ export default function Auth() {
           setLoading(false)
         } else {
           setLoading(false)
-          navigate(searchParams.get('redirect') || '/dashboard', { replace: true })
+          navigate(safeRedirect(searchParams.get('redirect')) || '/dashboard', { replace: true })
         }
       } else {
         setLoading(false)
@@ -367,7 +371,7 @@ export default function Auth() {
           if (result?.user) await ensureProfile(result.user)
           const wasOnboarded = localStorage.getItem('wanda_onboarded')
           if (!wasOnboarded) { setAuthSession({ user: result.user }); setShowOnboarding(true); setLoading(false) }
-          else navigate(searchParams.get('redirect') || '/dashboard', { replace: true })
+          else navigate(safeRedirect(searchParams.get('redirect')) || '/dashboard', { replace: true })
           return
         } catch {
           await new Promise(r => setTimeout(r, 1200))
@@ -397,7 +401,7 @@ export default function Auth() {
       const result = await signIn({ email: formData.email, password: formData.password })
       if (result?.user) await ensureProfile(result.user)
       playStepComplete(); vibrateTap()
-      navigate(searchParams.get('redirect') || '/dashboard', { replace: true })
+      navigate(safeRedirect(searchParams.get('redirect')) || '/dashboard', { replace: true })
     } catch (err) {
       const msg = err.message?.toLowerCase() || ''
       if (msg.includes('email not confirmed')) {
@@ -407,7 +411,7 @@ export default function Auth() {
           const result = await signIn({ email: formData.email, password: formData.password })
           if (result?.user) await ensureProfile(result.user)
           playStepComplete(); vibrateTap()
-          navigate(searchParams.get('redirect') || '/dashboard', { replace: true })
+          navigate(safeRedirect(searchParams.get('redirect')) || '/dashboard', { replace: true })
           return
         } catch { setError('Your email needs confirmation. Please try again.') }
       } else if (msg.includes('invalid login') || msg.includes('invalid credentials')) {
@@ -454,7 +458,7 @@ export default function Auth() {
   function handleOnboardingComplete() {
     setShowOnboarding(false)
     localStorage.setItem('wanda_onboarded', '1')
-    const redirectTo = searchParams.get('redirect')
+    const redirectTo = safeRedirect(searchParams.get('redirect'))
     navigate(redirectTo || '/dashboard', { replace: true })
   }
 
@@ -580,6 +584,7 @@ export default function Auth() {
         <div className="auth-footer">
           {mode === 'login' && <p>Don't have an account? <button onClick={() => { setMode('signup'); setError(null); setSuccess(null) }}>Sign up free</button></p>}
           {mode === 'signup' && <p>Already have an account? <button onClick={() => { setMode('login'); setError(null); setSuccess(null) }}>Log in</button></p>}
+          <p><Link to="/privacy">Privacy policy</Link></p>
           {(mode === 'forgot' || mode === 'reset') && <p><button onClick={() => { setMode('login'); setError(null); setSuccess(null) }}>Back to login</button></p>}
         </div>
 

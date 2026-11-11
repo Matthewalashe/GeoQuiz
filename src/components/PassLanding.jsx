@@ -44,7 +44,7 @@ function EventCard({ ev, status }) {
         {ev.image_url ? (
           <>
             <img className="evc-bg" src={img(ev.image_url, 120)} alt="" aria-hidden="true" loading="lazy" />
-            <img className="evc-img" src={img(ev.image_url, 640)} alt="" loading="lazy" decoding="async" />
+            <img className="evc-img" src={img(ev.image_url, 640)} alt={ev.title} loading="lazy" decoding="async" />
           </>
         ) : <span className="evc-blank"><TicketDiagonalRegular /></span>}
         <span className="evc-date"><small>{MONTHS[start.getMonth()].slice(0, 3)}</small><b>{start.getDate()}</b></span>

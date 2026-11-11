@@ -124,9 +124,16 @@ function download(blob, name) {
 }
 const fileBase = (event) => `${event.slug || 'event'}-responses`
 
+/** One CSV cell. A guest's answer that starts like a formula (=, +, -, @) would run when the
+ *  organiser opens the file in Excel, so it gets a leading apostrophe and stays text. */
+export const csvCell = (c) => {
+  const s = String(c ?? '')
+  return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`
+}
+
 export function exportCsv(event, rsvps) {
   const { head, rows } = responseTable(event, rsvps)
-  const csv = [head, ...rows].map((row) => row.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n')
+  const csv = [head, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')
   download(new Blob(['﻿', csv], { type: 'text/csv' }), `${fileBase(event)}.csv`)
 }
 
