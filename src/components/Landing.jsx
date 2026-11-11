@@ -91,7 +91,7 @@ function Card({ to, image, title, meta, badge, category, logo = false }) {
   return (
     <Link to={to} className="ho-card">
       <div className={`ho-card-img ${logo ? 'ho-card-img--logo' : ''}`}>
-        {category ? <PlaceTile category={category} /> : !image && <StoreMicrosoftRegular className="ho-card-ph" />}
+        {category ? <PlaceTile category={category} /> : !image && <PlaceTile category="shopping" />}
         {image && <img src={img(image, 480)} alt="" loading="lazy" decoding="async" onError={hide} />}
         {badge}
       </div>

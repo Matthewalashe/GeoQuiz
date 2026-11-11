@@ -12,6 +12,7 @@ import { PersonRegular, EditRegular, CheckmarkCircleRegular, CompassNorthwestReg
 import { UpdatesFeed } from './SellerPosts.jsx'
 import Settings from './Settings.jsx'
 import SEO from './SEO.jsx'
+import { EmptyState } from './ui/index.jsx'
 import './dashboard.css'
 
 
@@ -206,12 +207,9 @@ function SavedSection({ session }) {
       {loading ? (
         <div className="user-empty-state"><p>Loading...</p></div>
       ) : favorites.length === 0 ? (
-        <div className="user-empty-state">
-          <div className="user-empty-icon"><HeartRegular /></div>
-          <h3>No saved places yet</h3>
-          <p>Tap the heart on any place to keep it here.</p>
-          <Link to="/explore" className="btn btn-primary">Explore Lagos</Link>
-        </div>
+        <EmptyState icon={<HeartRegular />} title="No saved places yet" action={<Link to="/explore" className="ui-btn ui-btn--primary">Explore Lagos</Link>}>
+          Tap the heart on any place to keep it here.
+        </EmptyState>
       ) : (
         <div className="user-saved-grid">
           {favorites.map(fav => (
@@ -227,8 +225,8 @@ function SavedSection({ session }) {
                 <p>{fav.listing_area && `${fav.listing_area}`} {fav.listing_category && `· ${fav.listing_category}`}</p>
               </div>
               <div className="user-saved-actions">
-                <Link to={`/explore/${fav.listing_id}`} className="btn btn-sm btn-primary">View</Link>
-                <button className="btn btn-sm btn-outline" onClick={() => removeFavorite(fav.listing_id)}><DeleteRegular fontSize={14} /></button>
+                <Link to={`/explore/${fav.listing_id}`} className="ui-btn ui-btn--primary">View</Link>
+                <button className="ui-btn" aria-label={`Remove ${fav.listing_name || 'this place'} from saved`} onClick={() => removeFavorite(fav.listing_id)}><DeleteRegular /></button>
               </div>
             </div>
           ))}
@@ -354,12 +352,9 @@ function MyListingsSection({ session }) {
       {loading ? (
         <div className="user-empty-state"><p>Loading your listings...</p></div>
       ) : listings.length === 0 ? (
-        <div className="user-empty-state">
-          <div className="user-empty-icon"><StoreMicrosoftRegular /></div>
-          <h3>No shop yet</h3>
-          <p>Add your business or trade so people can find you.</p>
-          <Link to="/list-your-business/form" className="btn btn-primary">Open a shop</Link>
-        </div>
+        <EmptyState icon={<StoreMicrosoftRegular />} title="No shop yet" action={<Link to="/list-your-business/form" className="ui-btn ui-btn--primary">Open a shop</Link>}>
+          Add your business or trade so people can find you.
+        </EmptyState>
       ) : (
         <div className="my-listings-grid">
           {listings.map(listing => {
@@ -496,7 +491,7 @@ function MyListingsSection({ session }) {
 
       {listings.length > 0 && (
         <div style={{ marginTop: '1.5rem', textAlign: 'center' }}>
-          <Link to="/list-your-business/form" className="btn btn-primary">Add another shop</Link>
+          <Link to="/list-your-business/form" className="ui-btn">Add another shop</Link>
         </div>
       )}
 

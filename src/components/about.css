@@ -1,0 +1,32 @@
+/* About (About.jsx): a short, plain page. No boxes; rows split by hairlines. */
+.ab { max-width: 640px; margin: 0 auto; padding: 28px 16px 72px; color: var(--text); }
+.ab span, .ab small, .ab b { font-size: inherit; }
+.ab-hero { display: grid; gap: 12px; }
+.ab-hero img { border-radius: 14px; }
+.ab-hero h1 { margin: 4px 0 0; font-size: clamp(2rem, 8vw, 2.8rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; }
+.ab-hero p { margin: 0; max-width: 520px; color: var(--text-secondary); font-size: 1.08rem; line-height: 1.55; }
+.ab section { margin-top: 44px; }
+.ab h2 { margin: 0 0 12px; font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
+.ab section > p { margin: 0 0 16px; color: var(--text-secondary); line-height: 1.6; }
+.ab-rows { border-top: 1px solid var(--border); }
+.ab-row { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 12px 0; border-bottom: 1px solid var(--border); color: var(--text) !important; text-decoration: none !important; }
+.ab-ic { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--surface-container); font-size: 22px; }
+.ab-row > span:not(.ab-ic) { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ab-row b { font-weight: 600; }
+.ab-row small { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.4; }
+.ab-row > svg { flex: none; color: var(--text-secondary); font-size: 16px; }
+.ab-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.ab-btns .ui-btn { min-height: 46px; }
+.ab-small { margin-top: 16px !important; font-size: 0.9rem; }
+.ab a:not(.ui-btn):not(.ab-row) { color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong); }
+.ab-form { display: grid; gap: 14px; }
+.ab-form p { margin: 0; color: var(--text-secondary); line-height: 1.55; }
+.ab-form label { display: grid; gap: 6px; }
+.ab-form label span { color: var(--text-secondary); font-size: 0.86rem; font-weight: 600; }
+.ab-form input, .ab-form select, .ab-form textarea { width: 100%; box-sizing: border-box; min-height: 50px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }
+.ab-form textarea { padding: 12px 14px; line-height: 1.5; resize: vertical; }
+.ab-form input:focus, .ab-form select:focus, .ab-form textarea:focus { outline: none; border-color: var(--text); }
+.ab-form .ui-btn { justify-self: start; min-height: 48px; padding: 0 28px; }
+.ab-err { color: #b91c1c !important; }
+.ab-done { display: flex; align-items: center; gap: 10px; margin: 0; padding: 16px; border-radius: 14px; background: var(--surface-container); color: var(--text) !important; }
+.ab-done svg { flex: none; font-size: 22px; }

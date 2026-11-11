@@ -1,3 +1,4 @@
+import PlaceTile from './PlaceTile.jsx'
 import { searchUsers } from '../lib/messaging.js';
 import { useState, useEffect, useRef } from 'react';
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
@@ -278,7 +279,7 @@ export default function Search() {
                   {results.places.map(p => (
                     <Link to={`/explore/${p.id}`} key={p.id} className="srch-card srch-card-place">
                       <div className="srch-card-img" style={{ backgroundImage: getPlaceImage(p) ? `url(${getPlaceImage(p)})` : undefined }}>
-                        {!getPlaceImage(p) && <LocationRegular fontSize={28} />}
+                        {!getPlaceImage(p) && <PlaceTile category={p.category} size="sm" />}
                       </div>
                       <div className="srch-card-info">
                         <h4>{p.name}</h4>
@@ -474,7 +475,7 @@ export default function Search() {
           background: rgba(127,127,127,0.2);
           padding: 1px 6px;
           border-radius: 10px;
-          font-size: 0.7rem;
+          font-size: 0.75rem;
           min-width: 18px;
           text-align: center;
         }
@@ -576,6 +577,7 @@ export default function Search() {
           display: flex; flex-direction: column;
         }
         .srch-card-img {
+          position: relative; overflow: hidden;
           height: 110px;
           background-size: cover; background-position: center;
           background-color: rgba(0,0,0,0.06);

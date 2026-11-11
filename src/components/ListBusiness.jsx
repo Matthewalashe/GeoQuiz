@@ -4,10 +4,11 @@ import { supabase, uploadBusinessFile } from '../lib/supabase.js'
 import { uploadError, uploadPrivateDoc } from '../lib/upload.js'
 import { reverseGeocode, searchAddress } from '../lib/geocode.js'
 import { editImage } from '../lib/editImage.jsx'
-import { CheckmarkRegular, StoreMicrosoftRegular, ImageAddRegular, AddRegular, DismissRegular, CheckmarkCircleFilled, WrenchRegular, EditRegular, CallRegular, GlobeRegular, CameraRegular, ClockRegular, LocationRegular,
+import { ArrowLeftRegular, StoreMicrosoftRegular, ImageAddRegular, AddRegular, DismissRegular, CheckmarkCircleFilled, WrenchRegular, EditRegular, CallRegular, GlobeRegular, CameraRegular, ClockRegular, LocationRegular,
 } from '@fluentui/react-icons'
 import BrandSection from './BrandSection.jsx'
 import './brand.css'
+import './shopform.css'
 
 // Leaflet is heavy: load the map picker only when the form needs it
 const LocationPicker = lazy(() => import('./LocationPicker.jsx'))
@@ -36,7 +37,7 @@ const CATS = [
  { value: 'art', label: 'Art / Gallery', emoji: '' },
   // Services & Informal Sector
  { value: 'artisan', label: 'Artisan / Craftsperson', emoji: '' },
- { value: 'handyman', label: 'Handyman / Repairs', emoji: '' },
+ { value: 'handyman', label: 'Artisan / Repairs', emoji: '' },
  { value: 'tour-guide', label: 'Tour Guide', emoji: '' },
  { value: 'trader', label: 'Trader / Vendor', emoji: '' },
  { value: 'tailor', label: 'Tailor / Seamstress', emoji: '' },
@@ -724,24 +725,15 @@ export default function ListBusiness({ embedded = false }) {
   return (
     <section className="lb-form-page">
       <div className="lb-form-header">
-        {!embedded && <Link to="/list-your-business" style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.25rem', marginBottom: '0.5rem' }}>← Back to info</Link>}
+        {!embedded && <Link to="/list-your-business" className="lb-backlink"><ArrowLeftRegular /> Back</Link>}
         <h1>{listingType === 'handyman' ? 'List your trade' : 'List your business'}</h1>
         <p>Get found by people exploring Lagos, then chat and get paid on Wanda. Listing is free; once approved, your shop goes live.</p>
       </div>
 
       {/* ─── Progress Bar ─── */}
-      <div className="lb-wizard-progress">
-        {STEPS.map((s, i) => (
-          <div key={s.id} className={`lb-wiz-step ${i < step ? 'done' : ''} ${i === step ? 'active' : ''}`}>
-            <div className="lb-wiz-dot">
-              {i < step ? <CheckmarkRegular aria-label="Done" /> : i + 1}
-            </div>
-            <span className="lb-wiz-label">{s.title}</span>
-          </div>
-        ))}
-        <div className="lb-wiz-line">
-          <div className="lb-wiz-line-fill" style={{ width: `${(step / (STEPS.length - 1)) * 100}%` }} />
-        </div>
+      <div className="sf-progress" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1} aria-label={`Step ${step + 1} of ${STEPS.length}: ${STEPS[step].title}`}>
+        <span>Step {step + 1} of {STEPS.length}</span>
+        <div className="sf-bar"><i style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} /></div>
       </div>
 
       {draftNote === 'restored' && (
@@ -770,14 +762,14 @@ export default function ListBusiness({ embedded = false }) {
                 className={`lb-type-btn ${listingType === 'business' ? 'active' : ''}`}
                 onClick={() => { setListingType('business'); update('trade', '') }}
               >
-                <StoreMicrosoftRegular /> I'm a Business
+                <StoreMicrosoftRegular /> Business or shop
               </button>
               <button
                 type="button"
                 className={`lb-type-btn ${listingType === 'handyman' ? 'active' : ''}`}
                 onClick={() => { setListingType('handyman'); update('category', '') }}
               >
-                <WrenchRegular /> I'm a Handyman / Artisan
+                <WrenchRegular /> Artisan
               </button>
             </div>
 
@@ -1138,13 +1130,13 @@ export default function ListBusiness({ embedded = false }) {
       <div className="lb-wizard-nav">
         {step > 0 && (
           <button type="button" className="lb-nav-back" onClick={goBack} disabled={submitting}>
-            ← Back
+            Back
           </button>
         )}
         <div style={{ flex: 1 }} />
         {step < STEPS.length - 1 ? (
           <button type="button" className="lb-nav-next" onClick={goNext}>
-            Continue →
+            Continue
           </button>
         ) : (
           <button type="button" className="lb-submit" onClick={handleSubmit} disabled={submitting}>

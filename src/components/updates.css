@@ -107,8 +107,9 @@
 .up-comment-bubble { padding: 7px 12px 8px; border-radius: 4px 16px 16px 16px; background: color-mix(in srgb, var(--text) 6%, transparent); }
 .up-comment-name { color: var(--text); font-weight: 800; font-size: 0.84rem; text-decoration: none; }
 .up-comment-bubble p { margin: 1px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); font-size: 0.92rem; line-height: 1.4; }
-.up-comment-meta { grid-column: 2; display: flex; gap: 12px; padding: 3px 12px 0; color: var(--text-secondary); font-size: 0.76rem; }
-.up-comment-meta button { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.up-comment-meta { grid-column: 2; display: flex; align-items: center; gap: 4px; padding: 0 4px; color: var(--text-secondary); font-size: 0.8rem; }
+.up-comment-meta time { padding: 0 8px; }
+.up-comment-meta button { min-height: 36px; padding: 0 8px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .up-comment-meta button:hover { color: #dc2626; }
 .up-reply { display: flex; align-items: flex-end; gap: 8px; padding: 4px 4px 4px 14px; border: 1px solid var(--border-strong); border-radius: 22px; background: var(--bg); }
 .up-reply textarea { flex: 1; min-width: 0; max-height: 120px; padding: 8px 0; border: 0; outline: none; resize: none; background: transparent; color: var(--text); font: inherit; font-size: 0.95rem; line-height: 1.35; field-sizing: content; }

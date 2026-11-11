@@ -1,0 +1,68 @@
+/* Open a shop form (ListBusiness.jsx): the same look as the event creator. One step at a time,
+   big fields, a sticky Back / Continue bar. These rules sit on top of the older .lb-* ones. */
+.lb-form-page { max-width: 600px; padding: 12px 16px 150px; color: var(--text); }
+.lb-form-page .lb-form-header { margin-bottom: 18px; }
+.lb-form-page .lb-backlink { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin-bottom: 4px; color: var(--text-secondary); font-size: 0.94rem; text-decoration: none; }
+.lb-form-page .lb-backlink:hover { color: var(--text); }
+.lb-form-page .lb-form-header h1 { margin: 0 0 6px; font-size: clamp(1.5rem, 6vw, 1.9rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+.lb-form-page .lb-form-header p { font-size: 0.95rem; line-height: 1.5; }
+
+/* step: "Step 2 of 5" over a thin bar */
+.sf-progress { display: grid; gap: 8px; margin-bottom: 22px; }
+.sf-progress span { color: var(--text-secondary); font-size: 0.85rem; font-weight: 500; }
+.sf-bar { height: 4px; border-radius: 4px; background: var(--surface-container); overflow: hidden; }
+.sf-bar i { display: block; height: 100%; border-radius: 4px; background: var(--wanda-gold, #F5C518); transition: width 0.3s ease; }
+
+.lb-form-page .lb-step-header { margin-bottom: 18px; text-align: left; }
+.lb-form-page .lb-step-title { margin: 0 0 4px; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; text-align: left; }
+.lb-form-page .lb-step-desc { font-size: 0.92rem; line-height: 1.45; text-align: left; }
+.lb-form-page .lb-fields { gap: 18px; }
+
+/* business or artisan: a two-part switch */
+.lb-form-page .lb-type-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-container); }
+.lb-form-page .lb-type-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 10px; border: 0; border-radius: 11px; background: none; color: var(--text-secondary); font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+.lb-form-page .lb-type-btn svg { font-size: 19px; }
+.lb-form-page .lb-type-btn.active { background: var(--bg); color: var(--text); box-shadow: 0 1px 3px rgba(15, 20, 25, 0.12); }
+
+/* fields */
+.lb-form-page .lb-label { display: grid; gap: 7px; color: var(--text-secondary); font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.lb-form-page .lb-label input, .lb-form-page .lb-label select, .lb-form-page .lb-label textarea,
+.lb-form-page .lb-product-row input {
+  width: 100%; box-sizing: border-box; min-height: 50px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border-strong);
+  background: var(--bg); color: var(--text); font: inherit; font-size: 16px; font-weight: 400;
+}
+.lb-form-page .lb-label textarea { padding: 12px 14px; line-height: 1.5; min-height: 110px; resize: vertical; }
+.lb-form-page .lb-label input[type="checkbox"], .lb-form-page .lb-label input[type="radio"] { width: auto; min-height: 0; }
+.lb-form-page .lb-label input:focus, .lb-form-page .lb-label select:focus, .lb-form-page .lb-label textarea:focus,
+.lb-form-page .lb-product-row input:focus { outline: none; border-color: var(--text); box-shadow: none; }
+.lb-form-page .lb-label input::placeholder, .lb-form-page .lb-label textarea::placeholder, .lb-form-page .lb-product-row input::placeholder { color: var(--text-secondary); opacity: 0.7; }
+.lb-form-page .lb-row { gap: 12px; }
+@media (max-width: 420px) { .lb-form-page .lb-row { grid-template-columns: 1fr; gap: 18px; } }
+.lb-form-page .lb-label-hint, .lb-form-page .lb-products-hint { font-size: 0.84rem; opacity: 1; color: var(--text-secondary); font-weight: 400; }
+
+/* products and areas */
+.lb-form-page .lb-products-section { gap: 8px; }
+.lb-form-page .lb-product-row { display: flex; align-items: center; gap: 8px; }
+.lb-form-page .lb-product-remove { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--text-secondary); font-size: 18px; cursor: pointer; }
+.lb-form-page .lb-product-remove:hover { background: var(--surface-container); transform: none; }
+.lb-form-page .lb-product-add { display: inline-flex; align-items: center; gap: 6px; justify-self: start; align-self: flex-start; min-height: 44px; padding: 0 16px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--text); font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; }
+.lb-form-page .lb-product-add:hover { background: var(--surface-container); border-color: var(--border-strong); }
+
+.lb-form-page .lb-error { margin-bottom: 14px; padding: 12px 14px; border: 0; border-radius: 12px; background: rgba(220, 38, 38, 0.08); color: #b91c1c; font-size: 0.92rem; line-height: 1.45; }
+
+/* Back / Continue: stays in reach above the bottom bar */
+.lb-form-page .lb-wizard-nav {
+  position: fixed; left: 0; right: 0; z-index: 900; bottom: calc(68px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 10px; max-width: 600px; margin: 0 auto; padding: 10px 16px;
+  background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(14px); border-top: 1px solid var(--border);
+}
+@media (min-width: 769px) { .lb-form-page .lb-wizard-nav { bottom: 16px; border: 1px solid var(--border); border-radius: 20px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12); } }
+html.kb-open .lb-form-page .lb-wizard-nav { position: static; margin-top: 20px; padding: 0; border: 0; background: none; backdrop-filter: none; }
+.lb-form-page .lb-nav-back { min-height: 50px; padding: 0 20px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--bg); color: var(--text); font: inherit; font-size: 1rem; font-weight: 600; cursor: pointer; }
+.lb-form-page .lb-nav-next, .lb-form-page .lb-wizard-nav .lb-submit {
+  flex: 1; max-width: 320px; min-height: 50px; margin: 0; padding: 0 22px; border: 0; border-radius: 999px; background: var(--text); color: var(--bg);
+  font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; transform: none; width: auto;
+}
+.lb-form-page .lb-wizard-nav .lb-submit { background: var(--wanda-gold, #F5C518); color: #0f1419; }
+.lb-form-page .lb-nav-next:disabled, .lb-form-page .lb-submit:disabled { opacity: 0.5; }
+.lb-form-page .lb-note { margin-top: 18px; font-size: 0.84rem; }

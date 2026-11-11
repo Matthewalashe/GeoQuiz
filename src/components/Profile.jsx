@@ -26,6 +26,7 @@ import { openTopUp } from '../lib/topup.js'
 import { Coins } from './Coins.jsx'
 import { EmptyState, Segmented } from './ui/index.jsx'
 import './profile.css'
+import SEO from './SEO.jsx'
 
 const naira = (n) => `₦${Number(n || 0).toLocaleString('en-NG')}`
 
@@ -128,6 +129,7 @@ export default function Profile() {
 
   return (
     <div className="pf">
+      <SEO title={`${name}${profile.username ? ` (@${profile.username})` : ''}`} description={(profile.bio || `${name} on Wanda: updates, shops and events.`).slice(0, 160)} image={isImageUrl(profile.avatar_url) ? profile.avatar_url : undefined} type="profile" />
       <header className="pf-top">
         <button className="cv-icon" onClick={() => goBack(navigate, '/')} aria-label="Back"><ArrowLeftRegular /></button>
         <div><b>{name}</b><small>{posts.length} {posts.length === 1 ? 'update' : 'updates'}</small></div>

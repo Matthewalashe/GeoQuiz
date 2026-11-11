@@ -28,6 +28,7 @@ export default function PlaceTile({ category, label, size = 'md' }) {
   const Icon = ICONS[String(category || '').toLowerCase()] || LocationRegular
   return (
     <span className={`pt pt--${size}`} aria-hidden="true">
+      <b className="pt-ghost"><Icon /></b>
       <i><Icon /></i>
       {label && size !== 'sm' && <small>{label}</small>}
     </span>

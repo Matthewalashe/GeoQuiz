@@ -4,6 +4,10 @@ import { goBack } from '../lib/nav.js'
 import { ArrowLeftRegular, ChatRegular } from '@fluentui/react-icons'
 import { getPost, getLikedIds } from '../lib/sellerPosts.js'
 import { UpdatesFeed, PostCard } from './SellerPosts.jsx'
+import SEO from './SEO.jsx'
+
+// who an update is from: the shop it was posted as, or the person
+const postAuthor = (post) => (post.business_listings?.name || post.profiles?.full_name || post.profiles?.username || 'Someone').trim()
 import { EmptyState } from './ui/index.jsx'
 import './updates.css'
 
@@ -40,6 +44,8 @@ function OneUpdate({ id, session }) {
           </EmptyState>
         ) : (
           <>
+            <SEO title={`${postAuthor(post)} on Wanda${post.body ? `: ${String(post.body).replace(/\s+/g, ' ').trim().slice(0, 50)}` : ''}`}
+              description={String(post.body || `An update from ${postAuthor(post)} on Wanda.`).replace(/\s+/g, ' ').trim().slice(0, 160)} image={post.image_url || undefined} type="article" />
             <PostCard key={post.id} post={post} me={me} liked={liked} detail
               onDeleted={() => navigate('/updates', { replace: true })}
               onNeedSignIn={() => navigate(`/auth?redirect=${encodeURIComponent(`/updates/${id}`)}`)} />
