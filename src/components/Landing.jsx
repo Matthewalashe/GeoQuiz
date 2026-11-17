@@ -250,7 +250,8 @@ export default function Landing({ session, profile }) {
   // featured: CMS cards (sign-up cards hidden once you're signed in), then the next two events
   const featured = useMemo(() => {
     if (!slides) return null
-    const cms = slides
+    // the first CMS slide is the hero's photo, so the row starts from the second
+    const cms = slides.slice(1)
       .filter((s) => !(session && /^\/auth/.test(s.link || '')))
       .map((s) => ({ ...s, title: s.title === 'List Your Business' ? 'Open a shop' : s.title }))
     const ev = (events || []).slice(0, 2).map((e) => ({
