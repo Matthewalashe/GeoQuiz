@@ -131,3 +131,26 @@
 .sp-hero-credit { position: absolute; right: 14px; bottom: 36px; color: rgba(255, 255, 255, 0.5); font-size: 0.66rem; }
 @media (min-width: 720px) { .sp-hero-credit { bottom: 14px; } }
 .sp-mark--logo { object-fit: contain; background: #fff; padding: 3px; box-shadow: 0 0 0 1px var(--border); }
+/* a club's banner: its own crest, blown up and blurred behind it */
+.spm-bg--crest { object-fit: cover; filter: blur(40px) saturate(1.6); opacity: 0.75; transform: scale(1.4); }
+.spm-nick { margin: -8px 0 0; color: #f5c518; font-weight: 700; }
+.spm-stats b { overflow-wrap: anywhere; line-height: 1.2; font-size: 1rem !important; }
+.spm-stats { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+.spm-ground { display: grid; gap: 2px; margin: 0; padding: 10px 16px; border-radius: 14px; background: rgba(255, 255, 255, 0.1); }
+.spm-ground b { font-weight: 700; }
+.spm-ground small { color: rgba(255, 255, 255, 0.7); font-size: 0.82rem !important; }
+.sp-story p { margin: 0; font-size: 1.05rem; line-height: 1.7; }
+/* next in Lagos: on the NPFL photo, not a plain card */
+.sp-next { isolation: isolate; overflow: hidden; background: #0b0d10; color: #fff; box-shadow: 0 18px 44px rgba(15, 20, 25, 0.3); }
+.sp-next-bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.sp-next::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(11, 13, 16, 0.55), rgba(11, 13, 16, 0.88)); }
+.sp-next .sp-vs, .sp-next .sp-side { color: #fff !important; }
+.sp-next .sp-next-label { color: #f5c518; }
+.sp-next .sp-mid small { color: rgba(255, 255, 255, 0.75); }
+.sp-next .sp-next-foot { border-top-color: rgba(255, 255, 255, 0.18); color: rgba(255, 255, 255, 0.85); }
+.sp-next .sp-next-acts button, .sp-next .sp-next-acts a { background: rgba(255, 255, 255, 0.16); color: #fff !important; }
+/* each Lagos club on its own colours: the crest, blurred big behind it */
+.sp-club { position: relative; isolation: isolate; overflow: hidden; }
+.sp-club-bg { position: absolute; inset: -30%; z-index: -2; width: 160%; height: 160%; object-fit: cover; filter: blur(26px) saturate(1.7); opacity: 0.85; }
+.sp-club::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(11, 13, 16, 0.15), rgba(11, 13, 16, 0.7)); }
+.spm-top .sp-mark--logo, .sp-mark--logo { background: #fff !important; }

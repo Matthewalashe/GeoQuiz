@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Experiences, { ExperienceCard } from './Experiences.jsx'
 import Movies, { MovieCard } from './Movies.jsx'
@@ -119,42 +119,6 @@ function PassTab() {
 }
 
 /** The next seven days, each linking to that day on the calendar page. */
-/** The top of Events: what's coming, one swipe at a time. The whole flyer shows (flyers carry words
- *  that a crop would cut), over a blurred copy of itself, with when and where beside it. */
-function EventsHero({ items }) {
-  const [at, setAt] = useState(0)
-  const ref = useRef(null)
-  const onScroll = () => { const el = ref.current; if (el) setAt(Math.round(el.scrollLeft / el.clientWidth)) }
-  const go = (i) => ref.current?.scrollTo({ left: i * ref.current.clientWidth, behavior: 'smooth' })
-  if (!items.length) return null
-  return (
-    <div className="evh">
-      <div className="evh-track" ref={ref} onScroll={onScroll} data-no-swipe>
-        {items.map(({ ev, status }, i) => {
-          const s = eventWindow(ev).start
-          return (
-            <Link key={ev.id} to={`/pass/${ev.slug || ev.id}`} className="evh-slide">
-              {ev.image_url && <img className="evh-bg" src={img(ev.image_url, 320)} alt="" aria-hidden="true" />}
-              <span className="evh-text">
-                <em>{status.live ? 'Happening now' : s ? s.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' }) : 'Coming up'}</em>
-                <strong>{ev.title}</strong>
-                {ev.venue_name && <small>{ev.venue_name.split(',')[0]}</small>}
-                <span className="evh-go">See the event <ChevronRightRegular /></span>
-              </span>
-              {ev.image_url && <img className="evh-poster" src={img(ev.image_url, 640)} alt="" loading={i === 0 ? 'eager' : 'lazy'} />}
-            </Link>
-          )
-        })}
-      </div>
-      {items.length > 1 && (
-        <div className="evh-dots" role="tablist" aria-label="Featured events">
-          {items.map(({ ev }, i) => <button key={ev.id} type="button" role="tab" aria-selected={i === at} aria-label={ev.title} className={i === at ? 'on' : ''} onClick={() => go(i)} />)}
-        </div>
-      )}
-    </div>
-  )
-}
-
 function WeekStrip({ events }) {
   const days = useMemo(() => {
     const t = new Date(); t.setHours(0, 0, 0, 0)
@@ -263,7 +227,6 @@ export default function PassLanding() {
       {tab === 'pass' ? <PassTab /> : tab === 'experiences' ? <Experiences embedded /> : tab === 'movies' ? <Movies embedded /> : tab === 'sports' ? <Sports embedded /> : (
         <div className="ev-layout">
           <div className="ev-main">
-            <EventsHero items={(events ? upcoming : []).filter(({ ev, status }) => ev.image_url && !status.ended).sort((a, b) => Number(!!b.ev.premium) - Number(!!a.ev.premium)).slice(0, 5)} />
             <WeekStrip events={events} />
             <div className="ev-quick" role="tablist" aria-label="When">
               {QUICK.map(([k, l]) => <button key={k} role="tab" aria-selected={quick === k} className={quick === k ? 'on' : ''} onClick={() => setQuick(k)}>{l}</button>)}

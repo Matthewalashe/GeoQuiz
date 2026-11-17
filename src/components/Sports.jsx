@@ -89,6 +89,7 @@ export default function Sports({ embedded = false }) {
 
       {star && (
         <div className="sp-next">
+          {league.photo && <img className="sp-next-bg" src={league.photo} alt="" aria-hidden="true" />}
           <span className="sp-next-label">Next in Lagos</span>
           <Link to={`/sports/match/${star.id}`} className="sp-vs">
             <span className="sp-side"><ClubMark team={teams[star.home]} size="lg" /><b>{teams[star.home]?.name}</b></span>
@@ -118,9 +119,10 @@ export default function Sports({ embedded = false }) {
           <div className="sp-clubs">
             {view.lagosClubs.map((t) => (
               <Link key={t.slug} to={`/sports/team/${t.slug}`} className="sp-club">
+                {t.logo && <img className="sp-club-bg" src={t.logo} alt="" aria-hidden="true" />}
                 <ClubMark team={t} size="lg" />
                 <b>{t.name}</b>
-                <small>{t.stadium ? t.stadium.split(',')[0] : t.city}</small>
+                <small>{t.stadium ? t.stadium.replace(/s*(.*?)/, '').split(',')[0] : t.city}</small>
               </Link>
             ))}
           </div>

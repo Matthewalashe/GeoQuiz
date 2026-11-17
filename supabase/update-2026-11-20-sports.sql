@@ -528,3 +528,33 @@ insert into public.sport_table (league, season, team, pos, played, won, drawn, l
 ('npfl', '2026/27', 'abia-warriors', 19, 13, 2, 5, 6, 13, 21, 11, null, '2026-11-17'),
 ('npfl', '2026/27', 'inter-lagos', 20, 13, 2, 4, 7, 7, 20, 7, '3 points and 3 goals deducted (reported 5 October 2026)', '2026-11-17');
 notify pgrst, 'reload schema';
+
+-- ── The clubs' stories, in Wanda's words (facts from the clubs' Wikipedia articles, Nov 2026) ──
+alter table public.sport_teams add column if not exists nickname text;
+alter table public.sport_teams add column if not exists founded text;
+alter table public.sport_teams add column if not exists story text;
+update public.sport_teams set stadium = 'Mobolaji Johnson Arena (Onikan Stadium), Lagos' where slug in ('sporting-lagos', 'inter-lagos', 'ikorodu-city');
+update public.sport_teams t set nickname = v.nickname, founded = v.founded, story = v.story from (values
+('enyimba', 'The People''s Elephant', '1976', 'Enyimba means "the people''s elephant" in Igbo, the same name Aba gives itself. Founded in 1976, the club rose in the 2000s to become the most decorated side in Nigerian football: back-to-back African Champions League titles, nine Nigerian league titles and four Federation Cups since 2001, the latest league crown in 2022/23.'),
+('enugu-rangers', 'The Flying Antelopes', '1970', 'Born in Enugu in 1970, just after the civil war, Rangers became a symbol of a city rebuilding. They won league titles and FA Cups through the 1970s and 1980s, reached the African Cup of Champions Clubs final in 1975 and won the African Cup Winners'' Cup in 1977. They are the only club never relegated from Nigeria''s top flight, and won the league again in 2016 and 2024.'),
+('kano-pillars', null, '1990', 'Kano Pillars were formed in 1990, the year Nigeria''s professional league began, from three amateur clubs in Kano State. They play at the Sani Abacha Stadium in front of one of the biggest home crowds in the league, averaging nearly 9,000 a game in 2023/24.'),
+('shooting-stars', '3SC, the Oluyole Warriors', null, 'Ibadan''s own Shooting Stars, known everywhere as 3SC or the Oluyole Warriors, are one of the grand old names of Nigerian football, playing at the Lekan Salami Stadium.'),
+('bendel-insurance', 'Vipers of Benin', null, 'Benin City''s Bendel Insurance began life as the Vipers of Benin. They play at the Samuel Ogbemudia Stadium and lifted the Federation Cup in 2023, beating Enugu Rangers 1-0 in the final in Asaba.'),
+('rivers-united', null, '2016', 'Rivers United were formed in 2016 when Port Harcourt''s Sharks and Dolphins merged. Since 2020 they have played at the renovated 40,000-seat Adokiye Amiesimaka Stadium, and their sister side, Rivers Angels, is one of the strongest women''s teams in Africa.'),
+('abia-warriors', null, null, 'Umuahia''s club has worn many names: NEPA FC, then Ejoor Babes from 1994, Abia Warriors from 1996, and Orji Uzor Kalu FC between 2005 and 2010 before returning to Abia Warriors. They reached the top flight for the first time in 2013.'),
+('plateau-united', null, null, 'Jos''s Plateau United were known as JIB Strikers until 1991. They play at the New Jos Stadium, one of the biggest grounds in the league.'),
+('kwara-united', null, null, 'Ilorin''s Kwara United won promotion to the top flight in 2017 and play their home games at the Kwara State Stadium.'),
+('niger-tornadoes', null, null, 'Minna''s Niger Tornadoes play at the Bako Kontagora Stadium, and have also hosted games at the Confluence Stadium in Lokoja.'),
+('nasarawa-united', null, null, 'Lafia''s club, Nasarawa United play at the Lafia Township Stadium.'),
+('katsina-united', null, null, 'Katsina United play in front of their home fans at the Muhammadu Dikko Stadium.'),
+('warri-wolves', null, null, 'Warri Wolves began as the Nigerian Ports Authority''s club, NPA, and were based in Lagos from 2003 to 2007 after winning promotion to the top flight. Today they carry the colours of Warri and Delta State.'),
+('barau', null, null, 'Barau FC, from Dambatta in Kano State, reached the top flight for the first time in their history after finishing second in the 2025 National League Super 8 playoffs. They play their home games at the Sani Abacha Stadium in Kano.'),
+('doma-united', 'Savannah Tigers', null, 'Doma United are from the Doma neighbourhood of Gombe and have been in the top flight since winning promotion in 2022. Home is the Pantami Stadium.'),
+('kun-khalifat', null, null, 'Owerri''s Kun Khalifat rose fast: promoted to the National League in 2024 and to the top flight in 2025. They play at the Dan Anyiam Stadium.'),
+('ranchers-bees', null, null, 'Kaduna''s Ranchers Bees are owned by Nigerian striker Umar Sadiq.'),
+('ikorodu-city', null, null, 'Ikorodu City reached the top flight in 2024 after three seasons climbing the lower divisions, bringing top-flight football to Ikorodu.'),
+('sporting-lagos', null, '2022', 'Founded in 2022, Sporting Lagos is one of Lagos''s newest clubs and already in the top flight, after promotion from the National League. Home is the Mobolaji Johnson Arena at Onikan, one of Nigeria''s oldest stadiums.'),
+('inter-lagos', 'The Pride of Lagos', '2023', 'Inter Lagos, "The Pride of Lagos", play at the Mobolaji Johnson Arena at Onikan and have been rivals of Sporting Lagos since their debut in 2023. With three Lagos clubs in the league, Onikan hosts top-flight football almost every week.')
+) as v(slug, nickname, founded, story) where t.slug = v.slug;
+update public.sport_fixtures set venue = 'Mobolaji Johnson Arena (Onikan Stadium), Lagos' where venue = 'Onikan Stadium, Lagos' or (venue is null and home = 'inter-lagos');
+notify pgrst, 'reload schema';

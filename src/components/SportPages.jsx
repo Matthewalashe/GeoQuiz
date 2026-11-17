@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeftRegular, ShareRegular, CalendarAddRegular, DirectionsRegular, SportSoccerRegular, OpenRegular } from '@fluentui/react-icons'
+import { ArrowLeftRegular, ShareRegular, CalendarAddRegular, DirectionsRegular, SportSoccerRegular } from '@fluentui/react-icons'
 import { getLeague, listTeams, listFixtures, getTable, getFixture, upcomingOf, kickoffDay, kickoffTime, kickoffLong, matchIcs, mapsFor } from '../lib/sports.js'
 import { shareLink } from '../lib/share.js'
 import { goBack } from '../lib/nav.js'
@@ -62,7 +62,8 @@ export function SportMatch() {
             </span>
             <Link to={`/sports/team/${f.away}`} className="sp-side"><ClubMark team={a} size="xl" /><b>{a?.name || f.away}</b></Link>
           </div>
-          <p className="spm-meta">{kickoffLong(f.kickoff)}{!played && ` · ${kickoffTime(f.kickoff)} Lagos time`}{f.venue ? ` · ${f.venue}` : ''}</p>
+          <p className="spm-meta">{kickoffLong(f.kickoff)}{!played && ` · ${kickoffTime(f.kickoff)} Lagos time`}</p>
+          <p className="spm-ground"><b>{f.venue ? f.venue.split(',')[0] : 'Ground to be confirmed'}</b><small>{f.venue?.includes(',') ? f.venue.split(',').slice(1).join(',').trim() : h?.city}{h?.name ? ` · ${h.name}'s home ground` : ''}</small></p>
           {!played && f.status !== 'postponed' && (
             <div className="mvd-ctas">
               <button type="button" className="mvd-cta mvd-cta--gold" onClick={() => matchIcs(f, teams)}><CalendarAddRegular /> Add to calendar</button>
@@ -97,19 +98,24 @@ export function SportTeam() {
   const t = teams[slug]
   if (!t) return <EmptyState icon={<SportSoccerRegular />} title="We couldn’t find this club" action={<Link to="/sports" className="ui-btn ui-btn--primary">See the league</Link>} />
   const next = upcomingOf(mine)
-  const share = () => shareLink({ title: t.name, text: `${t.name} fixtures and results on Wanda:`, url: `https://visitnaija.online/sports/team/${slug}` })
+  const share = () => shareLink({ title: t.name, text: `${t.name}: next matches on Wanda:`, url: `https://visitnaija.online/sports/team/${slug}` })
 
   return (
     <article className="spm">
-      <SEO title={`${t.name}: fixtures, results and table (${league?.short || 'NPFL'} ${league?.season || ''})`} description={`${t.name}${t.city ? `, ${t.city}` : ''}. Next matches with kick-off times in Lagos, results and where they sit in the ${league?.short || 'NPFL'} table.`} />
+      <SEO title={`${t.name}${t.nickname ? `, ${t.nickname}` : ''}: story, home ground and next matches`} description={(t.story || `${t.name}, ${t.city}. Next matches with kick-off times in Lagos.`).slice(0, 160)} image={t.logo || undefined} />
       <section className="spm-top">
-        {league?.photo && <img className="spm-bg" src={league.photo} alt="" aria-hidden="true" />}
+        {t.logo ? <img className="spm-bg spm-bg--crest" src={t.logo} alt="" aria-hidden="true" /> : league?.photo && <img className="spm-bg" src={league.photo} alt="" aria-hidden="true" />}
         <button className="mvd-round mvd-back" aria-label="Back" onClick={() => goBack(navigate, '/sports')}><ArrowLeftRegular /></button>
         <button className="mvd-round mvd-share" aria-label="Share" onClick={share}><ShareRegular /></button>
         <div className="spm-in spm-in--club">
           <ClubMark team={t} size="xxl" />
           <h1>{t.name}</h1>
-          <p className="spm-meta">{[t.city, t.stadium].filter(Boolean).join(' · ')}</p>
+          {t.nickname && <p className="spm-nick">{t.nickname}</p>}
+          <div className="spm-stats">
+            {t.founded && <span><b>{t.founded}</b><small>Founded</small></span>}
+            <span><b>{t.city}</b><small>{t.state ? `${t.state} State` : 'Home'}</small></span>
+            <span><b>{(t.stadium || 'To be confirmed').split(/[,(]/)[0].trim()}</b><small>Home ground</small></span>
+          </div>
         </div>
       </section>
 
@@ -120,7 +126,12 @@ export function SportTeam() {
             <div className="sp-row">{next.slice(0, 8).map((f) => <MatchCard key={f.id} f={f} teams={teams} />)}</div>
           </section>
         )}
-        {t.wiki_url && <a className="mvp-wiki" href={t.wiki_url} target="_blank" rel="noopener noreferrer">More about {t.name} on Wikipedia <OpenRegular /></a>}
+        {t.story && (
+          <section className="sp-sec sp-story">
+            <h2>The story</h2>
+            <p>{t.story}</p>
+          </section>
+        )}
         <Sources league={league} />
       </div>
     </article>
