@@ -16,7 +16,12 @@ import { EmptyState } from './ui/index.jsx'
 import EventRegister from './EventRegister.jsx'
 import { FullscreenViewer } from './PhotoGallery.jsx'
 import SEO from './SEO.jsx'
+import PlaceTile from './PlaceTile.jsx'
+
 import './experiences.css'
+
+// the place tile icon for each kind of experience (when there's no photo)
+const TILE = { boat: 'beach', beach: 'beach', tour: 'attraction', food: 'restaurant', class: 'culture', culture: 'culture', nightlife: 'nightlife', wellness: 'spa', adventure: 'park', other: 'attraction' }
 
 const STATUS_NOTE = {
   pending: ['Waiting for review', 'The Wanda team checks every new experience. You’ll get a notification when it’s live.'],
@@ -68,7 +73,13 @@ export default function ExperienceDetail() {
   if (x === undefined) return <div className="xd"><div className="xd-hero xq-skel" /><div className="xd-body"><div className="xq-skel" style={{ height: 28, width: '70%', borderRadius: 8 }} /><div className="xq-skel" style={{ height: 120, borderRadius: 12, marginTop: 16 }} /></div></div>
   if (!x) return <EmptyState mark title="We couldn’t find this experience" action={<Link to="/experiences" className="ui-btn ui-btn--primary">See things to do</Link>}>It may have been removed, or the link is wrong.</EmptyState>
 
-  const mine = !!me && me === x.operator_id
+  const mine = !!me && me === x.operator_id && !x.curated
+  // listed by Wanda from public details: no dates here, just how to go
+  const guide = x.curated && x.sessions.length === 0
+  const goUrl = x.booking_url || x.website
+  const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.lat && x.lng ? `${x.lat},${x.lng}` : `${x.meeting_point || x.title} ${x.area || ''} Lagos`)}`
+  const checked = x.checked_on ? new Date(x.checked_on).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' }) : null
+  const shortPrice = /^free/i.test(x.price_note || '') ? 'Free entry' : x.price ? naira(x.price) : 'Prices vary'
   const hostName = x.host?.full_name || x.host?.username || 'Your host'
   const note = STATUS_NOTE[x.status]
   const share = () => { trackFeature('experience.share'); shareLink({ title: x.title, text: `${x.title} on Wanda:`, url: `https://visitnaija.online/experiences/${x.slug}` }) }
@@ -97,10 +108,10 @@ export default function ExperienceDetail() {
 
   return (
     <article className="xd">
-      <SEO title={`${x.title}${x.area ? ` in ${x.area}` : ''}: book on Wanda`} description={(x.summary || x.description || '').replace(/\s+/g, ' ').slice(0, 160)} image={x.photos[0]} jsonLd={jsonLd} noIndex={x.status !== 'published'} />
+      <SEO title={`${x.title}${x.area && !x.title.includes(x.area) ? ` in ${x.area}` : ''}${guide ? ': what to know before you go' : ': book on Wanda'}`} description={(x.summary || x.description || '').replace(/\s+/g, ' ').slice(0, 160)} image={x.photos[0]} jsonLd={jsonLd} noIndex={x.status !== 'published'} />
 
       <div className="xd-hero">
-        {x.photos[0] && <img src={img(x.photos[0], 1280)} alt={x.title} fetchPriority="high" onClick={() => setViewer(0)} />}
+        {x.photos[0] ? <img src={img(x.photos[0], 1280)} alt={x.title} fetchPriority="high" onClick={() => setViewer(0)} /> : <PlaceTile category={TILE[x.category] || 'attraction'} label={categoryLabel(x.category)} size="lg" />}
         <button className="xd-round xd-back" aria-label="Back" onClick={() => goBack(navigate, '/experiences')}><ArrowLeftRegular /></button>
         <button className="xd-round xd-share" aria-label="Share" onClick={share}><ShareRegular /></button>
         {x.photos.length > 1 && <button className="xd-count" onClick={() => setViewer(0)}>1 / {x.photos.length}</button>}
@@ -123,11 +134,23 @@ export default function ExperienceDetail() {
         <h1>{x.title}</h1>
         {x.summary && <p className="xd-sum">{x.summary}</p>}
         <ul className="xd-facts">
-          {x.duration_min && <li><ClockRegular /> {durationLabel(x.duration_min)}</li>}
-          <li><PeopleRegular /> Up to {x.group_size} {x.group_size === 1 ? 'guest' : 'guests'}</li>
+          {x.duration_min && <li><ClockRegular /> {guide ? 'About ' : ''}{durationLabel(x.duration_min)}</li>}
+          {!guide && <li><PeopleRegular /> Up to {x.group_size} {x.group_size === 1 ? 'guest' : 'guests'}</li>}
           {x.area && <li><LocationRegular /> {x.area}</li>}
         </ul>
 
+        {guide ? (
+          <section>
+            <h2>Plan your visit</h2>
+            <dl className="xd-plan">
+              {x.price_note && <div><dt>Cost</dt><dd>{x.price_note}</dd></div>}
+              {x.hours && <div><dt>When</dt><dd>{x.hours}</dd></div>}
+              {x.meeting_point && <div><dt>Where</dt><dd>{x.meeting_point}<a href={maps} target="_blank" rel="noopener noreferrer">Open in Maps</a></dd></div>}
+              {x.phone && <div><dt>Call</dt><dd><a href={`tel:${x.phone.replace(/\s/g, '')}`}>{x.phone}</a></dd></div>}
+              {x.website && <div><dt>Website</dt><dd><a href={x.website} target="_blank" rel="noopener noreferrer">{x.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a></dd></div>}
+            </dl>
+          </section>
+        ) : (
         <section>
           <h2>Choose a date</h2>
           {x.sessions.length === 0 ? (
@@ -160,6 +183,7 @@ export default function ExperienceDetail() {
             </div>
           )}
         </section>
+        )}
 
         {x.description && (
           <section>
@@ -182,7 +206,7 @@ export default function ExperienceDetail() {
           </section>
         )}
 
-        {x.meeting_point && (
+        {x.meeting_point && !guide && (
           <section>
             <h2>Where to meet</h2>
             <p className="xd-text">{x.meeting_point}</p>
@@ -190,6 +214,16 @@ export default function ExperienceDetail() {
           </section>
         )}
 
+        {x.curated ? (
+          <section>
+            <h2>About this listing</h2>
+            <p className="xd-muted">Listed by Wanda from public information{checked ? `, checked on ${checked}` : ''}. Prices and opening times in Lagos change often, so confirm before you go.</p>
+            <div className="xd-btns">
+              <a className="ui-btn" href={`https://wa.me/2348184495633?text=${encodeURIComponent(`About ${x.title} on Wanda: `)}`} target="_blank" rel="noopener noreferrer"><ChatRegular /> Report a change</a>
+              <Link className="ui-btn" to="/experiences/new">Run this? Take bookings</Link>
+            </div>
+          </section>
+        ) : (
         <section>
           <h2>Your host</h2>
           <div className="xd-host">
@@ -200,11 +234,20 @@ export default function ExperienceDetail() {
             {!mine && <button className="ui-btn" onClick={message}><ChatRegular /> Message</button>}
           </div>
         </section>
+        )}
 
-        <p className="xd-safe"><ShieldCheckmarkRegular aria-hidden="true" /> <span>Pay on Wanda by card, transfer or USSD. Your pass comes straight to your phone and email. To change or cancel, message the host.</span></p>
+        {!guide && <p className="xd-safe"><ShieldCheckmarkRegular aria-hidden="true" /> <span>Pay on Wanda by card, transfer or USSD. Your pass comes straight to your phone and email. To change or cancel, message the host.</span></p>}
       </div>
 
-      {!mine && x.status === 'published' && (
+      {guide && x.status === 'published' && (
+        <div className="xd-bar">
+          <span><b>{shortPrice}</b><small>{x.hours ? x.hours.replace(/^Reported: /, '') : 'Confirm before you go'}</small></span>
+          {goUrl
+            ? <a className="ui-btn ui-btn--gold" href={goUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackFeature('experience.go', { to: 'site' })}>{x.booking_url ? 'Book on their site' : 'Visit their site'}</a>
+            : <a className="ui-btn ui-btn--gold" href={maps} target="_blank" rel="noopener noreferrer" onClick={() => trackFeature('experience.go', { to: 'maps' })}>Get directions</a>}
+        </div>
+      )}
+      {!mine && !guide && x.status === 'published' && (
         <div className="xd-bar">
           <span>
             <b>{session ? naira(session.price * count) : naira(x.price)}</b>

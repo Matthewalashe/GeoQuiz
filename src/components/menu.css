@@ -25,7 +25,6 @@
 .mx-close { position: absolute; top: 0; right: 14px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text); font-size: 22px; cursor: pointer; }
 .mx-close:hover { background: var(--surface-container); }
 
-.mx-group { display: grid; padding: 8px 0; border-bottom: 1px solid var(--border); }
 .mx-group--end { border-bottom: 0; margin-top: auto; }
 .mx-item {
   display: flex; align-items: center; gap: 18px; width: 100%; min-height: 54px; padding: 0 20px; border: 0; background: none;
@@ -60,25 +59,72 @@ html, body { overscroll-behavior-x: none; }
 .header .header-right .header-badge { top: -1px; right: -3px; }
 .mx-ic svg { width: 26px; height: 26px; }
 
-/* the whole menu always fits the screen and never scrolls: the rows are flex children of the drawer
-   and share whatever height there is (up to 48px each), so any phone, any browser bar, any font
-   setting fits. Groups keep their hairline under their last row. */
-.menu-drawer.mx-drawer { overflow: hidden; padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
-.mx-drawer .mx-top { flex: none; padding: 0 20px clamp(8px, 1.4dvh, 14px); }
-.mx-drawer .mx-me { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
-.mx-drawer .mx-me .pi-img, .mx-drawer .mx-me .pi-initial { width: 44px !important; height: 44px !important; }
-.mx-drawer .mx-me-text b { font-size: 1.02rem; }
-.mx-drawer .mx-me-text small { font-size: 0.84rem; }
-.mx-drawer .mx-me-text .mx-me-stats { margin-top: 0; }
-.mx-drawer .mx-group { display: contents; }
-.mx-drawer .mx-item { flex: 1 1 0; min-height: 0; max-height: 48px; gap: 16px; font-size: 1rem; overflow: hidden; }
-.mx-drawer .mx-group > .mx-item:last-child { border-bottom: 1px solid var(--border); }
-.mx-drawer .mx-group--end > .mx-item:last-child { border-bottom: 0; }
-.mx-drawer .mx-group--end > .mx-item:first-child { margin-top: auto; }
+/* ── the drawer, 17 Nov: a profile row, four parent rows that open in place, then the end rows ──
+   One parent open at a time, so it fits a phone without scrolling. It scrolls only as a safety
+   net on a tiny screen. While you swipe, the drawer follows your finger (Header.jsx). */
+.menu-drawer.mx-drawer {
+  width: min(304px, 84vw); overflow-x: hidden; overflow-y: auto;
+  padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  transition: transform 0.26s cubic-bezier(0.22, 0.8, 0.25, 1), visibility 0s linear 0.26s;
+  touch-action: pan-y; will-change: transform;
+}
+.menu-drawer.mx-drawer.open { transition: transform 0.26s cubic-bezier(0.22, 0.8, 0.25, 1); }
+.mx-overlay { transition: opacity 0.26s ease; background: rgba(15, 20, 25, 0.5); }
+
+/* you */
+.mx-drawer .mx-top { flex: none; padding: 4px 16px 14px 20px; }
+.mx-drawer .mx-me { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; padding-right: 40px; border-radius: 14px; }
+.mx-drawer .mx-me .pi-img, .mx-drawer .mx-me .pi-initial { width: 46px !important; height: 46px !important; }
+.mx-drawer .mx-me-text b { font-size: 1.05rem; }
+.mx-drawer .mx-me-text small { font-size: 0.86rem; }
+.mx-drawer .mx-me-text .mx-me-stats { margin-top: 1px; }
+.mx-drawer .mx-close { top: 2px; right: 10px; width: 44px; height: 44px; }
+
+/* every row: one height, one weight, a soft press */
+.mx-drawer .mx-item {
+  gap: 16px; min-height: 52px; padding: 0 16px 0 20px; font-size: 1.05rem; font-weight: 500;
+  transition: background 0.12s ease;
+}
+.mx-drawer .mx-item:hover { background: var(--surface-container); }
+.mx-drawer .mx-item:active, .mx-drawer .mx-kid:active { background: var(--surface-container); transition: none; }
+.mx-drawer .mx-item.active { font-weight: 700; }
 .mx-drawer .mx-ic { width: 24px; }
-.mx-drawer .mx-ic svg { width: 22px; height: 22px; }
-.mx-drawer .mx-guest small { font-size: 0.84rem; }
-@media (max-height: 640px) { .mx-drawer .mx-item { font-size: 0.94rem; } .mx-drawer .mx-guest small { display: none; } }
+.mx-drawer .mx-ic svg { width: 24px; height: 24px; }
+
+/* parents */
+.mx-groups { flex: none; display: grid; padding: 6px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.mx-head .mx-chev { flex: none; width: 18px; height: 18px; color: var(--text-secondary); transition: transform 0.22s ease; }
+.mx-parent.open .mx-head .mx-chev { transform: rotate(180deg); }
+.mx-parent.open .mx-head { font-weight: 700; }
+/* children slide open: the grid row grows from 0 to its height */
+.mx-kids { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.24s cubic-bezier(0.22, 0.8, 0.25, 1); }
+.mx-parent.open .mx-kids { grid-template-rows: 1fr; }
+.mx-kids > div { min-height: 0; overflow: hidden; }
+.mx-parent.open .mx-kids > div { padding-bottom: 6px; }
+.mx-kid {
+  display: flex; align-items: center; width: 100%; min-height: 44px; padding: 0 16px 0 60px; border: 0; background: none;
+  color: var(--text-secondary); font: inherit; font-size: 1rem; font-weight: 500; text-align: left; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mx-kid:hover { background: var(--surface-container); color: var(--text); }
+.mx-kid.active { color: var(--text); font-weight: 700; }
+.mx-kid.active::before { content: ''; width: 6px; height: 6px; margin: 0 10px 0 -16px; border-radius: 50%; background: var(--wanda-gold, #F5C518); }
+.mx-kid:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+
+/* settings and sign out sit at the bottom */
+.mx-drawer .mx-group--end { display: grid; margin-top: auto; padding: 6px 0 0; border-bottom: 0; }
+.mx-drawer .mx-guest small { font-size: 0.86rem; }
+
+/* shorter phones: tighter rows, everything still fits */
+@media (max-height: 720px) {
+  .mx-drawer .mx-item { min-height: 46px; font-size: 1rem; }
+  .mx-kid { min-height: 40px; font-size: 0.96rem; }
+  .mx-drawer .mx-top { padding-bottom: 10px; }
+  .mx-drawer .mx-me .pi-img, .mx-drawer .mx-me .pi-initial { width: 40px !important; height: 40px !important; }
+  .mx-drawer .mx-guest small { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .mx-kids, .mx-head .mx-chev { transition: none; } }
+
 /* the Wanda logo matches the icons and avatar on the right: 34px */
 .header .header-logo { display: inline-flex; align-items: center; min-width: 34px; min-height: 34px; }
 .header .header-logo .header-logo-img { width: 34px; height: 34px; border-radius: 9px; object-fit: contain; }

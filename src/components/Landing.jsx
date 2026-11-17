@@ -311,7 +311,7 @@ export default function Landing({ session, profile }) {
       </Section>
 
       {experiences.length > 0 && (
-        <Section title="Things to do" link="/experiences">
+        <Section title="Experiences" link="/experiences">
           <div className="xq-rail">{experiences.map((x) => <ExperienceCard key={x.id} x={x} />)}</div>
         </Section>
       )}

@@ -5,8 +5,8 @@ import { img } from '../lib/imageOptimizer.js'
 import { getUnreadCount, subscribeToNotifications } from '../lib/push.js'
 
 import {
-  CompassNorthwestRegular, AlertRegular, WeatherMoonRegular, SettingsRegular, StoreMicrosoftRegular, PersonRegular, SignOutRegular, DismissRegular, ShareRegular, MegaphoneRegular, CalendarLtrRegular,
-  ChatRegular, ChatFilled, SparkleRegular, WalletRegular, ReceiptRegular, HeartRegular, CalendarRegular, ShieldPersonRegular,
+  CompassNorthwestRegular, AlertRegular, WeatherMoonRegular, SettingsRegular, SignOutRegular, DismissRegular, ChevronDownRegular,
+  ChatRegular, ChatFilled, ShieldPersonRegular, PersonCircleRegular, TicketDiagonalRegular, BriefcaseRegular,
 } from '@fluentui/react-icons'
 import { getLevel } from '../engine/xp.js'
 import './menu.css'
@@ -37,27 +37,34 @@ function ProfileImg({ profile, size = 36, className = '' }) {
   )
 }
 
-// The menu, grouped like X's: you and your money, things to discover, business, then settings.
+// The menu: a few parent rows that open in place (one at a time), so it never looks crowded.
 // Messages and alerts are top-bar icons; Home, Explore, Games, Events and Search are tabs.
 const MENU_GROUPS = [
-  { id: 'you', signedIn: true, items: [
-    { to: '/me', label: 'Profile', icon: <PersonRegular /> },
-    { to: '/dashboard?tab=wallet', label: 'Wallet', icon: <WalletRegular /> },
-    { to: '/dashboard?tab=orders', label: 'Orders', icon: <ReceiptRegular /> },
-    { to: '/dashboard?tab=saved', label: 'Saved places', icon: <HeartRegular /> },
-    { to: '/dashboard?tab=events', label: 'My events', icon: <CalendarRegular /> },
+  { id: 'mine', label: 'My Wanda', icon: <PersonCircleRegular />, signedIn: true, items: [
+    { to: '/dashboard?tab=wallet', label: 'Wallet' },
+    { to: '/dashboard?tab=orders', label: 'Orders' },
+    { to: '/dashboard?tab=events', label: 'My events and bookings' },
+    { to: '/dashboard?tab=saved', label: 'Saved places' },
+    { to: '/dashboard?tab=account', label: 'Settings' },
   ] },
-  { id: 'discover', items: [
-    { to: '/updates', label: 'Updates', icon: <MegaphoneRegular /> },
-    { to: '/experiences', label: 'Things to do', icon: <SparkleRegular /> },
-    { to: '/discovery', label: 'Discovery', icon: <CompassNorthwestRegular /> },
-    { to: '/pass/calendar', label: 'Events calendar', icon: <CalendarLtrRegular /> },
-    { to: '/invite', label: 'Invite & win', icon: <ShareRegular /> },
+  { id: 'events', label: 'Events', icon: <TicketDiagonalRegular />, items: [
+    { to: '/pass', label: 'What’s on' },
+    { to: '/pass?tab=experiences', label: 'Experiences' },
+    { to: '/pass/calendar', label: 'Calendar' },
+    { to: '/pass/create', label: 'Create an event' },
   ] },
-  { id: 'business', items: [
-    { to: '/list-your-business', label: 'Open a shop', icon: <StoreMicrosoftRegular /> },
+  { id: 'discover', label: 'Discover', icon: <CompassNorthwestRegular />, items: [
+    { to: '/updates', label: 'Updates' },
+    { to: '/discovery', label: 'Places near you' },
+    { to: '/invite', label: 'Invite & win' },
+  ] },
+  { id: 'business', label: 'For business', icon: <BriefcaseRegular />, items: [
+    { to: '/list-your-business', label: 'Open a shop' },
+    { to: '/experiences/new', label: 'List an experience' },
+    { to: '/dashboard?tab=listings', label: 'My shop', signedIn: true },
   ] },
 ]
+const groupOf = (path) => MENU_GROUPS.find((g) => g.items.some((i) => i.to === path || (!i.to.includes('?') && i.to !== '/pass' && path.startsWith(`${i.to}/`))))?.id || null
 
 // a sideways swipe that should open the menu: rightwards, clearly more across than down, and not
 // on something that scrolls sideways itself (rows of cards, maps, sliders)
@@ -79,6 +86,8 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
   const [menuOpen, setMenuOpen] = useState(false)
   const [localUnread, setLocalUnread] = useState(unreadNotifs)
   const drawerRef = useRef(null)
+  const overlayRef = useRef(null)
+  const [openGroup, setOpenGroup] = useState(null) // which parent row is open
 
   const admin = isAdmin(profile)
 
@@ -121,6 +130,12 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
     return () => window.removeEventListener('popstate', onPop)
   }, [pathname])
 
+  const [lastOpen, setLastOpen] = useState(false)
+  if (menuOpen !== lastOpen) {
+    setLastOpen(menuOpen)
+    if (menuOpen) setOpenGroup(groupOf(pathname + window.location.search) || groupOf(pathname))
+  }
+
   // Close drawer on ESC
   useEffect(() => {
     if (!menuOpen) return
@@ -135,16 +150,33 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
     navigate(item.to, { replace: pathname + window.location.search === item.to })
   }
 
-  // phones: a swipe to the right opens the menu (from the left edge, or across the page), like X.
-  // Swiping left on the open menu closes it. The browser's own swipe-to-go-back is turned off in CSS.
+  // phones: swipe right (from the left edge, or across the page) and the menu follows your finger,
+  // like X; swipe it back left to close. Let go past halfway, or with a flick, and it settles.
   useEffect(() => {
     if (!(navigator.maxTouchPoints > 0 || 'ontouchstart' in window)) return undefined
     let start = null
+    const drawer = () => drawerRef.current
+    const width = () => drawer()?.getBoundingClientRect().width || 300
+    const paint = (offset) => {
+      const d = drawer(), o = overlayRef.current
+      if (!d || !o) return
+      d.style.transform = `translateX(${offset}px)`
+      o.style.opacity = String(Math.max(0, Math.min(1, 1 + offset / width())))
+    }
+    const settle = (open) => {
+      const d = drawer(), o = overlayRef.current
+      if (!d || !o) return
+      const ease = 'cubic-bezier(0.22, 0.8, 0.25, 1)'
+      d.style.transition = `transform 0.24s ${ease}`; o.style.transition = `opacity 0.24s ${ease}`
+      d.style.transform = open ? 'translateX(0)' : 'translateX(-102%)'; o.style.opacity = open ? '1' : '0'
+      setMenuOpen(open)
+      window.setTimeout(() => { for (const el of [d, o]) { el.style.transition = ''; el.style.transform = ''; el.style.opacity = ''; el.style.visibility = '' } }, 260)
+    }
     const down = (e) => {
       if (e.touches.length !== 1 || document.querySelector('[aria-modal="true"]:not(.menu-drawer)')) { start = null; return }
       const t = e.touches[0]
       const edge = t.clientX < 24
-      start = { x: t.clientX, y: t.clientY, edge, blocked: !edge && !menuOpen ? scrollsSideways(t.clientX, t.clientY) : null, done: false }
+      start = { x: t.clientX, y: t.clientY, edge, blocked: !edge && !menuOpen ? scrollsSideways(t.clientX, t.clientY) : null, dragging: false, lastX: t.clientX, lastT: e.timeStamp, v: 0 }
       // keep Safari's edge swipe from going back a page: the menu opens instead
       if (edge && !menuOpen) e.preventDefault()
     }
@@ -159,14 +191,35 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
         if (stuck && Math.abs(dx) > Math.abs(dy) && e.cancelable) e.preventDefault()
         return
       }
-      if (!start.done && Math.abs(dy) > 30 && Math.abs(dy) > Math.abs(dx)) { start = null; return }
-      // a sideways swipe is ours: the browser mustn't turn it into Back or Forward
-      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) && e.cancelable) e.preventDefault()
-      if (start.done) return
-      if (!menuOpen && dx > (start.edge ? 30 : 70) && Math.abs(dx) > Math.abs(dy) * 1.8) { start.done = true; setMenuOpen(true) }
-      if (menuOpen && dx < -60 && Math.abs(dx) > Math.abs(dy) * 1.5) { start.done = true; setMenuOpen(false) }
+      if (!start.dragging) {
+        if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { start = null; return }
+        const opening = !menuOpen && dx > (start.edge ? 6 : 18) && Math.abs(dx) > Math.abs(dy) * 1.4
+        const closing = menuOpen && dx < -8 && Math.abs(dx) > Math.abs(dy) * 1.2
+        if (!opening && !closing) return
+        start.dragging = true
+        start.x = t.clientX // the drawer moves from here, so it never jumps
+        const d = drawer(), o = overlayRef.current
+        if (d && o) { d.style.transition = 'none'; o.style.transition = 'none'; d.style.visibility = 'visible'; o.style.visibility = 'visible' }
+      }
+      if (e.cancelable) e.preventDefault() // a sideways drag is ours: not Back or Forward
+      const w = width()
+      const dragged = t.clientX - start.x
+      paint(menuOpen ? Math.max(-w, Math.min(0, dragged)) : Math.max(-w, Math.min(0, dragged - w)))
+      const dt = e.timeStamp - start.lastT
+      if (dt > 0) start.v = (t.clientX - start.lastX) / dt
+      start.lastX = t.clientX; start.lastT = e.timeStamp
     }
-    const up = () => { start = null }
+    const up = () => {
+      if (start?.dragging) {
+        const w = width()
+        const dragged = start.lastX - start.x
+        const offset = menuOpen ? Math.min(0, dragged) : Math.min(0, dragged - w)
+        // a flick decides by direction; a slow drag by how far it got
+        const open = Math.abs(start.v) > 0.45 ? start.v > 0 : offset > -w / 2
+        settle(open)
+      }
+      start = null
+    }
     window.addEventListener('touchstart', down, { passive: false })
     window.addEventListener('touchmove', move, { passive: false })
     window.addEventListener('touchend', up)
@@ -239,7 +292,7 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
       </header>
 
       {/* ═══ MENU: slides in from the left, like X ═══ */}
-      <div className={`mx-overlay ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen(false)} aria-hidden="true" />
+      <div ref={overlayRef} className={`mx-overlay ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen(false)} aria-hidden="true" />
       <nav className={`menu-drawer mx-drawer ${menuOpen ? 'open' : ''}`} ref={drawerRef} aria-label="Menu" aria-hidden={!menuOpen} tabIndex={-1} inert={!menuOpen}>
         <div className="mx-top">
           {session ? (
@@ -261,23 +314,32 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
           <button type="button" className="mx-close" onClick={() => setMenuOpen(false)} aria-label="Close menu"><DismissRegular /></button>
         </div>
 
-        {MENU_GROUPS.filter((g) => !g.signedIn || session).map((g) => (
-          <div key={g.id} className="mx-group">
-            {g.items.map((item) => (
-              <button key={item.label} type="button" className={`mx-item ${here(item.to) ? 'active' : ''}`} onClick={() => handleMenuNav(item)} aria-current={here(item.to) ? 'page' : undefined}>
-                <span className="mx-ic" aria-hidden="true">{item.icon}</span>
-                <span>{item.label}</span>
-              </button>
-            ))}
-          </div>
-        ))}
+        <div className="mx-groups">
+          {MENU_GROUPS.filter((g) => !g.signedIn || session).map((g) => {
+            const open = openGroup === g.id
+            const inside = g.items.some((i) => here(i.to))
+            return (
+              <div key={g.id} className={`mx-parent ${open ? 'open' : ''}`}>
+                <button type="button" className={`mx-item mx-head ${inside && !open ? 'active' : ''}`} aria-expanded={open} aria-controls={`mx-${g.id}`}
+                  onClick={() => setOpenGroup(open ? null : g.id)}>
+                  <span className="mx-ic" aria-hidden="true">{g.icon}</span>
+                  <span>{g.label}</span>
+                  <ChevronDownRegular className="mx-chev" aria-hidden="true" />
+                </button>
+                <div className="mx-kids" id={`mx-${g.id}`} role="region" aria-label={g.label}>
+                  <div>
+                    {g.items.filter((i) => !i.signedIn || session).map((item) => (
+                      <button key={item.to} type="button" tabIndex={open ? 0 : -1} className={`mx-kid ${here(item.to) ? 'active' : ''}`}
+                        onClick={() => handleMenuNav(item)} aria-current={here(item.to) ? 'page' : undefined}>{item.label}</button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
 
         <div className="mx-group mx-group--end">
-          {session && (
-            <button type="button" className={`mx-item ${here('/dashboard?tab=account') ? 'active' : ''}`} onClick={() => handleMenuNav({ to: '/dashboard?tab=account' })}>
-              <span className="mx-ic" aria-hidden="true"><SettingsRegular /></span><span>Settings</span>
-            </button>
-          )}
           <button type="button" className="mx-item" role="switch" aria-checked={theme === 'dark'} onClick={() => toggleTheme()}>
             <span className="mx-ic" aria-hidden="true"><WeatherMoonRegular /></span><span>Dark mode</span>
             <i className={`mx-switch ${theme === 'dark' ? 'on' : ''}`} aria-hidden="true" />

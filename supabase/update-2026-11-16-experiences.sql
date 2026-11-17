@@ -6,6 +6,9 @@
 --    the Events lists (visibility 'private': its link works, it isn't listed). So booking a date is
 --    buying a ticket: the same payment, pass, check-in and guest list as every other event.
 --  * A new experience waits for the Wanda team ('pending') before it shows to the public.
+--  * Curated ones (curated = true) are listed by the Wanda team from public details: no dates on
+--    Wanda, just how to go (their site, their number), what it costs as reported, and where it is.
+--    When an operator joins, the same page can take bookings.
 -- ═══════════════════════════════════════════════════════════════
 
 create or replace function public.analytics_is_admin() returns boolean
@@ -30,13 +33,25 @@ create table if not exists public.experiences (
   lng           double precision,
   includes      jsonb not null default '[]'::jsonb,
   bring         jsonb not null default '[]'::jsonb,
-  price         integer not null check (price between 500 and 5000000),
+  price         integer check (price is null or price between 500 and 5000000),
   group_size    integer not null default 10 check (group_size between 1 and 500),
   status        text not null default 'pending' check (status in ('pending', 'published', 'paused', 'rejected')),
   review_note   text,
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
 );
+alter table public.experiences alter column price drop not null;
+alter table public.experiences drop constraint if exists experiences_price_check;
+alter table public.experiences add constraint experiences_price_check check (price is null or price between 500 and 5000000);
+alter table public.experiences add column if not exists curated     boolean not null default false;
+alter table public.experiences add column if not exists price_note  text check (char_length(price_note) <= 200);
+alter table public.experiences add column if not exists hours       text check (char_length(hours) <= 160);
+alter table public.experiences add column if not exists website     text check (char_length(website) <= 300);
+alter table public.experiences add column if not exists booking_url text check (char_length(booking_url) <= 300);
+alter table public.experiences add column if not exists phone       text check (char_length(phone) <= 30);
+alter table public.experiences add column if not exists instagram   text check (char_length(instagram) <= 60);
+alter table public.experiences add column if not exists source_url  text check (char_length(source_url) <= 300);
+alter table public.experiences add column if not exists checked_on  date;
 create index if not exists experiences_status on public.experiences (status, created_at desc);
 create index if not exists experiences_operator on public.experiences (operator_id);
 
@@ -65,10 +80,11 @@ begin
     return new;
   end if;
   if tg_op = 'INSERT' then
-    new.status := 'pending'; new.review_note := null;
+    new.status := 'pending'; new.review_note := null; new.curated := false;
     return new;
   end if;
   new.operator_id := old.operator_id;
+  new.curated := old.curated;
   new.review_note := old.review_note;
   if new.status is distinct from old.status
      and not (old.status in ('published', 'paused') and new.status in ('published', 'paused'))
@@ -118,11 +134,12 @@ $$;
 grant execute on function public.experience_sessions(uuid) to anon, authenticated;
 
 -- The list page: published experiences with their next date and how many dates are open.
+drop function if exists public.experiences_list(text, integer);
 create or replace function public.experiences_list(p_category text default null, p_limit integer default 60)
-returns table (id uuid, slug text, title text, summary text, category text, photos jsonb, duration_min integer, area text, price integer, next_date timestamptz, open_dates integer)
+returns table (id uuid, slug text, title text, summary text, category text, photos jsonb, duration_min integer, area text, price integer, next_date timestamptz, open_dates integer, curated boolean, price_note text)
 language sql stable security definer set search_path = public as $$
   select x.id, x.slug, x.title, x.summary, x.category, x.photos, x.duration_min, x.area, x.price,
-         s.next_date, coalesce(s.open_dates, 0)::integer
+         s.next_date, coalesce(s.open_dates, 0)::integer, x.curated, x.price_note
     from experiences x
     left join lateral (
       select min(e.start_date) next_date, count(*) open_dates
@@ -131,7 +148,7 @@ language sql stable security definer set search_path = public as $$
          and (e.max_capacity is null or e.max_capacity > event_places_taken(e.id))
     ) s on true
    where x.status = 'published' and (p_category is null or x.category = p_category)
-   order by (s.next_date is null), s.next_date, x.created_at desc
+   order by (s.next_date is null), s.next_date, (jsonb_array_length(x.photos) = 0), x.created_at
    limit least(greatest(coalesce(p_limit, 60), 1), 200)
 $$;
 grant execute on function public.experiences_list(text, integer) to anon, authenticated;
@@ -140,7 +157,7 @@ grant execute on function public.experiences_list(text, integer) to anon, authen
 create or replace function public.notify_experience() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if tg_op = 'INSERT' or (new.status = 'pending' and old.status = 'rejected') then
+  if (tg_op = 'INSERT' and new.status = 'pending') or (tg_op = 'UPDATE' and new.status = 'pending' and old.status = 'rejected') then
     insert into notifications (user_id, type, title, body, icon, link)
     select p.id, 'listing', left('Experience to review · ' || new.title, 120), 'Open the CMS to approve or decline it.', '', '/admin'
       from profiles p where lower(coalesce(p.role, '')) in ('admin', 'super_admin', 'moderator');
@@ -157,5 +174,121 @@ end $$;
 drop trigger if exists trg_notify_experience on public.experiences;
 create trigger trg_notify_experience after insert or update of status on public.experiences
   for each row execute function public.notify_experience();
+
+-- ── The first experiences, curated by the Wanda team (checked on the web, 17 November 2026) ──
+-- Only what public sources say. Photos only where we have one that clearly shows the place (several
+-- older site photos turned out to be of somewhere else, so those listings use the category tile). Prices and hours in Lagos change often and the sources don't
+-- always agree, so they're shown as reported, with "confirm before you go". Owned by the first
+-- Wanda admin; nothing is overwritten on a re-run (insert ... on conflict do nothing).
+do $$
+declare v_admin uuid;
+begin
+  select p.id into v_admin from profiles p join auth.users u on u.id = p.id
+   where lower(coalesce(p.role, '')) in ('super_admin', 'admin') order by (lower(p.role) = 'super_admin') desc, u.created_at limit 1;
+  if v_admin is null then raise notice 'No admin account yet: curated experiences skipped'; return; end if;
+
+  insert into public.experiences (slug, operator_id, curated, status, title, summary, description, category, photos, duration_min, area, meeting_point, includes, bring, price, price_note, hours, website, booking_url, phone, instagram, source_url, checked_on, group_size)
+  values
+  ('lekki-conservation-centre-canopy-walk', v_admin, true, 'published',
+   'Canopy walk at Lekki Conservation Centre',
+   'A walk through the treetops on one of Africa’s longest canopy walkways',
+   E'The Lekki Conservation Centre is a nature reserve run by the Nigerian Conservation Foundation on the Lekki-Epe Expressway. Its canopy walkway is about 400 metres long and is described as the longest in Africa: a series of rope bridges high over the forest.\n\nOn the ground there are boardwalks through the wetland, and you may see monkeys and birds. Go early or late in the day when it’s cooler.',
+   'adventure', '["/images/sites/lekki-conservation_image_2.jpg"]'::jsonb, 180, 'Lekki',
+   'KM 19, Lekki-Epe Expressway, Lekki (on the right as you drive from Lekki towards Ajah)',
+   '["Boardwalks through the reserve", "The canopy walkway (with the canopy ticket)"]'::jsonb, '["Comfortable shoes", "Water", "Insect repellent"]'::jsonb,
+   null, 'Reported: ₦2,000 entry, or ₦4,000 with the canopy walk. Confirm at the gate.', 'Reported: daily, 10am to 6pm', 'https://ncf.org.ng', null, null, null,
+   'https://www.atlasobscura.com/places/lekki-conservation-center-canopy-walkway', '2026-11-17', 50),
+
+  ('tarkwa-bay-beach-day', v_admin, true, 'published',
+   'Tarkwa Bay beach day by boat',
+   'A sheltered beach you can only reach by boat, a short ride from Victoria Island',
+   E'Tarkwa Bay is a beach on the far side of the Lagos harbour, sheltered by breakwaters, so the water is calmer than most Lagos beaches. You can only get there by boat.\n\nBoats leave from jetties including Tarzan Marine (Victoria Island), Mekwe Jetty and Marina. The ride is about 15 to 30 minutes. Fares change often: agree the price, and the return trip, before you board.',
+   'beach', '["/images/sites/tarkwa-bay_image_2.jpg"]'::jsonb, 360, 'Lagos Island',
+   'Boats from Tarzan Marine (Victoria Island), Mekwe Jetty or Marina', '[]'::jsonb, '["Cash for the boat and chairs", "Sunscreen", "A life jacket if your boat doesn’t give one"]'::jsonb,
+   null, 'Boat fares and beach fees change often. Agree the price, return included, at the jetty.', null, null, null, null, null,
+   'https://www.theworldbucketlist.com/?p=16783', '2026-11-17', 50),
+
+  ('kalakuta-museum-fela-home', v_admin, true, 'published',
+   'Kalakuta Museum: inside Fela’s home',
+   'The house where Fela Kuti lived, now a museum, with a rooftop bar',
+   E'Kalakuta Museum is the former home of Afrobeat legend Fela Anikulapo-Kuti in Ikeja, kept as a museum. You can see his rooms, clothes, instruments and records, and learn the story of the Kalakuta Republic.\n\nThere is a rooftop bar; it’s run separately and may need booking ahead. The New Afrika Shrine, where his sons still play, is a short drive away.',
+   'culture', '[]'::jsonb, 90, 'Ikeja',
+   '7 Gbemisola Street, off Allen Avenue, Ikeja', '["Fela’s rooms and belongings"]'::jsonb, '[]'::jsonb,
+   null, 'Reported entry fees vary widely. Confirm at the gate.', 'Reported: weekdays, late morning to 6pm. Confirm before you go.', 'https://felakuti.com/legacy/kalakuta-museum', null, null, null,
+   'https://felakuti.com/legacy/kalakuta-museum', '2026-11-17', 40),
+
+  ('nike-art-gallery-visit', v_admin, true, 'published',
+   'Nike Art Gallery',
+   'Four floors of Nigerian art, free to walk in',
+   E'Nike Art Gallery in Lekki, founded by artist Nike Davies-Okundaye, has four floors of Nigerian art: paintings, sculpture, beadwork, adire and textiles. It’s free to walk in, and much of the work is for sale.\n\nGive yourself at least two hours. Guided tours are reported to be available for a small fee.',
+   'culture', '["/images/sites/nike-art_image_1.jpg"]'::jsonb, 120, 'Lekki',
+   '2 Oba Yekini Elegushi Road, Lekki Phase 1', '["Free entry", "Four floors of art"]'::jsonb, '[]'::jsonb,
+   null, 'Free to enter.', 'Reported: 10am to 6pm; Sundays 1pm to 6pm', 'https://nikeart.com', null, null, null,
+   'https://www.atlasobscura.com/places/nike-centre-for-art-and-culture', '2026-11-17', 50),
+
+  ('badagry-slave-route-day-trip', v_admin, true, 'published',
+   'Badagry slave route day trip',
+   'The Seriki Abass barracoon, the relics museum and the Point of No Return',
+   E'Badagry, on the coast west of Lagos, was a major port of the Atlantic slave trade. A day there usually takes in the Seriki Abass slave barracoon, the Mobee slave relics museum and, by boat to Gberefu Island, the Point of No Return, where captives were taken to the ships.\n\nMany operators run guided trips from Lagos that take most of a day, with transport and fees included. You can also go on your own: the Point of No Return is reached by boat, then a walk of about 30 minutes.',
+   'tour', '["/images/sites/badagry-heritage_image_2.jpg"]'::jsonb, 480, 'Badagry',
+   'Badagry town; boats to Gberefu Island leave from the marina', '[]'::jsonb, '["Comfortable clothes", "Sunscreen", "Water"]'::jsonb,
+   null, 'Guided trips from Lagos vary a lot in price. Confirm what’s included.', null, null, null, null, null,
+   'https://globalpressjournal.com/africa/nigeria/history-atlantic-slave-trade-chronicled-museums-monuments-badagry-nigeria/', '2026-11-17', 50),
+
+  ('freedom-park-lagos', v_admin, true, 'published',
+   'Freedom Park, Lagos Island',
+   'The old Broad Street prison, now a park for concerts, art and food',
+   E'Freedom Park is a memorial and leisure park on the site of the colonial-era Broad Street Prison on Lagos Island. Parts of the old prison are kept, and the grounds host concerts, art shows, festivals and markets, with places to eat and drink.\n\nIt’s busiest on event nights. Check what’s on before you go.',
+   'culture', '["/images/sites/freedom-park_image_1.jpg"]'::jsonb, 120, 'Lagos Island',
+   '1 Broad Street, Lagos Island', '[]'::jsonb, '[]'::jsonb,
+   null, 'Reported: about ₦500 entry; some events charge more or are free.', null, 'https://freedomparklagos.com', null, null, null,
+   'https://www.discoverlagos.ng/post/freedom-park-a-symbol-of-lagos-heritage-and-creativity', '2026-11-17', 50),
+
+  ('femi-kuti-live-new-afrika-shrine', v_admin, true, 'published',
+   'Femi Kuti live at the New Afrika Shrine',
+   'Afrobeat where Fela’s legacy lives on',
+   E'The New Afrika Shrine in Ikeja, opened by Femi and Yeni Kuti in 2000, is the home of Afrobeat in Lagos. Femi Kuti and his band Positive Force are reported to play there on Thursdays and Sundays, for about three hours.\n\nSchedules change and dates aren’t always announced far ahead, so check the Shrine’s social pages before you go. Every October it hosts Felabration, a week of concerts for Fela.',
+   'nightlife', '["/images/sites/new-afrika-shrine_image_2.jpg"]'::jsonb, 180, 'Ikeja',
+   'New Afrika Shrine, Agidingbi, Ikeja', '[]'::jsonb, '[]'::jsonb,
+   null, 'A cover charge may apply and can vary by night.', 'Reported: Femi Kuti plays Thursdays and Sundays', 'https://felakuti.com/legacy/new-afrika-shrine', null, null, null,
+   'https://en.wikipedia.org/wiki/New_Afrika_Shrine', '2026-11-17', 50),
+
+  ('lekki-leisure-lake-water-sports', v_admin, true, 'published',
+   'Water sports at Lekki Leisure Lake',
+   'Jet skis, pontoon and pedal boats, quad bikes and a zip line',
+   E'Lekki Leisure Lake is a family leisure park on a lake off Lekki Phase 1. Reported activities include jet skis, wave boats, pontoon boats, pedal boats, banana floats, quad bikes and a zip line, each paid for separately on top of entry.\n\nIt’s reported to open mainly on weekends and public holidays.',
+   'adventure', '[]'::jsonb, 180, 'Lekki',
+   'Adekunle Animashaun Drive, Marwa, off Lekki Phase 1', '[]'::jsonb, '["Clothes that can get wet"]'::jsonb,
+   null, 'Reported: entry is separate from each activity. Prices change; confirm on the day.', 'Reported: weekends and public holidays, 12pm to 10pm', null, null, null, null,
+   'https://www.myguidenigeria.com/travel-articles/lekki-leisure-lake', '2026-11-17', 50),
+
+  ('terra-kulture-plays-and-art', v_admin, true, 'published',
+   'A play at Terra Kulture',
+   'Stage plays, musicals and art in Victoria Island',
+   E'Terra Kulture, founded by Bolanle Austen-Peters, is an arts centre in Victoria Island with a theatre, a gallery and a restaurant. It stages plays and musicals, often on weekends, and runs exhibitions, Nigerian language classes and book readings.\n\nCheck the current programme and buy tickets on their site.',
+   'culture', '[]'::jsonb, 150, 'Victoria Island',
+   'Plot 1376 Tiamiyu Savage Street, Victoria Island', '[]'::jsonb, '[]'::jsonb,
+   null, 'Ticket prices depend on the show.', null, 'https://www.terrakulture.com', 'https://www.terrakulture.com', null, null,
+   'https://en.wikipedia.org/wiki/Terra_Kulture', '2026-11-17', 50),
+
+  ('john-randle-centre-yoruba-culture', v_admin, true, 'published',
+   'John Randle Centre for Yoruba Culture and History',
+   'A modern museum of Yoruba life, across from the National Museum',
+   E'The John Randle Centre is a museum of Yoruba culture and history in Onikan, Lagos Island, opposite the National Museum and beside the MUSON Centre. It tells the story of Yoruba life, belief, art and language through modern galleries.\n\nIt’s easy to pair with the National Museum on the same day.',
+   'culture', '[]'::jsonb, 120, 'Onikan',
+   'Onikan, Lagos Island, opposite the National Museum', '[]'::jsonb, '[]'::jsonb,
+   null, 'Reported: ₦5,000 for adults, free for children under 10.', 'Reported: 10am to 6pm, closed one weekday. Confirm before you go.', null, null, null, null,
+   'https://www.discoverlagos.ng/post/exploring-lagos-discover-the-john-randle-centre-for-yoruba-culture-and-history', '2026-11-17', 50),
+
+  ('omu-resort-day-out', v_admin, true, 'published',
+   'A day at Omu Resort',
+   'Zoo, quad bikes, archery and paintball in Ibeju-Lekki',
+   E'Omu Resort in Bogije, Ibeju-Lekki, is a family resort about 45 minutes’ drive from the first Lekki toll gate. Reported attractions include a zoo, horse riding, quad bikes, archery and paintball. Entry covers the general play areas; some activities cost extra.',
+   'adventure', '[]'::jsonb, 360, 'Ibeju-Lekki',
+   'Bogije, Lekki-Epe Expressway, Ibeju-Lekki', '[]'::jsonb, '[]'::jsonb,
+   null, 'Reported: entry around ₦3,000, with some activities extra. Confirm before you go.', null, 'https://www.omuresort.com', null, null, null,
+   'https://myguidenigeria.com/things-to-do/omu-resort', '2026-11-17', 50)
+  on conflict (slug) do nothing;
+end $$;
 
 notify pgrst, 'reload schema';
