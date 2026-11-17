@@ -15,6 +15,7 @@ const STATIC_ROUTES = {
   '/explore': { key: 'explore', title: 'Explore Lagos | Wanda', description: 'Restaurants, hotels, nightlife, parks, beaches and attractions across Lagos.' },
   '/play': { key: 'play', title: 'Play on Wanda | Games and Wanda World', description: 'Quizzes, word games, trivia and Wanda World: real Lagos in 3D. Earn Wanda Coins as you play.' },
   '/world': { key: 'play', title: 'Wanda World | Real Lagos in 3D', description: 'Walk, drive a danfo or fly over 170,000 real buildings. Quiz stations, postcards and real businesses on every street.' },
+  '/experiences': { key: 'pass', title: 'Things to do in Lagos you can book | Wanda', description: 'Boat cruises, beach days, city tours, food tours and classes in Lagos. Book and pay on Wanda; your pass comes to your phone.' },
   '/pass': { key: 'pass', title: 'Events in Lagos | Wanda', description: 'Concerts, festivals, food fairs and meetups across Lagos. Create events and sell tickets.' },
   '/list-your-business': { key: 'listBusiness', title: 'Open a shop on Wanda', description: 'Get found by people exploring Lagos, chat with customers and get paid on Wanda.' },
   '/handymen': { key: 'handymen', title: 'Artisans in Lagos | Wanda', description: 'Plumbers, electricians, tailors and more. Message them on Wanda.' },
@@ -106,6 +107,11 @@ async function dynamicRoute(path, query) {
       const name = (u.full_name || u.username || 'Explorer').trim()
       return { title: `${name} on Wanda`, description: clip(u.bio || `Updates and shops from ${name} on Wanda.`), image: u.avatar_url }
     }
+  }
+  m = path.match(/^\/experiences\/([a-z0-9-]{3,80})$/)
+  if (m && m[1] !== 'new') {
+    const x = await one(`experiences?slug=eq.${encodeURIComponent(m[1])}&status=eq.published&select=title,summary,description,photos,area,price`)
+    if (x) return { title: `${x.title} | Book on Wanda`, description: clip(`₦${Number(x.price).toLocaleString('en-NG')} per person${x.area ? ` · ${x.area}` : ''}. ${x.summary || x.description || ''}`), image: firstPhoto(x.photos), large: true }
   }
   // short links open the same preview as the event
   m = path.match(/^\/e\/([a-z0-9-]+)$/i)

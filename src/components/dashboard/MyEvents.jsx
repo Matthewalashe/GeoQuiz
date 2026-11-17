@@ -4,6 +4,7 @@ import {
   AddRegular, CalendarLtrRegular, TicketDiagonalRegular, ChevronRightRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../../lib/supabase.js'
+import { myExperiences, naira as xNaira } from '../../lib/experiences.js'
 import { img } from '../../lib/imageOptimizer.js'
 import { eventWindow, eventStatus, money, naira, passPath, ticketSales, myEventPayout } from '../../lib/events.js'
 import EventPayoutSetup from '../EventPayoutSetup.jsx'
@@ -16,6 +17,7 @@ const fmt = (d) => d.toLocaleDateString('en-NG', { weekday: 'short', day: 'numer
 
 /** Dashboard: events you host (with ticket payouts) and events you're going to. */
 export default function MyEvents({ session }) {
+  const [experiences, setExperiences] = useState([])
   const [hosting, setHosting] = useState(null)
   const [going, setGoing] = useState([])
   const [drafts, setDrafts] = useState([])
@@ -37,7 +39,8 @@ export default function MyEvents({ session }) {
       // events you help run as a co-admin or door staff
       const { data: teamRows } = await supabase.from('event_team').select('role, events(*)').eq('user_id', uid).eq('status', 'active').then((x) => x, () => ({ data: [] }))
       const helping = (teamRows || []).filter((x) => x.events).map((x) => ({ ...x.events, _team: x.role }))
-      const mineHosted = [...(org || []).filter((e) => e.kind !== 'appointment'), ...helping.filter((e) => !(org || []).some((o) => o.id === e.id))]
+      const mineHosted = [...(org || []).filter((e) => e.kind !== 'appointment' && !e.experience_id), ...helping.filter((e) => !(org || []).some((o) => o.id === e.id))]
+      myExperiences(uid).then((rows) => { if (live) setExperiences(rows) })
       setHosting(mineHosted)
       if (mineHosted.length) {
         const ids = mineHosted.map((e) => e.id)
@@ -120,6 +123,24 @@ export default function MyEvents({ session }) {
             </Link>
           )
         })}
+      </section>
+
+      <section className="mev-sec">
+        <h3>Experiences ({experiences.length})</h3>
+        {experiences.length === 0 ? <p className="de-empty">Run a boat cruise, tour, class or beach day? <Link to="/experiences/new">List it</Link> and take bookings.</p> : experiences.map((x) => (
+          <Link key={x.id} to={`/experiences/${x.slug}/manage`} className="mev-card mev-going">
+            <div className="mev-main">
+              {x.photos[0] ? <img src={img(x.photos[0], 160)} alt="" /> : <span className="mev-thumb"><TicketDiagonalRegular /></span>}
+              <span>
+                <b>{x.title}</b>
+                <small>{xNaira(x.price)} per person</small>
+                <small>{{ pending: 'Waiting for review', published: 'Live', paused: 'Paused', rejected: 'Needs changes' }[x.status]}</small>
+              </span>
+              <ChevronRightRegular className="mev-go" />
+            </div>
+          </Link>
+        ))}
+        {experiences.length > 0 && <Link to="/experiences/new" className="ui-btn" style={{ justifySelf: 'start' }}>List another</Link>}
       </section>
 
       <BookingManager me={uid} />

@@ -126,6 +126,12 @@ export default function EventDetail() {
       if (!live) return
       const uid = auth?.session?.user?.id || null
       setMe(uid)
+      // one date of an experience: visitors belong on the experience's page (the host, and a pass being scanned, stay here)
+      if (ev?.experience_id && uid !== ev.organizer_id && !params.get('ticket')) {
+        const { data: x } = await supabase.from('experiences').select('slug').eq('id', ev.experience_id).maybeSingle().then((r) => r, () => ({ data: null }))
+        if (!live) return
+        if (x?.slug) { navigate(`/experiences/${x.slug}`, { replace: true }); return }
+      }
       setEvent(ev && ev.kind !== 'appointment' ? ev : null)
       setNow(Date.now())
       if (!ev) return

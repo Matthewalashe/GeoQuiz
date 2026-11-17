@@ -6,7 +6,7 @@ import { getUnreadCount, subscribeToNotifications } from '../lib/push.js'
 
 import {
   CompassNorthwestRegular, AlertRegular, WeatherMoonRegular, SettingsRegular, StoreMicrosoftRegular, PersonRegular, SignOutRegular, DismissRegular, ShareRegular, MegaphoneRegular, CalendarLtrRegular,
-  ChatRegular, ChatFilled, WalletRegular, ReceiptRegular, HeartRegular, CalendarRegular, ShieldPersonRegular,
+  ChatRegular, ChatFilled, SparkleRegular, WalletRegular, ReceiptRegular, HeartRegular, CalendarRegular, ShieldPersonRegular,
 } from '@fluentui/react-icons'
 import { getLevel } from '../engine/xp.js'
 import './menu.css'
@@ -49,6 +49,7 @@ const MENU_GROUPS = [
   ] },
   { id: 'discover', items: [
     { to: '/updates', label: 'Updates', icon: <MegaphoneRegular /> },
+    { to: '/experiences', label: 'Things to do', icon: <SparkleRegular /> },
     { to: '/discovery', label: 'Discovery', icon: <CompassNorthwestRegular /> },
     { to: '/pass/calendar', label: 'Events calendar', icon: <CalendarLtrRegular /> },
     { to: '/invite', label: 'Invite & win', icon: <ShareRegular /> },

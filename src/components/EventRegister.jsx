@@ -146,7 +146,7 @@ export function FieldInput({ field, value, onChange, preview = false, scopeId })
 const PW_RULES = [[/.{8,}/, '8 or more characters'], [/[A-Z]/, 'a capital letter'], [/[a-z]/, 'a small letter'], [/[0-9]/, 'a number'], [/[^A-Za-z0-9]/, 'a symbol, like ! or @']]
 const pwProblem = (pw) => { const miss = PW_RULES.find(([re]) => !re.test(pw || '')); return miss ? `Your password needs ${miss[1]}` : null }
 
-export default function EventRegister({ event, me, myName, placesLeft, salesOn, onClose, onDone, onShare }) {
+export default function EventRegister({ event, me, myName, placesLeft, salesOn, onClose, onDone, onShare, startQty = 1 }) {
   const fields = Array.isArray(event.registration_fields) ? event.registration_fields : []
   const paid = paysInApp(event) && salesOn
   // the host approves each guest: they get a request, not a pass (and need an email to hear back)
@@ -154,7 +154,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
   const needEmail = paid || screened
   const [guest, setGuest] = useState({ name: '', email: '', phone: '' })
   const [answers, setAnswers] = useState({})
-  const [qty, setQty] = useState(1)
+  const [qty, setQty] = useState(() => Math.max(1, Math.min(10, Number(startQty) || 1)))
   const [state, setState] = useState('form') // form | saving | paying | confirming | done
   const [waiting, setWaiting] = useState(null) // a payment on its way: { id, reference, slow }
   const [error, setError] = useState(null)
@@ -525,7 +525,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
 
           {paid && last && (
             <section className="er-sec">
-              <h3>Tickets</h3>
+              <h3>{event.experience_id ? 'Guests' : 'Tickets'}</h3>
               <div className="er-tix">
                 <span><b>{event.title}</b><small>{naira(unit)} each{priceNote(event) ? ` · ${priceNote(event)}` : ''}{placesLeft != null && placesLeft <= 20 ? ` · ${placesLeft} left` : ''}</small></span>
                 <div className="er-step" role="group" aria-label="Number of tickets">

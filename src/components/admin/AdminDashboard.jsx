@@ -12,6 +12,7 @@ import LocationPicker from '../LocationPicker.jsx'
 import WandaLogo from '../WandaLogo.jsx'
 const UsageAnalytics = lazy(() => import('./UsageAnalytics.jsx'))
 const BrandReview = lazy(() => import('./BrandReview.jsx'))
+const ExperienceReview = lazy(() => import('./ExperienceReview.jsx'))
 const ClaimsReview = lazy(() => import('./ClaimsReview.jsx'))
 const Activity = lazy(() => import('./Activity.jsx'))
 const Prices = lazy(() => import('./Prices.jsx'))
@@ -38,6 +39,7 @@ const SECTIONS = [
   // ─── Other ───
   { id: '_divider_other', label: '── Other ──', divider: true },
   { id: 'submissions', label: 'Submissions', icon: <MailInboxRegular />, },
+  { id: 'experiences', label: 'Experiences', icon: <ShieldCheckmarkRegular /> },
   { id: 'brands', label: 'Brands', icon: <ShieldCheckmarkRegular /> },
   { id: 'claims', label: 'Claims', icon: <ShieldCheckmarkRegular /> },
   { id: 'prices', label: 'Prices', icon: <MoneyRegular /> },
@@ -1277,6 +1279,17 @@ function PricesSection() {
   )
 }
 
+function ExperiencesSection() {
+  const [toast, setToast] = useState(null)
+  const onToast = useCallback((msg, type) => setToast({ msg, type }), [])
+  return (
+    <>
+      {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
+      <Suspense fallback={null}><ExperienceReview onToast={onToast} /></Suspense>
+    </>
+  )
+}
+
 function BrandsSection() {
   const [toast, setToast] = useState(null)
   const onToast = useCallback((msg, type) => setToast({ msg, type }), [])
@@ -2293,6 +2306,7 @@ export default function AdminDashboard({ session, profile }) {
           {active === 'hero_page' && <HeroPageSection session={session} />}
           {active === 'submissions' && <SubmissionsSection session={session} />}
           {active === 'brands' && <BrandsSection />}
+          {active === 'experiences' && <ExperiencesSection />}
           {active === 'claims' && <ClaimsSection />}
           {active === 'activity' && <Suspense fallback={null}><Activity /></Suspense>}
           {active === 'prices' && <PricesSection />}

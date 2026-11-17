@@ -72,6 +72,10 @@ const PushPrompt = lazy(() => import('./components/PushPrompt.jsx'))
 const TeamJoin = lazy(() => import('./components/TeamJoin.jsx'))
 const BookingPage = lazy(() => import('./components/BookingPage.jsx'))
 const PassLanding = lazy(() => import('./components/PassLanding.jsx'))
+const Experiences = lazy(() => import('./components/Experiences.jsx'))
+const ExperienceDetail = lazy(() => import('./components/ExperienceDetail.jsx'))
+const ExperienceEdit = lazy(() => import('./components/ExperienceEdit.jsx'))
+const ExperienceManage = lazy(() => import('./components/ExperienceManage.jsx'))
 const ListBusiness = lazy(() => import('./components/ListBusiness.jsx'))
 const ListBusinessLanding = lazy(() => import('./components/ListBusinessLanding.jsx'))
 const Handymen = lazy(() => import('./components/Handymen.jsx'))
@@ -427,6 +431,11 @@ export default function App() {
             <Route path="/discovery" element={<><SEO {...SEO_PAGES.discovery} /><Discovery /></>} />
             <Route path="/map" element={<><SEO title="Wanda Map" description="Explore businesses, ferries, BRT and rail on the map" /><WandaMap /></>} />
             <Route path="/pass/calendar" element={<><SEO title="Events calendar" description="What's on in Lagos and Nigeria: events, public holidays and festivals. Plan events and appointments." /><EventCalendar /></>} />
+            <Route path="/experiences" element={<><SEO fullTitle="Things to Do in Lagos You Can Book: Boat Cruises, Beach Days, Tours & Classes | Wanda" description="Book boat cruises, beach days, city tours, food tours and classes in Lagos. Pay by card, transfer or USSD and get your pass on your phone." /><Experiences /></>} />
+            <Route path="/experiences/new" element={<><SEO title="List an experience" description="Take bookings for your boat cruise, tour, class or beach day on Wanda." noIndex /><ExperienceEdit /></>} />
+            <Route path="/experiences/:slug/edit" element={<><SEO title="Edit experience" noIndex /><ExperienceEdit /></>} />
+            <Route path="/experiences/:slug/manage" element={<ExperienceManage />} />
+            <Route path="/experiences/:slug" element={<><SEO title="Experience" description="Book this experience on Wanda." /><ExperienceDetail /></>} />
             <Route path="/pass/create" element={<><SEO title="Create Event" description="Create and publish your event on Wanda." /><CreateEvent /></>} />
             <Route path="/book/:slug" element={<><SEO title="Book a time" description="Pick a free time and book it on Wanda." /><BookingPage /></>} />
             <Route path="/pass/:slug/team" element={<><SEO title="Join the team" description="Help run an event on Wanda." /><TeamJoin /></>} />

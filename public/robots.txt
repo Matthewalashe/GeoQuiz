@@ -5,6 +5,7 @@ Disallow: /auth
 Disallow: /notifications
 Disallow: /dashboard
 Disallow: /pass/create
+Disallow: /experiences/new
 Disallow: /results
 Disallow: /game
 Disallow: /quiz

@@ -14,6 +14,8 @@ import {
   DismissRegular, CalendarAddRegular, CalendarClockRegular, MegaphoneRegular,
 } from '@fluentui/react-icons'
 import PlaceTile from './PlaceTile.jsx'
+import { ExperienceCard } from './Experiences.jsx'
+import { listExperiences } from '../lib/experiences.js'
 import './home.css'
 import BirthdayHome from './Birthday.jsx'
 
@@ -157,6 +159,7 @@ function ComposeFab({ session }) {
 
 export default function Landing({ session, profile }) {
   const [places, setPlaces] = useState(null)
+  const [experiences, setExperiences] = useState([])
   const [slides, setSlides] = useState(null)
   const [events, setEvents] = useState(supabase ? null : [])
   const [shops, setShops] = useState(supabase ? null : [])
@@ -177,6 +180,7 @@ export default function Landing({ session, profile }) {
       })
       .catch(() => setPosts([]))
     if (!supabase) return
+    listExperiences().then((rows) => setExperiences(rows.slice(0, 8)))
 
     supabase.from('events')
       .select('id, title, slug, start_date, end_date, start_time, end_time, image_url, venue_name, is_free, price, category, premium')
@@ -305,6 +309,12 @@ export default function Landing({ session, profile }) {
             ))}
         </Rail>
       </Section>
+
+      {experiences.length > 0 && (
+        <Section title="Things to do" link="/experiences">
+          <div className="xq-rail">{experiences.map((x) => <ExperienceCard key={x.id} x={x} />)}</div>
+        </Section>
+      )}
 
       {(events === null || events.length > 0) && (
         <Section title="Coming up" link="/pass">
