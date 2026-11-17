@@ -138,3 +138,8 @@
 .ev-quick.ev-types { margin-top: -12px; }
 .ev-quick.ev-types button { background: none; }
 .ev-quick.ev-types button.on { background: var(--surface-container); border-color: var(--text); color: var(--text); }
+
+/* four tabs (Events, Experiences, Movies, Pass) share the width; all fit at 320px */
+.ev .ui-seg { display: flex; width: 100%; box-sizing: border-box; }
+.ev .ui-seg button { flex: 1 1 auto; padding: 8px 10px; }
+@media (max-width: 380px) { .ev .ui-seg { gap: 2px; padding: 3px; } .ev .ui-seg button { padding: 8px 6px; font-size: 0.82rem; } }

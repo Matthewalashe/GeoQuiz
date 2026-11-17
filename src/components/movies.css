@@ -229,3 +229,7 @@
 .mv-check { display: flex; align-items: center; gap: 10px; min-height: 40px; color: var(--text-secondary); }
 .mv-check input { width: 20px; height: 20px; accent-color: var(--text); }
 .mv-save { min-height: 50px; justify-content: center; }
+
+/* inside the Events tab the page already has side padding */
+.mv--embedded .mv-row { padding-left: 0; padding-right: 0; scroll-padding: 0; }
+.mv--embedded .mv-sec h2 { margin-left: 0; margin-right: 0; }
