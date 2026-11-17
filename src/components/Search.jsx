@@ -361,7 +361,7 @@ export default function Search() {
            Search Page: Wanda Design System
            ════════════════════════════════════════ */
         .srch {
-          min-height: 100vh;
+          min-height: calc(100svh - 126px);
           background: var(--bg, #0f1923);
           color: var(--text, #e8e6e3);
           display: flex;

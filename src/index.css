@@ -140,8 +140,6 @@ body, .header, .card, .btn, .mobile-tab-bar, .game-q-float, .onboarding-modal, .
 
 html {
   font-size: 16px; scroll-behavior: smooth;
-  /* iOS: use dynamic viewport height to account for Safari toolbar */
-  height: -webkit-fill-available;
 }
 
 body {
@@ -149,9 +147,11 @@ body {
   background: var(--bg);
   color: var(--text);
   line-height: 1.6;
+  /* The page is at least as tall as the screen with the browser's address bar showing (svh), never
+     taller: a taller minimum (100vh, -webkit-fill-available on Android) made short and empty pages
+     scroll a little, so the address bar hid and came back and the bottom bar jumped with it. */
   min-height: 100vh;
-  min-height: 100dvh; /* iOS Safari: real viewport minus toolbar */
-  min-height: -webkit-fill-available;
+  min-height: 100svh;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent; /* iOS: remove blue tap flash */
   -webkit-text-size-adjust: 100%; /* iOS: prevent auto text resize */
@@ -4444,3 +4444,14 @@ button:disabled, .btn:disabled, [role="button"]:disabled {
 .lb-ng span { display: grid; gap: 4px; }
 .lb-ng b { font-size: 1rem; font-weight: 800; color: var(--text); }
 .lb-ng small { color: var(--text-secondary); font-size: 0.86rem; line-height: 1.5; }
+
+/* older iPhones without svh: Safari's own "visible height" */
+@supports (-webkit-touch-callout: none) and (not (height: 100svh)) {
+  body { min-height: -webkit-fill-available; }
+}
+
+/* pages that fill the screen: on a phone, the screen minus the header (62px) and the bottom bar (64px),
+   measured with the address bar showing, so a short page never scrolls (and the bottom bar never jumps) */
+@media (max-width: 768px) {
+  .play-page, .discovery, .auth-page, .user-layout { min-height: calc(100svh - 126px) !important; }
+}
