@@ -64,7 +64,7 @@ export function eventSeo(e, { start, end, organizer } = {}) {
       eventStatus: e.status === 'cancelled' ? 'https://schema.org/EventCancelled' : 'https://schema.org/EventScheduled',
       eventAttendanceMode: online ? 'https://schema.org/OnlineEventAttendanceMode' : 'https://schema.org/OfflineEventAttendanceMode',
       location: online ? { '@type': 'VirtualLocation', url: e.meeting_link || `${SITE}/pass/${e.slug}` } : { '@type': 'Place', name: e.venue_name || 'Lagos', address: { '@type': 'PostalAddress', streetAddress: e.venue_address || undefined, addressLocality: 'Lagos', addressCountry: 'NG' } },
-      organizer: { '@type': 'Organization', name: organizer || e.organizer_name || 'Wanda', url: SITE },
+      organizer: { '@type': 'Organization', name: e.curated ? e.organizer_name : organizer || e.organizer_name || 'Wanda', url: e.curated ? (e.links?.website || undefined) : SITE },
       offers: { '@type': 'Offer', url: `${SITE}/pass/${e.slug}`, price: e.is_free ? 0 : (Number(e.price) || undefined), priceCurrency: e.currency || 'NGN', availability: 'https://schema.org/InStock' },
     }, breadcrumb([['Wanda', '/'], ['Events', '/pass'], [e.title, `/pass/${e.slug}`]])],
   }

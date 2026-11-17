@@ -73,6 +73,8 @@ const TeamJoin = lazy(() => import('./components/TeamJoin.jsx'))
 const BookingPage = lazy(() => import('./components/BookingPage.jsx'))
 const PassLanding = lazy(() => import('./components/PassLanding.jsx'))
 const Experiences = lazy(() => import('./components/Experiences.jsx'))
+const Guide = lazy(() => import('./components/Guide.jsx'))
+const GuideIndex = lazy(() => import('./components/Guide.jsx').then((m) => ({ default: m.GuideIndex })))
 const ExperienceDetail = lazy(() => import('./components/ExperienceDetail.jsx'))
 const ExperienceEdit = lazy(() => import('./components/ExperienceEdit.jsx'))
 const ExperienceManage = lazy(() => import('./components/ExperienceManage.jsx'))
@@ -431,6 +433,8 @@ export default function App() {
             <Route path="/discovery" element={<><SEO {...SEO_PAGES.discovery} /><Discovery /></>} />
             <Route path="/map" element={<><SEO title="Wanda Map" description="Explore businesses, ferries, BRT and rail on the map" /><WandaMap /></>} />
             <Route path="/pass/calendar" element={<><SEO title="Events calendar" description="What's on in Lagos and Nigeria: events, public holidays and festivals. Plan events and appointments." /><EventCalendar /></>} />
+            <Route path="/guide" element={<GuideIndex />} />
+            <Route path="/guide/:slug" element={<Guide />} />
             <Route path="/experiences" element={<><SEO fullTitle="Experiences in Lagos: Beach Days, Tours, Art, Live Music & Adventures | Wanda" description="Things to do in Lagos: Tarkwa Bay, the Lekki canopy walk, Nike Art Gallery, Kalakuta Museum, Badagry and more, with what each costs, when it's open and how to go." /><Experiences /></>} />
             <Route path="/experiences/new" element={<><SEO title="List an experience" description="Take bookings for your boat cruise, tour, class or beach day on Wanda." noIndex /><ExperienceEdit /></>} />
             <Route path="/experiences/:slug/edit" element={<><SEO title="Edit experience" noIndex /><ExperienceEdit /></>} />

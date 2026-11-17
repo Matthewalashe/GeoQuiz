@@ -54,6 +54,7 @@ const MENU_GROUPS = [
     { to: '/pass/create', label: 'Create an event' },
   ] },
   { id: 'discover', label: 'Discover', icon: <CompassNorthwestRegular />, items: [
+    { to: '/guide', label: 'Lagos guides' },
     { to: '/updates', label: 'Updates' },
     { to: '/discovery', label: 'Places near you' },
     { to: '/invite', label: 'Invite & win' },

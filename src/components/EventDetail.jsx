@@ -367,6 +367,18 @@ export default function EventDetail() {
           </section>
         )}
 
+        {event.curated ? (
+          <section className="ed-sec">
+            <h2>Organiser</h2>
+            <div className="ed-card ed-org">
+              <span className="ed-org-who">
+                <Avatar src={event.organizer_logo_url} name={orgName} size={44} />
+                <span><b>{orgName}</b></span>
+              </span>
+            </div>
+            <p className="ed-listed">Listed by Wanda from public information so you can find it. Wanda isn’t the organiser: for tickets, times and changes, go to the organiser or the venue.{event.source_url && <> <a href={event.source_url} target="_blank" rel="noopener noreferrer">Source</a></>}</p>
+          </section>
+        ) : (
         <section className="ed-sec">
           <h2>Organiser</h2>
           <div className="ed-card ed-org">
@@ -377,6 +389,7 @@ export default function EventDetail() {
             {event.organizer_id && !isOrganizer && <button className="ui-btn" onClick={message}><ChatRegular /> Message</button>}
           </div>
         </section>
+        )}
 
         {event.links && Object.values(event.links).some(Boolean) && (
           <section className="ed-sec">
