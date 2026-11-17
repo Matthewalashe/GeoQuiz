@@ -18,6 +18,8 @@ import { ExperienceCard } from './Experiences.jsx'
 import { listExperiences } from '../lib/experiences.js'
 import { listMovies } from '../lib/movies.js'
 import { MovieCard } from './Movies.jsx'
+import { MatchCard } from './Sports.jsx'
+import { listTeams, listFixtures, upcomingOf } from '../lib/sports.js'
 import './home.css'
 import BirthdayHome from './Birthday.jsx'
 
@@ -188,6 +190,7 @@ export default function Landing({ session, profile }) {
   const [places, setPlaces] = useState(null)
   const [experiences, setExperiences] = useState([])
   const [movies, setMovies] = useState([])
+  const [football, setFootball] = useState(null)
   const [slides, setSlides] = useState(null)
   const [events, setEvents] = useState(supabase ? null : [])
   const [shops, setShops] = useState(supabase ? null : [])
@@ -209,6 +212,8 @@ export default function Landing({ session, profile }) {
       .catch(() => setPosts([]))
     if (!supabase) return
     listExperiences().then((rows) => setExperiences(rows.slice(0, 8)))
+    // the next matches involving a Lagos club
+    Promise.all([listTeams(), listFixtures()]).then(([teams, fx]) => setFootball({ teams, next: upcomingOf(fx).filter((f) => teams[f.home]?.lagos || teams[f.away]?.lagos).slice(0, 6) })).catch(() => {})
     // films out in the last six weeks or coming, soonest first
     listMovies().then((rows) => setMovies(rows.filter((m) => m.release_date && Date.now() - new Date(m.release_date) < 42 * DAY).sort((a, b) => String(a.release_date).localeCompare(String(b.release_date))).slice(0, 10)))
 
@@ -352,6 +357,12 @@ export default function Landing({ session, profile }) {
       {movies.length > 0 && (
         <Section title="Nollywood" link="/pass?tab=movies">
           <div className="mv-row ho-films">{movies.map((m) => <MovieCard key={m.id} m={m} />)}</div>
+        </Section>
+      )}
+
+      {football?.next.length > 0 && (
+        <Section title="Football in Lagos" link="/pass?tab=sports">
+          <div className="sp-row ho-football">{football.next.map((f) => <MatchCard key={f.id} f={f} teams={football.teams} />)}</div>
         </Section>
       )}
 

@@ -51,6 +51,7 @@ const MENU_GROUPS = [
     { to: '/pass', label: 'What’s on' },
     { to: '/pass?tab=experiences', label: 'Experiences' },
     { to: '/pass?tab=movies', label: 'Nollywood movies' },
+    { to: '/pass?tab=sports', label: 'Nigerian football' },
     { to: '/pass/calendar', label: 'Calendar' },
     { to: '/pass/create', label: 'Create an event' },
   ] },

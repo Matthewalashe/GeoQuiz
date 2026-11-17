@@ -5,6 +5,8 @@ import { supabase } from '../lib/supabase.js'
 import { listExperiences } from '../lib/experiences.js'
 import { listMovies } from '../lib/movies.js'
 import { MovieCard } from './Movies.jsx'
+import { MatchCard } from './Sports.jsx'
+import { listTeams, listFixtures, upcomingOf } from '../lib/sports.js'
 import { eventStatus, eventWindow } from '../lib/events.js'
 import { img } from '../lib/imageOptimizer.js'
 import { GUIDES, guideBySlug } from '../data/guides.js'
@@ -54,15 +56,18 @@ export default function Guide() {
   const [events, setEvents] = useState(null)
   const [experiences, setExperiences] = useState(null)
   const [movies, setMovies] = useState(null)
+  const [football, setFootball] = useState(null)
   const range = useMemo(() => guide?.range?.() || null, [guide])
   const needsEvents = !!guide?.sections.some((s) => s.events)
   const needsMovies = !!guide?.sections.some((s) => s.movies)
+  const needsMatches = !!guide?.sections.some((s) => s.matches)
 
   useEffect(() => {
     if (!guide) return undefined
     let live = true
     listExperiences().then((rows) => { if (live) setExperiences(rows) })
     if (needsMovies) listMovies().then((rows) => { if (live) setMovies(rows) })
+    if (needsMatches) Promise.all([listTeams(), listFixtures()]).then(([teams, fx]) => { if (live) setFootball({ teams, fixtures: upcomingOf(fx) }) }).catch(() => { if (live) setFootball({ teams: {}, fixtures: [] }) })
     if (needsEvents && supabase && range) {
       const from = range.from.toISOString(), to = range.to.toISOString()
       supabase.from('events').select('id, slug, title, category, start_date, end_date, start_time, end_time, venue_name, image_url, is_free, price, premium')
@@ -73,14 +78,14 @@ export default function Guide() {
         .then(({ data }) => { if (live) setEvents((data || []).filter((e) => !eventStatus(e, Date.now()).ended && new Date(e.start_date) >= new Date(range.from.getTime() - 31 * 864e5))) }, () => { if (live) setEvents([]) })
     }
     return () => { live = false }
-  }, [guide, needsEvents, needsMovies, range])
+  }, [guide, needsEvents, needsMovies, needsMatches, range])
 
   if (!guide) return <EmptyState mark title="We couldn’t find that guide" action={<Link to="/guide" className="ui-btn ui-btn--primary">See all guides</Link>} />
 
-  const loading = experiences === null || (needsEvents && events === null) || (needsMovies && movies === null)
+  const loading = experiences === null || (needsEvents && events === null) || (needsMovies && movies === null) || (needsMatches && football === null)
   const sections = guide.sections.map((s) => ({
     ...s,
-    items: s.movies ? (movies || []).filter((m) => s.movies(m, range)) : s.events ? (events || []).filter(s.events) : (experiences || []).filter(s.experiences).slice(0, s.limit || 40),
+    items: s.matches ? (football?.fixtures || []).filter((f) => range && s.matches(f, range, football.teams)) : s.movies ? (movies || []).filter((m) => s.movies(m, range)) : s.events ? (events || []).filter(s.events) : (experiences || []).filter(s.experiences).slice(0, s.limit || 40),
   }))
   const shown = sections.filter((s) => s.items.length || s.empty)
   const others = GUIDES.filter((g) => g.slug !== guide.slug).slice(0, 4)
@@ -103,6 +108,7 @@ export default function Guide() {
         <section key={s.title} className="gd-sec">
           <h2>{s.title}</h2>
           {s.items.length === 0 ? <p className="gd-empty">{s.empty}</p>
+            : s.matches ? <div className="sp-row gd-matches">{s.items.map((f) => <MatchCard key={f.id} f={f} teams={football.teams} />)}</div>
             : s.movies ? <div className="gd-films">{s.items.map((m) => <MovieCard key={m.id} m={m} />)}</div>
             : s.events ? <div className="gd-evs">{s.items.map((e) => <EventRow key={e.id} e={e} />)}</div>
               : <div className="xq-grid">{s.items.map((x) => <ExperienceCard key={x.id} x={x} />)}</div>}

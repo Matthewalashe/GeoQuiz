@@ -21,6 +21,7 @@ const STATIC_ROUTES = {
   '/guide/beaches-and-the-water-in-lagos': { key: 'pass', title: 'Beaches and the water in Lagos | Wanda', description: 'Lagos beaches and things to do on the water: how to get there and what it costs.' },
   '/guide/culture-and-history-in-lagos': { key: 'pass', title: 'Art, culture and history in Lagos | Wanda', description: 'Museums, galleries, theatre and history in Lagos.' },
   '/guide/free-and-cheap-things-to-do-in-lagos': { key: 'pass', title: 'Free and cheap things to do in Lagos | Wanda', description: 'Free events and low-cost places to visit in Lagos.' },
+  '/sports': { key: 'pass', title: 'Nigerian football: NPFL fixtures, results and table | Wanda', description: 'NPFL fixtures with kick-off times in Lagos, results and the table. Ikorodu City, Inter Lagos and Sporting Lagos at Onikan Stadium.' },
   '/movies': { key: 'pass', title: 'Nollywood movies | Wanda', description: 'Nigerian films in cinemas and on streaming: who’s in them, when they’re out, where to watch in Lagos and what people think.' },
   '/experiences': { key: 'pass', title: 'Experiences in Lagos | Wanda', description: 'Beach days, tours, art, live music and adventures in Lagos: what each costs, when it is open and how to go.' },
   '/pass': { key: 'pass', title: 'Events in Lagos | Wanda', description: 'Concerts, festivals, food fairs and meetups across Lagos. Create events and sell tickets.' },

@@ -1,0 +1,132 @@
+/* Nigerian football (Sports.jsx, SportPages.jsx). Dark tops like a stadium at night; clubs as
+   initials in rings (crests belong to the clubs). Everything fits 320px. */
+.sp span, .sp small, .sp b, .spm span, .spm small, .spm b { font-size: inherit; }
+.sp-skel { background: var(--surface-container) !important; animation: sp-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes sp-pulse { from { opacity: 0.45; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sp-skel { animation: none; } }
+
+.sp { max-width: 1080px; margin: 0 auto; padding: 0 16px 72px; color: var(--text); }
+.sp--embedded { padding: 4px 0 24px; }
+.sp-eyebrow { justify-self: start; padding: 5px 12px; border-radius: 999px; background: #f5c518; color: #0f1419; font-size: 0.78rem !important; font-weight: 700; letter-spacing: 0.02em; }
+
+/* the hero */
+.sp-hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: clamp(260px, 64vw, 400px); margin: 0 -16px; overflow: hidden; background: radial-gradient(circle at 20% 10%, rgba(34, 197, 94, 0.25), transparent 55%), #0b0d10; color: #fff; }
+.sp--embedded .sp-hero { margin: 0; border-radius: 22px; }
+@media (min-width: 720px) { .sp-hero { margin: 16px 0 0; border-radius: 28px; } }
+.sp-hero.sp-skel { min-height: 300px; }
+.sp-hero > img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.sp-hero-shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(11, 13, 16, 0.25) 0%, rgba(11, 13, 16, 0.5) 45%, rgba(11, 13, 16, 0.94) 100%); }
+.sp-hero-text { display: grid; gap: 8px; padding: 0 20px 64px; max-width: 620px; }
+@media (min-width: 720px) { .sp-hero-text { padding: 0 40px 72px; } }
+.sp-hero h1, .sp-hero h2 { margin: 0; font-size: clamp(2.2rem, 10vw, 3.6rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+.sp-hero p { margin: 0; color: rgba(255, 255, 255, 0.82); }
+
+/* next in Lagos: a big match-up card on the hero's edge */
+.sp-next { position: relative; z-index: 2; margin: -28px 4px 0; padding: 16px 16px 12px; border-radius: 22px; background: var(--bg); box-shadow: 0 14px 40px rgba(15, 20, 25, 0.18), 0 0 0 1px var(--border); }
+@media (min-width: 720px) { .sp-next { max-width: 620px; margin: -48px 40px 0; } }
+.sp-next-label { display: block; margin-bottom: 8px; color: #8a6d00; font-size: 0.74rem !important; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.sp-vs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; color: var(--text) !important; text-decoration: none !important; }
+.sp-side { display: grid; justify-items: center; gap: 6px; text-align: center; min-width: 0; color: inherit !important; text-decoration: none !important; }
+.sp-side b { font-weight: 700; font-size: 0.92rem !important; line-height: 1.2; overflow-wrap: anywhere; }
+.sp-side small { opacity: 0.7; font-size: 0.78rem !important; }
+.sp-mid { display: grid; justify-items: center; gap: 2px; min-width: 76px; }
+.sp-mid strong { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+.sp-mid small { color: var(--text-secondary); font-size: 0.76rem !important; white-space: nowrap; }
+.sp-next-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); color: var(--text-secondary); font-size: 0.86rem; }
+.sp-next-foot > span:first-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-next-acts { display: flex; gap: 6px; }
+.sp-next-acts button, .sp-next-acts a { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--surface-container); color: var(--text) !important; font-size: 19px; cursor: pointer; }
+
+/* club rings */
+.sp-mark { flex: none; display: grid; place-items: center; border-radius: 50%; background: #11161c; color: #f5f3ec; font-weight: 800; letter-spacing: -0.02em; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.14); }
+.sp-mark.lagos { background: #f5c518; color: #0f1419; box-shadow: none; }
+.sp-mark--xs { width: 24px; height: 24px; font-size: 0.6rem; }
+.sp-mark--sm { width: 30px; height: 30px; font-size: 0.68rem; }
+.sp-mark--md { width: 44px; height: 44px; font-size: 0.86rem; }
+.sp-mark--lg { width: 64px; height: 64px; font-size: 1.15rem; }
+.sp-mark--xl { width: 84px; height: 84px; font-size: 1.5rem; }
+.sp-mark--xxl { width: 116px; height: 116px; font-size: 2.1rem; }
+.spm-top .sp-mark:not(.lagos) { background: rgba(255, 255, 255, 0.1); }
+
+/* sections, rows of match cards */
+.sp-sec { margin-top: 30px; }
+.sp-sec h2, .spm h2 { margin: 0 0 12px; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
+.sp-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.sp-sec-head small { color: var(--text-secondary); font-size: 0.84rem; }
+.sp-row { display: grid; grid-auto-flow: column; grid-auto-columns: 232px; gap: 12px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 6px; scroll-padding: 0 16px; scroll-snap-type: x proximity; scrollbar-width: none; }
+.sp-row::-webkit-scrollbar { display: none; }
+.sp--embedded .sp-row { margin: 0; padding: 2px 0 6px; scroll-padding: 0; }
+@media (min-width: 720px) { .sp-row { margin: 0; padding: 2px 0 6px; } }
+.sp-card { scroll-snap-align: start; display: grid; gap: 8px; align-content: start; padding: 14px; border-radius: 18px; border: 1px solid var(--border); background: var(--bg); color: var(--text) !important; text-decoration: none !important; }
+.sp-card--lagos { border-color: rgba(245, 197, 24, 0.7); background: linear-gradient(180deg, rgba(245, 197, 24, 0.08), transparent 60%), var(--bg); }
+.sp-card-when { color: var(--text-secondary); font-size: 0.8rem !important; font-weight: 600; }
+.sp-card-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sp-card-row b { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-card-row em { font-style: normal; font-weight: 800; font-size: 1.05rem; }
+.sp-card small { color: var(--text-secondary); font-size: 0.78rem !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* the Lagos clubs */
+.sp-clubs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sp-club { display: grid; justify-items: center; gap: 6px; padding: 18px 8px 14px; border-radius: 20px; background: #0b0d10; color: #fff !important; text-align: center; text-decoration: none !important; }
+.sp-club b { font-size: 0.9rem !important; font-weight: 700; line-height: 1.2; }
+.sp-club small { color: rgba(255, 255, 255, 0.7); font-size: 0.78rem !important; }
+@media (max-width: 359px) { .sp-club .sp-mark--lg { width: 52px; height: 52px; font-size: 0.95rem; } }
+
+/* the table */
+.sp-table { display: grid; border-top: 1px solid var(--border); }
+.sp-tr { display: grid; grid-template-columns: 30px minmax(0, 1fr) 30px 40px 40px; align-items: center; gap: 6px; min-height: 44px; padding: 0 6px; border-bottom: 1px solid var(--border); color: var(--text) !important; text-decoration: none !important; font-size: 0.92rem; position: relative; }
+.sp-tr > span:not(.sp-tclub) { text-align: center; }
+.sp-th { min-height: 36px; color: var(--text-secondary) !important; font-size: 0.78rem; font-weight: 700; }
+.sp-th > span:nth-child(2) { text-align: left !important; }
+.sp-tclub { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sp-tclub b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-tr.lagos { background: rgba(245, 197, 24, 0.1); }
+.sp-tr.hl { background: rgba(245, 197, 24, 0.22); }
+.sp-tr.hl b, .sp-tr.lagos b { font-weight: 800; }
+.sp-tr.top::before, .sp-tr.drop::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; }
+.sp-tr.top::before { background: #2563eb; }
+.sp-tr.drop::before { background: #e11d48; }
+.sp-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 10px 0 0; color: var(--text-secondary); font-size: 0.78rem; }
+.sp-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: -8px; vertical-align: -1px; }
+.sp-legend i.top { background: #2563eb; }
+.sp-legend i.drop { background: #e11d48; }
+.sp-legend i.lagos { background: rgba(245, 197, 24, 0.6); }
+.sp-fine { margin: 26px 0 0; color: var(--text-secondary); font-size: 0.86rem; line-height: 1.5; }
+.sp-all { display: inline-flex; align-items: center; gap: 4px; margin-top: 14px; color: var(--text) !important; font-weight: 700; text-decoration: none !important; }
+
+/* a match or a club */
+.spm { padding-bottom: 80px; color: var(--text); }
+.spm-top { position: relative; isolation: isolate; overflow: hidden; background: #0b0d10; color: #fff; }
+.spm-top.sp-skel { min-height: 420px; }
+.spm-bg { position: absolute; inset: -30px; z-index: -2; width: calc(100% + 60px); height: calc(100% + 60px); object-fit: cover; filter: blur(14px) saturate(1.1); opacity: 0.35; }
+.spm-top::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(11, 13, 16, 0.4), rgba(11, 13, 16, 0.92)); }
+@media (min-width: 760px) { .spm-top { max-width: 1040px; margin: 16px auto 0; border-radius: 28px; } }
+.spm-in { display: grid; justify-items: center; gap: 16px; max-width: 720px; margin: 0 auto; padding: 72px 18px 28px; text-align: center; }
+.spm-vs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 10px; width: 100%; }
+.spm-vs .sp-side b { font-size: 1.02rem !important; }
+.spm-vs .sp-mid { padding-top: 18px; }
+.spm-vs .sp-mid strong { font-size: 2.4rem; }
+.spm-vs .sp-mid small { color: rgba(255, 255, 255, 0.7); }
+.spm-score { letter-spacing: 0.02em; }
+.spm-meta { margin: 0; color: rgba(255, 255, 255, 0.78); line-height: 1.5; }
+.spm-in--club h1 { margin: 0; font-size: clamp(2rem, 9vw, 3rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.05; }
+.spm-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 480px; }
+.spm-stats span { display: grid; gap: 2px; padding: 10px 4px; border-radius: 14px; background: rgba(255, 255, 255, 0.08); }
+.spm-stats b { font-size: 1.2rem !important; font-weight: 800; }
+.spm-stats small { color: rgba(255, 255, 255, 0.65); font-size: 0.72rem !important; }
+.spm-note { margin: 0; color: rgba(255, 255, 255, 0.7); font-size: 0.84rem; }
+.spm-body { max-width: 760px; margin: 0 auto; padding: 4px 16px 0; }
+.sp-form { display: inline-flex; gap: 4px; }
+.sp-form i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; font-style: normal; font-size: 0.72rem; font-weight: 800; color: #fff; }
+.sp-form i.W { background: #16a34a; }
+.sp-form i.D { background: #6b7280; }
+.sp-form i.L { background: #dc2626; }
+.spm-form { display: grid; gap: 10px; }
+.spm-form > span { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 16px; background: var(--surface-container); }
+.spm-form > span b { flex: 1; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spm .sp-row { margin: 0 -16px; }
+@media (min-width: 720px) { .spm .sp-row { margin: 0; } }
+@media (max-width: 380px) { .sp-tr { grid-template-columns: 22px minmax(0, 1fr) 22px 32px 30px; gap: 4px; padding: 0 2px 0 6px; font-size: 0.86rem; } .sp-tclub { gap: 6px; } }
+@media (min-width: 720px) { .sp-table, .sp-legend { max-width: 720px; } }
+.sp-hero-credit { position: absolute; right: 14px; bottom: 36px; color: rgba(255, 255, 255, 0.5); font-size: 0.66rem; }
+@media (min-width: 720px) { .sp-hero-credit { bottom: 14px; } }

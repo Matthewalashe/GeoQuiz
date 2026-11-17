@@ -78,6 +78,9 @@ const GuideIndex = lazy(() => import('./components/Guide.jsx').then((m) => ({ de
 const Movies = lazy(() => import('./components/Movies.jsx'))
 const MovieDetail = lazy(() => import('./components/MovieDetail.jsx'))
 const MoviePerson = lazy(() => import('./components/MoviePerson.jsx'))
+const Sports = lazy(() => import('./components/Sports.jsx'))
+const SportMatch = lazy(() => import('./components/SportPages.jsx').then((m) => ({ default: m.SportMatch })))
+const SportTeam = lazy(() => import('./components/SportPages.jsx').then((m) => ({ default: m.SportTeam })))
 const ExperienceDetail = lazy(() => import('./components/ExperienceDetail.jsx'))
 const ExperienceEdit = lazy(() => import('./components/ExperienceEdit.jsx'))
 const ExperienceManage = lazy(() => import('./components/ExperienceManage.jsx'))
@@ -439,6 +442,9 @@ export default function App() {
             <Route path="/guide" element={<GuideIndex />} />
             <Route path="/guide/:slug" element={<Guide />} />
             <Route path="/movies" element={<Movies />} />
+            <Route path="/sports" element={<Sports />} />
+            <Route path="/sports/match/:id" element={<SportMatch />} />
+            <Route path="/sports/team/:slug" element={<SportTeam />} />
             <Route path="/movies/people/:slug" element={<MoviePerson />} />
             <Route path="/movies/:slug" element={<MovieDetail />} />
             <Route path="/experiences" element={<><SEO fullTitle="Experiences in Lagos: Beach Days, Tours, Art, Live Music & Adventures | Wanda" description="Things to do in Lagos: Tarkwa Bay, the Lekki canopy walk, Nike Art Gallery, Kalakuta Museum, Badagry and more, with what each costs, when it's open and how to go." /><Experiences /></>} />

@@ -274,3 +274,5 @@ button.ho-fab { border: 0; cursor: pointer; padding: 0; -webkit-tap-highlight-co
 @media (min-width: 1024px) { .ho-fab { bottom: 28px; right: max(28px, calc((100vw - 1180px) / 2)); } }
 .ho .ho-films { padding: 0 16px 6px; scroll-padding: 0 16px; }
 @media (min-width: 900px) { .ho .ho-films { padding: 0 24px 6px; scroll-padding: 0 24px; } }
+.ho .ho-football { margin: 0; padding: 2px 16px 6px; scroll-padding: 0 16px; }
+@media (min-width: 900px) { .ho .ho-football { padding: 2px 24px 6px; scroll-padding: 0 24px; } }

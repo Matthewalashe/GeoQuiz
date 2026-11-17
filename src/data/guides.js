@@ -26,6 +26,8 @@ export const GUIDES = [
       { title: 'Concerts and festivals', events: (e) => /music|festival|concert|party|comedy/i.test(`${e.category} ${e.title}`) },
       // films out in the run-up to December or during it (they run in cinemas for weeks)
       { title: 'In cinemas and on screen', movies: (m, r) => !!m.release_date && new Date(`${m.release_date}T12:00:00`) >= new Date(r.from.getTime() - 42 * 864e5) && new Date(`${m.release_date}T12:00:00`) < r.to },
+      // NPFL matches with a Lagos club, in the guide's dates
+      { title: 'Football in Lagos', matches: (f, r, teams) => (teams[f.home]?.lagos || teams[f.away]?.lagos) && new Date(f.kickoff) >= r.from && new Date(f.kickoff) < r.to },
       { title: 'More events', events: (e) => !/music|festival|concert|party|comedy|movie|film|cinema/i.test(`${e.category} ${e.title}`) },
       { title: 'Between the parties', experiences: () => true, limit: 8 },
     ],

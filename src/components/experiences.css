@@ -322,3 +322,4 @@ html.kb-open .xe-foot, html.kb-open .xd-bar { position: static; margin-top: 24px
 /* films in a guide: posters in a grid */
 .gd-films { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 22px 14px; }
 @media (max-width: 359px) { .gd-films { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.gd .gd-matches { margin: 0; padding: 2px 0 6px; scroll-padding: 0; }
