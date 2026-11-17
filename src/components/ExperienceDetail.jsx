@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeftRegular, ShareRegular, ClockRegular, PeopleRegular, LocationRegular, CheckmarkRegular, BackpackRegular,
-  ShieldCheckmarkRegular, SubtractRegular, AddRegular, ChatRegular, EditRegular, CheckmarkStarburstFilled,
+  ShieldCheckmarkRegular, SubtractRegular, AddRegular, ChatRegular, EditRegular, CheckmarkStarburstFilled, SendRegular, ChevronLeftRegular, ChevronRightRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { getExperience, naira, durationLabel, categoryLabel, timeLabel } from '../lib/experiences.js'
@@ -27,6 +27,36 @@ const STATUS_NOTE = {
   pending: ['Waiting for review', 'The Wanda team checks every new experience. You’ll get a notification when it’s live.'],
   rejected: ['Needs changes', null],
   paused: ['Paused', 'People can’t see or book it until you resume it.'],
+}
+
+/** Photos you swipe through, like an Instagram post: dots below, a count in the corner. */
+function Carousel({ photos, title, onOpen, empty }) {
+  const [at, setAt] = useState(0)
+  const ref = useRef(null)
+  const onScroll = () => { const el = ref.current; if (el) setAt(Math.round(el.scrollLeft / el.clientWidth)) }
+  const go = (i) => ref.current?.scrollTo({ left: i * ref.current.clientWidth, behavior: 'smooth' })
+  if (!photos.length) return <div className="xd-media xd-media--empty">{empty}</div>
+  return (
+    <div className="xd-media">
+      <div className="xd-track" ref={ref} onScroll={onScroll} data-no-swipe>
+        {photos.map((p, i) => (
+          <button key={p} type="button" className="xd-slide" onClick={() => onOpen(i)} aria-label={`Photo ${i + 1} of ${photos.length}, open full screen`}>
+            <img src={img(p, 1080)} alt={i === 0 ? title : ''} loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'auto'} draggable={false} />
+          </button>
+        ))}
+      </div>
+      {photos.length > 1 && (
+        <>
+          <span className="xd-count" aria-hidden="true">{at + 1}/{photos.length}</span>
+          {at > 0 && <button type="button" className="xd-arrow xd-arrow--prev" aria-label="Previous photo" onClick={() => go(at - 1)}><ChevronLeftRegular /></button>}
+          {at < photos.length - 1 && <button type="button" className="xd-arrow xd-arrow--next" aria-label="Next photo" onClick={() => go(at + 1)}><ChevronRightRegular /></button>}
+          <div className="xd-dots" role="tablist" aria-label="Photos">
+            {photos.map((p, i) => <button key={p} type="button" role="tab" aria-selected={i === at} aria-label={`Photo ${i + 1}`} className={i === at ? 'on' : ''} onClick={() => go(i)} />)}
+          </div>
+        </>
+      )}
+    </div>
+  )
 }
 
 /** /experiences/:slug: what it is, the dates you can book, and the Book button. */
@@ -70,7 +100,7 @@ export default function ExperienceDetail() {
   const maxGuests = Math.max(1, Math.min(10, left ?? 10))
   const count = Math.min(guests, maxGuests)
 
-  if (x === undefined) return <div className="xd"><div className="xd-hero xq-skel" /><div className="xd-body"><div className="xq-skel" style={{ height: 28, width: '70%', borderRadius: 8 }} /><div className="xq-skel" style={{ height: 120, borderRadius: 12, marginTop: 16 }} /></div></div>
+  if (x === undefined) return <div className="xd"><div className="xd-top" /><div className="xd-media xq-skel" /><div className="xd-body"><div className="xq-skel" style={{ height: 28, width: '70%', borderRadius: 8 }} /><div className="xq-skel" style={{ height: 120, borderRadius: 12, marginTop: 16 }} /></div></div>
   if (!x) return <EmptyState mark title="We couldn’t find this experience" action={<Link to="/experiences" className="ui-btn ui-btn--primary">See things to do</Link>}>It may have been removed, or the link is wrong.</EmptyState>
 
   const mine = !!me && me === x.operator_id && !x.curated
@@ -110,17 +140,34 @@ export default function ExperienceDetail() {
     <article className="xd">
       <SEO title={`${x.title}${x.area && !x.title.includes(x.area) ? ` in ${x.area}` : ''}${guide ? ': what to know before you go' : ': book on Wanda'}`} description={(x.summary || x.description || '').replace(/\s+/g, ' ').slice(0, 160)} image={x.photos[0]} jsonLd={jsonLd} noIndex={x.status !== 'published'} />
 
-      <div className="xd-hero">
-        {x.photos[0] ? <img src={img(x.photos[0], 1280)} alt={x.title} fetchPriority="high" onClick={() => setViewer(0)} /> : <PlaceTile category={TILE[x.category] || 'attraction'} label={categoryLabel(x.category)} size="lg" />}
-        <button className="xd-round xd-back" aria-label="Back" onClick={() => goBack(navigate, '/experiences')}><ArrowLeftRegular /></button>
-        <button className="xd-round xd-share" aria-label="Share" onClick={share}><ShareRegular /></button>
-        {x.photos.length > 1 && <button className="xd-count" onClick={() => setViewer(0)}>1 / {x.photos.length}</button>}
+      {/* like an Instagram post: who and where, the photos, the actions, then the caption */}
+      <header className="xd-top">
+        <button className="xd-icon" aria-label="Back" onClick={() => goBack(navigate, '/experiences')}><ArrowLeftRegular /></button>
+        {x.curated ? (
+          <span className="xd-who">
+            <span className="xd-ava xd-ava--tile" aria-hidden="true"><img src="/wanda-logo.png?v=2" alt="" /></span>
+            <span><b>Wanda guide</b><small>{[x.area, 'Lagos'].filter(Boolean).join(', ')}</small></span>
+          </span>
+        ) : (
+          <Link to={`/profile/${x.operator_id}`} className="xd-who">
+            <span className="xd-ava">{isImageUrl(x.host?.avatar_url) ? <img src={img(x.host.avatar_url, 96)} alt="" /> : hostName.charAt(0).toUpperCase()}</span>
+            <span><b>{hostName}{x.host?.verified && <CheckmarkStarburstFilled className="xd-verified" aria-label="Verified" />}</b><small>{[x.area, 'Lagos'].filter(Boolean).join(', ')}</small></span>
+          </Link>
+        )}
+        <button className="xd-icon" aria-label="Share" onClick={share}><ShareRegular /></button>
+      </header>
+
+      <Carousel photos={x.photos} title={x.title} onOpen={setViewer}
+        empty={<PlaceTile category={TILE[x.category] || 'attraction'} label={categoryLabel(x.category)} size="lg" />} />
+
+      <div className="xd-actions">
+        <button type="button" onClick={share} aria-label="Share"><SendRegular /></button>
+        {!x.curated && !mine && <button type="button" onClick={message} aria-label="Message the host"><ChatRegular /></button>}
+        {x.curated && <a href={`https://wa.me/2348184495633?text=${encodeURIComponent(`About ${x.title} on Wanda: `)}`} target="_blank" rel="noopener noreferrer" aria-label="Report a change"><ChatRegular /></a>}
+        {x.meeting_point && <a href={maps} target="_blank" rel="noopener noreferrer" aria-label="Directions"><LocationRegular /></a>}
+        <span className="xd-actions-gap" />
+        <span className="xd-kindtag">{categoryLabel(x.category)}</span>
       </div>
-      {x.photos.length > 1 && (
-        <div className="xd-thumbs">
-          {x.photos.slice(1).map((p, i) => <button key={p} onClick={() => setViewer(i + 1)} aria-label={`Photo ${i + 2}`}><img src={img(p, 320)} alt="" loading="lazy" /></button>)}
-        </div>
-      )}
 
       <div className="xd-body">
         {mine && (
@@ -130,7 +177,6 @@ export default function ExperienceDetail() {
           </div>
         )}
 
-        <p className="xd-kind">{categoryLabel(x.category)}</p>
         <h1>{x.title}</h1>
         {x.summary && <p className="xd-sum">{x.summary}</p>}
         <ul className="xd-facts">

@@ -256,3 +256,39 @@ html.kb-open .xe-foot, html.kb-open .xd-bar { position: static; margin-top: 24px
 .gd-item > span { flex: 1; min-width: 0; display: grid; gap: 3px; }
 .gd-item b { font-weight: 600; }
 .gd-item small { color: var(--text-secondary); font-size: 0.88rem !important; line-height: 1.4; }
+
+/* ── the experience page as a post (17 Nov): header, swipeable photos, actions, caption ── */
+.xd-top { position: sticky; top: var(--header-h, 0px); z-index: 5; display: flex; align-items: center; gap: 4px; min-height: 56px; padding: 6px 8px; background: var(--bg); }
+.xd-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--text); font-size: 22px; cursor: pointer; }
+.xd-icon:active { background: var(--surface-container); }
+.xd-who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; color: var(--text) !important; text-decoration: none !important; }
+.xd-who > span:last-child { min-width: 0; display: grid; gap: 1px; }
+.xd-who b { display: flex; align-items: center; gap: 4px; font-size: 0.95rem !important; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xd-who small { color: var(--text-secondary); font-size: 0.8rem !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xd-ava { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: var(--surface-container); font-weight: 700; box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--wanda-gold, #F5C518); }
+.xd-ava img { width: 100%; height: 100%; object-fit: cover; }
+.xd-ava--tile { border-radius: 10px; }
+
+.xd-media { position: relative; width: 100%; aspect-ratio: 4 / 5; max-height: 78vh; background: var(--surface-container); overflow: hidden; }
+@media (min-width: 720px) { .xd-media { border-radius: 4px; } }
+.xd-media--empty .pt { position: absolute; inset: 0; }
+.xd-track { display: flex; width: 100%; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.xd-track::-webkit-scrollbar { display: none; }
+.xd-slide { flex: none; width: 100%; height: 100%; padding: 0; border: 0; background: none; scroll-snap-align: center; scroll-snap-stop: always; cursor: zoom-in; }
+.xd-slide img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; }
+.xd-media .xd-count { top: 12px; right: 12px; bottom: auto; padding: 4px 10px; border-radius: 999px; background: rgba(15, 20, 25, 0.66); color: #fff; font-size: 0.78rem; font-weight: 600; pointer-events: none; }
+.xd-arrow { position: absolute; top: 50%; z-index: 2; display: none; place-items: center; width: 32px; height: 32px; margin-top: -16px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.9); color: #0f1419; font-size: 16px; cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); }
+.xd-arrow--prev { left: 10px; }
+.xd-arrow--next { right: 10px; }
+@media (hover: hover) { .xd-arrow { display: grid; } }
+.xd-dots { position: absolute; left: 0; right: 0; bottom: 10px; z-index: 2; display: flex; justify-content: center; gap: 5px; }
+.xd-dots button { width: 6px; height: 6px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.55); cursor: pointer; transition: transform 0.15s, background 0.15s; }
+.xd-dots button.on { background: #fff; transform: scale(1.25); }
+
+.xd-actions { display: flex; align-items: center; gap: 2px; padding: 4px 8px 0; }
+.xd-actions > button, .xd-actions > a { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--text) !important; font-size: 25px; cursor: pointer; }
+.xd-actions > button:active, .xd-actions > a:active { background: var(--surface-container); }
+.xd-actions-gap { flex: 1; }
+.xd-kindtag { padding: 5px 11px; border-radius: 999px; background: var(--surface-container); font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); }
+.xd .xd-body { padding-top: 6px; }
+.xd .xd-body > h1 { font-size: clamp(1.35rem, 5.6vw, 1.75rem); }
