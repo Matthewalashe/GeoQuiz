@@ -26,6 +26,7 @@ import {
 import './event.css'
 import { AnswerValue } from './FormFile.jsx'
 import SEO from './SEO.jsx'
+import SourceNote from './SourceNote.jsx'
 import { eventSeo } from '../lib/seoData.js'
 
 const longDate = (d) => d.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })
@@ -168,7 +169,7 @@ export default function EventDetail() {
   if (event === undefined) {
     return (
       <div className="ed" aria-busy="true">
-        <div className="ed-poster ed-skel" />
+        <div className="ed-top ed-skel" />
         <div className="ed-body"><div className="ed-skel" style={{ height: 28, width: '70%', borderRadius: 8 }} /><div className="ed-skel" style={{ height: 120, marginTop: 16, borderRadius: 18 }} /></div>
       </div>
     )
@@ -260,16 +261,36 @@ export default function EventDetail() {
   return (
     <div className="ed">
       <SEO {...eventSeo(event, { start, end, organizer: orgName })} />
-      <div className="ed-poster" onClick={() => event.image_url && setViewer(true)}>
-        {event.image_url ? (
-          <>
-            <img className="ed-poster-bg" src={img(event.image_url, 320)} alt="" aria-hidden="true" />
-            <img className="ed-poster-img" src={img(event.image_url, 960)} alt={`${event.title} poster`} fetchPriority="high" />
-          </>
-        ) : <span className="ed-poster-blank"><CalendarRegular /></span>}
-        <button className="ed-float ed-float--l" aria-label="Back" onClick={(e) => { e.stopPropagation(); goBack(navigate, '/pass') }}><ArrowLeftRegular /></button>
-        <button className="ed-float ed-float--r" aria-label="Share" onClick={(e) => { e.stopPropagation(); share() }}><ShareRegular /></button>
-      </div>
+      {/* like a cinema: the poster over a blurred copy of itself, with what, when and where on the dark */}
+      <section className={`ed-top ${event.image_url ? '' : 'ed-top--blank'}`}>
+        {event.image_url && <img className="ed-top-bg" src={img(event.image_url, 320)} alt="" aria-hidden="true" />}
+        <button className="ed-float ed-float--l" aria-label="Back" onClick={() => goBack(navigate, '/pass')}><ArrowLeftRegular /></button>
+        <button className="ed-float ed-float--r" aria-label="Share" onClick={share}><ShareRegular /></button>
+        <div className="ed-top-in">
+          {event.image_url && (
+            <button type="button" className="ed-poster" onClick={() => setViewer(true)} aria-label="See the poster full screen">
+              <img className="ed-poster-img" src={img(event.image_url, 960)} alt={`${event.title} poster`} fetchPriority="high" />
+            </button>
+          )}
+          <div className="ed-head">
+            <div className="ed-chips">
+              {status.label && <span className={`ed-chip ${status.live ? 'live' : status.ended ? 'ended' : 'soon'}`}>{status.live && <i aria-hidden="true" />}{status.label}</span>}
+              {event.category && <span className="ed-chip">{event.category}</span>}
+              {event.visibility === 'private' && <span className="ed-chip">Invite only</span>}
+            </div>
+            <h1 className="ed-title">{event.title}{event.premium && <CheckmarkStarburstFilled className="ed-verified" aria-label="Verified event" />}</h1>
+            <p className="ed-meta">{[start && start.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' }) + (event.start_time ? `, ${time(start)}` : ''), physical ? (event.venue_name || event.venue_address).split(',')[0] : online ? 'Online' : null].filter(Boolean).join(' · ')}</p>
+            {going > 0 && (
+              <div className="ed-crowd">
+                {stats?.faces?.length > 0 && (
+                  <span className="ed-stack">{stats.faces.slice(0, 5).map((f, i) => <Avatar key={i} src={f.avatar_url} name={f.name} size={28} />)}</span>
+                )}
+                <span><b>{going}</b> going</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
 
       <div className="ed-body">
         {scan && (
@@ -292,13 +313,6 @@ export default function EventDetail() {
                 )}
           </div>
         )}
-        <div className="ed-chips">
-          {status.label && <span className={`ed-chip ${status.live ? 'live' : status.ended ? 'ended' : 'soon'}`}>{status.live && <i aria-hidden="true" />}{status.label}</span>}
-          {event.category && <span className="ed-chip">{event.category}</span>}
-          {event.visibility === 'private' && <span className="ed-chip">Invite only</span>}
-        </div>
-        <h1 className="ed-title">{event.title}{event.premium && <CheckmarkStarburstFilled className="ed-verified" aria-label="Verified event" />}</h1>
-
         <div className="ed-facts">
           {start && (
             <div className="ed-fact">
@@ -348,15 +362,6 @@ export default function EventDetail() {
           </Link>
         )}
 
-        {going > 0 && (
-          <div className="ed-crowd">
-            {stats?.faces?.length > 0 && (
-              <span className="ed-stack">{stats.faces.slice(0, 5).map((f, i) => <Avatar key={i} src={f.avatar_url} name={f.name} size={32} />)}</span>
-            )}
-            <span><b>{going}</b> going{stats?.faces?.[0]?.name && <> · including {stats.faces[0].name}</>}</span>
-          </div>
-        )}
-
         {isGoing && !event.is_free && !inApp && (event.pay_details || event.payment_link) && !status.ended && (
           <ManualPay event={event} rsvp={mine} onReported={(p) => setMine((m) => ({ ...m, ...p }))} />
         )}
@@ -378,7 +383,7 @@ export default function EventDetail() {
                 <span><b>{orgName}</b></span>
               </span>
             </div>
-            <p className="ed-listed">Listed by Wanda from public information so you can find it. Wanda isn’t the organiser: for tickets, times and changes, go to the organiser or the venue.{event.source_url && <> <a href={event.source_url} target="_blank" rel="noopener noreferrer">Source</a></>}</p>
+            <SourceNote label="About this listing"><p>Listed by Wanda from public information so you can find it. Wanda isn’t the organiser: for tickets, times and changes, go to the organiser or the venue.{event.source_url && <> <a href={event.source_url} target="_blank" rel="noopener noreferrer">Source</a></>}</p></SourceNote>
           </section>
         ) : (
         <section className="ed-sec">

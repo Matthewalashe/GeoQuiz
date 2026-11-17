@@ -11,6 +11,7 @@ import { GUIDES, guideBySlug } from '../data/guides.js'
 import { ExperienceCard } from './Experiences.jsx'
 import { EmptyState } from './ui/index.jsx'
 import SEO from './SEO.jsx'
+import SourceNote from './SourceNote.jsx'
 import './experiences.css'
 
 const when = (e) => {
@@ -115,7 +116,7 @@ export default function Guide() {
         </section>
       )}
 
-      <p className="gd-note">Prices, dates and opening times in Lagos change often. Every listing says where its details come from: confirm before you go.</p>
+      <SourceNote label="About these listings"><p>Prices, dates and opening times in Lagos change often. Every listing says where its details come from: confirm before you go.</p></SourceNote>
 
       <section className="gd-sec">
         <h2>More guides</h2>

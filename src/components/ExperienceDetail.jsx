@@ -16,6 +16,7 @@ import { EmptyState } from './ui/index.jsx'
 import EventRegister from './EventRegister.jsx'
 import { FullscreenViewer } from './PhotoGallery.jsx'
 import SEO from './SEO.jsx'
+import SourceNote from './SourceNote.jsx'
 import PlaceTile from './PlaceTile.jsx'
 
 import './experiences.css'
@@ -249,14 +250,10 @@ export default function ExperienceDetail() {
         )}
 
         {x.curated ? (
-          <section>
-            <h2>About this listing</h2>
-            <p className="xd-muted">Listed by Wanda from public information{checked ? `, checked on ${checked}` : ''}. Prices and opening times in Lagos change often, so confirm before you go.</p>
-            <div className="xd-btns">
-              <a className="ui-btn" href={`https://wa.me/2348184495633?text=${encodeURIComponent(`About ${x.title} on Wanda: `)}`} target="_blank" rel="noopener noreferrer"><ChatRegular /> Report a change</a>
-              <Link className="ui-btn" to="/experiences/new">Run this? Take bookings</Link>
-            </div>
-          </section>
+          <SourceNote label="About this listing">
+            <p>Listed by Wanda from public information{checked ? `, checked on ${checked}` : ''}{x.source_url && <>: <a href={x.source_url} target="_blank" rel="noopener noreferrer">source</a></>}. Prices and opening times in Lagos change often, so confirm before you go.</p>
+            <p><a href={`https://wa.me/2348184495633?text=${encodeURIComponent(`About ${x.title} on Wanda: `)}`} target="_blank" rel="noopener noreferrer">Report a change</a> · <Link to="/experiences/new">Run this? Take bookings on Wanda</Link></p>
+          </SourceNote>
         ) : (
         <section>
           <h2>Your host</h2>

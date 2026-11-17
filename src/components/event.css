@@ -396,3 +396,33 @@ body:has(.ed-bar) .ui-toast { bottom: calc(150px + env(safe-area-inset-bottom, 0
 @media (prefers-reduced-motion: reduce) { .er-wait { animation-duration: 3s; } }
 .ed-listed { margin: 10px 0 0; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.5; }
 .ed-listed a { color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong); }
+
+/* ── the top: poster over a blurred copy of itself, what, when and where on the dark ── */
+.ed .ed-top { position: relative; isolation: isolate; overflow: hidden; background: #0b0d10; color: #fff; }
+.ed .ed-top.ed-skel { height: min(70vh, 560px); background: var(--surface-container); }
+.ed .ed-top-bg { position: absolute; inset: -40px; z-index: -2; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(30px) saturate(1.3); opacity: 0.6; }
+.ed .ed-top::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(11, 13, 16, 0.25) 0%, rgba(11, 13, 16, 0.55) 55%, rgba(11, 13, 16, 0.95) 100%); }
+.ed .ed-top--blank { background: radial-gradient(circle at 20% 10%, rgba(245, 197, 24, 0.28), transparent 55%), #0b0d10; }
+.ed .ed-top-in { display: grid; gap: 18px; padding: 64px 18px 24px; }
+.ed .ed-top--blank .ed-top-in { padding-top: 72px; }
+.ed .ed-poster { position: relative; display: block; justify-self: center; width: min(100%, 360px); height: auto; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: none; cursor: zoom-in; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); }
+.ed .ed-poster-img { display: block; width: 100%; height: auto; max-height: 60vh; object-fit: contain; box-shadow: none; }
+.ed .ed-head { display: grid; gap: 10px; }
+.ed .ed-head .ed-chip { border-color: rgba(255, 255, 255, 0.3); color: #fff; }
+.ed .ed-head .ed-chip.soon { background: #f5c518; border-color: #f5c518; color: #0f1419; }
+.ed .ed-head .ed-chip.ended { color: rgba(255, 255, 255, 0.7); }
+.ed .ed-title { margin: 0; color: #fff; font-size: clamp(1.9rem, 8.5vw, 3rem); line-height: 1.04; letter-spacing: -0.035em; text-wrap: balance; }
+.ed .ed-head .ed-verified { color: #f5c518; }
+.ed .ed-meta { margin: 0; color: rgba(255, 255, 255, 0.8); font-size: 1rem; font-weight: 500; }
+.ed .ed-head .ed-crowd { margin-top: 4px; color: rgba(255, 255, 255, 0.8); }
+.ed .ed-head .ed-crowd b { color: #fff; }
+.ed .ed-head .ed-stack .ed-av { border-color: #0b0d10; }
+.ed .ed-float { z-index: 3; }
+@media (min-width: 760px) {
+  .ed { max-width: 1040px; }
+  .ed .ed-top { margin-top: 0; border-radius: 28px; }
+  .ed .ed-top-in { grid-template-columns: 320px minmax(0, 1fr); align-items: end; gap: 40px; padding: 72px 40px 40px; }
+  .ed .ed-poster { width: 100%; }
+  .ed .ed-poster-img { max-height: 480px; }
+  .ed .ed-body { max-width: 760px; padding-left: 40px; padding-right: 40px; }
+}

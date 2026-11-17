@@ -7,6 +7,7 @@ import { goBack } from '../lib/nav.js'
 import { EmptyState } from './ui/index.jsx'
 import { MovieCard } from './Movies.jsx'
 import SEO from './SEO.jsx'
+import SourceNote from './SourceNote.jsx'
 import './movies.css'
 
 /** /movies/people/:slug: an actor or film-maker, and their films on Wanda. */
@@ -48,7 +49,7 @@ export default function MoviePerson() {
           ))}
         </div>
         {p.wiki_url && <a className="mvp-wiki" href={p.wiki_url} target="_blank" rel="noopener noreferrer">More about {p.name.replace(/\s*\(.*?\)/, '')} on Wikipedia <OpenRegular /></a>}
-        {p.photo && p.photo_credit && <p className="mvd-sources">Photo: <a href={p.photo_source} target="_blank" rel="noopener noreferrer">{p.photo_credit}</a>.</p>}
+        {p.photo && p.photo_credit && <SourceNote label="Photo credit"><p>Photo: <a href={p.photo_source} target="_blank" rel="noopener noreferrer">{p.photo_credit}</a>.</p></SourceNote>}
       </div>
     </article>
   )

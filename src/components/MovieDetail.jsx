@@ -14,6 +14,7 @@ import { trackFeature } from '../lib/analytics.js'
 import { EmptyState } from './ui/index.jsx'
 import PlaceTile from './PlaceTile.jsx'
 import SEO from './SEO.jsx'
+import SourceNote from './SourceNote.jsx'
 import './movies.css'
 
 const ago = (d) => {
@@ -299,11 +300,10 @@ export default function MovieDetail() {
           )}
         </section>
 
-        <p className="mvd-sources">
-          {m.source_urls.length > 0 && <>Details from {m.source_urls.map((u, i) => <span key={u}>{i > 0 && ', '}<a href={u} target="_blank" rel="noopener noreferrer">{host(u)}</a></span>)}. </>}
-          Ratings and reviews are from Wanda members.
-          {credited.length > 0 && <> Photos: {credited.map((p, i) => <span key={p.slug}>{i > 0 && '; '}{p.name} by <a href={p.photo_source} target="_blank" rel="noopener noreferrer">{p.photo_credit.replace(/, via Wikimedia Commons$/, '')}</a></span>)}, via Wikimedia Commons.</>}
-        </p>
+        <SourceNote label="Sources and photo credits">
+          {m.source_urls.length > 0 && <p>Details from {m.source_urls.map((u, i) => <span key={u}>{i > 0 && ', '}<a href={u} target="_blank" rel="noopener noreferrer">{host(u)}</a></span>)}. Ratings and reviews are from Wanda members.</p>}
+          {credited.length > 0 && <p>Photos: {credited.map((p, i) => <span key={p.slug}>{i > 0 && '; '}{p.name} by <a href={p.photo_source} target="_blank" rel="noopener noreferrer">{p.photo_credit.replace(/, via Wikimedia Commons$/, '')}</a></span>)}, via Wikimedia Commons.</p>}
+        </SourceNote>
       </div>
 
       {sheet && <ReviewSheet movie={m} mine={mine} me={me} onClose={() => setSheet(false)} onSaved={() => { setSheet(false); load() }} />}

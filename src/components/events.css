@@ -143,3 +143,30 @@
 .ev .ui-seg { display: flex; width: 100%; box-sizing: border-box; }
 .ev .ui-seg button { flex: 1 1 auto; padding: 8px 10px; }
 @media (max-width: 380px) { .ev .ui-seg { gap: 2px; padding: 3px; } .ev .ui-seg button { padding: 8px 6px; font-size: 0.82rem; } }
+
+/* ── the hero: one upcoming event per slide, the whole flyer beside when and where ── */
+.evh { position: relative; margin: 0 0 18px; border-radius: 24px; overflow: hidden; background: #0b0d10; }
+.evh-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.evh-track::-webkit-scrollbar { display: none; }
+.evh-slide { position: relative; isolation: isolate; flex: 0 0 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; min-height: 290px; padding: 24px 20px 40px; scroll-snap-align: start; color: #fff !important; text-decoration: none !important; overflow: hidden; }
+.evh-bg { position: absolute; inset: -40px; z-index: -2; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(30px) saturate(1.3); opacity: 0.6; }
+.evh-slide::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(11, 13, 16, 0.92) 0%, rgba(11, 13, 16, 0.6) 60%, rgba(11, 13, 16, 0.35) 100%); }
+.evh-text { display: grid; gap: 8px; align-content: center; min-width: 0; }
+.evh-text em { justify-self: start; padding: 5px 11px; border-radius: 999px; background: #f5c518; color: #0f1419; font-style: normal; font-size: 0.78rem; font-weight: 700; }
+.evh-text strong { font-size: clamp(1.5rem, 6.4vw, 2.6rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.04; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.evh-text small { color: rgba(255, 255, 255, 0.78); font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.evh-go { justify-self: start; display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; min-height: 42px; padding: 0 16px; border-radius: 12px; background: #fff; color: #0f1419; font-size: 0.92rem; font-weight: 700; }
+.evh-poster { width: clamp(108px, 34vw, 230px); max-height: 250px; object-fit: contain; border-radius: 12px; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55); }
+.evh-dots { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 6px; }
+.evh-dots button { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.45); cursor: pointer; transition: width 0.2s; }
+.evh-dots button.on { width: 22px; background: #fff; }
+@media (min-width: 720px) { .evh-slide { min-height: 360px; padding: 36px 40px 48px; gap: 32px; } .evh-poster { max-height: 300px; } }
+@media (max-width: 359px) { .evh-slide { grid-template-columns: 1fr; } .evh-poster { display: none; } }
+
+/* rows of pictures under the events */
+.ev-h-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ev-h-row .ev-h { margin-bottom: 14px; }
+.ev-more { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.ev .ev-films, .ev .ev-outings { padding-left: 0; padding-right: 0; scroll-padding: 0; }
+/* five tabs: on the narrowest phones they scroll sideways rather than squeeze */
+@media (max-width: 360px) { .ev .ui-seg { overflow-x: auto; } .ev .ui-seg button { flex: none; padding: 8px 10px; font-size: 0.82rem; } }

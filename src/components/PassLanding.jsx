@@ -1,7 +1,10 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import Experiences from './Experiences.jsx'
-import Movies from './Movies.jsx'
+import Experiences, { ExperienceCard } from './Experiences.jsx'
+import Movies, { MovieCard } from './Movies.jsx'
+import Sports from './Sports.jsx'
+import { listMovies, isOut } from '../lib/movies.js'
+import { listExperiences } from '../lib/experiences.js'
 import { submitWaitlist, supabase } from '../lib/supabase.js'
 import { img } from '../lib/imageOptimizer.js'
 import {
@@ -116,6 +119,42 @@ function PassTab() {
 }
 
 /** The next seven days, each linking to that day on the calendar page. */
+/** The top of Events: what's coming, one swipe at a time. The whole flyer shows (flyers carry words
+ *  that a crop would cut), over a blurred copy of itself, with when and where beside it. */
+function EventsHero({ items }) {
+  const [at, setAt] = useState(0)
+  const ref = useRef(null)
+  const onScroll = () => { const el = ref.current; if (el) setAt(Math.round(el.scrollLeft / el.clientWidth)) }
+  const go = (i) => ref.current?.scrollTo({ left: i * ref.current.clientWidth, behavior: 'smooth' })
+  if (!items.length) return null
+  return (
+    <div className="evh">
+      <div className="evh-track" ref={ref} onScroll={onScroll} data-no-swipe>
+        {items.map(({ ev, status }, i) => {
+          const s = eventWindow(ev).start
+          return (
+            <Link key={ev.id} to={`/pass/${ev.slug || ev.id}`} className="evh-slide">
+              {ev.image_url && <img className="evh-bg" src={img(ev.image_url, 320)} alt="" aria-hidden="true" />}
+              <span className="evh-text">
+                <em>{status.live ? 'Happening now' : s ? s.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' }) : 'Coming up'}</em>
+                <strong>{ev.title}</strong>
+                {ev.venue_name && <small>{ev.venue_name.split(',')[0]}</small>}
+                <span className="evh-go">See the event <ChevronRightRegular /></span>
+              </span>
+              {ev.image_url && <img className="evh-poster" src={img(ev.image_url, 640)} alt="" loading={i === 0 ? 'eager' : 'lazy'} />}
+            </Link>
+          )
+        })}
+      </div>
+      {items.length > 1 && (
+        <div className="evh-dots" role="tablist" aria-label="Featured events">
+          {items.map(({ ev }, i) => <button key={ev.id} type="button" role="tab" aria-selected={i === at} aria-label={ev.title} className={i === at ? 'on' : ''} onClick={() => go(i)} />)}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function WeekStrip({ events }) {
   const days = useMemo(() => {
     const t = new Date(); t.setHours(0, 0, 0, 0)
@@ -143,13 +182,22 @@ function WeekStrip({ events }) {
 
 export default function PassLanding() {
   const [params, setParams] = useSearchParams()
-  const tab = ['events', 'experiences', 'movies', 'pass'].includes(params.get('tab')) ? params.get('tab') : 'events'
+  const tab = ['events', 'experiences', 'movies', 'sports', 'pass'].includes(params.get('tab')) ? params.get('tab') : 'events'
   const setTab = (t) => setParams(t === 'events' ? {} : { tab: t }, { replace: true })
   const [quick, setQuick] = useState('all')
   const [type, setType] = useState('all')
   const [events, setEvents] = useState(() => (supabase ? null : []))
   const today = new Date()
   const [month, setMonth] = useState({ y: today.getFullYear(), m: today.getMonth() })
+  const [films, setFilms] = useState([])
+  const [outings, setOutings] = useState([])
+  useEffect(() => {
+    let live = true
+    // pictures for the rest of the page: films out now or soon, and things to do
+    listMovies().then((rows) => live && setFilms(rows.filter((m) => m.release_date && (isOut(m) ? Date.now() - new Date(m.release_date) < 42 * 864e5 : true)).sort((a, b) => String(a.release_date).localeCompare(String(b.release_date))).slice(0, 10)))
+    listExperiences().then((rows) => live && setOutings(rows.filter((x) => x.photos?.length).slice(0, 8)))
+    return () => { live = false }
+  }, [])
 
   useEffect(() => {
     let live = true
@@ -210,11 +258,12 @@ export default function PassLanding() {
           <Link to="/dashboard?tab=events" className="ui-btn"><DataBarVerticalRegular /> My events</Link>
           <Link to="/pass/create" className="ui-btn ui-btn--primary"><AddRegular /> Create event</Link>
         </>} />
-      <Segmented value={tab} onChange={setTab} label="Events, experiences, movies or Wanda Pass" options={[['events', 'Events'], ['experiences', 'Experiences'], ['movies', 'Movies'], ['pass', 'Pass']]} />
+      <Segmented value={tab} onChange={setTab} label="Events, experiences, movies, sports or Wanda Pass" options={[['events', 'Events'], ['experiences', 'Experiences'], ['movies', 'Movies'], ['sports', 'Sports'], ['pass', 'Pass']]} />
 
-      {tab === 'pass' ? <PassTab /> : tab === 'experiences' ? <Experiences embedded /> : tab === 'movies' ? <Movies embedded /> : (
+      {tab === 'pass' ? <PassTab /> : tab === 'experiences' ? <Experiences embedded /> : tab === 'movies' ? <Movies embedded /> : tab === 'sports' ? <Sports embedded /> : (
         <div className="ev-layout">
           <div className="ev-main">
+            <EventsHero items={(events ? upcoming : []).filter(({ ev, status }) => ev.image_url && !status.ended).sort((a, b) => Number(!!b.ev.premium) - Number(!!a.ev.premium)).slice(0, 5)} />
             <WeekStrip events={events} />
             <div className="ev-quick" role="tablist" aria-label="When">
               {QUICK.map(([k, l]) => <button key={k} role="tab" aria-selected={quick === k} className={quick === k ? 'on' : ''} onClick={() => setQuick(k)}>{l}</button>)}
@@ -233,6 +282,20 @@ export default function PassLanding() {
               </EmptyState>
             ) : (
               <div className="ev-grid">{upcoming.map(({ ev, status }) => <EventCard key={ev.id} ev={ev} status={status} />)}</div>
+            )}
+
+            {films.length > 0 && (
+              <>
+                <div className="ev-h-row"><h2 className="ev-h">In cinemas and on screen</h2><button type="button" className="ev-more" onClick={() => setTab('movies')}>All films <ChevronRightRegular /></button></div>
+                <div className="mv-row ev-films">{films.map((m) => <MovieCard key={m.id} m={m} />)}</div>
+              </>
+            )}
+
+            {outings.length > 0 && (
+              <>
+                <div className="ev-h-row"><h2 className="ev-h">Things to do any day</h2><button type="button" className="ev-more" onClick={() => setTab('experiences')}>All experiences <ChevronRightRegular /></button></div>
+                <div className="xq-rail ev-outings">{outings.map((x) => <ExperienceCard key={x.id} x={x} />)}</div>
+              </>
             )}
 
             {seeds.length > 0 && (
