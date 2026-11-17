@@ -9,6 +9,7 @@ import './sports.css'
 
 /** A club, in place of a crest: its initials in a ring (Lagos clubs in gold). */
 export function ClubMark({ team, size = 'md' }) {
+  if (team?.logo) return <img className={`sp-mark sp-mark--${size} sp-mark--logo`} src={team.logo} alt="" loading="lazy" />
   return <span className={`sp-mark sp-mark--${size} ${team?.lagos ? 'lagos' : ''}`} aria-hidden="true">{clubMark(team?.name, size === 'xs' || size === 'sm' ? 2 : 3)}</span>
 }
 

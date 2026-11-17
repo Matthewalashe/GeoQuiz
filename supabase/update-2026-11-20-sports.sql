@@ -56,6 +56,9 @@ create table if not exists public.sport_fixtures (
   away_score  integer,
   updated_at  timestamptz not null default now()
 );
+-- a club's logo, once the club (or the league) has said Wanda may show it
+alter table public.sport_teams add column if not exists logo text;
+
 create index if not exists sport_fixtures_kickoff on public.sport_fixtures (league, kickoff);
 
 create table if not exists public.sport_table (
@@ -521,4 +524,5 @@ insert into public.sport_table (league, season, team, pos, played, won, drawn, l
 ('npfl', '2026/27', 'ranchers-bees', 17, 12, 3, 3, 6, 12, 15, 12, null, '2026-11-17'),
 ('npfl', '2026/27', 'enyimba', 18, 13, 3, 2, 8, 12, 17, 11, null, '2026-11-17'),
 ('npfl', '2026/27', 'abia-warriors', 19, 13, 2, 5, 6, 13, 21, 11, null, '2026-11-17'),
-('npfl', '2026/27', 'inter-lagos', 20, 13, 2, 4, 7, 7, 20, 7, '3 points and 3 goals deducted (reported 5 October 2026)', '2026-11-17');notify pgrst, 'reload schema';
+('npfl', '2026/27', 'inter-lagos', 20, 13, 2, 4, 7, 7, 20, 7, '3 points and 3 goals deducted (reported 5 October 2026)', '2026-11-17');
+notify pgrst, 'reload schema';

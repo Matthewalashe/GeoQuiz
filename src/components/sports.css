@@ -130,3 +130,4 @@
 @media (min-width: 720px) { .sp-table, .sp-legend { max-width: 720px; } }
 .sp-hero-credit { position: absolute; right: 14px; bottom: 36px; color: rgba(255, 255, 255, 0.5); font-size: 0.66rem; }
 @media (min-width: 720px) { .sp-hero-credit { bottom: 14px; } }
+.sp-mark--logo { object-fit: contain; background: #fff; padding: 3px; box-shadow: 0 0 0 1px var(--border); }
