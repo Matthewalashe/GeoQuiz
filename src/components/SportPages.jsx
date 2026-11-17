@@ -1,26 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeftRegular, ShareRegular, CalendarAddRegular, DirectionsRegular, SportSoccerRegular, OpenRegular } from '@fluentui/react-icons'
-import { getLeague, listTeams, listFixtures, getTable, getFixture, upcomingOf, resultsOf, kickoffDay, kickoffTime, kickoffLong, matchIcs, ordinal, mapsFor } from '../lib/sports.js'
+import { getLeague, listTeams, listFixtures, getTable, getFixture, upcomingOf, kickoffDay, kickoffTime, kickoffLong, matchIcs, mapsFor } from '../lib/sports.js'
 import { shareLink } from '../lib/share.js'
 import { goBack } from '../lib/nav.js'
 import { EmptyState } from './ui/index.jsx'
-import { ClubMark, MatchCard, LeagueTable } from './Sports.jsx'
+import { ClubMark, MatchCard } from './Sports.jsx'
 import SourceNote from './SourceNote.jsx'
 import SEO from './SEO.jsx'
 import './movies.css'
 import './sports.css'
-
-/** W, D or L for a club in a played match. */
-const outcome = (f, slug) => {
-  const us = f.home === slug ? f.home_score : f.away_score, them = f.home === slug ? f.away_score : f.home_score
-  return us > them ? 'W' : us < them ? 'L' : 'D'
-}
-function Form({ fixtures, slug }) {
-  const last = resultsOf(fixtures.filter((f) => f.home === slug || f.away === slug)).slice(0, 5).reverse()
-  if (!last.length) return null
-  return <span className="sp-form" aria-label={`Last ${last.length}: ${last.map((f) => outcome(f, slug)).join(' ')}`}>{last.map((f) => { const o = outcome(f, slug); return <i key={f.id} className={o}>{o}</i> })}</span>
-}
 
 function useLeague() {
   const [d, setD] = useState(null)
@@ -36,7 +25,6 @@ function Sources({ league }) {
   return (
     <SourceNote>
       {(league?.source_urls || []).length > 0 && <p>Fixtures, results and the table from {league.source_urls.map((u, i) => <span key={u}>{i > 0 && ', '}<a href={u} target="_blank" rel="noopener noreferrer">{u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]}</a></span>)}.</p>}
-      <p>Club names are shown as initials: crests belong to the clubs.</p>
     </SourceNote>
   )
 }
@@ -51,10 +39,9 @@ export function SportMatch() {
 
   if (f === undefined || !d) return <div className="spm"><div className="spm-top sp-skel" /></div>
   if (!f) return <EmptyState icon={<SportSoccerRegular />} title="We couldn’t find this match" action={<Link to="/sports" className="ui-btn ui-btn--primary">See fixtures</Link>} />
-  const { teams, fixtures, table, league } = d
+  const { teams, fixtures, league } = d
   const h = teams[f.home], a = teams[f.away]
   const played = f.home_score !== null && f.home_score !== undefined
-  const pos = Object.fromEntries(table.map((r) => [r.team, r]))
   const title = `${h?.name || f.home} v ${a?.name || f.away}`
   const share = () => shareLink({ title, text: `${title}, ${kickoffDay(f.kickoff)} ${kickoffTime(f.kickoff)}. On Wanda:`, url: `https://visitnaija.online/sports/match/${f.id}` })
 
@@ -68,12 +55,12 @@ export function SportMatch() {
         <div className="spm-in">
           <span className="sp-eyebrow">{league?.short || 'NPFL'} {league?.season}</span>
           <div className="spm-vs">
-            <Link to={`/sports/team/${f.home}`} className="sp-side"><ClubMark team={h} size="xl" /><b>{h?.name || f.home}</b>{pos[f.home] && <small>{ordinal(pos[f.home].pos)}</small>}</Link>
+            <Link to={`/sports/team/${f.home}`} className="sp-side"><ClubMark team={h} size="xl" /><b>{h?.name || f.home}</b></Link>
             <span className="sp-mid">
               {played ? <strong className="spm-score">{f.home_score} - {f.away_score}</strong> : <strong>{kickoffTime(f.kickoff)}</strong>}
               <small>{f.status === 'postponed' ? 'Postponed' : played ? 'Full time' : kickoffDay(f.kickoff)}</small>
             </span>
-            <Link to={`/sports/team/${f.away}`} className="sp-side"><ClubMark team={a} size="xl" /><b>{a?.name || f.away}</b>{pos[f.away] && <small>{ordinal(pos[f.away].pos)}</small>}</Link>
+            <Link to={`/sports/team/${f.away}`} className="sp-side"><ClubMark team={a} size="xl" /><b>{a?.name || f.away}</b></Link>
           </div>
           <p className="spm-meta">{kickoffLong(f.kickoff)}{!played && ` · ${kickoffTime(f.kickoff)} Lagos time`}{f.venue ? ` · ${f.venue}` : ''}</p>
           {!played && f.status !== 'postponed' && (
@@ -86,19 +73,12 @@ export function SportMatch() {
       </section>
 
       <div className="spm-body">
-        <section className="sp-sec">
-          <h2>Form</h2>
-          <div className="spm-form">
-            <span><ClubMark team={h} size="sm" /><b>{h?.name}</b><Form fixtures={fixtures} slug={f.home} /></span>
-            <span><ClubMark team={a} size="sm" /><b>{a?.name}</b><Form fixtures={fixtures} slug={f.away} /></span>
-          </div>
-        </section>
-        {table.length > 0 && (
+        {(() => { const more = upcomingOf(fixtures).filter((x) => x.id !== f.id && [x.home, x.away].some((t) => t === f.home || t === f.away)).slice(0, 8); return more.length > 0 && (
           <section className="sp-sec">
-            <h2>The table</h2>
-            <LeagueTable rows={table} teams={teams} highlight={[f.home, f.away]} />
+            <h2>Next for these clubs</h2>
+            <div className="sp-row">{more.map((x) => <MatchCard key={x.id} f={x} teams={teams} />)}</div>
           </section>
-        )}
+        ) })()}
         {!played && <p className="sp-fine">NPFL fixtures move often. Check with the clubs before you go.</p>}
         <Sources league={league} />
       </div>
@@ -113,11 +93,10 @@ export function SportTeam() {
   const d = useLeague()
   const mine = useMemo(() => (d ? d.fixtures.filter((f) => f.home === slug || f.away === slug) : []), [d, slug])
   if (!d) return <div className="spm"><div className="spm-top sp-skel" /></div>
-  const { teams, table, league } = d
+  const { teams, league } = d
   const t = teams[slug]
   if (!t) return <EmptyState icon={<SportSoccerRegular />} title="We couldn’t find this club" action={<Link to="/sports" className="ui-btn ui-btn--primary">See the league</Link>} />
-  const row = table.find((r) => r.team === slug)
-  const next = upcomingOf(mine), done = resultsOf(mine)
+  const next = upcomingOf(mine)
   const share = () => shareLink({ title: t.name, text: `${t.name} fixtures and results on Wanda:`, url: `https://visitnaija.online/sports/team/${slug}` })
 
   return (
@@ -131,16 +110,6 @@ export function SportTeam() {
           <ClubMark team={t} size="xxl" />
           <h1>{t.name}</h1>
           <p className="spm-meta">{[t.city, t.stadium].filter(Boolean).join(' · ')}</p>
-          {row && (
-            <div className="spm-stats">
-              <span><b>{ordinal(row.pos)}</b><small>Position</small></span>
-              <span><b>{row.pts}</b><small>Points</small></span>
-              <span><b>{row.won}-{row.drawn}-{row.lost}</b><small>W-D-L</small></span>
-              <span><b>{row.gf}:{row.ga}</b><small>Goals</small></span>
-            </div>
-          )}
-          <Form fixtures={mine} slug={slug} />
-          {row?.note && <p className="spm-note">{row.note}</p>}
         </div>
       </section>
 
@@ -149,18 +118,6 @@ export function SportTeam() {
           <section className="sp-sec">
             <h2>Next matches</h2>
             <div className="sp-row">{next.slice(0, 8).map((f) => <MatchCard key={f.id} f={f} teams={teams} />)}</div>
-          </section>
-        )}
-        {done.length > 0 && (
-          <section className="sp-sec">
-            <h2>Results</h2>
-            <div className="sp-row">{done.map((f) => <MatchCard key={f.id} f={f} teams={teams} />)}</div>
-          </section>
-        )}
-        {table.length > 0 && (
-          <section className="sp-sec">
-            <h2>The table</h2>
-            <LeagueTable rows={table} teams={teams} highlight={[slug]} />
           </section>
         )}
         {t.wiki_url && <a className="mvp-wiki" href={t.wiki_url} target="_blank" rel="noopener noreferrer">More about {t.name} on Wikipedia <OpenRegular /></a>}

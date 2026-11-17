@@ -503,6 +503,8 @@ insert into public.sport_fixtures (id, league, season, home, away, kickoff, venu
 ('npfl-2026-27-warri-wolves-v-abia-warriors', 'npfl', '2026/27', 'warri-wolves', 'abia-warriors', '2027-05-30 16:00:00+01', 'Ozoro Stadium', 'scheduled', null, null)
 on conflict (id) do update set kickoff = excluded.kickoff, venue = excluded.venue, status = excluded.status, home_score = excluded.home_score, away_score = excluded.away_score, updated_at = now();
 
+update public.sport_teams t set logo = '/sports/clubs/' || t.slug || '.png?v=1' where t.slug in ('abia-warriors', 'barau', 'bendel-insurance', 'doma-united', 'enugu-rangers', 'enyimba', 'ikorodu-city', 'inter-lagos', 'kano-pillars', 'katsina-united', 'kun-khalifat', 'kwara-united', 'nasarawa-united', 'niger-tornadoes', 'plateau-united', 'rivers-united', 'shooting-stars', 'sporting-lagos', 'warri-wolves');
+
 delete from public.sport_table where league = 'npfl';
 insert into public.sport_table (league, season, team, pos, played, won, drawn, lost, gf, ga, pts, note, as_of) values
 ('npfl', '2026/27', 'enugu-rangers', 1, 12, 7, 4, 1, 18, 11, 25, null, '2026-11-17'),

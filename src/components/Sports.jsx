@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarAddRegular, DirectionsRegular, ChevronRightRegular, SportSoccerRegular } from '@fluentui/react-icons'
-import { getLeague, listTeams, listFixtures, getTable, upcomingOf, resultsOf, kickoffDay, kickoffTime, clubMark, matchIcs, ordinal, mapsFor } from '../lib/sports.js'
+import { getLeague, listTeams, listFixtures, getTable, upcomingOf, resultsOf, kickoffDay, kickoffTime, clubMark, matchIcs, mapsFor } from '../lib/sports.js'
 import { EmptyState } from './ui/index.jsx'
 import SourceNote from './SourceNote.jsx'
 import SEO from './SEO.jsx'
@@ -69,10 +69,9 @@ export default function Sports({ embedded = false }) {
   }, [data])
 
   if (!data) return <section className={`sp ${embedded ? 'sp--embedded' : ''}`}><div className="sp-hero sp-skel" aria-busy="true" /></section>
-  const { league, teams, table } = data
+  const { league, teams } = data
   if (!league) return <section className={`sp ${embedded ? 'sp--embedded' : ''}`}><EmptyState icon={<SportSoccerRegular />} title="Football is on its way">Nigerian league fixtures, results and the table are coming soon.</EmptyState></section>
   const star = view.lagosNext[0]
-  const pos = Object.fromEntries(table.map((r) => [r.team, r]))
 
   return (
     <section className={`sp ${embedded ? 'sp--embedded' : ''}`}>
@@ -81,11 +80,10 @@ export default function Sports({ embedded = false }) {
       <header className="sp-hero">
         {league.photo && <img src={league.photo} alt="" fetchPriority="high" />}
         <span className="sp-hero-shade" aria-hidden="true" />
-        {league.photo && <small className="sp-hero-credit">Pictured: Akwa United, 2020/21 champions</small>}
         <div className="sp-hero-text">
           <span className="sp-eyebrow">{league.short} {league.season}</span>
           {embedded ? <h2>Nigerian football</h2> : <h1>Nigerian football</h1>}
-          <p>Fixtures, results and the table. Three Lagos clubs this season.</p>
+          <p>Every matchday, kick-off in Lagos time. Three Lagos clubs this season.</p>
         </div>
       </header>
 
@@ -122,33 +120,18 @@ export default function Sports({ embedded = false }) {
               <Link key={t.slug} to={`/sports/team/${t.slug}`} className="sp-club">
                 <ClubMark team={t} size="lg" />
                 <b>{t.name}</b>
-                <small>{pos[t.slug] ? `${ordinal(pos[t.slug].pos)} · ${pos[t.slug].pts} pts` : t.city}</small>
+                <small>{t.stadium ? t.stadium.split(',')[0] : t.city}</small>
               </Link>
             ))}
           </div>
         </section>
       )}
 
-      {view.results.length > 0 && (
-        <section className="sp-sec">
-          <h2>Latest results</h2>
-          <div className="sp-row">{view.results.map((f) => <MatchCard key={f.id} f={f} teams={teams} />)}</div>
-        </section>
-      )}
-
-      {table.length > 0 && (
-        <section className="sp-sec">
-          <div className="sp-sec-head"><h2>The table</h2>{table[0]?.as_of && <small>After {new Date(`${table[0].as_of}T12:00:00`).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}</small>}</div>
-          <LeagueTable rows={table} teams={teams} />
-          <p className="sp-legend"><i className="top" /> CAF Champions League places <i className="drop" /> Relegation <i className="lagos" /> Lagos clubs</p>
-        </section>
-      )}
 
       <p className="sp-fine">Kick-off times are Lagos time. NPFL fixtures move often: check with the club before you go.</p>
       <SourceNote>
         {(league.source_urls || []).length > 0 && <p>Fixtures, results and the table from {league.source_urls.map((u, i) => <span key={u}>{i > 0 && ', '}<a href={u} target="_blank" rel="noopener noreferrer">{u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]}</a></span>)}{league.checked_on ? `, checked ${new Date(`${league.checked_on}T12:00:00`).toLocaleDateString('en-NG', { day: 'numeric', month: 'long' })}` : ''}.</p>}
         {league.photo_credit && <p>Photo: <a href={league.photo_source} target="_blank" rel="noopener noreferrer">{league.photo_credit}</a>.</p>}
-        <p>Club names are shown as initials: crests belong to the clubs.</p>
       </SourceNote>
       {embedded && <Link to="/sports" className="sp-all">Open football <ChevronRightRegular /></Link>}
     </section>
