@@ -122,7 +122,7 @@ export default function Sports({ embedded = false }) {
                 {t.logo && <img className="sp-club-bg" src={t.logo} alt="" aria-hidden="true" />}
                 <ClubMark team={t} size="lg" />
                 <b>{t.name}</b>
-                <small>{t.stadium ? t.stadium.replace(/s*(.*?)/, '').split(',')[0] : t.city}</small>
+                <small>{t.stadium ? t.stadium.replace(/\s*\(.*?\)/, '').split(',')[0] : t.city}</small>
               </Link>
             ))}
           </div>
