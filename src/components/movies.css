@@ -52,7 +52,7 @@
 .mv-faces { grid-auto-columns: 104px; }
 @media (min-width: 720px) { .mv-faces { grid-auto-columns: 128px; } }
 .mv-face { display: grid; justify-items: center; gap: 2px; text-align: center; color: var(--text) !important; text-decoration: none !important; }
-.mv-face img { width: 100%; aspect-ratio: 1; margin-bottom: 6px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px #f5c518; }
+.mv-face img { width: 100%; aspect-ratio: 1; margin-bottom: 6px; border-radius: 50%; object-fit: cover; object-position: 50% 35%; box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px #f5c518; }
 .mv-face b { font-size: 0.88rem !important; font-weight: 700; line-height: 1.2; }
 .mv-face small { color: var(--text-secondary); font-size: 0.76rem !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
@@ -128,15 +128,16 @@
 .mvd-cast::-webkit-scrollbar { display: none; }
 @media (min-width: 860px) { .mvd-cast { grid-auto-columns: 150px; margin: 0; padding: 2px 0 8px; } }
 .mvd-actor { display: grid; gap: 2px; align-content: start; scroll-snap-align: start; color: var(--text) !important; text-decoration: none !important; }
-.mvd-actor-img { width: 100%; aspect-ratio: 3 / 4; margin-bottom: 8px; border-radius: 14px; object-fit: cover; object-position: 50% 18%; background: var(--surface-container); }
+.mvd-actor-img { width: 100%; aspect-ratio: 3 / 4; margin-bottom: 8px; border-radius: 14px; object-fit: cover; object-position: 50% 30%; background: var(--surface-container); }
 .mvd-actor b { font-size: 0.92rem !important; font-weight: 700; line-height: 1.25; }
 .mvd-actor small { color: var(--text-secondary); font-size: 0.8rem !important; }
-.mvd-mono { display: grid; place-items: center; background: linear-gradient(150deg, #2a2f36, #0f1419); color: #f5c518; font-weight: 800; font-size: 1.6rem; letter-spacing: -0.02em; }
+.mvd-mono { display: grid; place-items: center; background: var(--surface-container); color: var(--text-secondary); font-weight: 700; font-size: 1.3rem; letter-spacing: 0.02em; }
+.mvp-top .mvd-mono { background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.8); }
 
 /* made by */
 .mvd-crew { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 10px; }
 .mvd-crewcard { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 16px; background: var(--surface-container); color: var(--text) !important; text-decoration: none !important; }
-.mvd-crew-img { flex: none; width: 52px; height: 52px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; font-size: 1rem; }
+.mvd-crew-img { flex: none; width: 52px; height: 52px; border-radius: 50%; object-fit: cover; object-position: 50% 35%; font-size: 1rem; }
 .mvd-crewcard > span { min-width: 0; display: grid; gap: 1px; }
 .mvd-crewcard b { font-weight: 700; }
 .mvd-crewcard small { color: var(--text-secondary); font-size: 0.84rem !important; }
@@ -201,7 +202,7 @@
 .mvp { padding-bottom: 80px; color: var(--text); }
 .mvp-top.mv-skel { min-height: 420px; background: var(--surface-container); }
 .mvp-in { display: grid; justify-items: center; gap: 8px; max-width: 640px; margin: 0 auto; padding: 72px 20px 32px; text-align: center; }
-.mvp-photo { width: 180px; height: 180px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; box-shadow: 0 0 0 4px #0b0d10, 0 0 0 7px #f5c518, 0 20px 50px rgba(0, 0, 0, 0.5); font-size: 3rem; }
+.mvp-photo { width: 180px; height: 180px; border-radius: 50%; object-fit: cover; object-position: 50% 35%; box-shadow: 0 0 0 4px #0b0d10, 0 0 0 7px #f5c518, 0 20px 50px rgba(0, 0, 0, 0.5); font-size: 3rem; }
 .mvp-in h1 { margin: 14px 0 0; font-size: clamp(2rem, 9vw, 3rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.05; }
 .mvp-in p { margin: 0; color: rgba(255, 255, 255, 0.78); }
 .mvp-count { margin-top: 6px; padding: 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); font-size: 0.84rem !important; font-weight: 600; }
@@ -233,3 +234,6 @@
 /* inside the Events tab the page already has side padding */
 .mv--embedded .mv-row { padding-left: 0; padding-right: 0; scroll-padding: 0; }
 .mv--embedded .mv-sec h2 { margin-left: 0; margin-right: 0; }
+
+/* a cinema with no photo yet: a plain row card, not a big empty tile */
+.mvd-cinema--plain { align-self: start; align-content: center; gap: 8px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--border); }

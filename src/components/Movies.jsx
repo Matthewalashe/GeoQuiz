@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { StarFilled, MoviesAndTvRegular, ChevronRightRegular } from '@fluentui/react-icons'
-import { listMovies, statusLabel, isOut, peopleFor, personSlug } from '../lib/movies.js'
+import { listMovies, statusLabel, isOut, peopleFor, personSlug, personPhoto } from '../lib/movies.js'
 import { img } from '../lib/imageOptimizer.js'
 import { EmptyState } from './ui/index.jsx'
 import SEO from './SEO.jsx'
@@ -125,7 +125,7 @@ export default function Movies({ embedded = false }) {
               <div className="mv-row mv-faces">
                 {stars.map((p) => (
                   <Link key={p.slug} to={`/movies/people/${p.slug}`} className="mv-face">
-                    <img src={p.photo} alt="" loading="lazy" />
+                    <img src={personPhoto(p.photo)} alt="" loading="lazy" />
                     <b>{p.name}</b>
                     <small>{p.film}</small>
                   </Link>

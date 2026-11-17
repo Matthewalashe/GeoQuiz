@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeftRegular, ShareRegular, OpenRegular } from '@fluentui/react-icons'
-import { getPerson, initials } from '../lib/movies.js'
+import { getPerson, initials, personPhoto } from '../lib/movies.js'
 import { shareLink } from '../lib/share.js'
 import { goBack } from '../lib/nav.js'
 import { EmptyState } from './ui/index.jsx'
@@ -26,11 +26,11 @@ export default function MoviePerson() {
     <article className="mvp">
       <SEO title={`${p.name}: films, roles and where to watch`} description={`${p.name}${p.about ? `, ${p.about}` : ''}. Films on Wanda: ${p.credits.map((c) => c.movie.title).join(', ')}.`.slice(0, 160)} image={p.photo || undefined} />
       <section className="mvp-top">
-        {p.photo && <img className="mvd-bg" src={p.photo} alt="" aria-hidden="true" />}
+        {p.photo && <img className="mvd-bg" src={personPhoto(p.photo)} alt="" aria-hidden="true" />}
         <button className="mvd-round mvd-back" aria-label="Back" onClick={() => goBack(navigate, '/movies')}><ArrowLeftRegular /></button>
         <button className="mvd-round mvd-share" aria-label="Share" onClick={share}><ShareRegular /></button>
         <div className="mvp-in">
-          {p.photo ? <img className="mvp-photo" src={p.photo} alt={p.name} /> : <span className="mvp-photo mvd-mono" aria-hidden="true">{initials(p.name)}</span>}
+          {p.photo ? <img className="mvp-photo" src={personPhoto(p.photo)} alt={p.name} /> : <span className="mvp-photo mvd-mono" aria-hidden="true">{initials(p.name)}</span>}
           <h1>{p.name}</h1>
           {p.about && <p>{p.about}</p>}
           <span className="mvp-count">{films} {films === 1 ? 'film' : 'films'} on Wanda</span>

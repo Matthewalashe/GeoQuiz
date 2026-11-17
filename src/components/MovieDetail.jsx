@@ -5,7 +5,7 @@ import {
   DismissRegular, DeleteRegular, ChevronRightRegular, PlayFilled, VideoClipRegular, CalendarLtrRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
-import { getMovie, lagosCinemas, saveReview, deleteReview, isOut, releaseLabel, statusLabel, peopleFor, personSlug, initials } from '../lib/movies.js'
+import { getMovie, lagosCinemas, saveReview, deleteReview, isOut, releaseLabel, statusLabel, peopleFor, personSlug, initials, personPhoto } from '../lib/movies.js'
 import { parseStringArray } from '../lib/cms.js'
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { shareLink, toast } from '../lib/share.js'
@@ -84,7 +84,7 @@ function ReviewSheet({ movie, mine, onClose, onSaved, me }) {
 /** A face: their photo when we have a free one, else their initials on gold. */
 export function Face({ person, name, className = '' }) {
   return person?.photo
-    ? <img className={className} src={person.photo} alt="" loading="lazy" />
+    ? <img className={className} src={personPhoto(person.photo)} alt="" loading="lazy" />
     : <span className={`${className} mvd-mono`} aria-hidden="true">{initials(name)}</span>
 }
 
@@ -244,11 +244,13 @@ export default function MovieDetail() {
                 {cinemas.map((c) => {
                   const pic = parseStringArray(c.photos)[0]
                   return (
-                    <div key={c.id} className="mvd-cinema">
-                      <Link to={`/explore/${c.id}`} className="mvd-cinema-pic">
-                        <PlaceTile category="cinema" />
-                        {pic && <img src={img(pic, 480)} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />}
-                      </Link>
+                    <div key={c.id} className={`mvd-cinema ${pic ? '' : 'mvd-cinema--plain'}`}>
+                      {pic && (
+                        <Link to={`/explore/${c.id}`} className="mvd-cinema-pic">
+                          <PlaceTile category="cinema" />
+                          <img src={img(pic, 480)} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />
+                        </Link>
+                      )}
                       <Link to={`/explore/${c.id}`} className="mvd-cinema-who"><b>{c.name}</b><small><LocationRegular aria-hidden="true" /> {c.area || 'Lagos'}</small></Link>
                       {c.website && <a href={c.website} target="_blank" rel="noopener noreferrer" className="mvd-cinema-go">Showtimes <ChevronRightRegular /></a>}
                     </div>

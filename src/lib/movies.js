@@ -62,6 +62,9 @@ export async function deleteReview(id) {
 /** A person's page address from their name: "Taiwo Hassan (Ogogo)" → taiwo-hassan. */
 export const personSlug = (name) => String(name || '').replace(/\(.*?\)/g, '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
+/** A person's photo address; the version makes phones fetch new crops instead of old cached ones. */
+export const personPhoto = (u) => (u && u.startsWith('/people/') ? `${u}?v=2` : u)
+
 /** Two letters for someone without a photo. */
 export const initials = (n) => String(n || '?').replace(/\(.*?\)/g, '').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
 
