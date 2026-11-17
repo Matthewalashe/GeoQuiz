@@ -16,7 +16,7 @@ import {
   CalendarRegular, LocationRegular, ShareRegular, CheckmarkCircleFilled, ArrowLeftRegular,
   VideoRegular, MoneyRegular, ChatRegular, CalendarAddRegular, DirectionsRegular,
   TicketDiagonalRegular, DismissRegular, PersonAvailableRegular, ImageRegular, ChevronRightRegular,
-  CheckmarkStarburstFilled, MoviesAndTvRegular,
+  CheckmarkStarburstFilled,
 } from '@fluentui/react-icons'
 import {
   eventWindow, eventStatus, money, naira, paysInApp, downloadIcs, shortLink, passPath, answerText,
@@ -126,6 +126,8 @@ export default function EventDetail() {
       if (!live) return
       const uid = auth?.session?.user?.id || null
       setMe(uid)
+      // a film's old event listing: films live on their own page now
+      if (ev?.movie_slug && !params.get('ticket')) { navigate(`/movies/${ev.movie_slug}`, { replace: true }); return }
       // one date of an experience: visitors belong on the experience's page (the host, and a pass being scanned, stay here)
       if (ev?.experience_id && uid !== ev.organizer_id && !params.get('ticket')) {
         const { data: x } = await supabase.from('experiences').select('slug').eq('id', ev.experience_id).maybeSingle().then((r) => r, () => ({ data: null }))
@@ -365,14 +367,6 @@ export default function EventDetail() {
             <p className={`ed-about ${longText && !moreText ? 'clamped' : ''}`}><Linkified text={about} /></p>
             {longText && <button type="button" className="ed-more" onClick={() => setMoreText((v) => !v)}>{moreText ? 'Show less' : 'Read more'}</button>}
           </section>
-        )}
-
-        {event.movie_slug && (
-          <Link to={`/movies/${event.movie_slug}`} className="ed-card ed-film">
-            <MoviesAndTvRegular aria-hidden="true" />
-            <span><b>See the film page</b><small>Who’s in it, ratings and reviews, where to watch</small></span>
-            <ChevronRightRegular aria-hidden="true" />
-          </Link>
         )}
 
         {event.curated ? (

@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
-  ArrowLeftRegular, ShareRegular, StarFilled, StarRegular, CalendarLtrRegular, TrophyRegular, LocationRegular, OpenRegular,
-  DismissRegular, DeleteRegular, ChevronRightRegular, PlayRegular,
+  ArrowLeftRegular, ShareRegular, StarFilled, StarRegular, TrophyFilled, LocationRegular, OpenRegular,
+  DismissRegular, DeleteRegular, ChevronRightRegular, PlayFilled, VideoClipRegular, CalendarLtrRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
-import { getMovie, lagosCinemas, saveReview, deleteReview, isOut, releaseLabel, statusLabel } from '../lib/movies.js'
+import { getMovie, lagosCinemas, saveReview, deleteReview, isOut, releaseLabel, statusLabel, peopleFor, personSlug, initials } from '../lib/movies.js'
+import { parseStringArray } from '../lib/cms.js'
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { shareLink, toast } from '../lib/share.js'
 import { goBack } from '../lib/nav.js'
 import { trackFeature } from '../lib/analytics.js'
 import { EmptyState } from './ui/index.jsx'
-import { Score } from './Movies.jsx'
+import PlaceTile from './PlaceTile.jsx'
 import SEO from './SEO.jsx'
 import './movies.css'
 
@@ -22,8 +23,22 @@ const ago = (d) => {
   if (s < 604800) return `${Math.round(s / 86400)}d`
   return new Date(d).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })
 }
-const initials = (n) => String(n || '?').replace(/\(.*?\)/g, '').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, '') } catch { return u } }
+
+/** A ring that fills to a share, with the number in the middle (like a Tomatometer). */
+function Ring({ value, max, label, children, tone = 'gold' }) {
+  const r = 26, c = 2 * Math.PI * r, pct = Math.max(0, Math.min(1, value / max))
+  return (
+    <div className="mvd-ring">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r={r} className="mvd-ring-track" />
+        <circle cx="32" cy="32" r={r} className={`mvd-ring-fill mvd-ring-fill--${tone}`} strokeDasharray={c} strokeDashoffset={c * (1 - pct)} />
+      </svg>
+      <span className="mvd-ring-num">{children}</span>
+      <small>{label}</small>
+    </div>
+  )
+}
 
 function Stars({ value, onPick, size = 32 }) {
   return (
@@ -66,38 +81,63 @@ function ReviewSheet({ movie, mine, onClose, onSaved, me }) {
   )
 }
 
+/** A face: their photo when we have a free one, else their initials on gold. */
+export function Face({ person, name, className = '' }) {
+  return person?.photo
+    ? <img className={className} src={person.photo} alt="" loading="lazy" />
+    : <span className={`${className} mvd-mono`} aria-hidden="true">{initials(name)}</span>
+}
+
 /** /movies/:slug: one Nollywood film. */
 export default function MovieDetail() {
   const { slug } = useParams()
   const navigate = useNavigate()
   const [m, setM] = useState(undefined)
   const [me, setMe] = useState(null)
+  const [people, setPeople] = useState({})
   const [cinemas, setCinemas] = useState([])
   const [sheet, setSheet] = useState(false)
   const [more, setMore] = useState(false)
   const [shown, setShown] = useState({}) // spoilers someone chose to read
 
-  const load = useCallback(() => getMovie(slug).then(setM), [slug])
+  const load = useCallback(() => getMovie(slug).then((row) => {
+    setM(row)
+    if (row) peopleFor([...row.cast_list.map((c) => c.name), ...row.directors, ...row.writers, ...row.producers]).then(setPeople)
+  }), [slug])
   useEffect(() => {
     load()
     supabase?.auth.getSession().then(({ data }) => setMe(data?.session?.user?.id || null))
     lagosCinemas().then(setCinemas)
   }, [load])
 
-  if (m === undefined) return <div className="mvd"><div className="mvd-hero mv-skel" /></div>
+  if (m === undefined) return <div className="mvd"><div className="mvd-top mv-skel" /></div>
   if (!m) return <EmptyState mark title="We couldn’t find this film" action={<Link to="/movies" className="ui-btn ui-btn--primary">See Nollywood films</Link>} />
 
   const out = isOut(m)
   const mine = m.reviews.find((r) => r.user_id === me)
   const cinema = m.release_type !== 'streaming'
+  const focus = m.focus ? { objectPosition: m.focus } : undefined
   const share = () => { trackFeature('movie.share'); shareLink({ title: m.title, text: `${m.title}: ${statusLabel(m)}. On Wanda:`, url: `https://visitnaija.online/movies/${m.slug}` }) }
   const rate = () => {
     if (!me) { navigate(`/auth?redirect=${encodeURIComponent(`/movies/${m.slug}`)}`); return }
     if (!out) { toast(`You can rate it from ${releaseLabel(m)}`); return }
     setSheet(true)
   }
-  const crew = [['Directed by', m.directors], ['Written by', m.writers], ['Produced by', m.producers]].filter(([, v]) => v.length)
-  const facts = [m.studio && ['Studio', m.studio], m.distributor && ['Distributor', m.distributor], m.runtime_min && ['Runtime', `${Math.floor(m.runtime_min / 60)}h ${m.runtime_min % 60}m`], m.age_rating && ['Rated', m.age_rating]].filter(Boolean)
+  const person = (n) => people[personSlug(n)]
+  // one card per person behind the film, with every job they did
+  const bare = (n) => n.replace(/\s*\(executive producer\)/i, '')
+  const crewCards = [...new Set([...m.directors, ...m.writers, ...m.producers].map(bare))].map((name) => {
+    const produced = m.producers.find((p) => bare(p) === name)
+    return { name, jobs: [m.directors.includes(name) && 'Director', m.writers.includes(name) && 'Writer', produced && (/executive/i.test(produced) ? 'Executive producer' : 'Producer')].filter(Boolean) }
+  })
+  const facts = [
+    [m.release_type === 'streaming' ? `On ${m.platform || 'streaming'}` : 'In cinemas', releaseLabel(m, { month: 'short' })],
+    m.distributor && ['Distributor', m.distributor], m.studio && ['Studio', m.studio],
+    m.runtime_min && ['Runtime', `${Math.floor(m.runtime_min / 60)}h ${m.runtime_min % 60}m`], m.age_rating && ['Rated', m.age_rating],
+  ].filter(Boolean)
+  const counts = [5, 4, 3, 2, 1].map((n) => [n, m.reviews.filter((r) => r.rating === n).length])
+  const most = Math.max(1, ...counts.map(([, c]) => c))
+  const credited = Object.values(people).filter((p) => p.photo && p.photo_credit)
   const jsonLd = {
     '@context': 'https://schema.org', '@type': 'Movie', name: m.title, image: m.poster ? `https://visitnaija.online${m.poster.startsWith('/') ? m.poster : `/${m.poster}`}` : undefined,
     dateCreated: m.release_date || undefined, genre: m.genres, description: m.synopsis || undefined,
@@ -109,31 +149,42 @@ export default function MovieDetail() {
     <article className="mvd">
       <SEO title={`${m.title} (${m.release_date?.slice(0, 4) || 'Nollywood'}): cast, release and reviews`} description={(m.synopsis || `${m.title}, starring ${m.cast_list.slice(0, 3).map((c) => c.name).join(', ')}. ${statusLabel(m)}.`).slice(0, 160)} image={m.poster} jsonLd={jsonLd} />
 
-      <div className="mvd-hero">
-        {m.poster && <img src={img(m.poster, 1280)} alt={m.title} fetchPriority="high" />}
-        <span className="mvd-shade" />
+      {/* the poster, full screen on a phone; on a computer, the poster beside the title over a blurred backdrop */}
+      <section className="mvd-top">
+        {m.poster && <img className="mvd-bg" src={img(m.poster, 640)} alt="" aria-hidden="true" />}
         <button className="mvd-round mvd-back" aria-label="Back" onClick={() => goBack(navigate, '/movies')}><ArrowLeftRegular /></button>
         <button className="mvd-round mvd-share" aria-label="Share" onClick={share}><ShareRegular /></button>
-        <div className="mvd-title">
-          <p className="mvd-status">{statusLabel(m)}</p>
-          <h1>{m.title}</h1>
-          <p className="mvd-meta">{[m.release_date?.slice(0, 4), m.genres.join(', '), m.runtime_min && `${Math.floor(m.runtime_min / 60)}h ${m.runtime_min % 60}m`].filter(Boolean).join(' · ')}</p>
+        <div className="mvd-top-in">
+          <div className="mvd-poster">{m.poster && <img src={img(m.poster, 900)} alt={`${m.title}`} fetchPriority="high" style={focus} />}</div>
+          <div className="mvd-head">
+            <span className="mvd-status">{statusLabel(m)}</span>
+            <h1>{m.title}</h1>
+            <p className="mvd-meta">{[m.release_date?.slice(0, 4), m.genres.join(', '), m.runtime_min && `${Math.floor(m.runtime_min / 60)}h ${m.runtime_min % 60}m`, m.age_rating].filter(Boolean).join(' · ')}</p>
+            <div className="mvd-meters">
+              {m.stats?.ratings ? (
+                <>
+                  <Ring value={m.stats.average} max={5} label={`${m.stats.ratings} ${m.stats.ratings === 1 ? 'rating' : 'ratings'}`}><StarFilled aria-hidden="true" />{Number(m.stats.average).toFixed(1)}</Ring>
+                  <Ring value={m.stats.liked} max={100} label="liked it" tone={m.stats.liked >= 60 ? 'green' : 'red'}>{m.stats.liked}%</Ring>
+                </>
+              ) : (
+                <div className="mvd-unrated"><StarRegular aria-hidden="true" /><span><b>{out ? 'Not rated yet' : `Out ${releaseLabel(m, { year: undefined })}`}</b><small>{out ? 'Seen it? Be the first.' : 'Ratings open on release day'}</small></span></div>
+              )}
+            </div>
+            <div className="mvd-ctas">
+              <button type="button" className="mvd-cta mvd-cta--gold" onClick={rate}><StarRegular /> {mine ? 'Your rating' : 'Rate'}</button>
+              {m.trailer_url && <a className="mvd-cta" href={m.trailer_url} target="_blank" rel="noopener noreferrer"><PlayFilled /> Trailer</a>}
+              <a className="mvd-cta" href="#watch"><VideoClipRegular /> Where to watch</a>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
 
       <div className="mvd-body">
-        <div className="mvd-scorebar">
-          <Score stats={m.stats} out={out} big />
-          {m.stats?.ratings > 0 && <span className="mvd-liked"><b>{m.stats.liked}%</b> liked it</span>}
-          <button type="button" className="ui-btn ui-btn--gold mvd-rate" onClick={rate}><StarRegular /> {mine ? 'Your rating' : 'Rate'}</button>
-        </div>
-
-        {m.tagline && <p className="mvd-tagline">{m.tagline}</p>}
-        {m.synopsis && (
-          <section>
-            <h2>Story</h2>
-            <p className={`mvd-text ${m.synopsis.length > 360 && !more ? 'clamp' : ''}`}>{m.synopsis}</p>
-            {m.synopsis.length > 360 && <button className="mvd-link" onClick={() => setMore((v) => !v)}>{more ? 'Less' : 'More'}</button>}
+        {(m.tagline || m.synopsis) && (
+          <section className="mvd-story">
+            {m.tagline && <p className="mvd-tagline">{m.tagline}</p>}
+            {m.synopsis && <p className={`mvd-text ${m.synopsis.length > 360 && !more ? 'clamp' : ''}`}>{m.synopsis}</p>}
+            {m.synopsis?.length > 360 && <button className="mvd-link" onClick={() => setMore((v) => !v)}>{more ? 'Less' : 'More'}</button>}
           </section>
         )}
 
@@ -142,63 +193,69 @@ export default function MovieDetail() {
             <h2>Starring</h2>
             <div className="mvd-cast">
               {m.cast_list.map((c) => (
-                <span key={c.name} className="mvd-person">
-                  <i aria-hidden="true">{initials(c.name)}</i>
+                <Link key={c.name} to={`/movies/people/${personSlug(c.name)}`} className="mvd-actor">
+                  <Face person={person(c.name)} name={c.name} className="mvd-actor-img" />
                   <b>{c.name}</b>
                   {c.role && <small>as {c.role}</small>}
-                </span>
+                </Link>
               ))}
             </div>
           </section>
         )}
 
-        {(crew.length > 0 || facts.length > 0) && (
+        {crewCards.length > 0 && (
           <section>
-            <h2>Behind the film</h2>
-            <dl className="mvd-facts">
-              {crew.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v.join(', ')}</dd></div>)}
-              {facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-              <div><dt>{m.release_type === 'streaming' ? 'Streaming from' : 'In cinemas from'}</dt><dd>{releaseLabel(m)}{m.release_type === 'streaming' && m.platform ? ` on ${m.platform}` : ''}</dd></div>
-            </dl>
+            <h2>Made by</h2>
+            <div className="mvd-crew">
+              {crewCards.map((c) => (
+                <Link key={c.name} to={`/movies/people/${personSlug(c.name)}`} className="mvd-crewcard">
+                  <Face person={person(c.name)} name={c.name} className="mvd-crew-img" />
+                  <span><b>{c.name}</b><small>{c.jobs.join(', ')}</small></span>
+                </Link>
+              ))}
+            </div>
           </section>
         )}
+
+        <div className="mvd-facts">
+          {facts.map(([k, v]) => <div key={k}><small>{k}</small><b>{v}</b></div>)}
+        </div>
 
         {(m.premiere || m.awards.length > 0) && (
-          <section>
-            <h2>Premiere and awards</h2>
-            <ul className="mvd-list">
-              {m.premiere && <li><CalendarLtrRegular aria-hidden="true" /><span>{m.premiere}</span></li>}
-              {m.awards.map((a) => <li key={a}><TrophyRegular aria-hidden="true" /><span>{a}</span></li>)}
-            </ul>
+          <section className="mvd-honours">
+            {m.premiere && <div className="mvd-honour"><CalendarLtrRegular aria-hidden="true" /><span><small>Premiere</small><b>{m.premiere}</b></span></div>}
+            {m.awards.map((a) => <div key={a} className="mvd-honour mvd-honour--award"><TrophyFilled aria-hidden="true" /><span><small>Award</small><b>{a}</b></span></div>)}
           </section>
         )}
 
-        {m.trailer_url && (
-          <section>
-            <h2>Trailer</h2>
-            <a className="mvd-trailer" href={m.trailer_url} target="_blank" rel="noopener noreferrer"><PlayRegular /> Watch the official trailer</a>
-          </section>
-        )}
-
-        <section>
+        <section id="watch">
           <h2>Where to watch</h2>
-          {m.release_type === 'streaming' && m.platform && (
-            <a className="mvd-watch" href={m.platform_url || '#'} target="_blank" rel="noopener noreferrer">
-              <span><b>{m.platform}</b><small>{out ? 'Streaming now' : `From ${releaseLabel(m)}`}</small></span><OpenRegular aria-hidden="true" />
+          {m.release_type !== 'cinema' && m.platform && (
+            <a className="mvd-stream" href={m.platform_url || '#'} target="_blank" rel="noopener noreferrer">
+              <span className="mvd-stream-logo">{m.platform}</span>
+              <span><b>{out ? `Streaming now on ${m.platform}` : `On ${m.platform} from ${releaseLabel(m)}`}</b><small>Open {m.platform}</small></span>
+              <OpenRegular aria-hidden="true" />
             </a>
           )}
           {cinema && (
             <>
-              <p className="mvd-note">{out ? 'In cinemas now.' : `In cinemas from ${releaseLabel(m)}.`} Showtimes change daily: check the cinema’s own site or app before you go.</p>
+              <p className="mvd-note">{out ? 'In cinemas now.' : `In cinemas from ${releaseLabel(m)}.`} Showtimes change daily: check the cinema before you go.</p>
               <div className="mvd-cinemas">
-                {cinemas.map((c) => (
-                  <div key={c.id} className="mvd-cinema">
-                    <Link to={`/explore/${c.id}`} className="mvd-cinema-who"><b>{c.name}</b><small><LocationRegular aria-hidden="true" /> {c.area || 'Lagos'}</small></Link>
-                    {c.website && <a href={c.website} target="_blank" rel="noopener noreferrer" className="mvd-cinema-go" aria-label={`Showtimes at ${c.name}`}>Showtimes <ChevronRightRegular /></a>}
-                  </div>
-                ))}
+                {cinemas.map((c) => {
+                  const pic = parseStringArray(c.photos)[0]
+                  return (
+                    <div key={c.id} className="mvd-cinema">
+                      <Link to={`/explore/${c.id}`} className="mvd-cinema-pic">
+                        <PlaceTile category="cinema" />
+                        {pic && <img src={img(pic, 480)} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />}
+                      </Link>
+                      <Link to={`/explore/${c.id}`} className="mvd-cinema-who"><b>{c.name}</b><small><LocationRegular aria-hidden="true" /> {c.area || 'Lagos'}</small></Link>
+                      {c.website && <a href={c.website} target="_blank" rel="noopener noreferrer" className="mvd-cinema-go">Showtimes <ChevronRightRegular /></a>}
+                    </div>
+                  )
+                })}
               </div>
-              {cinemas.length > 0 && <p className="mvd-fine">Cinemas in Lagos that show Nigerian releases. Whether this film is showing at a given cinema is up to the cinema.</p>}
+              {cinemas.length > 0 && <p className="mvd-fine">Cinemas in Lagos that show Nigerian releases. Whether this film is on at a given cinema is up to the cinema.</p>}
             </>
           )}
         </section>
@@ -208,6 +265,13 @@ export default function MovieDetail() {
             <h2>Reviews {m.reviews.length > 0 && <small>{m.reviews.length}</small>}</h2>
             <button type="button" className="mvd-link" onClick={rate}>{mine ? 'Edit yours' : 'Write one'}</button>
           </div>
+          {m.reviews.length > 0 && (
+            <div className="mvd-bars" aria-label="How people rated it">
+              {counts.map(([n, c]) => (
+                <div key={n} className="mvd-bar"><span>{n}<StarFilled aria-hidden="true" /></span><i><em style={{ width: `${(c / most) * 100}%` }} /></i><small>{c}</small></div>
+              ))}
+            </div>
+          )}
           {m.reviews.length === 0 ? (
             <p className="mvd-note">{out ? 'No reviews yet. Seen it? Be the first to say what you thought.' : `Reviews open on ${releaseLabel(m)}, when the film is out.`}</p>
           ) : (
@@ -233,9 +297,11 @@ export default function MovieDetail() {
           )}
         </section>
 
-        {m.source_urls.length > 0 && (
-          <p className="mvd-sources">Details from {m.source_urls.map((u, i) => <span key={u}>{i > 0 && ', '}<a href={u} target="_blank" rel="noopener noreferrer">{host(u)}</a></span>)}. Ratings and reviews are from Wanda members.</p>
-        )}
+        <p className="mvd-sources">
+          {m.source_urls.length > 0 && <>Details from {m.source_urls.map((u, i) => <span key={u}>{i > 0 && ', '}<a href={u} target="_blank" rel="noopener noreferrer">{host(u)}</a></span>)}. </>}
+          Ratings and reviews are from Wanda members.
+          {credited.length > 0 && <> Photos: {credited.map((p, i) => <span key={p.slug}>{i > 0 && '; '}{p.name} by <a href={p.photo_source} target="_blank" rel="noopener noreferrer">{p.photo_credit.replace(/, via Wikimedia Commons$/, '')}</a></span>)}, via Wikimedia Commons.</>}
+        </p>
       </div>
 
       {sheet && <ReviewSheet movie={m} mine={mine} me={me} onClose={() => setSheet(false)} onSaved={() => { setSheet(false); load() }} />}

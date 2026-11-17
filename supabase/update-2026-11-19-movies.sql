@@ -130,12 +130,65 @@ on conflict (slug) do update set
   directors = excluded.directors, writers = excluded.writers, producers = excluded.producers, studio = excluded.studio, distributor = excluded.distributor,
   cast_list = excluded.cast_list, premiere = excluded.premiere, awards = excluded.awards, source_urls = excluded.source_urls, updated_at = now();
 
--- the films' event listings link to their pages
+-- where the faces are in each picture, so a tall poster crop keeps them (CSS object-position)
+alter table public.movies add column if not exists focus text;
+update public.movies set focus = '39% 50%' where slug = 'dear-ajayi';
+update public.movies set focus = '55% 30%' where slug = 'jagun-jagun-2';
+update public.movies set focus = '50% 40%' where slug = 'the-four-no-one-fights-alone';
+update public.movies set focus = '50% 30%' where slug = 'loving-itohan';
+update public.movies set focus = '50% 35%' where slug = 'no-fury';
+
+-- ── People: a page each for the cast and crew ──
+-- The photo is only ever a freely licensed one (Wikimedia Commons), credited as its licence asks.
+-- "about" is the one-line description from the person's Wikipedia article, which is linked.
+create table if not exists public.movie_people (
+  slug          text primary key check (slug ~ '^[a-z0-9-]{2,80}$'),
+  name          text not null,
+  about         text,
+  photo         text,
+  photo_credit  text,
+  photo_source  text,
+  wiki_url      text,
+  updated_at    timestamptz not null default now()
+);
+alter table public.movie_people enable row level security;
+drop policy if exists "movie_people_read" on public.movie_people;
+create policy "movie_people_read" on public.movie_people for select using (true);
+drop policy if exists "movie_people_staff_write" on public.movie_people;
+create policy "movie_people_staff_write" on public.movie_people for all to authenticated using (public.analytics_is_admin()) with check (public.analytics_is_admin());
+
+insert into public.movie_people (slug, name, about, photo, photo_credit, photo_source, wiki_url) values
+('funke-akindele', 'Funke Akindele', 'Nigerian actress and producer (born 1977)', '/people/funke-akindele.jpg', 'Ameyaw Debrah, CC BY 3.0, via Wikimedia Commons', 'https://commons.wikimedia.org/wiki/File:Funke_Akindele_(cropped).jpg', 'https://en.wikipedia.org/wiki/Funke_Akindele'),
+('bisola-aiyeola', 'Bisola Aiyeola', 'Nigerian actress (born 1986)', '/people/bisola-aiyeola.jpg', 'Kaizenify, CC BY-SA 4.0, via Wikimedia Commons', 'https://commons.wikimedia.org/wiki/File:Bisola_at_AMVCA_2020_02.jpg', 'https://en.wikipedia.org/wiki/Bisola_Aiyeola'),
+('timini-egbuson', 'Timini Egbuson', 'Nigerian actor (born 1987)', '/people/timini-egbuson.jpg', 'Goldieiyamu, CC BY-SA 4.0, via Wikimedia Commons', 'https://commons.wikimedia.org/wiki/File:Timini_Portrait.jpg', 'https://en.wikipedia.org/wiki/Timini_Egbuson'),
+('richard-mofe-damijo', 'Richard Mofe-Damijo', 'Nigerian actor and politician (born 1961)', null, null, null, 'https://en.wikipedia.org/wiki/Richard_Mofe-Damijo'),
+('lateef-adedimeji', 'Lateef Adedimeji', 'Nigerian actor', '/people/lateef-adedimeji.jpg', 'Kaizenify, CC BY-SA 4.0, via Wikimedia Commons', 'https://commons.wikimedia.org/wiki/File:Lateef_Adedimeji_at_AMA_Award_30.jpg', 'https://en.wikipedia.org/wiki/Lateef_Adedimeji'),
+('ali-nuhu', 'Ali Nuhu', 'Nigerian actor and director (born 1974)', '/people/ali-nuhu.jpg', 'Lokkyboy, CC BY-SA 3.0, via Wikimedia Commons', 'https://commons.wikimedia.org/wiki/File:Nuhu_at_a_traditional_wedding_in_2024.jpg', 'https://en.wikipedia.org/wiki/Ali_Nuhu'),
+('uzor-arukwe', 'Uzor Arukwe', 'Nigerian actor', '/people/uzor-arukwe.jpg', 'MediaMOF, CC BY-SA 4.0, via Wikimedia Commons', 'https://commons.wikimedia.org/wiki/File:AMVCA_111.jpg', 'https://en.wikipedia.org/wiki/Uzor_Arukwe'),
+('waje', 'Waje', 'Nigerian singer (born 1981)', '/people/waje.jpg', 'NdaniTV, CC BY 3.0, via Wikimedia Commons', 'https://commons.wikimedia.org/wiki/File:Waje_for_NdaniTV_Xmas_2018.png', 'https://en.wikipedia.org/wiki/Waje'),
+('bimbo-akintola', 'Bimbo Akintola', 'Nigerian actress (born 1973)', '/people/bimbo-akintola.jpg', 'iOpenEye, CC BY-SA 4.0, via Wikimedia Commons', 'https://commons.wikimedia.org/wiki/File:Bimbo_Akintola.png', 'https://en.wikipedia.org/wiki/Bimbo_Akintola'),
+('lanre-hassan', 'Lanre Hassan', 'Nigerian actress (born 1950)', null, null, null, 'https://en.wikipedia.org/wiki/Lanre_Hassan'),
+('nancy-isime', 'Nancy Isime', 'Nigerian actress, model and presenter (born 1991)', '/people/nancy-isime.jpg', 'Kaizenify, CC BY-SA 4.0, via Wikimedia Commons', 'https://commons.wikimedia.org/wiki/File:Nancy_Isime_at_AMVCA_2020_24_(cropped).jpg', 'https://en.wikipedia.org/wiki/Nancy_Isime'),
+('jim-iyke', 'Jim Iyke', 'Nigerian actor', '/people/jim-iyke.jpg', '3deffects, CC BY-SA 4.0, via Wikimedia Commons', 'https://commons.wikimedia.org/wiki/File:Jim_Iyke_(cropped).jpg', 'https://en.wikipedia.org/wiki/Jim_Iyke'),
+('nse-ikpe-etim', 'Nse Ikpe-Etim', 'Nigerian actress (born 1974)', '/people/nse-ikpe-etim.jpg', 'Matthisvalerie, CC BY-SA 4.0, via Wikimedia Commons', 'https://commons.wikimedia.org/wiki/File:Nse_Ikpe-Etim_in_2016_(sq_cropped).jpg', 'https://en.wikipedia.org/wiki/Nse_Ikpe-Etim'),
+('nosa-rex', 'Nosa Rex', 'Nigerian film actor and producer', null, null, null, 'https://en.wikipedia.org/wiki/Nosa_Rex'),
+('femi-adebayo', 'Femi Adebayo', 'Nigerian actor and director (born 1976)', '/people/femi-adebayo.jpg', 'Tunesh247, CC BY-SA 4.0, via Wikimedia Commons', 'https://commons.wikimedia.org/wiki/File:Portrait_of_Femi_Adebayo_3.jpg', 'https://en.wikipedia.org/wiki/Femi_Adebayo'),
+('kwam-1', 'Kwam 1', 'Nigerian fuji musician, K1 De Ultimate', '/people/kwam-1.jpg', 'JohnsonSharon, CC BY-SA 4.0, via Wikimedia Commons', 'https://commons.wikimedia.org/wiki/File:K1_De_Ultimate.jpg', 'https://en.wikipedia.org/wiki/K1_De_Ultimate'),
+('pasuma', 'Pasuma', 'Nigerian fuji musician, Wasiu Alabi Pasuma (born 1967)', null, null, null, 'https://en.wikipedia.org/wiki/Wasiu_Alabi_Pasuma'),
+('cute-abiola', 'Cute Abiola', 'Nigerian comedian (born 1996)', '/people/cute-abiola.jpg', 'Isbae U, CC BY 4.0, via Wikimedia Commons', 'https://commons.wikimedia.org/wiki/File:ThecuteAbiola_on_curiosity_made_me_ask.png', 'https://en.wikipedia.org/wiki/Cute_Abiola'),
+('taiwo-hassan', 'Taiwo Hassan (Ogogo)', 'Nigerian actor (1959 to 2026)', null, null, null, 'https://en.wikipedia.org/wiki/Taiwo_Hassan'),
+('damilola-orimogunje', 'Damilola Orimogunje', 'Nigerian film director and screenwriter', null, null, null, 'https://en.wikipedia.org/wiki/Damilola_Orimogunje')
+on conflict (slug) do update set name = excluded.name, about = excluded.about, photo = coalesce(excluded.photo, movie_people.photo),
+  photo_credit = coalesce(excluded.photo_credit, movie_people.photo_credit), photo_source = coalesce(excluded.photo_source, movie_people.photo_source), wiki_url = excluded.wiki_url, updated_at = now();
+
+-- films aren't events: showtimes vary by cinema, so a film lives on its own page (Events > Movies)
+-- and its old event listing leaves the calendar; its link still opens the film's page
 alter table public.events add column if not exists movie_slug text;
 update public.events set movie_slug = 'the-four-no-one-fights-alone' where slug = 'the-four-in-cinemas-2026';
 update public.events set movie_slug = 'dear-ajayi' where slug = 'dear-ajayi-in-cinemas-2026';
 update public.events set movie_slug = 'loving-itohan' where slug = 'loving-itohan-in-cinemas-2026';
 update public.events set movie_slug = 'no-fury' where slug = 'no-fury-in-cinemas-2026';
 update public.events set movie_slug = 'jagun-jagun-2' where slug = 'jagun-jagun-2-netflix-2026';
+update public.events set visibility = 'private' where movie_slug is not null and visibility = 'public';
 
 notify pgrst, 'reload schema';

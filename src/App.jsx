@@ -77,6 +77,7 @@ const Guide = lazy(() => import('./components/Guide.jsx'))
 const GuideIndex = lazy(() => import('./components/Guide.jsx').then((m) => ({ default: m.GuideIndex })))
 const Movies = lazy(() => import('./components/Movies.jsx'))
 const MovieDetail = lazy(() => import('./components/MovieDetail.jsx'))
+const MoviePerson = lazy(() => import('./components/MoviePerson.jsx'))
 const ExperienceDetail = lazy(() => import('./components/ExperienceDetail.jsx'))
 const ExperienceEdit = lazy(() => import('./components/ExperienceEdit.jsx'))
 const ExperienceManage = lazy(() => import('./components/ExperienceManage.jsx'))
@@ -438,6 +439,7 @@ export default function App() {
             <Route path="/guide" element={<GuideIndex />} />
             <Route path="/guide/:slug" element={<Guide />} />
             <Route path="/movies" element={<Movies />} />
+            <Route path="/movies/people/:slug" element={<MoviePerson />} />
             <Route path="/movies/:slug" element={<MovieDetail />} />
             <Route path="/experiences" element={<><SEO fullTitle="Experiences in Lagos: Beach Days, Tours, Art, Live Music & Adventures | Wanda" description="Things to do in Lagos: Tarkwa Bay, the Lekki canopy walk, Nike Art Gallery, Kalakuta Museum, Badagry and more, with what each costs, when it's open and how to go." /><Experiences /></>} />
             <Route path="/experiences/new" element={<><SEO title="List an experience" description="Take bookings for your boat cruise, tour, class or beach day on Wanda." noIndex /><ExperienceEdit /></>} />

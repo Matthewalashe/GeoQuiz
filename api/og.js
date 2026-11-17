@@ -115,6 +115,11 @@ async function dynamicRoute(path, query) {
       return { title: `${name} on Wanda`, description: clip(u.bio || `Updates and shops from ${name} on Wanda.`), image: u.avatar_url }
     }
   }
+  m = path.match(/^\/movies\/people\/([a-z0-9-]{2,80})$/)
+  if (m) {
+    const p = await one(`movie_people?slug=eq.${encodeURIComponent(m[1])}&select=name,about,photo`)
+    if (p) return { title: `${p.name} | Nollywood on Wanda`, description: clip(`${p.about ? `${p.about}. ` : ''}Films, roles and where to watch them.`), image: p.photo ? `${SITE_URL}${p.photo}` : undefined }
+  }
   m = path.match(/^\/movies\/([a-z0-9-]{2,80})$/)
   if (m) {
     const f = await one(`movies?slug=eq.${encodeURIComponent(m[1])}&status=eq.published&select=title,synopsis,tagline,poster,release_date,release_type,platform,cast_list`)

@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { StarFilled, MoviesAndTvRegular } from '@fluentui/react-icons'
-import { listMovies, statusLabel, isOut } from '../lib/movies.js'
+import { StarFilled, MoviesAndTvRegular, ChevronRightRegular } from '@fluentui/react-icons'
+import { listMovies, statusLabel, isOut, peopleFor, personSlug } from '../lib/movies.js'
 import { img } from '../lib/imageOptimizer.js'
 import { EmptyState } from './ui/index.jsx'
 import SEO from './SEO.jsx'
@@ -17,53 +17,123 @@ export function Score({ stats, out, big = false }) {
   )
 }
 
-/** A film on a list: the still, the title, when and where, and the score. */
+const shortDate = (m) => new Date(`${m.release_date}T12:00:00`).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })
+
+/** A film as a poster: the picture does the talking; the score or the date sits on it. */
 export function MovieCard({ m }) {
+  const out = isOut(m)
   return (
-    <Link to={`/movies/${m.slug}`} className="mv-card">
-      <span className="mv-card-img">
-        {m.poster && <img src={img(m.poster, 720)} alt="" loading="lazy" decoding="async" />}
-        <em>{statusLabel(m)}</em>
+    <Link to={`/movies/${m.slug}`} className="mv-poster">
+      <span className="mv-poster-img">
+        {m.poster && <img src={img(m.poster, 480)} alt="" loading="lazy" decoding="async" style={m.focus ? { objectPosition: m.focus } : undefined} />}
+        {out && m.stats?.ratings ? <em className="mv-badge"><StarFilled aria-hidden="true" /> {Number(m.stats.average).toFixed(1)}</em>
+          : !out && m.release_date ? <em className="mv-badge mv-badge--date">{shortDate(m)}</em> : null}
+        {m.release_type === 'streaming' && m.platform && <em className="mv-badge mv-badge--where">{m.platform}</em>}
       </span>
-      <span className="mv-card-text">
-        <b>{m.title}</b>
-        <small>{[m.genres.join(', '), m.cast_list.slice(0, 2).map((c) => c.name).join(', ')].filter(Boolean).join(' · ')}</small>
-        <Score stats={m.stats} out={isOut(m)} />
-      </span>
+      <b>{m.title}</b>
+      <small>{m.genres.slice(0, 2).join(', ')}</small>
     </Link>
   )
 }
 
-const TABS = [['now', 'Out now'], ['soon', 'Coming soon'], ['all', 'All']]
+/** Big, swipeable: one film per slide, the picture filling the screen. */
+function Hero({ films }) {
+  const [at, setAt] = useState(0)
+  const ref = useRef(null)
+  const onScroll = () => { const el = ref.current; if (el) setAt(Math.round(el.scrollLeft / el.clientWidth)) }
+  const go = (i) => ref.current?.scrollTo({ left: i * ref.current.clientWidth, behavior: 'smooth' })
+  return (
+    <div className="mv-hero">
+      <div className="mv-hero-track" ref={ref} onScroll={onScroll} data-no-swipe>
+        {films.map((m, i) => (
+          <Link key={m.id} to={`/movies/${m.slug}`} className="mv-hero-slide" aria-label={m.title}>
+            {m.poster && <img src={img(m.poster, 1400)} alt="" loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'auto'} style={m.focus ? { objectPosition: m.focus } : undefined} />}
+            <span className="mv-hero-shade" aria-hidden="true" />
+            <span className="mv-hero-text">
+              <em>{statusLabel(m)}</em>
+              <strong>{m.title}</strong>
+              <small>{m.cast_list.slice(0, 3).map((c) => c.name.replace(/\s*\(.*?\)/, '')).join(' · ')}</small>
+              <span className="mv-hero-go">See the film <ChevronRightRegular /></span>
+            </span>
+          </Link>
+        ))}
+      </div>
+      {films.length > 1 && (
+        <div className="mv-hero-dots" role="tablist" aria-label="Films">
+          {films.map((m, i) => <button key={m.id} type="button" role="tab" aria-selected={i === at} aria-label={m.title} className={i === at ? 'on' : ''} onClick={() => go(i)} />)}
+        </div>
+      )}
+    </div>
+  )
+}
 
-/** /movies: Nollywood in cinemas and on streaming. */
-export default function Movies() {
+function Row({ title, children }) {
+  return (
+    <section className="mv-sec">
+      <h2>{title}</h2>
+      <div className="mv-row">{children}</div>
+    </section>
+  )
+}
+
+/** /movies, and the Movies tab on Events (`embedded`): Nollywood in cinemas and on streaming. */
+export default function Movies({ embedded = false }) {
   const [all, setAll] = useState(null)
-  const [tab, setTab] = useState('now')
-  useEffect(() => { let live = true; listMovies().then((rows) => live && setAll(rows)); return () => { live = false } }, [])
-  const shown = useMemo(() => {
+  const [people, setPeople] = useState({})
+  useEffect(() => {
+    let live = true
+    listMovies().then((rows) => {
+      if (!live) return
+      setAll(rows)
+      peopleFor(rows.flatMap((m) => m.cast_list.map((c) => c.name))).then((p) => live && setPeople(p))
+    })
+    return () => { live = false }
+  }, [])
+
+  const { hero, now, soon, streaming, stars } = useMemo(() => {
     const rows = all || []
-    if (tab === 'now') return rows.filter(isOut)
-    if (tab === 'soon') return rows.filter((m) => !isOut(m)).sort((a, b) => String(a.release_date).localeCompare(String(b.release_date)))
-    return rows
-  }, [all, tab])
+    const out = rows.filter(isOut), notYet = rows.filter((m) => !isOut(m)).sort((a, b) => String(a.release_date).localeCompare(String(b.release_date)))
+    // the hero: what's out and best rated first, then what's next
+    const ranked = [...out].sort((a, b) => (b.stats?.average || 0) - (a.stats?.average || 0) || String(b.release_date).localeCompare(String(a.release_date)))
+    const seen = new Set()
+    const faces = rows.flatMap((m) => m.cast_list.map((c) => ({ ...people[personSlug(c.name)], film: m.title }))).filter((p) => p.photo && !seen.has(p.slug) && seen.add(p.slug))
+    return {
+      hero: [...ranked.slice(0, 3), ...notYet.slice(0, 2)].slice(0, 5),
+      now: out.filter((m) => m.release_type !== 'streaming'),
+      soon: notYet.filter((m) => m.release_type !== 'streaming'),
+      streaming: rows.filter((m) => m.release_type !== 'cinema'),
+      stars: faces,
+    }
+  }, [all, people])
 
   return (
-    <section className="mv">
-      <SEO fullTitle="Nollywood Movies: In Cinemas, Coming Soon & Streaming, with Ratings | Wanda" description="Nigerian films in cinemas and on streaming: who’s in them, when they’re out, where to watch in Lagos, and what people think." />
-      <header className="mv-head">
-        <h1>Nollywood</h1>
-        <p>Nigerian films in cinemas and on streaming: who’s in them, when they’re out, where to watch, and what people think.</p>
-      </header>
-      <nav className="mv-tabs" role="tablist" aria-label="Films">
-        {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
-      </nav>
+    <section className={`mv ${embedded ? 'mv--embedded' : ''}`}>
+      {!embedded && <SEO fullTitle="Nollywood Movies: In Cinemas, Coming Soon & Streaming, with Ratings | Wanda" description="Nigerian films in cinemas and on streaming: who’s in them, when they’re out, where to watch in Lagos, and what people think." />}
       {all === null ? (
-        <div className="mv-grid" aria-busy="true">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="mv-card mv-skel"><span className="mv-card-img" /><i /><i /></div>)}</div>
-      ) : shown.length === 0 ? (
-        <EmptyState icon={<MoviesAndTvRegular />} title={tab === 'soon' ? 'Nothing announced yet' : 'Nothing here yet'}>New Nollywood releases are added as they’re announced.</EmptyState>
+        <div className="mv-hero mv-skel" aria-busy="true" />
+      ) : all.length === 0 ? (
+        <EmptyState icon={<MoviesAndTvRegular />} title="Nollywood is on its way">New Nigerian releases are added as they’re announced.</EmptyState>
       ) : (
-        <div className="mv-grid">{shown.map((m) => <MovieCard key={m.id} m={m} />)}</div>
+        <>
+          <Hero films={hero} />
+          {now.length > 0 && <Row title="In cinemas now">{now.map((m) => <MovieCard key={m.id} m={m} />)}</Row>}
+          {soon.length > 0 && <Row title="Coming soon">{soon.map((m) => <MovieCard key={m.id} m={m} />)}</Row>}
+          {streaming.length > 0 && <Row title="On streaming">{streaming.map((m) => <MovieCard key={m.id} m={m} />)}</Row>}
+          {stars.length > 0 && (
+            <section className="mv-sec">
+              <h2>The stars</h2>
+              <div className="mv-row mv-faces">
+                {stars.map((p) => (
+                  <Link key={p.slug} to={`/movies/people/${p.slug}`} className="mv-face">
+                    <img src={p.photo} alt="" loading="lazy" />
+                    <b>{p.name}</b>
+                    <small>{p.film}</small>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+        </>
       )}
     </section>
   )

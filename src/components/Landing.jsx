@@ -16,6 +16,8 @@ import {
 import PlaceTile from './PlaceTile.jsx'
 import { ExperienceCard } from './Experiences.jsx'
 import { listExperiences } from '../lib/experiences.js'
+import { listMovies } from '../lib/movies.js'
+import { MovieCard } from './Movies.jsx'
 import './home.css'
 import BirthdayHome from './Birthday.jsx'
 
@@ -185,6 +187,7 @@ function HomeHero({ image }) {
 export default function Landing({ session, profile }) {
   const [places, setPlaces] = useState(null)
   const [experiences, setExperiences] = useState([])
+  const [movies, setMovies] = useState([])
   const [slides, setSlides] = useState(null)
   const [events, setEvents] = useState(supabase ? null : [])
   const [shops, setShops] = useState(supabase ? null : [])
@@ -206,6 +209,8 @@ export default function Landing({ session, profile }) {
       .catch(() => setPosts([]))
     if (!supabase) return
     listExperiences().then((rows) => setExperiences(rows.slice(0, 8)))
+    // films out in the last six weeks or coming, soonest first
+    listMovies().then((rows) => setMovies(rows.filter((m) => m.release_date && Date.now() - new Date(m.release_date) < 42 * DAY).sort((a, b) => String(a.release_date).localeCompare(String(b.release_date))).slice(0, 10)))
 
     supabase.from('events')
       .select('id, title, slug, start_date, end_date, start_time, end_time, image_url, venue_name, is_free, price, category, premium')
@@ -341,6 +346,12 @@ export default function Landing({ session, profile }) {
       {experiences.length > 0 && (
         <Section title="Experiences" link="/experiences">
           <div className="xq-rail">{experiences.map((x) => <ExperienceCard key={x.id} x={x} />)}</div>
+        </Section>
+      )}
+
+      {movies.length > 0 && (
+        <Section title="Nollywood" link="/pass?tab=movies">
+          <div className="mv-row ho-films">{movies.map((m) => <MovieCard key={m.id} m={m} />)}</div>
         </Section>
       )}
 

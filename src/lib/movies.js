@@ -59,10 +59,38 @@ export async function deleteReview(id) {
   if (error) throw new Error('That didn’t delete. Try again.')
 }
 
+/** A person's page address from their name: "Taiwo Hassan (Ogogo)" → taiwo-hassan. */
+export const personSlug = (name) => String(name || '').replace(/\(.*?\)/g, '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+/** Two letters for someone without a photo. */
+export const initials = (n) => String(n || '?').replace(/\(.*?\)/g, '').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
+
+/** Photos and details for these people, by slug (only the ones we have). */
+export async function peopleFor(names) {
+  const slugs = [...new Set(names.map(personSlug).filter(Boolean))]
+  if (!supabase || !slugs.length) return {}
+  const { data } = await supabase.from('movie_people').select('*').in('slug', slugs)
+  return Object.fromEntries((data || []).map((p) => [p.slug, p]))
+}
+
+/** A person's page: who they are and the films on Wanda they're in or made. */
+export async function getPerson(slug) {
+  if (!supabase || !slug) return null
+  const [{ data: p }, films] = await Promise.all([supabase.from('movie_people').select('*').eq('slug', slug).maybeSingle(), listMovies()])
+  const credits = films.map((m) => {
+    const cast = m.cast_list.find((c) => personSlug(c.name) === slug)
+    const jobs = [['Director', m.directors], ['Writer', m.writers], ['Producer', m.producers]].filter(([, l]) => l.some((n) => personSlug(n) === slug)).map(([j]) => j)
+    if (!cast && !jobs.length) return null
+    return { movie: m, as: cast ? (cast.role ? `as ${cast.role}` : 'Cast') : jobs.join(', '), name: cast?.name || [...m.directors, ...m.writers, ...m.producers].find((n) => personSlug(n) === slug) }
+  }).filter(Boolean)
+  if (!p && !credits.length) return null
+  return { ...(p || {}), slug, name: p?.name || credits[0].name.replace(/\s*\(executive producer\)/i, ''), credits }
+}
+
 /** Cinemas Wanda lists in Lagos (from the places directory), for "where to watch". */
 export async function lagosCinemas() {
   if (!supabase) return []
-  const { data } = await supabase.from('cms_listings').select('id, name, area, address, website, lat, lng, subcategory, category')
+  const { data } = await supabase.from('cms_listings').select('id, name, area, address, website, lat, lng, subcategory, category, photos')
     .eq('status', 'published').ilike('subcategory', '%cinema%').order('name').limit(60)
   return data || []
 }

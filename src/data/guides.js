@@ -24,7 +24,8 @@ export const GUIDES = [
     range: () => { const y = new Date().getMonth() === 0 ? new Date().getFullYear() - 1 : new Date().getFullYear(); return { from: new Date(y, 11, 1), to: new Date(y + 1, 0, 6) } },
     sections: [
       { title: 'Concerts and festivals', events: (e) => /music|festival|concert|party|comedy/i.test(`${e.category} ${e.title}`) },
-      { title: 'In cinemas and on screen', events: (e) => /movie|film|cinema/i.test(`${e.category} ${e.title}`) },
+      // films out in the run-up to December or during it (they run in cinemas for weeks)
+      { title: 'In cinemas and on screen', movies: (m, r) => !!m.release_date && new Date(`${m.release_date}T12:00:00`) >= new Date(r.from.getTime() - 42 * 864e5) && new Date(`${m.release_date}T12:00:00`) < r.to },
       { title: 'More events', events: (e) => !/music|festival|concert|party|comedy|movie|film|cinema/i.test(`${e.category} ${e.title}`) },
       { title: 'Between the parties', experiences: () => true, limit: 8 },
     ],

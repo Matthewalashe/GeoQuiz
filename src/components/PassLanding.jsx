@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Experiences from './Experiences.jsx'
+import Movies from './Movies.jsx'
 import { submitWaitlist, supabase } from '../lib/supabase.js'
 import { img } from '../lib/imageOptimizer.js'
 import {
@@ -142,7 +143,7 @@ function WeekStrip({ events }) {
 
 export default function PassLanding() {
   const [params, setParams] = useSearchParams()
-  const tab = ['events', 'experiences', 'pass'].includes(params.get('tab')) ? params.get('tab') : 'events'
+  const tab = ['events', 'experiences', 'movies', 'pass'].includes(params.get('tab')) ? params.get('tab') : 'events'
   const setTab = (t) => setParams(t === 'events' ? {} : { tab: t }, { replace: true })
   const [quick, setQuick] = useState('all')
   const [type, setType] = useState('all')
@@ -209,9 +210,9 @@ export default function PassLanding() {
           <Link to="/dashboard?tab=events" className="ui-btn"><DataBarVerticalRegular /> My events</Link>
           <Link to="/pass/create" className="ui-btn ui-btn--primary"><AddRegular /> Create event</Link>
         </>} />
-      <Segmented value={tab} onChange={setTab} label="Events, experiences or Wanda Pass" options={[['events', 'Events'], ['experiences', 'Experiences'], ['pass', 'Wanda Pass']]} />
+      <Segmented value={tab} onChange={setTab} label="Events, experiences, movies or Wanda Pass" options={[['events', 'Events'], ['experiences', 'Experiences'], ['movies', 'Movies'], ['pass', 'Pass']]} />
 
-      {tab === 'pass' ? <PassTab /> : tab === 'experiences' ? <Experiences embedded /> : (
+      {tab === 'pass' ? <PassTab /> : tab === 'experiences' ? <Experiences embedded /> : tab === 'movies' ? <Movies embedded /> : (
         <div className="ev-layout">
           <div className="ev-main">
             <WeekStrip events={events} />

@@ -26,7 +26,7 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
 const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : null)
 
 export default async function handler(req, res) {
-  const [shops, events, posts, places, people, bookings, experiences, movies] = await Promise.all([
+  const [shops, events, posts, places, people, bookings, experiences, movies, moviePeople] = await Promise.all([
     rows('business_listings?status=eq.approved&select=id,brand_slug,updated_at,created_at&order=created_at.desc&limit=5000'),
     rows('events?status=eq.published&visibility=eq.public&select=slug,updated_at,created_at&order=start_date.desc&limit=2000'),
     rows('seller_posts?select=id,created_at&order=created_at.desc&limit=500'),
@@ -35,6 +35,7 @@ export default async function handler(req, res) {
     rows('booking_pages?active=eq.true&select=slug&limit=1000'),
     rows('experiences?status=eq.published&select=slug,updated_at&limit=2000'),
     rows('movies?status=eq.published&select=slug,updated_at&limit=2000'),
+    rows('movie_people?select=slug,updated_at&limit=2000'),
   ])
   const urls = [
     ...STATIC.map(([path, freq, pri]) => ({ loc: `${SITE}${path}`, freq, pri })),
@@ -43,6 +44,7 @@ export default async function handler(req, res) {
       ...(b.brand_slug ? [{ loc: `${SITE}/brand/${b.brand_slug}`, mod: day(b.updated_at || b.created_at), freq: 'weekly', pri: '0.7' }] : []),
     ]),
     ...(Array.isArray(experiences) ? experiences : []).map((x) => ({ loc: `${SITE}/experiences/${x.slug}`, mod: day(x.updated_at), freq: 'daily', pri: '0.8' })),
+    ...(Array.isArray(moviePeople) ? moviePeople : []).map((p) => ({ loc: `${SITE}/movies/people/${p.slug}`, mod: day(p.updated_at), freq: 'monthly', pri: '0.5' })),
     ...(Array.isArray(movies) ? movies : []).map((f) => ({ loc: `${SITE}/movies/${f.slug}`, mod: day(f.updated_at), freq: 'weekly', pri: '0.7' })),
     ...(events || []).filter((e) => e.slug).map((e) => ({ loc: `${SITE}/pass/${e.slug}`, mod: day(e.updated_at || e.created_at), freq: 'daily', pri: '0.7' })),
     ...(posts || []).map((p) => ({ loc: `${SITE}/updates/${p.id}`, mod: day(p.created_at), freq: 'monthly', pri: '0.4' })),

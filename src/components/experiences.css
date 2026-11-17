@@ -318,3 +318,7 @@ html.kb-open .xe-foot, html.kb-open .xd-bar { position: static; margin-top: 24px
 .xd-kindtag { padding: 5px 11px; border-radius: 999px; background: var(--surface-container); font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); }
 .xd .xd-body { padding-top: 6px; }
 .xd .xd-body > h1 { font-size: clamp(1.35rem, 5.6vw, 1.75rem); }
+
+/* films in a guide: posters in a grid */
+.gd-films { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 22px 14px; }
+@media (max-width: 359px) { .gd-films { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

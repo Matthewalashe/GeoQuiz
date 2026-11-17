@@ -50,7 +50,7 @@ const MENU_GROUPS = [
   { id: 'events', label: 'Events', icon: <TicketDiagonalRegular />, items: [
     { to: '/pass', label: 'What’s on' },
     { to: '/pass?tab=experiences', label: 'Experiences' },
-    { to: '/movies', label: 'Nollywood movies' },
+    { to: '/pass?tab=movies', label: 'Nollywood movies' },
     { to: '/pass/calendar', label: 'Calendar' },
     { to: '/pass/create', label: 'Create an event' },
   ] },
