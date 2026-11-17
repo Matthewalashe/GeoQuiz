@@ -5,7 +5,7 @@ const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL |
 const KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || ''
 
 const STATIC = [
-  ['/', 'daily', '1.0'], ['/explore', 'daily', '0.9'], ['/pass', 'daily', '0.9'], ['/experiences', 'daily', '0.9'], ['/guide', 'weekly', '0.8'], ...['detty-december-lagos', 'things-to-do-in-lagos-this-weekend', 'beaches-and-the-water-in-lagos', 'culture-and-history-in-lagos', 'free-and-cheap-things-to-do-in-lagos'].map((g) => [`/guide/${g}`, 'daily', '0.9']), ['/pass/calendar', 'weekly', '0.7'],
+  ['/', 'daily', '1.0'], ['/explore', 'daily', '0.9'], ['/pass', 'daily', '0.9'], ['/experiences', 'daily', '0.9'], ['/movies', 'daily', '0.8'],['/guide', 'weekly', '0.8'], ...['detty-december-lagos', 'things-to-do-in-lagos-this-weekend', 'beaches-and-the-water-in-lagos', 'culture-and-history-in-lagos', 'free-and-cheap-things-to-do-in-lagos'].map((g) => [`/guide/${g}`, 'daily', '0.9']), ['/pass/calendar', 'weekly', '0.7'],
   ['/play', 'weekly', '0.8'], ['/world', 'monthly', '0.8'], ['/updates', 'hourly', '0.8'], ['/handymen', 'weekly', '0.7'],
   ['/list-your-business', 'monthly', '0.6'], ['/leaderboard', 'daily', '0.5'], ['/about', 'monthly', '0.5'], ['/privacy', 'yearly', '0.3'],
   ['/postcards', 'monthly', '0.5'], ['/trivia', 'monthly', '0.5'], ['/pindrop', 'monthly', '0.5'],
@@ -26,7 +26,7 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
 const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : null)
 
 export default async function handler(req, res) {
-  const [shops, events, posts, places, people, bookings, experiences] = await Promise.all([
+  const [shops, events, posts, places, people, bookings, experiences, movies] = await Promise.all([
     rows('business_listings?status=eq.approved&select=id,brand_slug,updated_at,created_at&order=created_at.desc&limit=5000'),
     rows('events?status=eq.published&visibility=eq.public&select=slug,updated_at,created_at&order=start_date.desc&limit=2000'),
     rows('seller_posts?select=id,created_at&order=created_at.desc&limit=500'),
@@ -34,6 +34,7 @@ export default async function handler(req, res) {
     rows('profiles?username=not.is.null&select=username&limit=3000'),
     rows('booking_pages?active=eq.true&select=slug&limit=1000'),
     rows('experiences?status=eq.published&select=slug,updated_at&limit=2000'),
+    rows('movies?status=eq.published&select=slug,updated_at&limit=2000'),
   ])
   const urls = [
     ...STATIC.map(([path, freq, pri]) => ({ loc: `${SITE}${path}`, freq, pri })),
@@ -42,6 +43,7 @@ export default async function handler(req, res) {
       ...(b.brand_slug ? [{ loc: `${SITE}/brand/${b.brand_slug}`, mod: day(b.updated_at || b.created_at), freq: 'weekly', pri: '0.7' }] : []),
     ]),
     ...(Array.isArray(experiences) ? experiences : []).map((x) => ({ loc: `${SITE}/experiences/${x.slug}`, mod: day(x.updated_at), freq: 'daily', pri: '0.8' })),
+    ...(Array.isArray(movies) ? movies : []).map((f) => ({ loc: `${SITE}/movies/${f.slug}`, mod: day(f.updated_at), freq: 'weekly', pri: '0.7' })),
     ...(events || []).filter((e) => e.slug).map((e) => ({ loc: `${SITE}/pass/${e.slug}`, mod: day(e.updated_at || e.created_at), freq: 'daily', pri: '0.7' })),
     ...(posts || []).map((p) => ({ loc: `${SITE}/updates/${p.id}`, mod: day(p.created_at), freq: 'monthly', pri: '0.4' })),
     ...(places || []).map((l) => ({ loc: `${SITE}/explore/${encodeURIComponent(l.id)}`, mod: day(l.updated_at), freq: 'weekly', pri: '0.7' })),

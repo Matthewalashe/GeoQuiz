@@ -16,7 +16,7 @@ import {
   CalendarRegular, LocationRegular, ShareRegular, CheckmarkCircleFilled, ArrowLeftRegular,
   VideoRegular, MoneyRegular, ChatRegular, CalendarAddRegular, DirectionsRegular,
   TicketDiagonalRegular, DismissRegular, PersonAvailableRegular, ImageRegular, ChevronRightRegular,
-  CheckmarkStarburstFilled,
+  CheckmarkStarburstFilled, MoviesAndTvRegular,
 } from '@fluentui/react-icons'
 import {
   eventWindow, eventStatus, money, naira, paysInApp, downloadIcs, shortLink, passPath, answerText,
@@ -365,6 +365,14 @@ export default function EventDetail() {
             <p className={`ed-about ${longText && !moreText ? 'clamped' : ''}`}><Linkified text={about} /></p>
             {longText && <button type="button" className="ed-more" onClick={() => setMoreText((v) => !v)}>{moreText ? 'Show less' : 'Read more'}</button>}
           </section>
+        )}
+
+        {event.movie_slug && (
+          <Link to={`/movies/${event.movie_slug}`} className="ed-card ed-film">
+            <MoviesAndTvRegular aria-hidden="true" />
+            <span><b>See the film page</b><small>Who’s in it, ratings and reviews, where to watch</small></span>
+            <ChevronRightRegular aria-hidden="true" />
+          </Link>
         )}
 
         {event.curated ? (

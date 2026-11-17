@@ -21,6 +21,7 @@ const STATIC_ROUTES = {
   '/guide/beaches-and-the-water-in-lagos': { key: 'pass', title: 'Beaches and the water in Lagos | Wanda', description: 'Lagos beaches and things to do on the water: how to get there and what it costs.' },
   '/guide/culture-and-history-in-lagos': { key: 'pass', title: 'Art, culture and history in Lagos | Wanda', description: 'Museums, galleries, theatre and history in Lagos.' },
   '/guide/free-and-cheap-things-to-do-in-lagos': { key: 'pass', title: 'Free and cheap things to do in Lagos | Wanda', description: 'Free events and low-cost places to visit in Lagos.' },
+  '/movies': { key: 'pass', title: 'Nollywood movies | Wanda', description: 'Nigerian films in cinemas and on streaming: who’s in them, when they’re out, where to watch in Lagos and what people think.' },
   '/experiences': { key: 'pass', title: 'Experiences in Lagos | Wanda', description: 'Beach days, tours, art, live music and adventures in Lagos: what each costs, when it is open and how to go.' },
   '/pass': { key: 'pass', title: 'Events in Lagos | Wanda', description: 'Concerts, festivals, food fairs and meetups across Lagos. Create events and sell tickets.' },
   '/list-your-business': { key: 'listBusiness', title: 'Open a shop on Wanda', description: 'Get found by people exploring Lagos, chat with customers and get paid on Wanda.' },
@@ -112,6 +113,16 @@ async function dynamicRoute(path, query) {
     if (u) {
       const name = (u.full_name || u.username || 'Explorer').trim()
       return { title: `${name} on Wanda`, description: clip(u.bio || `Updates and shops from ${name} on Wanda.`), image: u.avatar_url }
+    }
+  }
+  m = path.match(/^\/movies\/([a-z0-9-]{2,80})$/)
+  if (m) {
+    const f = await one(`movies?slug=eq.${encodeURIComponent(m[1])}&status=eq.published&select=title,synopsis,tagline,poster,release_date,release_type,platform,cast_list`)
+    if (f) {
+      const cast = (Array.isArray(f.cast_list) ? f.cast_list : []).slice(0, 3).map((c) => c.name).join(', ')
+      const when = f.release_date ? new Date(`${f.release_date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
+      const where = f.release_type === 'streaming' ? `On ${f.platform || 'streaming'}` : 'In cinemas'
+      return { title: `${f.title} | Nollywood on Wanda`, description: clip(`${[when && `${where} ${when}`, cast && `Starring ${cast}`].filter(Boolean).join('. ')}. ${f.synopsis || f.tagline || 'Ratings, reviews and where to watch in Lagos.'}`), image: f.poster ? (f.poster.startsWith('/') ? `${SITE_URL}${f.poster}` : f.poster) : undefined, large: true }
     }
   }
   m = path.match(/^\/experiences\/([a-z0-9-]{3,80})$/)

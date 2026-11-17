@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AddRegular, SparkleRegular } from '@fluentui/react-icons'
+import { AddRegular, SparkleRegular, SearchRegular } from '@fluentui/react-icons'
 import { CATEGORIES, listExperiences, naira, durationLabel, dayLabel } from '../lib/experiences.js'
 import { img } from '../lib/imageOptimizer.js'
 import { EmptyState } from './ui/index.jsx'
@@ -32,6 +32,7 @@ export function ExperienceCard({ x }) {
 export default function Experiences({ embedded = false }) {
   const [all, setAll] = useState(null)
   const [cat, setCat] = useState('all')
+  const [q, setQ] = useState('')
 
   useEffect(() => {
     let live = true
@@ -40,18 +41,28 @@ export default function Experiences({ embedded = false }) {
   }, [])
 
   const used = CATEGORIES.filter(([k]) => (all || []).some((x) => x.category === k))
-  const shown = (all || []).filter((x) => cat === 'all' || x.category === cat)
+  const words = q.trim().toLowerCase()
+  const shown = (all || []).filter((x) => (cat === 'all' || x.category === cat)
+    && (!words || [x.title, x.area, x.summary, x.meeting_point].filter(Boolean).join(' ').toLowerCase().includes(words)))
+  // the hero shows a real photo of a real listing, and says which one
+  const cover = (all || []).find((x) => x.photos?.length)
 
   return (
     <section className={`xq ${embedded ? 'xq--embedded' : ''}`}>
-      {!embedded && (
-        <header className="xq-head">
-          <div>
-            <h1>Experiences</h1>
-            <p>Beach days, tours, art, live music and adventures in Lagos: what each costs, when it’s open and how to go.</p>
-          </div>
-        </header>
-      )}
+      <header className="xq-hero">
+        {cover && <img src={img(cover.photos[0], 1600)} alt="" fetchPriority="high" />}
+        <span className="xq-hero-shade" aria-hidden="true" />
+        <div className="xq-hero-text">
+          <span className="xq-eyebrow">Experiences in Lagos</span>
+          {embedded ? <h2>See more of Lagos</h2> : <h1>See more of Lagos</h1>}
+          <p>Beach days, tours, art, live music and adventures: what each costs, when it’s open and how to go.</p>
+        </div>
+        {cover && <Link to={`/experiences/${cover.slug}`} className="xq-hero-credit">Pictured: {cover.title}</Link>}
+      </header>
+      <label className="xq-search">
+        <SearchRegular aria-hidden="true" />
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search beaches, tours, art, places…" aria-label="Search experiences" enterKeyHint="search" />
+      </label>
 
       {used.length > 1 && (
         <nav className="xq-tabs" role="tablist" aria-label="Kind of experience">
@@ -62,6 +73,10 @@ export default function Experiences({ embedded = false }) {
 
       {all === null ? (
         <div className="xq-grid" aria-busy="true">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="xq-card xq-skel"><span className="xq-card-img" /><i /><i /></div>)}</div>
+      ) : shown.length === 0 && words ? (
+        <EmptyState icon={<SearchRegular />} title={`Nothing for “${q.trim()}”`} action={<button type="button" className="ui-btn" onClick={() => setQ('')}>Clear search</button>}>
+          Try a place, an area or a kind of day out.
+        </EmptyState>
       ) : shown.length === 0 ? (
         <EmptyState icon={<SparkleRegular />} title="Experiences are on their way"
           action={<Link className="ui-btn ui-btn--primary" to="/experiences/new">List yours</Link>}>

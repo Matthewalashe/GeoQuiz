@@ -11,7 +11,7 @@ import {
   ChevronRightRegular, ChevronLeftRegular, ArrowRightRegular, StarFilled, LocationRegular, AddRegular,
   FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular, WrenchRegular,
   StoreMicrosoftRegular, CheckmarkStarburstFilled, ComposeRegular, SparkleRegular, HeartPulseRegular, BriefcaseRegular,
-  DismissRegular, CalendarAddRegular, CalendarClockRegular, MegaphoneRegular,
+  DismissRegular, CalendarAddRegular, CalendarClockRegular, MegaphoneRegular, SearchRegular,
 } from '@fluentui/react-icons'
 import PlaceTile from './PlaceTile.jsx'
 import { ExperienceCard } from './Experiences.jsx'
@@ -157,6 +157,31 @@ function ComposeFab({ session }) {
   )
 }
 
+/** The top of Home: one big photo (the first CMS hero image), a big line, and search on top of it. */
+function HomeHero({ image }) {
+  const navigate = useNavigate()
+  const [q, setQ] = useState('')
+  const submit = (e) => { e.preventDefault(); const t = q.trim(); navigate(t ? `/search?q=${encodeURIComponent(t)}` : '/explore') }
+  return (
+    <div className="ho-hero-wrap">
+      <header className="ho-hero">
+        {image && <img src={img(image, 1600)} alt="" fetchPriority="high" onError={hide} />}
+        <span className="ho-hero-shade" aria-hidden="true" />
+        <div className="ho-hero-text">
+          <span className="ho-eyebrow">Lagos, on Wanda</span>
+          <p className="ho-hero-line">Find what’s good in Lagos</p>
+          <p className="ho-hero-sub">Places, events, experiences and Nigerian-made shops, in one place.</p>
+        </div>
+      </header>
+      <form className="ho-hsearch" role="search" onSubmit={submit}>
+        <SearchRegular aria-hidden="true" />
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search places, events, shops…" aria-label="Search Wanda" enterKeyHint="search" />
+        <button type="submit" className="ho-search-go">Search</button>
+      </form>
+    </div>
+  )
+}
+
 export default function Landing({ session, profile }) {
   const [places, setPlaces] = useState(null)
   const [experiences, setExperiences] = useState([])
@@ -243,6 +268,12 @@ export default function Landing({ session, profile }) {
       <h1 className="sr-only">Wanda: places, events and Nigerian-made shops in Lagos</h1>
       {session?.user?.id && <BirthdayHome uid={session.user.id} name={name} />}
 
+      <HomeHero image={slides === null ? null : slides[0]?.img || DEFAULT_FEATURED[0].img} />
+
+      <nav className="ho-shortcuts" aria-label="Browse">
+        {SHORTCUTS.map((s) => <Link key={s.label} to={s.to} className="ho-shortcut"><span>{s.icon}</span>{s.label}</Link>)}
+      </nav>
+
       <Rail className="ho-featured" label="Featured">
         {featured === null ? <Skeletons n={2} className="ho-feature" />
           : featured.map((s, i) => {
@@ -262,10 +293,6 @@ export default function Landing({ session, profile }) {
               : <Link key={i} className="ho-feature" to={s.link || '/explore'}>{inner}</Link>
           })}
       </Rail>
-
-      <nav className="ho-shortcuts" aria-label="Browse">
-        {SHORTCUTS.map((s) => <Link key={s.label} to={s.to} className="ho-shortcut"><span>{s.icon}</span>{s.label}</Link>)}
-      </nav>
 
       <Section title="Updates" link="/updates">
         <div className="ho-stories">

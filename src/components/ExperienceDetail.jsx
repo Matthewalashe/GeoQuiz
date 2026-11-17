@@ -30,14 +30,15 @@ const STATUS_NOTE = {
 }
 
 /** Photos you swipe through, like an Instagram post: dots below, a count in the corner. */
-function Carousel({ photos, title, onOpen, empty }) {
+function Carousel({ photos, title, onOpen, empty, children }) {
   const [at, setAt] = useState(0)
   const ref = useRef(null)
   const onScroll = () => { const el = ref.current; if (el) setAt(Math.round(el.scrollLeft / el.clientWidth)) }
   const go = (i) => ref.current?.scrollTo({ left: i * ref.current.clientWidth, behavior: 'smooth' })
-  if (!photos.length) return <div className="xd-media xd-media--empty">{empty}</div>
+  if (!photos.length) return <div className="xd-media xd-media--empty">{empty}{children}</div>
   return (
     <div className="xd-media">
+      {children}
       <div className="xd-track" ref={ref} onScroll={onScroll} data-no-swipe>
         {photos.map((p, i) => (
           <button key={p} type="button" className="xd-slide" onClick={() => onOpen(i)} aria-label={`Photo ${i + 1} of ${photos.length}, open full screen`}>
@@ -100,7 +101,7 @@ export default function ExperienceDetail() {
   const maxGuests = Math.max(1, Math.min(10, left ?? 10))
   const count = Math.min(guests, maxGuests)
 
-  if (x === undefined) return <div className="xd"><div className="xd-top" /><div className="xd-media xq-skel" /><div className="xd-body"><div className="xq-skel" style={{ height: 28, width: '70%', borderRadius: 8 }} /><div className="xq-skel" style={{ height: 120, borderRadius: 12, marginTop: 16 }} /></div></div>
+  if (x === undefined) return <div className="xd"><div className="xd-media xq-skel" /><div className="xd-body"><div className="xq-skel" style={{ height: 28, width: '70%', borderRadius: 8 }} /><div className="xq-skel" style={{ height: 120, borderRadius: 12, marginTop: 16 }} /></div></div>
   if (!x) return <EmptyState mark title="We couldn’t find this experience" action={<Link to="/experiences" className="ui-btn ui-btn--primary">See things to do</Link>}>It may have been removed, or the link is wrong.</EmptyState>
 
   const mine = !!me && me === x.operator_id && !x.curated
@@ -140,25 +141,12 @@ export default function ExperienceDetail() {
     <article className="xd">
       <SEO title={`${x.title}${x.area && !x.title.includes(x.area) ? ` in ${x.area}` : ''}${guide ? ': what to know before you go' : ': book on Wanda'}`} description={(x.summary || x.description || '').replace(/\s+/g, ' ').slice(0, 160)} image={x.photos[0]} jsonLd={jsonLd} noIndex={x.status !== 'published'} />
 
-      {/* like an Instagram post: who and where, the photos, the actions, then the caption */}
-      <header className="xd-top">
-        <button className="xd-icon" aria-label="Back" onClick={() => goBack(navigate, '/experiences')}><ArrowLeftRegular /></button>
-        {x.curated ? (
-          <span className="xd-who">
-            <span className="xd-ava xd-ava--tile" aria-hidden="true"><img src="/wanda-logo.png?v=2" alt="" /></span>
-            <span><b>Wanda guide</b><small>{[x.area, 'Lagos'].filter(Boolean).join(', ')}</small></span>
-          </span>
-        ) : (
-          <Link to={`/profile/${x.operator_id}`} className="xd-who">
-            <span className="xd-ava">{isImageUrl(x.host?.avatar_url) ? <img src={img(x.host.avatar_url, 96)} alt="" /> : hostName.charAt(0).toUpperCase()}</span>
-            <span><b>{hostName}{x.host?.verified && <CheckmarkStarburstFilled className="xd-verified" aria-label="Verified" />}</b><small>{[x.area, 'Lagos'].filter(Boolean).join(', ')}</small></span>
-          </Link>
-        )}
-        <button className="xd-icon" aria-label="Share" onClick={share}><ShareRegular /></button>
-      </header>
-
+      {/* like an Instagram post: the photos (back and share float on them), the actions, then the caption */}
       <Carousel photos={x.photos} title={x.title} onOpen={setViewer}
-        empty={<PlaceTile category={TILE[x.category] || 'attraction'} label={categoryLabel(x.category)} size="lg" />} />
+        empty={<PlaceTile category={TILE[x.category] || 'attraction'} label={categoryLabel(x.category)} size="lg" />}>
+        <button className="xd-round xd-back" aria-label="Back" onClick={() => goBack(navigate, '/experiences')}><ArrowLeftRegular /></button>
+        <button className="xd-round xd-share" aria-label="Share" onClick={share}><ShareRegular /></button>
+      </Carousel>
 
       <div className="xd-actions">
         <button type="button" onClick={share} aria-label="Share"><SendRegular /></button>
