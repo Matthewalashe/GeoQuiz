@@ -1872,7 +1872,6 @@ a.stats-bar-item {
   padding: 1rem;
   margin-top: 1rem;
   box-shadow: var(--shadow-sm);
-  border-left: 4px solid var(--primary);
 }
 .trivia-fact {
   font-family: var(--font-body);
@@ -1956,7 +1955,7 @@ a.stats-bar-item {
   color: var(--text-dim);
   margin-bottom: 0.5rem;
 }
-.trivia-q-card.answered { border-left: 4px solid var(--primary); }
+.trivia-q-card.answered { background: var(--primary-light); }
 
 /* Hearts */
 .heart { font-size: 1.25rem; }
@@ -3253,7 +3252,6 @@ a.stats-bar-item {
   margin-top: 0.5rem; padding: 0.5rem 0.75rem;
   background: rgba(255,255,255,0.03); border-radius: 0.5rem;
   font-size: 0.8rem; color: var(--text-secondary);
-  border-left: 2px solid var(--primary);
 }
 
 /* Action buttons */
@@ -3378,7 +3376,6 @@ a.stats-bar-item {
   font-family: var(--font-head); font-size: 0.85rem; font-weight: 500;
   text-align: left; transition: all var(--transition);
   text-decoration: none;
-  border-left: 3px solid transparent;
 }
 .user-nav-item:hover {
   background: rgba(255,255,255,0.04);
@@ -3387,7 +3384,6 @@ a.stats-bar-item {
 .user-nav-item.active {
   background: var(--primary-light);
   color: var(--primary);
-  border-left-color: var(--primary);
   font-weight: 700;
 }
 .user-nav-icon { font-size: 1.1rem; display: flex; align-items: center; width: 24px; justify-content: center; }

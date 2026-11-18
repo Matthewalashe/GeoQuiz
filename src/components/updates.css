@@ -213,7 +213,7 @@
 
 /* comment threads, likes and replies (like X) */
 .up-thread { display: grid; gap: 4px; }
-.up-replies { display: grid; gap: 4px; margin-left: 20px; padding-left: 14px; border-left: 2px solid var(--border); }
+.up-replies { display: grid; gap: 4px; margin-left: 34px; }
 .up-comment--reply .up-comment-bubble { font-size: 0.95em; }
 .up-clike { display: inline-flex; align-items: center; gap: 3px; }
 .up-clike svg { font-size: 15px; }
