@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react'
 import { getListings, getConfig, parseStringArray } from '../lib/cms.js'
 import { supabase } from '../lib/supabase.js'
 import { eventStatus } from '../lib/events.js'
@@ -21,7 +21,11 @@ import { MovieCard } from './Movies.jsx'
 import { MatchCard } from './Sports.jsx'
 import { listTeams, listFixtures, upcomingOf } from '../lib/sports.js'
 import './home.css'
+import './playday.css'
 import BirthdayHome from './Birthday.jsx'
+import { weeklyExplorers } from '../lib/explorers.js'
+// the daily Lagos question, loaded only when Home opens (it carries the question bank)
+const LoginDrop = lazy(() => import('./LoginDrop.jsx'))
 
 /**
  * Featured cards when the CMS has none (CMS → Hero Page sets `hero_slides`:
@@ -191,6 +195,7 @@ export default function Landing({ session, profile }) {
   const [experiences, setExperiences] = useState([])
   const [movies, setMovies] = useState([])
   const [football, setFootball] = useState(null)
+  const [explorers, setExplorers] = useState([])
   const [slides, setSlides] = useState(null)
   const [events, setEvents] = useState(supabase ? null : [])
   const [shops, setShops] = useState(supabase ? null : [])
@@ -212,6 +217,7 @@ export default function Landing({ session, profile }) {
       .catch(() => setPosts([]))
     if (!supabase) return
     listExperiences().then((rows) => setExperiences(rows.slice(0, 8)))
+    weeklyExplorers(5).then(setExplorers).catch(() => {})
     // the next matches involving a Lagos club
     Promise.all([listTeams(), listFixtures()]).then(([teams, fx]) => setFootball({ teams, next: upcomingOf(fx).filter((f) => teams[f.home]?.lagos || teams[f.away]?.lagos).slice(0, 6) })).catch(() => {})
     // films out in the last six weeks or coming, soonest first
@@ -305,6 +311,8 @@ export default function Landing({ session, profile }) {
           })}
       </Rail>
 
+      <Suspense fallback={null}><LoginDrop signedIn={!!session?.user?.id} /></Suspense>
+
       <Section title="Updates" link="/updates">
         <div className="ho-stories">
           <Link to={session ? '/updates?new=1' : '/auth?redirect=%2Fupdates%3Fnew%3D1'} className="ho-story">
@@ -357,6 +365,21 @@ export default function Landing({ session, profile }) {
       {movies.length > 0 && (
         <Section title="Nollywood" link="/pass?tab=movies">
           <div className="mv-row ho-films">{movies.map((m) => <MovieCard key={m.id} m={m} />)}</div>
+        </Section>
+      )}
+
+      {explorers.length > 0 && (
+        <Section title="Top explorers this week" link="/leaderboard">
+          <div className="pl-board">
+            {explorers.map((p, i) => (
+              <Link key={p.user_id} to={`/profile/${p.username || p.user_id}`} className="pl-row">
+                <span className="pl-rank">{i + 1}</span>
+                <span className="pl-ava">{isImageUrl(p.avatar_url) ? <img src={img(p.avatar_url, 80)} alt="" /> : (p.name || '?').charAt(0).toUpperCase()}</span>
+                <span className="pl-name">{p.name || 'Explorer'}</span>
+                <span className="pl-xp">{Number(p.xp).toLocaleString('en-NG')} XP</span>
+              </Link>
+            ))}
+          </div>
         </Section>
       )}
 

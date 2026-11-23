@@ -7,12 +7,12 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Amala?",
     "correct": "Yam flour",
     "options": [
-      "Wheat",
-      "Cassava",
-      "Yam",
-      "Yam flour"
+      "Rice",
+      "Maize",
+      "Yam flour",
+      "Wheat"
     ],
-    "funFact": "Amala is a staple food native to the Yoruba people of South-western Nigeria."
+    "funFact": "Classic amala is made from yam flour (elubo), a Yoruba staple often eaten with ewedu and gbegiri. A lighter version, amala lafun, uses cassava flour."
   },
   {
     "id": "lc-002",
@@ -85,7 +85,7 @@ export const LAGOS_CULTURE_Q = [
       "Yam",
       "Flour, sugar, yeast",
       "Cassava",
-      "Wheat"
+      "Rice"
     ],
     "funFact": "Puff Puff is a traditional African snack made of fried dough."
   },
@@ -117,7 +117,7 @@ export const LAGOS_CULTURE_Q = [
       "Cassava",
       "Wheat"
     ],
-    "funFact": "Ewa Agoyin was brought to Nigeria by Agoyin people from Benin Republic."
+    "funFact": "Ewa Agoyin takes its name from the Agoyin people, linked to the Republic of Benin, whose sellers made it a Lagos street-food favourite."
   },
   {
     "id": "lc-009",
@@ -157,12 +157,12 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Amala?",
     "correct": "Yam flour",
     "options": [
-      "Wheat",
-      "Yam",
-      "Cassava",
-      "Yam flour"
+      "Rice",
+      "Maize",
+      "Yam flour",
+      "Wheat"
     ],
-    "funFact": "Amala is a staple food native to the Yoruba people of South-western Nigeria."
+    "funFact": "Classic amala is made from yam flour (elubo), a Yoruba staple often eaten with ewedu and gbegiri. A lighter version, amala lafun, uses cassava flour."
   },
   {
     "id": "lc-012",
@@ -232,10 +232,10 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Puff Puff?",
     "correct": "Flour, sugar, yeast",
     "options": [
-      "Wheat",
-      "Cassava",
       "Yam",
-      "Flour, sugar, yeast"
+      "Flour, sugar, yeast",
+      "Cassava",
+      "Rice"
     ],
     "funFact": "Puff Puff is a traditional African snack made of fried dough."
   },
@@ -267,7 +267,7 @@ export const LAGOS_CULTURE_Q = [
       "Cassava",
       "Wheat"
     ],
-    "funFact": "Ewa Agoyin was brought to Nigeria by Agoyin people from Benin Republic."
+    "funFact": "Ewa Agoyin takes its name from the Agoyin people, linked to the Republic of Benin, whose sellers made it a Lagos street-food favourite."
   },
   {
     "id": "lc-019",
@@ -307,12 +307,12 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Amala?",
     "correct": "Yam flour",
     "options": [
+      "Rice",
+      "Maize",
       "Yam flour",
-      "Yam",
-      "Wheat",
-      "Cassava"
+      "Wheat"
     ],
-    "funFact": "Amala is a staple food native to the Yoruba people of South-western Nigeria."
+    "funFact": "Classic amala is made from yam flour (elubo), a Yoruba staple often eaten with ewedu and gbegiri. A lighter version, amala lafun, uses cassava flour."
   },
   {
     "id": "lc-022",
@@ -382,10 +382,10 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Puff Puff?",
     "correct": "Flour, sugar, yeast",
     "options": [
+      "Yam",
       "Flour, sugar, yeast",
-      "Wheat",
       "Cassava",
-      "Yam"
+      "Rice"
     ],
     "funFact": "Puff Puff is a traditional African snack made of fried dough."
   },
@@ -417,7 +417,7 @@ export const LAGOS_CULTURE_Q = [
       "Yam",
       "Wheat"
     ],
-    "funFact": "Ewa Agoyin was brought to Nigeria by Agoyin people from Benin Republic."
+    "funFact": "Ewa Agoyin takes its name from the Agoyin people, linked to the Republic of Benin, whose sellers made it a Lagos street-food favourite."
   },
   {
     "id": "lc-029",
@@ -457,12 +457,12 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Amala?",
     "correct": "Yam flour",
     "options": [
-      "Wheat",
+      "Rice",
+      "Maize",
       "Yam flour",
-      "Cassava",
-      "Yam"
+      "Wheat"
     ],
-    "funFact": "Amala is a staple food native to the Yoruba people of South-western Nigeria."
+    "funFact": "Classic amala is made from yam flour (elubo), a Yoruba staple often eaten with ewedu and gbegiri. A lighter version, amala lafun, uses cassava flour."
   },
   {
     "id": "lc-032",
@@ -532,10 +532,10 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Puff Puff?",
     "correct": "Flour, sugar, yeast",
     "options": [
-      "Flour, sugar, yeast",
-      "Wheat",
       "Yam",
-      "Cassava"
+      "Flour, sugar, yeast",
+      "Cassava",
+      "Rice"
     ],
     "funFact": "Puff Puff is a traditional African snack made of fried dough."
   },
@@ -567,7 +567,7 @@ export const LAGOS_CULTURE_Q = [
       "Cassava",
       "Wheat"
     ],
-    "funFact": "Ewa Agoyin was brought to Nigeria by Agoyin people from Benin Republic."
+    "funFact": "Ewa Agoyin takes its name from the Agoyin people, linked to the Republic of Benin, whose sellers made it a Lagos street-food favourite."
   },
   {
     "id": "lc-039",
@@ -607,12 +607,12 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Amala?",
     "correct": "Yam flour",
     "options": [
-      "Yam",
-      "Cassava",
+      "Rice",
+      "Maize",
       "Yam flour",
       "Wheat"
     ],
-    "funFact": "Amala is a staple food native to the Yoruba people of South-western Nigeria."
+    "funFact": "Classic amala is made from yam flour (elubo), a Yoruba staple often eaten with ewedu and gbegiri. A lighter version, amala lafun, uses cassava flour."
   },
   {
     "id": "lc-042",
@@ -682,10 +682,10 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Puff Puff?",
     "correct": "Flour, sugar, yeast",
     "options": [
-      "Cassava",
-      "Wheat",
       "Yam",
-      "Flour, sugar, yeast"
+      "Flour, sugar, yeast",
+      "Cassava",
+      "Rice"
     ],
     "funFact": "Puff Puff is a traditional African snack made of fried dough."
   },
@@ -717,7 +717,7 @@ export const LAGOS_CULTURE_Q = [
       "Cassava",
       "Yam"
     ],
-    "funFact": "Ewa Agoyin was brought to Nigeria by Agoyin people from Benin Republic."
+    "funFact": "Ewa Agoyin takes its name from the Agoyin people, linked to the Republic of Benin, whose sellers made it a Lagos street-food favourite."
   },
   {
     "id": "lc-049",
@@ -757,12 +757,12 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Amala?",
     "correct": "Yam flour",
     "options": [
+      "Rice",
+      "Maize",
       "Yam flour",
-      "Cassava",
-      "Wheat",
-      "Yam"
+      "Wheat"
     ],
-    "funFact": "Amala is a staple food native to the Yoruba people of South-western Nigeria."
+    "funFact": "Classic amala is made from yam flour (elubo), a Yoruba staple often eaten with ewedu and gbegiri. A lighter version, amala lafun, uses cassava flour."
   },
   {
     "id": "lc-052",
@@ -832,10 +832,10 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Puff Puff?",
     "correct": "Flour, sugar, yeast",
     "options": [
-      "Wheat",
+      "Yam",
       "Flour, sugar, yeast",
       "Cassava",
-      "Yam"
+      "Rice"
     ],
     "funFact": "Puff Puff is a traditional African snack made of fried dough."
   },
@@ -867,7 +867,7 @@ export const LAGOS_CULTURE_Q = [
       "Wheat",
       "Mashed beans and pepper sauce"
     ],
-    "funFact": "Ewa Agoyin was brought to Nigeria by Agoyin people from Benin Republic."
+    "funFact": "Ewa Agoyin takes its name from the Agoyin people, linked to the Republic of Benin, whose sellers made it a Lagos street-food favourite."
   },
   {
     "id": "lc-059",
@@ -907,12 +907,12 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Amala?",
     "correct": "Yam flour",
     "options": [
+      "Rice",
+      "Maize",
       "Yam flour",
-      "Yam",
-      "Wheat",
-      "Cassava"
+      "Wheat"
     ],
-    "funFact": "Amala is a staple food native to the Yoruba people of South-western Nigeria."
+    "funFact": "Classic amala is made from yam flour (elubo), a Yoruba staple often eaten with ewedu and gbegiri. A lighter version, amala lafun, uses cassava flour."
   },
   {
     "id": "lc-062",
@@ -982,10 +982,10 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Puff Puff?",
     "correct": "Flour, sugar, yeast",
     "options": [
-      "Wheat",
       "Yam",
       "Flour, sugar, yeast",
-      "Cassava"
+      "Cassava",
+      "Rice"
     ],
     "funFact": "Puff Puff is a traditional African snack made of fried dough."
   },
@@ -1017,7 +1017,7 @@ export const LAGOS_CULTURE_Q = [
       "Cassava",
       "Mashed beans and pepper sauce"
     ],
-    "funFact": "Ewa Agoyin was brought to Nigeria by Agoyin people from Benin Republic."
+    "funFact": "Ewa Agoyin takes its name from the Agoyin people, linked to the Republic of Benin, whose sellers made it a Lagos street-food favourite."
   },
   {
     "id": "lc-069",
@@ -1057,12 +1057,12 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Amala?",
     "correct": "Yam flour",
     "options": [
-      "Wheat",
+      "Rice",
+      "Maize",
       "Yam flour",
-      "Cassava",
-      "Yam"
+      "Wheat"
     ],
-    "funFact": "Amala is a staple food native to the Yoruba people of South-western Nigeria."
+    "funFact": "Classic amala is made from yam flour (elubo), a Yoruba staple often eaten with ewedu and gbegiri. A lighter version, amala lafun, uses cassava flour."
   },
   {
     "id": "lc-072",
@@ -1132,10 +1132,10 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Puff Puff?",
     "correct": "Flour, sugar, yeast",
     "options": [
-      "Cassava",
-      "Wheat",
       "Yam",
-      "Flour, sugar, yeast"
+      "Flour, sugar, yeast",
+      "Cassava",
+      "Rice"
     ],
     "funFact": "Puff Puff is a traditional African snack made of fried dough."
   },
@@ -1167,7 +1167,7 @@ export const LAGOS_CULTURE_Q = [
       "Wheat",
       "Yam"
     ],
-    "funFact": "Ewa Agoyin was brought to Nigeria by Agoyin people from Benin Republic."
+    "funFact": "Ewa Agoyin takes its name from the Agoyin people, linked to the Republic of Benin, whose sellers made it a Lagos street-food favourite."
   },
   {
     "id": "lc-079",
@@ -1207,12 +1207,12 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Amala?",
     "correct": "Yam flour",
     "options": [
-      "Cassava",
-      "Wheat",
-      "Yam",
-      "Yam flour"
+      "Rice",
+      "Maize",
+      "Yam flour",
+      "Wheat"
     ],
-    "funFact": "Amala is a staple food native to the Yoruba people of South-western Nigeria."
+    "funFact": "Classic amala is made from yam flour (elubo), a Yoruba staple often eaten with ewedu and gbegiri. A lighter version, amala lafun, uses cassava flour."
   },
   {
     "id": "lc-082",
@@ -1283,9 +1283,9 @@ export const LAGOS_CULTURE_Q = [
     "correct": "Flour, sugar, yeast",
     "options": [
       "Yam",
-      "Wheat",
+      "Flour, sugar, yeast",
       "Cassava",
-      "Flour, sugar, yeast"
+      "Rice"
     ],
     "funFact": "Puff Puff is a traditional African snack made of fried dough."
   },
@@ -1317,7 +1317,7 @@ export const LAGOS_CULTURE_Q = [
       "Cassava",
       "Yam"
     ],
-    "funFact": "Ewa Agoyin was brought to Nigeria by Agoyin people from Benin Republic."
+    "funFact": "Ewa Agoyin takes its name from the Agoyin people, linked to the Republic of Benin, whose sellers made it a Lagos street-food favourite."
   },
   {
     "id": "lc-089",
@@ -1357,12 +1357,12 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Amala?",
     "correct": "Yam flour",
     "options": [
-      "Cassava",
-      "Yam",
+      "Rice",
+      "Maize",
       "Yam flour",
       "Wheat"
     ],
-    "funFact": "Amala is a staple food native to the Yoruba people of South-western Nigeria."
+    "funFact": "Classic amala is made from yam flour (elubo), a Yoruba staple often eaten with ewedu and gbegiri. A lighter version, amala lafun, uses cassava flour."
   },
   {
     "id": "lc-092",
@@ -1432,10 +1432,10 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Puff Puff?",
     "correct": "Flour, sugar, yeast",
     "options": [
-      "Cassava",
+      "Yam",
       "Flour, sugar, yeast",
-      "Wheat",
-      "Yam"
+      "Cassava",
+      "Rice"
     ],
     "funFact": "Puff Puff is a traditional African snack made of fried dough."
   },
@@ -1467,7 +1467,7 @@ export const LAGOS_CULTURE_Q = [
       "Cassava",
       "Yam"
     ],
-    "funFact": "Ewa Agoyin was brought to Nigeria by Agoyin people from Benin Republic."
+    "funFact": "Ewa Agoyin takes its name from the Agoyin people, linked to the Republic of Benin, whose sellers made it a Lagos street-food favourite."
   },
   {
     "id": "lc-099",
@@ -1507,12 +1507,12 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Amala?",
     "correct": "Yam flour",
     "options": [
-      "Wheat",
-      "Cassava",
+      "Rice",
+      "Maize",
       "Yam flour",
-      "Yam"
+      "Wheat"
     ],
-    "funFact": "Amala is a staple food native to the Yoruba people of South-western Nigeria."
+    "funFact": "Classic amala is made from yam flour (elubo), a Yoruba staple often eaten with ewedu and gbegiri. A lighter version, amala lafun, uses cassava flour."
   },
   {
     "id": "lc-102",
@@ -1583,9 +1583,9 @@ export const LAGOS_CULTURE_Q = [
     "correct": "Flour, sugar, yeast",
     "options": [
       "Yam",
+      "Flour, sugar, yeast",
       "Cassava",
-      "Wheat",
-      "Flour, sugar, yeast"
+      "Rice"
     ],
     "funFact": "Puff Puff is a traditional African snack made of fried dough."
   },
@@ -1617,7 +1617,7 @@ export const LAGOS_CULTURE_Q = [
       "Mashed beans and pepper sauce",
       "Cassava"
     ],
-    "funFact": "Ewa Agoyin was brought to Nigeria by Agoyin people from Benin Republic."
+    "funFact": "Ewa Agoyin takes its name from the Agoyin people, linked to the Republic of Benin, whose sellers made it a Lagos street-food favourite."
   },
   {
     "id": "lc-109",
@@ -1657,12 +1657,12 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Amala?",
     "correct": "Yam flour",
     "options": [
-      "Wheat",
-      "Cassava",
-      "Yam",
-      "Yam flour"
+      "Rice",
+      "Maize",
+      "Yam flour",
+      "Wheat"
     ],
-    "funFact": "Amala is a staple food native to the Yoruba people of South-western Nigeria."
+    "funFact": "Classic amala is made from yam flour (elubo), a Yoruba staple often eaten with ewedu and gbegiri. A lighter version, amala lafun, uses cassava flour."
   },
   {
     "id": "lc-112",
@@ -1732,10 +1732,10 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Puff Puff?",
     "correct": "Flour, sugar, yeast",
     "options": [
-      "Cassava",
-      "Wheat",
       "Yam",
-      "Flour, sugar, yeast"
+      "Flour, sugar, yeast",
+      "Cassava",
+      "Rice"
     ],
     "funFact": "Puff Puff is a traditional African snack made of fried dough."
   },
@@ -1767,7 +1767,7 @@ export const LAGOS_CULTURE_Q = [
       "Wheat",
       "Cassava"
     ],
-    "funFact": "Ewa Agoyin was brought to Nigeria by Agoyin people from Benin Republic."
+    "funFact": "Ewa Agoyin takes its name from the Agoyin people, linked to the Republic of Benin, whose sellers made it a Lagos street-food favourite."
   },
   {
     "id": "lc-119",
@@ -1807,12 +1807,12 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Amala?",
     "correct": "Yam flour",
     "options": [
-      "Yam",
-      "Cassava",
-      "Wheat",
-      "Yam flour"
+      "Rice",
+      "Maize",
+      "Yam flour",
+      "Wheat"
     ],
-    "funFact": "Amala is a staple food native to the Yoruba people of South-western Nigeria."
+    "funFact": "Classic amala is made from yam flour (elubo), a Yoruba staple often eaten with ewedu and gbegiri. A lighter version, amala lafun, uses cassava flour."
   },
   {
     "id": "lc-122",
@@ -1882,10 +1882,10 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Puff Puff?",
     "correct": "Flour, sugar, yeast",
     "options": [
-      "Wheat",
-      "Flour, sugar, yeast",
       "Yam",
-      "Cassava"
+      "Flour, sugar, yeast",
+      "Cassava",
+      "Rice"
     ],
     "funFact": "Puff Puff is a traditional African snack made of fried dough."
   },
@@ -1917,7 +1917,7 @@ export const LAGOS_CULTURE_Q = [
       "Yam",
       "Mashed beans and pepper sauce"
     ],
-    "funFact": "Ewa Agoyin was brought to Nigeria by Agoyin people from Benin Republic."
+    "funFact": "Ewa Agoyin takes its name from the Agoyin people, linked to the Republic of Benin, whose sellers made it a Lagos street-food favourite."
   },
   {
     "id": "lc-129",
@@ -1957,12 +1957,12 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Amala?",
     "correct": "Yam flour",
     "options": [
-      "Cassava",
-      "Wheat",
-      "Yam",
-      "Yam flour"
+      "Rice",
+      "Maize",
+      "Yam flour",
+      "Wheat"
     ],
-    "funFact": "Amala is a staple food native to the Yoruba people of South-western Nigeria."
+    "funFact": "Classic amala is made from yam flour (elubo), a Yoruba staple often eaten with ewedu and gbegiri. A lighter version, amala lafun, uses cassava flour."
   },
   {
     "id": "lc-132",
@@ -2032,10 +2032,10 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Puff Puff?",
     "correct": "Flour, sugar, yeast",
     "options": [
-      "Wheat",
-      "Cassava",
+      "Yam",
       "Flour, sugar, yeast",
-      "Yam"
+      "Cassava",
+      "Rice"
     ],
     "funFact": "Puff Puff is a traditional African snack made of fried dough."
   },
@@ -2067,7 +2067,7 @@ export const LAGOS_CULTURE_Q = [
       "Cassava",
       "Mashed beans and pepper sauce"
     ],
-    "funFact": "Ewa Agoyin was brought to Nigeria by Agoyin people from Benin Republic."
+    "funFact": "Ewa Agoyin takes its name from the Agoyin people, linked to the Republic of Benin, whose sellers made it a Lagos street-food favourite."
   },
   {
     "id": "lc-139",
@@ -2107,12 +2107,12 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Amala?",
     "correct": "Yam flour",
     "options": [
-      "Wheat",
-      "Yam",
-      "Cassava",
-      "Yam flour"
+      "Rice",
+      "Maize",
+      "Yam flour",
+      "Wheat"
     ],
-    "funFact": "Amala is a staple food native to the Yoruba people of South-western Nigeria."
+    "funFact": "Classic amala is made from yam flour (elubo), a Yoruba staple often eaten with ewedu and gbegiri. A lighter version, amala lafun, uses cassava flour."
   },
   {
     "id": "lc-142",
@@ -2182,10 +2182,10 @@ export const LAGOS_CULTURE_Q = [
     "question": "What is the main ingredient of Puff Puff?",
     "correct": "Flour, sugar, yeast",
     "options": [
-      "Wheat",
       "Yam",
       "Flour, sugar, yeast",
-      "Cassava"
+      "Cassava",
+      "Rice"
     ],
     "funFact": "Puff Puff is a traditional African snack made of fried dough."
   },
@@ -2217,7 +2217,7 @@ export const LAGOS_CULTURE_Q = [
       "Yam",
       "Cassava"
     ],
-    "funFact": "Ewa Agoyin was brought to Nigeria by Agoyin people from Benin Republic."
+    "funFact": "Ewa Agoyin takes its name from the Agoyin people, linked to the Republic of Benin, whose sellers made it a Lagos street-food favourite."
   },
   {
     "id": "lc-149",
@@ -4542,7 +4542,7 @@ export const LAGOS_CULTURE_Q = [
       "Bus Rapid Transit",
       "Basic Route Transit"
     ],
-    "funFact": "The Lagos BRT system was the first in Africa."
+    "funFact": "Lagos launched its BRT in 2008, often described as the first bus rapid transit system in sub-Saharan Africa."
   },
   {
     "id": "lc-304",
@@ -4572,7 +4572,7 @@ export const LAGOS_CULTURE_Q = [
       "Bicycle",
       "Bus"
     ],
-    "funFact": "Named after Buba Marwa, a former military governor of Lagos who introduced them."
+    "funFact": "Named after Buba Marwa, the military administrator of Lagos State in the late 1990s, who introduced them."
   },
   {
     "id": "lc-306",
@@ -4617,7 +4617,7 @@ export const LAGOS_CULTURE_Q = [
       "Bus Rapid Transit",
       "Bus Road Transport"
     ],
-    "funFact": "The Lagos BRT system was the first in Africa."
+    "funFact": "Lagos launched its BRT in 2008, often described as the first bus rapid transit system in sub-Saharan Africa."
   },
   {
     "id": "lc-309",
@@ -4647,7 +4647,7 @@ export const LAGOS_CULTURE_Q = [
       "Bus",
       "Bicycle"
     ],
-    "funFact": "Named after Buba Marwa, a former military governor of Lagos who introduced them."
+    "funFact": "Named after Buba Marwa, the military administrator of Lagos State in the late 1990s, who introduced them."
   },
   {
     "id": "lc-311",
@@ -4692,7 +4692,7 @@ export const LAGOS_CULTURE_Q = [
       "Basic Route Transit",
       "Bus Rapid Transit"
     ],
-    "funFact": "The Lagos BRT system was the first in Africa."
+    "funFact": "Lagos launched its BRT in 2008, often described as the first bus rapid transit system in sub-Saharan Africa."
   },
   {
     "id": "lc-314",
@@ -4722,7 +4722,7 @@ export const LAGOS_CULTURE_Q = [
       "Ferry",
       "Bus"
     ],
-    "funFact": "Named after Buba Marwa, a former military governor of Lagos who introduced them."
+    "funFact": "Named after Buba Marwa, the military administrator of Lagos State in the late 1990s, who introduced them."
   },
   {
     "id": "lc-316",
@@ -4767,7 +4767,7 @@ export const LAGOS_CULTURE_Q = [
       "Basic Route Transit",
       "Bus Rapid Transit"
     ],
-    "funFact": "The Lagos BRT system was the first in Africa."
+    "funFact": "Lagos launched its BRT in 2008, often described as the first bus rapid transit system in sub-Saharan Africa."
   },
   {
     "id": "lc-319",
@@ -4797,7 +4797,7 @@ export const LAGOS_CULTURE_Q = [
       "Bicycle",
       "Bus"
     ],
-    "funFact": "Named after Buba Marwa, a former military governor of Lagos who introduced them."
+    "funFact": "Named after Buba Marwa, the military administrator of Lagos State in the late 1990s, who introduced them."
   },
   {
     "id": "lc-321",
@@ -4842,7 +4842,7 @@ export const LAGOS_CULTURE_Q = [
       "Bus Rapid Transit",
       "Big Red Trucks"
     ],
-    "funFact": "The Lagos BRT system was the first in Africa."
+    "funFact": "Lagos launched its BRT in 2008, often described as the first bus rapid transit system in sub-Saharan Africa."
   },
   {
     "id": "lc-324",
@@ -4872,7 +4872,7 @@ export const LAGOS_CULTURE_Q = [
       "Bicycle",
       "Bus"
     ],
-    "funFact": "Named after Buba Marwa, a former military governor of Lagos who introduced them."
+    "funFact": "Named after Buba Marwa, the military administrator of Lagos State in the late 1990s, who introduced them."
   },
   {
     "id": "lc-326",
@@ -4917,7 +4917,7 @@ export const LAGOS_CULTURE_Q = [
       "Basic Route Transit",
       "Bus Rapid Transit"
     ],
-    "funFact": "The Lagos BRT system was the first in Africa."
+    "funFact": "Lagos launched its BRT in 2008, often described as the first bus rapid transit system in sub-Saharan Africa."
   },
   {
     "id": "lc-329",
@@ -4947,7 +4947,7 @@ export const LAGOS_CULTURE_Q = [
       "Commercial tricycle",
       "Ferry"
     ],
-    "funFact": "Named after Buba Marwa, a former military governor of Lagos who introduced them."
+    "funFact": "Named after Buba Marwa, the military administrator of Lagos State in the late 1990s, who introduced them."
   },
   {
     "id": "lc-331",
@@ -4992,7 +4992,7 @@ export const LAGOS_CULTURE_Q = [
       "Big Red Trucks",
       "Bus Road Transport"
     ],
-    "funFact": "The Lagos BRT system was the first in Africa."
+    "funFact": "Lagos launched its BRT in 2008, often described as the first bus rapid transit system in sub-Saharan Africa."
   },
   {
     "id": "lc-334",
@@ -5022,7 +5022,7 @@ export const LAGOS_CULTURE_Q = [
       "Ferry",
       "Bus"
     ],
-    "funFact": "Named after Buba Marwa, a former military governor of Lagos who introduced them."
+    "funFact": "Named after Buba Marwa, the military administrator of Lagos State in the late 1990s, who introduced them."
   },
   {
     "id": "lc-336",
@@ -5067,7 +5067,7 @@ export const LAGOS_CULTURE_Q = [
       "Bus Rapid Transit",
       "Basic Route Transit"
     ],
-    "funFact": "The Lagos BRT system was the first in Africa."
+    "funFact": "Lagos launched its BRT in 2008, often described as the first bus rapid transit system in sub-Saharan Africa."
   },
   {
     "id": "lc-339",
@@ -5097,7 +5097,7 @@ export const LAGOS_CULTURE_Q = [
       "Commercial tricycle",
       "Bicycle"
     ],
-    "funFact": "Named after Buba Marwa, a former military governor of Lagos who introduced them."
+    "funFact": "Named after Buba Marwa, the military administrator of Lagos State in the late 1990s, who introduced them."
   },
   {
     "id": "lc-341",
@@ -5142,7 +5142,7 @@ export const LAGOS_CULTURE_Q = [
       "Big Red Trucks",
       "Bus Road Transport"
     ],
-    "funFact": "The Lagos BRT system was the first in Africa."
+    "funFact": "Lagos launched its BRT in 2008, often described as the first bus rapid transit system in sub-Saharan Africa."
   },
   {
     "id": "lc-344",
@@ -5172,7 +5172,7 @@ export const LAGOS_CULTURE_Q = [
       "Bicycle",
       "Bus"
     ],
-    "funFact": "Named after Buba Marwa, a former military governor of Lagos who introduced them."
+    "funFact": "Named after Buba Marwa, the military administrator of Lagos State in the late 1990s, who introduced them."
   },
   {
     "id": "lc-346",
@@ -5217,7 +5217,7 @@ export const LAGOS_CULTURE_Q = [
       "Bus Road Transport",
       "Big Red Trucks"
     ],
-    "funFact": "The Lagos BRT system was the first in Africa."
+    "funFact": "Lagos launched its BRT in 2008, often described as the first bus rapid transit system in sub-Saharan Africa."
   },
   {
     "id": "lc-349",
@@ -5247,7 +5247,7 @@ export const LAGOS_CULTURE_Q = [
       "Commercial tricycle",
       "Bicycle"
     ],
-    "funFact": "Named after Buba Marwa, a former military governor of Lagos who introduced them."
+    "funFact": "Named after Buba Marwa, the military administrator of Lagos State in the late 1990s, who introduced them."
   },
   {
     "id": "lc-351",
@@ -5292,7 +5292,7 @@ export const LAGOS_CULTURE_Q = [
       "Basic Route Transit",
       "Bus Rapid Transit"
     ],
-    "funFact": "The Lagos BRT system was the first in Africa."
+    "funFact": "Lagos launched its BRT in 2008, often described as the first bus rapid transit system in sub-Saharan Africa."
   },
   {
     "id": "lc-354",
@@ -5322,7 +5322,7 @@ export const LAGOS_CULTURE_Q = [
       "Commercial tricycle",
       "Ferry"
     ],
-    "funFact": "Named after Buba Marwa, a former military governor of Lagos who introduced them."
+    "funFact": "Named after Buba Marwa, the military administrator of Lagos State in the late 1990s, who introduced them."
   },
   {
     "id": "lc-356",
@@ -5367,7 +5367,7 @@ export const LAGOS_CULTURE_Q = [
       "Basic Route Transit",
       "Big Red Trucks"
     ],
-    "funFact": "The Lagos BRT system was the first in Africa."
+    "funFact": "Lagos launched its BRT in 2008, often described as the first bus rapid transit system in sub-Saharan Africa."
   },
   {
     "id": "lc-359",
@@ -5397,7 +5397,7 @@ export const LAGOS_CULTURE_Q = [
       "Ferry",
       "Bus"
     ],
-    "funFact": "Named after Buba Marwa, a former military governor of Lagos who introduced them."
+    "funFact": "Named after Buba Marwa, the military administrator of Lagos State in the late 1990s, who introduced them."
   },
   {
     "id": "lc-361",
@@ -5442,7 +5442,7 @@ export const LAGOS_CULTURE_Q = [
       "Big Red Trucks",
       "Basic Route Transit"
     ],
-    "funFact": "The Lagos BRT system was the first in Africa."
+    "funFact": "Lagos launched its BRT in 2008, often described as the first bus rapid transit system in sub-Saharan Africa."
   },
   {
     "id": "lc-364",
@@ -5472,7 +5472,7 @@ export const LAGOS_CULTURE_Q = [
       "Ferry",
       "Commercial tricycle"
     ],
-    "funFact": "Named after Buba Marwa, a former military governor of Lagos who introduced them."
+    "funFact": "Named after Buba Marwa, the military administrator of Lagos State in the late 1990s, who introduced them."
   },
   {
     "id": "lc-366",
@@ -5517,7 +5517,7 @@ export const LAGOS_CULTURE_Q = [
       "Bus Road Transport",
       "Big Red Trucks"
     ],
-    "funFact": "The Lagos BRT system was the first in Africa."
+    "funFact": "Lagos launched its BRT in 2008, often described as the first bus rapid transit system in sub-Saharan Africa."
   },
   {
     "id": "lc-369",
@@ -5547,7 +5547,7 @@ export const LAGOS_CULTURE_Q = [
       "Bicycle",
       "Commercial tricycle"
     ],
-    "funFact": "Named after Buba Marwa, a former military governor of Lagos who introduced them."
+    "funFact": "Named after Buba Marwa, the military administrator of Lagos State in the late 1990s, who introduced them."
   },
   {
     "id": "lc-371",
@@ -5592,7 +5592,7 @@ export const LAGOS_CULTURE_Q = [
       "Basic Route Transit",
       "Bus Road Transport"
     ],
-    "funFact": "The Lagos BRT system was the first in Africa."
+    "funFact": "Lagos launched its BRT in 2008, often described as the first bus rapid transit system in sub-Saharan Africa."
   },
   {
     "id": "lc-374",
@@ -5622,7 +5622,7 @@ export const LAGOS_CULTURE_Q = [
       "Bus",
       "Commercial tricycle"
     ],
-    "funFact": "Named after Buba Marwa, a former military governor of Lagos who introduced them."
+    "funFact": "Named after Buba Marwa, the military administrator of Lagos State in the late 1990s, who introduced them."
   },
   {
     "id": "lc-376",
@@ -5667,7 +5667,7 @@ export const LAGOS_CULTURE_Q = [
       "Big Red Trucks",
       "Bus Road Transport"
     ],
-    "funFact": "The Lagos BRT system was the first in Africa."
+    "funFact": "Lagos launched its BRT in 2008, often described as the first bus rapid transit system in sub-Saharan Africa."
   },
   {
     "id": "lc-379",
@@ -5697,7 +5697,7 @@ export const LAGOS_CULTURE_Q = [
       "Ferry",
       "Bicycle"
     ],
-    "funFact": "Named after Buba Marwa, a former military governor of Lagos who introduced them."
+    "funFact": "Named after Buba Marwa, the military administrator of Lagos State in the late 1990s, who introduced them."
   },
   {
     "id": "lc-381",
@@ -5742,7 +5742,7 @@ export const LAGOS_CULTURE_Q = [
       "Bus Rapid Transit",
       "Big Red Trucks"
     ],
-    "funFact": "The Lagos BRT system was the first in Africa."
+    "funFact": "Lagos launched its BRT in 2008, often described as the first bus rapid transit system in sub-Saharan Africa."
   },
   {
     "id": "lc-384",
@@ -5772,7 +5772,7 @@ export const LAGOS_CULTURE_Q = [
       "Ferry",
       "Bus"
     ],
-    "funFact": "Named after Buba Marwa, a former military governor of Lagos who introduced them."
+    "funFact": "Named after Buba Marwa, the military administrator of Lagos State in the late 1990s, who introduced them."
   },
   {
     "id": "lc-386",
@@ -5817,7 +5817,7 @@ export const LAGOS_CULTURE_Q = [
       "Bus Road Transport",
       "Basic Route Transit"
     ],
-    "funFact": "The Lagos BRT system was the first in Africa."
+    "funFact": "Lagos launched its BRT in 2008, often described as the first bus rapid transit system in sub-Saharan Africa."
   },
   {
     "id": "lc-389",
@@ -5847,7 +5847,7 @@ export const LAGOS_CULTURE_Q = [
       "Commercial tricycle",
       "Bicycle"
     ],
-    "funFact": "Named after Buba Marwa, a former military governor of Lagos who introduced them."
+    "funFact": "Named after Buba Marwa, the military administrator of Lagos State in the late 1990s, who introduced them."
   },
   {
     "id": "lc-391",
@@ -5892,7 +5892,7 @@ export const LAGOS_CULTURE_Q = [
       "Bus Rapid Transit",
       "Big Red Trucks"
     ],
-    "funFact": "The Lagos BRT system was the first in Africa."
+    "funFact": "Lagos launched its BRT in 2008, often described as the first bus rapid transit system in sub-Saharan Africa."
   },
   {
     "id": "lc-394",
@@ -5922,7 +5922,7 @@ export const LAGOS_CULTURE_Q = [
       "Bus",
       "Bicycle"
     ],
-    "funFact": "Named after Buba Marwa, a former military governor of Lagos who introduced them."
+    "funFact": "Named after Buba Marwa, the military administrator of Lagos State in the late 1990s, who introduced them."
   },
   {
     "id": "lc-396",
@@ -5967,7 +5967,7 @@ export const LAGOS_CULTURE_Q = [
       "Big Red Trucks",
       "Basic Route Transit"
     ],
-    "funFact": "The Lagos BRT system was the first in Africa."
+    "funFact": "Lagos launched its BRT in 2008, often described as the first bus rapid transit system in sub-Saharan Africa."
   },
   {
     "id": "lc-399",
@@ -5997,7 +5997,7 @@ export const LAGOS_CULTURE_Q = [
       "Bus",
       "Bicycle"
     ],
-    "funFact": "Named after Buba Marwa, a former military governor of Lagos who introduced them."
+    "funFact": "Named after Buba Marwa, the military administrator of Lagos State in the late 1990s, who introduced them."
   },
   {
     "id": "lc-401",
@@ -6019,15 +6019,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "National Theatre",
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "Eko Hotel",
       "Tafawa Balewa Square"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-403",
@@ -6064,15 +6064,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "Tafawa Balewa Square",
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "Eko Hotel",
       "National Theatre"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-406",
@@ -6109,15 +6109,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "National Theatre",
       "Eko Hotel",
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "Tafawa Balewa Square"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-409",
@@ -6154,15 +6154,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "National Theatre",
       "Tafawa Balewa Square",
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "Eko Hotel"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-412",
@@ -6199,15 +6199,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "Eko Hotel",
       "Tafawa Balewa Square",
       "National Theatre",
-      "New Afrika Shrine"
+      "The Afrika Shrine"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-415",
@@ -6244,15 +6244,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "Eko Hotel",
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "Tafawa Balewa Square",
       "National Theatre"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-418",
@@ -6289,15 +6289,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "Tafawa Balewa Square",
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "Eko Hotel",
       "National Theatre"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-421",
@@ -6334,15 +6334,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "Tafawa Balewa Square",
       "Eko Hotel",
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "National Theatre"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-424",
@@ -6379,15 +6379,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "Eko Hotel",
       "National Theatre",
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "Tafawa Balewa Square"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-427",
@@ -6424,15 +6424,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "Eko Hotel",
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "Tafawa Balewa Square",
       "National Theatre"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-430",
@@ -6469,15 +6469,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "Eko Hotel",
       "National Theatre",
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "Tafawa Balewa Square"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-433",
@@ -6514,15 +6514,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "Tafawa Balewa Square",
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "National Theatre",
       "Eko Hotel"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-436",
@@ -6559,15 +6559,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "National Theatre",
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "Eko Hotel",
       "Tafawa Balewa Square"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-439",
@@ -6604,15 +6604,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "Eko Hotel",
       "National Theatre",
       "Tafawa Balewa Square",
-      "New Afrika Shrine"
+      "The Afrika Shrine"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-442",
@@ -6649,15 +6649,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "Eko Hotel",
       "Tafawa Balewa Square",
       "National Theatre",
-      "New Afrika Shrine"
+      "The Afrika Shrine"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-445",
@@ -6694,15 +6694,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "National Theatre",
       "Eko Hotel",
       "Tafawa Balewa Square",
-      "New Afrika Shrine"
+      "The Afrika Shrine"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-448",
@@ -6739,15 +6739,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "Eko Hotel",
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "Tafawa Balewa Square",
       "National Theatre"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-451",
@@ -6784,15 +6784,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "Tafawa Balewa Square",
       "National Theatre",
       "Eko Hotel"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-454",
@@ -6829,15 +6829,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "Tafawa Balewa Square",
       "Eko Hotel",
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "National Theatre"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-457",
@@ -6874,15 +6874,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "National Theatre",
       "Tafawa Balewa Square",
       "Eko Hotel",
-      "New Afrika Shrine"
+      "The Afrika Shrine"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-460",
@@ -6919,15 +6919,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "Eko Hotel",
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "Tafawa Balewa Square",
       "National Theatre"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-463",
@@ -6964,15 +6964,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "National Theatre",
       "Eko Hotel",
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "Tafawa Balewa Square"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-466",
@@ -7009,15 +7009,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "Tafawa Balewa Square",
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "Eko Hotel",
       "National Theatre"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-469",
@@ -7054,15 +7054,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "Tafawa Balewa Square",
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "Eko Hotel",
       "National Theatre"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-472",
@@ -7099,15 +7099,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "Eko Hotel",
       "Tafawa Balewa Square",
       "National Theatre"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-475",
@@ -7144,15 +7144,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "National Theatre",
       "Tafawa Balewa Square",
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "Eko Hotel"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-478",
@@ -7189,15 +7189,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "Tafawa Balewa Square",
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "Eko Hotel",
       "National Theatre"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-481",
@@ -7234,15 +7234,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "National Theatre",
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "Tafawa Balewa Square",
       "Eko Hotel"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-484",
@@ -7279,15 +7279,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "National Theatre",
       "Tafawa Balewa Square",
       "Eko Hotel",
-      "New Afrika Shrine"
+      "The Afrika Shrine"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-487",
@@ -7324,15 +7324,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "Eko Hotel",
       "National Theatre",
       "Tafawa Balewa Square"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-490",
@@ -7369,15 +7369,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "Eko Hotel",
       "Tafawa Balewa Square",
       "National Theatre",
-      "New Afrika Shrine"
+      "The Afrika Shrine"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-493",
@@ -7414,15 +7414,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "Tafawa Balewa Square",
       "Eko Hotel",
       "National Theatre",
-      "New Afrika Shrine"
+      "The Afrika Shrine"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-496",
@@ -7459,15 +7459,15 @@ export const LAGOS_CULTURE_Q = [
     "type": "trivia",
     "category": "entertainment",
     "difficulty": "easy",
-    "question": "Which Lagos venue is famous for Fela Kuti performances?",
-    "correct": "New Afrika Shrine",
+    "question": "At which Lagos venue did Fela Kuti famously perform?",
+    "correct": "The Afrika Shrine",
     "options": [
       "National Theatre",
       "Tafawa Balewa Square",
-      "New Afrika Shrine",
+      "The Afrika Shrine",
       "Eko Hotel"
     ],
-    "funFact": "The original Shrine was destroyed in 1977."
+    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-499",

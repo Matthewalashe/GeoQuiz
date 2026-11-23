@@ -1,6 +1,8 @@
 import PlaceTile from './PlaceTile.jsx'
 import { searchUsers } from '../lib/messaging.js';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
+// a question about what was searched for (carries the question bank, so loaded on demand)
+const FastFact = lazy(() => import('./FastFact.jsx'));
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { isLive } from '../lib/plans.js'
 import { groupsOf, searchText, matches } from '../lib/categories.js'
@@ -29,6 +31,8 @@ export default function Search() {
   
   const [query, setQuery] = useState(initialQuery);
   const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => { supabase?.auth.getSession().then(({ data }) => setSignedIn(!!data?.session?.user?.id)) }, []);
   const [activeTab, setActiveTab] = useState('all');
   const [loading, setLoading] = useState(false);
   
@@ -202,6 +206,7 @@ export default function Search() {
 
       {/* ─── Content ─── */}
       <div className="srch-body">
+        {debouncedQuery && <Suspense fallback={null}><FastFact query={debouncedQuery} signedIn={signedIn} /></Suspense>}
 
         {/* Loading */}
         {loading && (
