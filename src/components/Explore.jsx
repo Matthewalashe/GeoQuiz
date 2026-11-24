@@ -83,7 +83,12 @@ export default function Explore() {
 
   // from Home's planner: /explore?near=1 opens sorted by distance
   useEffect(() => {
-    if (params.get('near') === '1') toggleNearMe()
+    if (params.get('near') !== '1' || !navigator.geolocation) return
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { setUserLoc({ lat: pos.coords.latitude, lng: pos.coords.longitude }); setNearMe(true); trackFeature('explore.near_me') },
+      (err) => setLocError(err.code === 1 ? 'Location is blocked. Allow it in your browser settings to sort by distance.' : 'Could not find your location. Try again.'),
+      { enableHighAccuracy: true, timeout: 10000 },
+    )
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const { filtered, near } = useMemo(() => {

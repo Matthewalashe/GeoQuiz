@@ -33,7 +33,7 @@ import BirthdayHome from './Birthday.jsx'
  */
 const DEFAULT_FEATURED = [
   { title: 'Discover Lagos', subtitle: 'Places, food and hidden gems', cta: 'Explore', link: '/explore', img: '/images/sites/nike-art_image_1.jpg' },
-  { title: 'Open a shop', subtitle: 'Get found, chat and get paid', cta: 'Get started', link: '/list-your-business', img: '/images/sites/bungalow-ikoyi_image_1.jpg' },
+  { title: 'Open a shop', subtitle: 'Get found, chat and get paid', cta: 'Get started', link: '/list-your-business', img: '/images/sites/balogun-market_image_1.jpg' },
 ]
 
 
@@ -206,9 +206,11 @@ function HomeHero({ slides }) {
     navigate(ask ? ask.go(item.to, ans[item.ask]) : item.to)
   }
   const swipe = {
-    onTouchStart: (e) => { touch.current = e.touches[0].clientX },
+    // a swipe from the screen edge is the menu, not the slideshow
+    onTouchStart: (e) => { touch.current = e.touches[0].clientX < 24 ? null : e.touches[0].clientX },
     onTouchEnd: (e) => {
-      const dx = e.changedTouches[0].clientX - (touch.current ?? 0)
+      if (touch.current == null) return
+      const dx = e.changedTouches[0].clientX - touch.current
       if (n > 1 && Math.abs(dx) > 40) setI((x) => (x + (dx < 0 ? 1 : n - 1)) % n)
       touch.current = null
     },
@@ -217,7 +219,7 @@ function HomeHero({ slides }) {
 
   return (
     <div className="ho-hero-wrap">
-      <header className="ho-hero" {...swipe}>
+      <header className="ho-hero" {...swipe} data-no-swipe>
         {slides?.map((x, k) => (
           <img key={k} src={img(x.img, 1600)} alt="" className={k === i % n ? 'on' : ''}
             loading={k === 0 ? 'eager' : 'lazy'} fetchPriority={k === 0 ? 'high' : 'auto'} onError={hide} />

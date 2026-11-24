@@ -34,7 +34,7 @@ export function FullscreenViewer({ images, startIndex, onClose }) {
 
   return (
     <div className="fs-viewer-overlay" onClick={onClose}
-      onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+      onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd} data-no-swipe>
       <button className="fs-viewer-close" onClick={onClose}>
         <DismissRegular fontSize={24} />
       </button>
@@ -85,7 +85,7 @@ export default function PhotoGallery({ photos, name, onPhotoClick }) {
   }
 
   return (
-    <div className="ld-gallery" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+    <div className="ld-gallery" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd} data-no-swipe>
       <div className="ld-gallery-track" ref={trackRef} style={{ transform: `translateX(-${idx * 100}%)` }}>
         {images.map((src, i) => (
           <div className="ld-gallery-slide" key={i} onClick={() => onPhotoClick && onPhotoClick(i)}

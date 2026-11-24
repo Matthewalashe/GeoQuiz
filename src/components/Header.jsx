@@ -158,15 +158,21 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
   useEffect(() => {
     if (!(navigator.maxTouchPoints > 0 || 'ontouchstart' in window)) return undefined
     let start = null
+    let frame = 0
     const drawer = () => drawerRef.current
-    const width = () => drawer()?.getBoundingClientRect().width || 300
+    // measured once when a drag begins (reading it on every move made the browser re-lay the page)
+    let w = 300
     const paint = (offset) => {
-      const d = drawer(), o = overlayRef.current
-      if (!d || !o) return
-      d.style.transform = `translateX(${offset}px)`
-      o.style.opacity = String(Math.max(0, Math.min(1, 1 + offset / width())))
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const d = drawer(), o = overlayRef.current
+        if (!d || !o) return
+        d.style.transform = `translate3d(${offset}px, 0, 0)`
+        o.style.opacity = String(Math.max(0, Math.min(1, 1 + offset / w)))
+      })
     }
     const settle = (open) => {
+      cancelAnimationFrame(frame)
       const d = drawer(), o = overlayRef.current
       if (!d || !o) return
       const ease = 'cubic-bezier(0.22, 0.8, 0.25, 1)'
@@ -179,7 +185,7 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
       if (e.touches.length !== 1 || document.querySelector('[aria-modal="true"]:not(.menu-drawer)')) { start = null; return }
       const t = e.touches[0]
       const edge = t.clientX < 24
-      start = { x: t.clientX, y: t.clientY, edge, blocked: !edge && !menuOpen ? scrollsSideways(t.clientX, t.clientY) : null, dragging: false, lastX: t.clientX, lastT: e.timeStamp, v: 0 }
+      start = { x: t.clientX, y: t.clientY, edge, blocked: !edge && !menuOpen ? scrollsSideways(t.clientX, t.clientY) : null, dragging: false, lastX: t.clientX, lastT: e.timeStamp, v: 0, trail: [] }
       // keep Safari's edge swipe from going back a page: the menu opens instead
       if (edge && !menuOpen) e.preventDefault()
     }
@@ -202,19 +208,22 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
         start.dragging = true
         start.x = t.clientX // the drawer moves from here, so it never jumps
         const d = drawer(), o = overlayRef.current
-        if (d && o) { d.style.transition = 'none'; o.style.transition = 'none'; d.style.visibility = 'visible'; o.style.visibility = 'visible' }
+        if (d && o) { w = d.offsetWidth || 300; d.style.transition = 'none'; o.style.transition = 'none'; d.style.visibility = 'visible'; o.style.visibility = 'visible' }
       }
       if (e.cancelable) e.preventDefault() // a sideways drag is ours: not Back or Forward
-      const w = width()
       const dragged = t.clientX - start.x
       paint(menuOpen ? Math.max(-w, Math.min(0, dragged)) : Math.max(-w, Math.min(0, dragged - w)))
-      const dt = e.timeStamp - start.lastT
-      if (dt > 0) start.v = (t.clientX - start.lastX) / dt
+      // speed over the last ~100 ms, so one jittery sample can't decide a flick
+      start.trail.push([e.timeStamp, t.clientX])
+      while (start.trail.length > 2 && e.timeStamp - start.trail[0][0] > 100) start.trail.shift()
+      const [t0, x0] = start.trail[0]
+      start.v = e.timeStamp > t0 ? (t.clientX - x0) / (e.timeStamp - t0) : 0
       start.lastX = t.clientX; start.lastT = e.timeStamp
     }
     const up = () => {
       if (start?.dragging) {
-        const w = width()
+        // a finger that stopped before lifting isn't a flick
+        if (performance.now() - start.lastT > 80) start.v = 0
         const dragged = start.lastX - start.x
         const offset = menuOpen ? Math.min(0, dragged) : Math.min(0, dragged - w)
         // a flick decides by direction; a slow drag by how far it got
