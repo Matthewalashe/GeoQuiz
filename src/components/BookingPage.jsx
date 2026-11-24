@@ -191,7 +191,7 @@ export default function BookingPage() {
           <label className="er-q"><span>Anything to share before the meeting?</span><textarea rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional" /></label>
           {error && <p className="er-err" role="alert">{error}</p>}
           <button className="ui-btn ui-btn--primary bk-go" disabled={saving}>{saving ? (page.pay_online && page.price > 0 ? 'Waiting for payment…' : 'Booking…') : page.pay_online && page.price > 0 ? `Pay ${naira(page.price)} and book` : 'Confirm booking'}</button>
-          {page.pay_online && page.price > 0 && <small className="bk-fine">Card, transfer or USSD, by Flutterwave. Your time is held while you pay.</small>}
+          {page.pay_online && page.price > 0 && <small className="bk-fine">Secure payment by card, transfer or USSD. Your time is held while you pay.</small>}
           {!me && <p className="bk-fine">Have an account? <Link to={`/auth?redirect=${encodeURIComponent(`/book/${page.slug}`)}`}>Sign in</Link> to get reminders on your phone.</p>}
         </form>
       )}

@@ -565,7 +565,7 @@ export default function CreateEvent() {
               <div className="ce-cards">
                 <button type="button" className={`ce-card ${form.payMode === 'wanda' ? 'on' : ''}`} disabled={!sales.enabled} onClick={() => update('payMode', 'wanda')}>
                   <b>On Wanda</b>
-                  <small>{sales.enabled ? `Card, transfer or USSD by Flutterwave. Paid into your bank; Wanda keeps ${sales.commission}%.` : 'Coming soon: card and transfer payments.'}</small>
+                  <small>{sales.enabled ? `Card, transfer or USSD, paid straight into your bank; Wanda keeps ${sales.commission}%.` : 'Coming soon: card and transfer payments.'}</small>
                   {sales.enabled && <em>Recommended</em>}
                 </button>
                 <button type="button" className={`ce-card ${form.payMode === 'self' || !sales.enabled ? 'on' : ''}`} onClick={() => update('payMode', 'self')}>
@@ -593,7 +593,7 @@ export default function CreateEvent() {
                 <label className="ce-f"><span><PeopleRegular /> Capacity (optional)</span><input className="ce-in" type="number" inputMode="numeric" min="1" placeholder="Unlimited" value={form.maxCapacity} onChange={(e) => update('maxCapacity', e.target.value)} /></label>
               </div>
               {sellOnWanda && Number(form.price) > 0 && (
-                <p className="ce-hint">You receive about <b>{naira(Number(form.price) * (1 - sales.commission / 100))}</b> per ticket after Wanda’s {sales.commission}%. Guests cover Flutterwave’s small processing fee at checkout.</p>
+                <p className="ce-hint">You receive about <b>{naira(Number(form.price) * (1 - sales.commission / 100))}</b> per ticket after Wanda’s {sales.commission}%. Guests cover the small processing fee at checkout.</p>
               )}
               {sellOnWanda && payout !== undefined && <EventPayoutSetup payout={payout} commission={sales.commission} onConnected={setPayout} />}
               {!sellOnWanda && (

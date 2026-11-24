@@ -108,7 +108,7 @@ export default function PayoutSetup({ listingId, accepting, onConnected }) {
           {state === 'connecting' ? 'Connecting…' : 'Connect account'}
         </button>
       </div>
-      <small className="bz-muted">Payments are processed by Flutterwave. Wanda keeps a small commission on each sale and never holds your money.</small>
+      <small className="bz-muted">Payments are processed securely. Wanda keeps a small commission on each sale and never holds your money.</small>
     </div>
   )
 }

@@ -194,7 +194,7 @@ function Overview({ event, setEvent, rsvps, canAdmin, isOwner, payout, setPayout
             {asking > 0 && <button type="button" className="mg-alert" onClick={() => go('guests', 'requests')}><b>{asking}</b><span>{asking === 1 ? 'request' : 'requests'} to review</span><ChevronRightRegular aria-hidden="true" /></button>}
             {confirm > 0 && <button type="button" className="mg-alert" onClick={() => go('guests', 'payments')}><b>{confirm}</b><span>{confirm === 1 ? 'payment' : 'payments'} to confirm</span><ChevronRightRegular aria-hidden="true" /></button>}
           </div>
-          {needBank && <div className="mg-bank"><h3>Connect your bank to sell tickets</h3><p>People can’t buy tickets until you add the account Flutterwave pays into.</p><EventPayoutSetup commission={sales.commission} onConnected={setPayout} /></div>}
+          {needBank && <div className="mg-bank"><h3>Connect your bank to sell tickets</h3><p>People can’t buy tickets until you add the account we pay into.</p><EventPayoutSetup commission={sales.commission} onConnected={setPayout} /></div>}
         </section>
       )}
 

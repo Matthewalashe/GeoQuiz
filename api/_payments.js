@@ -19,7 +19,7 @@ export async function flw(path, { method = 'GET', body } = {}) {
   })
   const j = await r.json().catch(() => null)
   if (!r.ok || j?.status !== 'success') {
-    throw Object.assign(new Error(j?.message || `Flutterwave ${path.split('?')[0]} failed (${r.status})`), { status: r.status >= 500 ? 502 : 400 })
+    throw Object.assign(new Error(j?.message || `Payment step failed (${r.status})`), { status: r.status >= 500 ? 502 : 400 })
   }
   return j.data
 }
@@ -98,7 +98,7 @@ export async function profilePhone(userId) {
  */
 export async function upsertSubaccount({ bankCode, accountNumber, name, email, phone }) {
   const mobile = digits(phone, 15) || digits(process.env.WANDA_SUPPORT_PHONE, 15)
-  if (!mobile) throw Object.assign(new Error('Add your phone number to your Wanda profile first. Flutterwave needs it for payouts.'), { status: 400 })
+  if (!mobile) throw Object.assign(new Error('Add your phone number to your Wanda profile first. We need it to set up your payouts.'), { status: 400 })
   const body = {
     account_bank: String(bankCode), account_number: accountNumber, business_name: name.slice(0, 100), business_email: email,
     business_mobile: mobile, country: 'NG', split_type: 'percentage', split_value: COMMISSION_PERCENT / 100,

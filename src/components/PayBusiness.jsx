@@ -99,7 +99,7 @@ export default function PayBusiness({ listing, signedIn, onMessage, onClose, ini
         <button className="btn-gold wt-pay" disabled={!valid || state === 'paying'} onClick={pay}>
           {state === 'paying' ? 'Waiting for payment…' : `Pay ${naira(amount)}`}
         </button>
-        <p className="wt-fine"><LockClosedRegular /> Paid through Flutterwave straight to {listing.name}'s bank account. Card, transfer or USSD.</p>
+        <p className="wt-fine"><LockClosedRegular /> Paid securely straight to {listing.name}'s bank account. Card, transfer or USSD.</p>
       </>
     )
   }
