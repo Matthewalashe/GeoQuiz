@@ -49,10 +49,10 @@
 .mv-poster > small { color: var(--text-secondary); font-size: 0.84rem !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* faces */
-.mv-faces { grid-auto-columns: 104px; }
+.mv-faces { grid-auto-columns: 104px; column-gap: 14px; align-items: start; }
 @media (min-width: 720px) { .mv-faces { grid-auto-columns: 128px; } }
 .mv-face { display: grid; justify-items: center; gap: 2px; text-align: center; color: var(--text) !important; text-decoration: none !important; }
-.mv-face img { width: 100%; aspect-ratio: 1; margin-bottom: 6px; border-radius: 50%; object-fit: cover; object-position: 50% 35%; box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px #f5c518; }
+.mv-face img { box-sizing: border-box; display: block; width: 100%; height: auto; aspect-ratio: 1; margin-bottom: 6px; padding: 3px; border: 2px solid #f5c518; border-radius: 50%; background: var(--bg); object-fit: cover; object-position: 50% 35%; }
 .mv-face b { font-size: 0.88rem !important; font-weight: 700; line-height: 1.2; }
 .mv-face small { color: var(--text-secondary); font-size: 0.76rem !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
