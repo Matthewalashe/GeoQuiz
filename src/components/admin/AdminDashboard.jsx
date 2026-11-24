@@ -15,6 +15,7 @@ const BrandReview = lazy(() => import('./BrandReview.jsx'))
 const ExperienceReview = lazy(() => import('./ExperienceReview.jsx'))
 const ClaimsReview = lazy(() => import('./ClaimsReview.jsx'))
 const Activity = lazy(() => import('./Activity.jsx'))
+const QuestionBank = lazy(() => import('./QuestionBank.jsx'))
 const Prices = lazy(() => import('./Prices.jsx'))
 import {
   DataBarVerticalRegular, LocationRegular, DiamondRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular, DismissCircleRegular, MailInboxRegular, WrenchRegular, PeopleRegular, PersonRegular, ShieldCheckmarkRegular, EditRegular, PlayCircleRegular, BookQuestionMarkRegular, ImageRegular, GlobeRegular, ChatRegular, PulseRegular, DismissRegular, ReceiptRegular, MoneyRegular,
@@ -30,6 +31,7 @@ const SECTIONS = [
   { id: 'sponsors', label: 'Sponsors', icon: <DiamondRegular />, table: 'cms_sponsors' },
   { id: 'world_ads', label: 'World Billboards', icon: <ImageRegular />, table: 'cms_world_ads' },
   { id: 'questions', label: 'Questions', icon: <QuestionRegular />, table: 'cms_questions' },
+  { id: 'bank', label: 'Question bank', icon: <BookQuestionMarkRegular /> },
   // ─── Game Content CMS ───
   { id: '_divider_content', label: '── Game Content ──', divider: true },
   { id: 'postcards', label: 'PostCards', icon: <ImageRegular />, table: 'cms_postcards' },
@@ -2300,6 +2302,7 @@ export default function AdminDashboard({ session, profile }) {
           </div>
           {active === 'overview' && <Overview />}
           {active === 'usage' && <Suspense fallback={null}><UsageAnalytics /></Suspense>}
+          {active === 'bank' && <Suspense fallback={null}><QuestionBank /></Suspense>}
           {active === 'users' && <UsersSection session={session} profile={profile} />}
           {active === 'referrals' && <ReferralsSection />}
           {active === 'settings' && <SettingsSection session={session} />}

@@ -16,6 +16,7 @@ import { completeLevel } from '../lib/gameService.js'
 import { supabase } from '../lib/supabase.js'
 import { useGameMusic } from '../engine/useGameMusic.js'
 import { syncSeen, markSeen, pickFresh } from '../lib/seen.js'
+import { bankPick } from '../lib/bank.js'
 import { img } from '../lib/imageOptimizer.js'
 import { GameHud, QuitDialog, AnswerOptions, NextBar, GameLobby, ChoiceCard, GameLoading, GameError, RoundEnd } from './games/kit.jsx'
 
@@ -101,8 +102,12 @@ export default function TriviaGame() {
     await syncSeen() // the account's history, so no question comes back on a new phone
     if (quick && !quick.bank) {
       // curated: fresh questions first, ordered easy → hard with the topics mixed
-      const pool = quick.id === 'lagos' ? LANDMARK_TRIVIA
+      const local = quick.id === 'lagos' ? LANDMARK_TRIVIA
         : quick.cats ? DEEP_TRIVIA.filter((r) => quick.cats.includes(r.category)) : [...DEEP_TRIVIA, ...LANDMARK_TRIVIA]
+      // plus questions from the growing bank (Wikidata), unseen ones only
+      const bankCats = quick.id === 'lagos' || quick.id === 'now' ? [] : quick.cats
+      const bank = bankCats && !bankCats.length ? [] : await bankPick(n * 3, bankCats).catch(() => [])
+      const pool = [...local, ...bank]
       return orderRound(pickFresh(pool, n)).map((r) => {
         const options = shuffle(r.options) // stored with the answer first
         return {

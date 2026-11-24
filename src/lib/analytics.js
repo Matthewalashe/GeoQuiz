@@ -134,6 +134,17 @@ if (enabled) {
   window.addEventListener('pagehide', () => { endPage(); flush(true) })
   setInterval(() => flush(), FLUSH_MS)
 
+  // live now: tell the server this device is on Wanda, every 45 s while the page is on screen
+  const ping = () => {
+    if (document.visibilityState !== 'visible') return
+    const path = location.pathname
+    const body = JSON.stringify({ token, ping: { device_id: deviceId, path, vertical: verticalFor(path), platform: platform(), standalone: standalone() } })
+    fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {})
+  }
+  setTimeout(ping, 3000)
+  setInterval(ping, 45000)
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ping() })
+
   window.addEventListener('beforeinstallprompt', () => push('install_prompt', { path: location.pathname }))
   window.addEventListener('appinstalled', () => { push('install', { path: location.pathname }); flush() })
   if (standalone()) {

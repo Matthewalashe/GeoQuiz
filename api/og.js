@@ -11,7 +11,7 @@ const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_
 
 // CMS keys (see AdminDashboard SEO section) for each static page
 const STATIC_ROUTES = {
-  '/': { key: 'home', title: 'Wanda: Discover Lagos | visitnaija.online', description: 'Places, shops, events and games about real Lagos, in one free app. Explore the city, play GeoQuiz and Wanda World, and support local businesses.' },
+  '/': { key: 'home', title: 'Wanda: Discover Lagos | visitnaija.online', description: 'Places, shops, events and games about real Lagos, in one free app. Find things to do, book experiences, play Lagos trivia and support local businesses.' },
   '/explore': { key: 'explore', title: 'Explore Lagos | Wanda', description: 'Restaurants, hotels, nightlife, parks, beaches and attractions across Lagos.' },
   '/play': { key: 'play', title: 'Play on Wanda | Games and Wanda World', description: 'Quizzes, word games, trivia and Wanda World: real Lagos in 3D. Earn Wanda Coins as you play.' },
   '/world': { key: 'play', title: 'Wanda World | Real Lagos in 3D', description: 'Walk, drive a danfo or fly over 170,000 real buildings. Quiz stations, postcards and real businesses on every street.' },

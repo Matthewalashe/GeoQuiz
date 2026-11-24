@@ -29,10 +29,17 @@ export default async function handler(req, res) {
   const trusted = supabaseConfigured() // with the service key; otherwise the database checks each row itself
   let body
   try { body = await readJson(req) } catch { res.status(400).end(); return }
+  const token = typeof body.token === 'string' && body.token.length < 4000 ? body.token : null
+  // live now: a heartbeat every 45 s while Wanda is open (see presence_ping in SQL)
+  if (body?.ping && ID.test(body.ping.device_id || '')) {
+    const p = body.ping
+    const args = { p_device: p.device_id, p_path: str(p.path, 200), p_vertical: VERTICALS.has(p.vertical) ? p.vertical : null, p_platform: str(p.platform, 20),
+      p_standalone: !!p.standalone, p_city: header(req, 'x-vercel-ip-city'), p_country: header(req, 'x-vercel-ip-country') }
+    await anonRpc('presence_ping', args, token).catch(() => (token ? anonRpc('presence_ping', args).catch(() => {}) : null))
+  }
   const events = Array.isArray(body?.events) ? body.events.slice(0, MAX_BATCH) : []
   if (!events.length) { res.status(204).end(); return }
 
-  const token = typeof body.token === 'string' && body.token.length < 4000 ? body.token : null
   const user = trusted && token ? await userFromToken(token).catch(() => null) : null
   const geo = {
     country: header(req, 'x-vercel-ip-country'),

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
 import './UsageAnalytics.css'
+import LiveNow from './LiveNow.jsx'
 
 const RANGES = [[1, 'Today'], [7, '7 days'], [30, '30 days'], [90, '90 days']]
 const VERTICAL_NAMES = {
@@ -139,6 +140,8 @@ export default function UsageAnalytics() {
           <button onClick={load} disabled={loading}>{loading ? 'Loading…' : 'Refresh'}</button>
         </div>
       </header>
+
+      <LiveNow />
 
       <div className="ua-kpis">
         {kpis.map(([label, value, sub]) => (

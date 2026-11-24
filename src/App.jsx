@@ -41,7 +41,6 @@ class ErrorBoundary extends Component {
 }
 import Header from './components/Header.jsx'
 import Landing from './components/Landing.jsx'
-import InstallPrompt from './components/InstallPrompt.jsx'
 import PageTransition from './components/PageTransition.jsx'
 import SEO from './components/SEO.jsx'
 import { SEO_PAGES } from './data/seoPages.js'
@@ -122,6 +121,7 @@ const Updates = lazy(() => import('./components/Updates.jsx'))
 const Search = lazy(() => import('./components/Search.jsx'))
 const WandaMap = lazy(() => import('./components/WandaMap.jsx'))
 const LoginDrop = lazy(() => import('./components/LoginDrop.jsx'))
+const GetWanda = lazy(() => import('./components/GetWanda.jsx'))
 import ProfileCompletePrompt from './components/ProfileCompletePrompt.jsx'
 import { processDailyLogin } from './engine/xp.js'
 import { scheduleNotifChecks, getNotifPermission } from './engine/notifications.js'
@@ -373,9 +373,9 @@ export default function App() {
       )}
 
       {!isGamePage && !isStandalonePage && <Header theme={theme} toggleTheme={toggleTheme} session={session} profile={profile} unreadMsgs={unreadMsgs} />}
-      {!isStandalonePage && location.pathname !== '/world' && <InstallPrompt />}
       {/* today's question: 10 seconds after Wanda opens, on any page, held back during games, sign-in and payments */}
       {!isAdminPage && <Suspense fallback={null}><LoginDrop signedIn={!!session?.user?.id} paused={isGamePage || /^\/(auth|onboarding|book\/|pass\/[^/]+\/ticket)/.test(location.pathname) || location.pathname.startsWith('/auth')} /></Suspense>}
+      {!isAdminPage && <Suspense fallback={null}><GetWanda signedIn={!!session?.user?.id} authReady={authReady} paused={isGamePage || /^\/(auth|onboarding|book\/|pass\/[^/]+\/ticket)/.test(location.pathname) || location.pathname.startsWith('/auth')} /></Suspense>}
       {/* ═══ APP NAVIGATION, shows on ALL pages except games/admin ═══ */}
       {!isGamePage && !isStandalonePage && (
         <nav className="mobile-tab-bar" aria-label="Main navigation">
