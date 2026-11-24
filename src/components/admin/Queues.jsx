@@ -140,3 +140,57 @@ export function Promos() {
     </div>
   )
 }
+
+const day = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '')
+
+/**
+ * CMS → Event inbox: upcoming events the weekly research agent found, each with the page it came from.
+ * Check the source, then Approve (it goes live, posted by Wanda) or Dismiss. Nothing goes live by itself.
+ */
+export function EventInbox() {
+  const [rows, setRows] = useState(null)
+  const [err, setErr] = useState(null)
+  const [busy, setBusy] = useState(null)
+  const load = useCallback(() => supabase.rpc('list_event_suggestions').then(({ data, error }) => {
+    if (error) setErr(/list_event_suggestions/.test(error.message) ? 'Run supabase/update-2026-11-24-event-inbox.sql first.' : error.message)
+    else { setErr(null); setRows(data || []) }
+  }), [])
+  useEffect(() => { load() }, [load])
+
+  async function decide(r, approve) {
+    setBusy(r.id)
+    const { error } = await supabase.rpc('review_event_suggestion', { p_id: r.id, p_approve: approve })
+    setBusy(null)
+    if (error) { setErr(error.message); return }
+    setRows((list) => list.map((x) => (x.id === r.id ? { ...x, status: approve ? 'approved' : 'dismissed' } : x)))
+  }
+
+  if (err) return <div className="ua"><div className="ua-setup">{err}</div></div>
+  if (!rows) return <div className="ua"><p className="ua-empty">Loading…</p></div>
+  const pending = rows.filter((r) => r.status === 'pending')
+  return (
+    <div className="ua">
+      <header className="ua-head"><div><h2>Event inbox</h2><p>Found every Monday by our research agent. Open the source, check the date and venue, then approve or dismiss. Approved events go live at once, posted by Wanda.</p></div></header>
+      <section className="ua-card ua-wide">
+        <h3>To review <span>{pending.length}</span></h3>
+        {!pending.length && <p className="ua-empty">Nothing waiting. New events arrive on Mondays.</p>}
+        <div className="qb-list">
+          {pending.map((r) => (
+            <div key={r.id} className="qv-row">
+              <div>
+                <b>{r.title}</b>
+                <small>{[r.category, day(r.start_date) + (r.end_date && r.end_date !== r.start_date ? ` to ${day(r.end_date)}` : ''), r.start_time, r.venue_name, r.city].filter(Boolean).join(' · ')}</small>
+                <small>{r.is_free ? 'Free' : r.price ? `From ₦${Number(r.price).toLocaleString('en-NG')}` : 'Price not published'} · source: <a href={r.source_url} target="_blank" rel="noopener noreferrer">{r.source_name || 'open'}</a></small>
+                <p className="qv-note">{r.description}</p>
+              </div>
+              <div className="qv-act">
+                <button className="qv-ok" disabled={busy === r.id} onClick={() => decide(r, true)}>Approve</button>
+                <button disabled={busy === r.id} onClick={() => decide(r, false)}>Dismiss</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  )
+}

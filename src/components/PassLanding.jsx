@@ -51,7 +51,14 @@ function EventCard({ ev, status }) {
             <img className="evc-bg" src={img(ev.image_url, 120)} alt="" aria-hidden="true" loading="lazy" />
             <img className="evc-img" src={img(ev.image_url, 640)} alt={ev.title} loading="lazy" decoding="async" />
           </>
-        ) : <span className="evc-blank"><TicketDiagonalRegular /></span>}
+        ) : (
+          // no picture yet: a poster in Wanda's style, never a bare icon
+          <span className="evc-blank evc-poster" aria-hidden="true">
+            <small>{ev.category || 'Event'}</small>
+            <b>{ev.title}</b>
+            {ev.venue_name && <i>{ev.venue_name.split(',')[0]}</i>}
+          </span>
+        )}
         <span className="evc-date"><small>{MONTHS[start.getMonth()].slice(0, 3)}</small><b>{start.getDate()}</b></span>
         {status?.label && !status.ended && <span className={`evc-when ${status.live ? 'live' : ''}`}>{status.live && <i aria-hidden="true" />}{status.label}</span>}
         {status?.ended && <span className="evc-when past">Past event</span>}

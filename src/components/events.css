@@ -170,3 +170,10 @@
 .ev .ev-films, .ev .ev-outings { padding-left: 0; padding-right: 0; scroll-padding: 0; }
 /* five tabs: on the narrowest phones they scroll sideways rather than squeeze */
 @media (max-width: 360px) { .ev .ui-seg { overflow-x: auto; } .ev .ui-seg button { flex: none; padding: 8px 10px; font-size: 0.82rem; } }
+
+/* an event with no picture: a typographic poster in Wanda's style */
+.evc-blank.evc-poster { display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 6px; padding: 18px 18px 20px; place-items: initial; font-size: inherit; text-align: left;
+  background: radial-gradient(circle at 85% 0%, rgba(245, 197, 24, 0.42), transparent 58%), linear-gradient(180deg, #161b21, #0b0d10); }
+.evc-poster small { padding: 3px 10px; border-radius: 999px; background: var(--wanda-gold, #f5c518); color: #0f1419; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.evc-poster b { color: #fff; font-size: clamp(1.15rem, 5vw, 1.45rem); font-weight: 900; line-height: 1.05; letter-spacing: -0.02em; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.evc-poster i { color: rgba(255, 255, 255, 0.72); font-size: 0.82rem; font-style: normal; font-weight: 600; }
