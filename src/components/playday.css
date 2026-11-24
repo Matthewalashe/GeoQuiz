@@ -1,16 +1,24 @@
 /* Play in the everyday app: the Login Drop, Fast Facts, the weekly explorers board. */
-.pl-back { position: fixed; inset: 0; z-index: 10050; display: flex; align-items: flex-end; justify-content: center; background: rgba(11, 13, 16, 0.55); animation: pl-fade 0.25s ease both; }
-@media (min-width: 640px) { .pl-back { align-items: center; padding: 16px; } }
 @keyframes pl-fade { from { opacity: 0; } }
 @keyframes pl-up { from { transform: translateY(40px); opacity: 0; } }
-.pl-drop { width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto; border-radius: 26px 26px 0 0; background: var(--bg); color: var(--text); animation: pl-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; padding-bottom: env(safe-area-inset-bottom); }
-@media (min-width: 640px) { .pl-drop { border-radius: 26px; } }
-.pl-drop-top { position: relative; height: 140px; overflow: hidden; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; background: #0b0d10; }
-.pl-drop-top img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; opacity: 0.75; }
-.pl-drop-top::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11, 13, 16, 0.1), rgba(11, 13, 16, 0.75)); }
-.pl-kick { position: absolute; left: 20px; bottom: 16px; z-index: 1; padding: 5px 11px; border-radius: 999px; background: #f5c518; color: #0f1419; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.08em; }
-.pl-x { position: absolute; right: 12px; top: 12px; z-index: 1; display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.92); color: #0f1419; font-size: 18px; cursor: pointer; }
-.pl-drop-body { display: grid; gap: 14px; padding: 18px 18px 20px; }
+/* Today's question: a compact card floating above the bottom bar. No overlay, Home stays usable. */
+.pl-drop { position: fixed; left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 10050; display: grid; gap: 12px; max-width: 400px; max-height: min(62vh, 560px); margin: 0 auto; padding: 16px; overflow-y: auto; border-radius: 22px; background: var(--bg); color: var(--text); box-shadow: 0 18px 48px rgba(11, 13, 16, 0.28), 0 2px 8px rgba(11, 13, 16, 0.12); animation: pl-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@media (min-width: 900px) { .pl-drop { left: auto; right: 24px; bottom: 24px; margin: 0; } }
+.pl-drop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pl-kick { padding: 4px 10px; border-radius: 999px; background: #f5c518; color: #0f1419; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; }
+.pl-x { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--surface-container); color: var(--text); font-size: 18px; cursor: pointer; }
+.pl-drop .pl-q { font-size: 1.08rem; }
+.pl-drop .pl-choice { min-height: 44px; }
+@media (max-width: 359px) { .pl-drop { padding: 14px; gap: 10px; } .pl-drop .pl-q { font-size: 1rem; } .pl-drop .pl-choice { min-height: 40px; padding: 8px 12px; } }
+.pl-reward { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 14px; border-radius: 14px; background: #0f1419; color: #fff; }
+.pl-reward b { font-size: 1.2rem; font-weight: 900; color: #f5c518; }
+.pl-reward span { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.pl-reward svg { color: #f97316; }
+.pl-next { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 340px) { .pl-next { grid-template-columns: 1fr; } }
+.pl-go { justify-content: center; gap: 6px; min-height: 46px; text-decoration: none !important; }
+.pl-done { min-height: 46px; border: 0; border-radius: 14px; background: var(--surface-container); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.pl-note { margin: 0; color: var(--text-secondary); font-size: 0.86rem; }
 .pl-q { margin: 0; font-size: 1.25rem; font-weight: 800; line-height: 1.3; letter-spacing: -0.01em; }
 .pl-q--sm { font-size: 1.05rem; }
 .pl-choices { display: grid; gap: 8px; }
@@ -29,13 +37,6 @@
 .pl-result { display: grid; gap: 10px; animation: pl-up 0.35s ease both; }
 .pl-verdict { margin: 0; font-size: 1.1rem; font-weight: 800; }
 .pl-fact { margin: 0; color: var(--text-secondary); line-height: 1.55; font-size: 0.94rem; }
-.pl-reward { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: #0f1419; color: #fff; }
-.pl-reward b { font-size: 1.3rem; font-weight: 900; color: #f5c518; }
-.pl-reward span { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
-.pl-reward svg { color: #f97316; }
-.pl-cta { justify-content: center; min-height: 48px; text-decoration: none !important; }
-.pl-done { min-height: 46px; border: 0; border-radius: 14px; background: var(--surface-container); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
-.pl-note { margin: 0; color: var(--text-secondary); font-size: 0.86rem; text-align: center; }
 /* Fast Fact in search */
 .pl-fact-card { display: grid; gap: 12px; margin: 4px 0 18px; padding: 16px; border-radius: 20px; background: linear-gradient(135deg, rgba(245, 197, 24, 0.16), rgba(245, 197, 24, 0.04)); }
 .pl-fact-kick { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.08em; color: #8a6d00; }
@@ -44,13 +45,3 @@
 .pl-won { margin: 0; font-weight: 900; font-size: 1.1rem; color: #16a34a; }
 .pl-meh { margin: 0; color: var(--text-secondary); font-size: 0.9rem; }
 .pl-link { font-weight: 700; color: var(--text) !important; text-decoration: underline !important; }
-/* top explorers this week */
-.pl-board { display: grid; gap: 2px; margin: 0 16px; padding: 6px; border-radius: 20px; background: #0f1419; color: #fff; }
-@media (min-width: 900px) { .pl-board { margin: 0 24px; } }
-.pl-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; color: #fff !important; text-decoration: none !important; }
-.pl-row:first-child { background: rgba(245, 197, 24, 0.14); }
-.pl-rank { width: 22px; text-align: center; font-weight: 900; color: #f5c518; }
-.pl-ava { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: #2a3139; font-weight: 800; }
-.pl-ava img { width: 100%; height: 100%; object-fit: cover; }
-.pl-name { flex: 1; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pl-xp { font-weight: 800; color: #f5c518; font-size: 0.92rem; }

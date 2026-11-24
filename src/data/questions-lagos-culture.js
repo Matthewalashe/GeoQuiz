@@ -6027,7 +6027,7 @@ export const LAGOS_CULTURE_Q = [
       "Eko Hotel",
       "Tafawa Balewa Square"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-403",
@@ -6072,7 +6072,7 @@ export const LAGOS_CULTURE_Q = [
       "Eko Hotel",
       "National Theatre"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-406",
@@ -6117,7 +6117,7 @@ export const LAGOS_CULTURE_Q = [
       "The Afrika Shrine",
       "Tafawa Balewa Square"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-409",
@@ -6162,7 +6162,7 @@ export const LAGOS_CULTURE_Q = [
       "The Afrika Shrine",
       "Eko Hotel"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-412",
@@ -6207,7 +6207,7 @@ export const LAGOS_CULTURE_Q = [
       "National Theatre",
       "The Afrika Shrine"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-415",
@@ -6252,7 +6252,7 @@ export const LAGOS_CULTURE_Q = [
       "Tafawa Balewa Square",
       "National Theatre"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-418",
@@ -6297,7 +6297,7 @@ export const LAGOS_CULTURE_Q = [
       "Eko Hotel",
       "National Theatre"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-421",
@@ -6342,7 +6342,7 @@ export const LAGOS_CULTURE_Q = [
       "The Afrika Shrine",
       "National Theatre"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-424",
@@ -6387,7 +6387,7 @@ export const LAGOS_CULTURE_Q = [
       "The Afrika Shrine",
       "Tafawa Balewa Square"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-427",
@@ -6432,7 +6432,7 @@ export const LAGOS_CULTURE_Q = [
       "Tafawa Balewa Square",
       "National Theatre"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-430",
@@ -6477,7 +6477,7 @@ export const LAGOS_CULTURE_Q = [
       "The Afrika Shrine",
       "Tafawa Balewa Square"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-433",
@@ -6522,7 +6522,7 @@ export const LAGOS_CULTURE_Q = [
       "National Theatre",
       "Eko Hotel"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-436",
@@ -6567,7 +6567,7 @@ export const LAGOS_CULTURE_Q = [
       "Eko Hotel",
       "Tafawa Balewa Square"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-439",
@@ -6612,7 +6612,7 @@ export const LAGOS_CULTURE_Q = [
       "Tafawa Balewa Square",
       "The Afrika Shrine"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-442",
@@ -6657,7 +6657,7 @@ export const LAGOS_CULTURE_Q = [
       "National Theatre",
       "The Afrika Shrine"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-445",
@@ -6702,7 +6702,7 @@ export const LAGOS_CULTURE_Q = [
       "Tafawa Balewa Square",
       "The Afrika Shrine"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-448",
@@ -6747,7 +6747,7 @@ export const LAGOS_CULTURE_Q = [
       "Tafawa Balewa Square",
       "National Theatre"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-451",
@@ -6792,7 +6792,7 @@ export const LAGOS_CULTURE_Q = [
       "National Theatre",
       "Eko Hotel"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-454",
@@ -6837,7 +6837,7 @@ export const LAGOS_CULTURE_Q = [
       "The Afrika Shrine",
       "National Theatre"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-457",
@@ -6882,7 +6882,7 @@ export const LAGOS_CULTURE_Q = [
       "Eko Hotel",
       "The Afrika Shrine"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-460",
@@ -6927,7 +6927,7 @@ export const LAGOS_CULTURE_Q = [
       "Tafawa Balewa Square",
       "National Theatre"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-463",
@@ -6972,7 +6972,7 @@ export const LAGOS_CULTURE_Q = [
       "The Afrika Shrine",
       "Tafawa Balewa Square"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-466",
@@ -7017,7 +7017,7 @@ export const LAGOS_CULTURE_Q = [
       "Eko Hotel",
       "National Theatre"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-469",
@@ -7062,7 +7062,7 @@ export const LAGOS_CULTURE_Q = [
       "Eko Hotel",
       "National Theatre"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-472",
@@ -7107,7 +7107,7 @@ export const LAGOS_CULTURE_Q = [
       "Tafawa Balewa Square",
       "National Theatre"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-475",
@@ -7152,7 +7152,7 @@ export const LAGOS_CULTURE_Q = [
       "The Afrika Shrine",
       "Eko Hotel"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-478",
@@ -7197,7 +7197,7 @@ export const LAGOS_CULTURE_Q = [
       "Eko Hotel",
       "National Theatre"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-481",
@@ -7242,7 +7242,7 @@ export const LAGOS_CULTURE_Q = [
       "Tafawa Balewa Square",
       "Eko Hotel"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-484",
@@ -7287,7 +7287,7 @@ export const LAGOS_CULTURE_Q = [
       "Eko Hotel",
       "The Afrika Shrine"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-487",
@@ -7332,7 +7332,7 @@ export const LAGOS_CULTURE_Q = [
       "National Theatre",
       "Tafawa Balewa Square"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-490",
@@ -7377,7 +7377,7 @@ export const LAGOS_CULTURE_Q = [
       "National Theatre",
       "The Afrika Shrine"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-493",
@@ -7422,7 +7422,7 @@ export const LAGOS_CULTURE_Q = [
       "National Theatre",
       "The Afrika Shrine"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-496",
@@ -7467,7 +7467,7 @@ export const LAGOS_CULTURE_Q = [
       "The Afrika Shrine",
       "Eko Hotel"
     ],
-    "funFact": "Fela played his Afrobeat at the Afrika Shrine in Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine, also in Ikeja, where Femi still plays."
+    "funFact": "Fela opened the Afrika Shrine at the Empire Hotel in Surulere in 1970 and later moved it to Ikeja. After he died in 1997, his children Femi and Yeni Kuti opened the New Afrika Shrine in Ikeja, where Femi still plays."
   },
   {
     "id": "lc-499",

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   SparkleRegular, CityRegular, FlagRegular, EarthRegular, GlobeRegular, LightbulbRegular, BeakerRegular, HistoryRegular, BookOpenRegular,
 } from '@fluentui/react-icons'
@@ -52,6 +52,8 @@ const POINTS_MAX = 150 // a fast right answer
 const QUICK = [
   { id: 'mixed', label: 'Naija mix', desc: 'Every topic, from easy to hard', icon: <SparkleRegular />, cats: null },
   { id: 'lagos', label: 'Lagos landmarks', desc: 'Real photos. Win the postcard for your album', icon: <CityRegular /> },
+  { id: 'now', label: 'Nigeria now', desc: 'The last few years: politics, money, music, film and sport', icon: <SparkleRegular />, cats: ['now'] },
+  { id: 'politics', label: 'Power and rights', desc: 'How Nigeria is governed, your vote and the fights for democracy', icon: <FlagRegular />, cats: ['politics'] },
   { id: 'history', label: 'History and heroes', desc: 'Empires, independence and the people who shaped Nigeria', icon: <HistoryRegular />, cats: ['history', 'heroes', 'politics'] },
   { id: 'culture', label: 'Culture, gods and food', desc: 'Orishas, festivals, dress, language and the kitchen', icon: <FlagRegular />, cats: ['culture', 'folklore', 'food'] },
   { id: 'arts', label: 'Music, film and books', desc: 'Afrobeat to Nollywood, Achebe to Adichie', icon: <BookOpenRegular />, cats: ['music', 'film', 'literature', 'arts'] },
@@ -142,6 +144,15 @@ export default function TriviaGame() {
     }
     setFetching(false)
   }
+
+  // /trivia?play=mixed starts a round straight away (from the daily question's "Continue")
+  const [params] = useSearchParams()
+  const autoPlay = useRef(params.get('play'))
+  useEffect(() => {
+    const id = autoPlay.current
+    autoPlay.current = null
+    if (id && QUICK.some((x) => x.id === id && !x.bank)) begin({ quick: id })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // countdown for the current question
   const timeUp = useRef(null)

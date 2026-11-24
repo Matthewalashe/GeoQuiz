@@ -11,7 +11,7 @@ import {
   ChevronRightRegular, ChevronLeftRegular, ArrowRightRegular, StarFilled, LocationRegular, AddRegular,
   FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular, WrenchRegular,
   StoreMicrosoftRegular, CheckmarkStarburstFilled, ComposeRegular, SparkleRegular, HeartPulseRegular, BriefcaseRegular,
-  DismissRegular, CalendarAddRegular, CalendarClockRegular, MegaphoneRegular, SearchRegular,
+  DismissRegular, CalendarAddRegular, CalendarClockRegular, MegaphoneRegular,
 } from '@fluentui/react-icons'
 import PlaceTile from './PlaceTile.jsx'
 import { ExperienceCard } from './Experiences.jsx'
@@ -23,7 +23,6 @@ import { listTeams, listFixtures, upcomingOf } from '../lib/sports.js'
 import './home.css'
 import './playday.css'
 import BirthdayHome from './Birthday.jsx'
-import { weeklyExplorers } from '../lib/explorers.js'
 // the daily Lagos question, loaded only when Home opens (it carries the question bank)
 const LoginDrop = lazy(() => import('./LoginDrop.jsx'))
 
@@ -165,11 +164,8 @@ function ComposeFab({ session }) {
   )
 }
 
-/** The top of Home: one big photo (the first CMS hero image), a big line, and search on top of it. */
+/** The top of Home: one big photo (the first CMS hero image) and a big line. */
 function HomeHero({ image }) {
-  const navigate = useNavigate()
-  const [q, setQ] = useState('')
-  const submit = (e) => { e.preventDefault(); const t = q.trim(); navigate(t ? `/search?q=${encodeURIComponent(t)}` : '/explore') }
   return (
     <div className="ho-hero-wrap">
       <header className="ho-hero">
@@ -181,11 +177,6 @@ function HomeHero({ image }) {
           <p className="ho-hero-sub">Places, events, experiences and Nigerian-made shops, in one place.</p>
         </div>
       </header>
-      <form className="ho-hsearch" role="search" onSubmit={submit}>
-        <SearchRegular aria-hidden="true" />
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search places, events, shops…" aria-label="Search Wanda" enterKeyHint="search" />
-        <button type="submit" className="ho-search-go">Search</button>
-      </form>
     </div>
   )
 }
@@ -195,7 +186,6 @@ export default function Landing({ session, profile }) {
   const [experiences, setExperiences] = useState([])
   const [movies, setMovies] = useState([])
   const [football, setFootball] = useState(null)
-  const [explorers, setExplorers] = useState([])
   const [slides, setSlides] = useState(null)
   const [events, setEvents] = useState(supabase ? null : [])
   const [shops, setShops] = useState(supabase ? null : [])
@@ -217,7 +207,6 @@ export default function Landing({ session, profile }) {
       .catch(() => setPosts([]))
     if (!supabase) return
     listExperiences().then((rows) => setExperiences(rows.slice(0, 8)))
-    weeklyExplorers(5).then(setExplorers).catch(() => {})
     // the next matches involving a Lagos club
     Promise.all([listTeams(), listFixtures()]).then(([teams, fx]) => setFootball({ teams, next: upcomingOf(fx).filter((f) => teams[f.home]?.lagos || teams[f.away]?.lagos).slice(0, 6) })).catch(() => {})
     // films out in the last six weeks or coming, soonest first
@@ -365,21 +354,6 @@ export default function Landing({ session, profile }) {
       {movies.length > 0 && (
         <Section title="Nollywood" link="/pass?tab=movies">
           <div className="mv-row ho-films">{movies.map((m) => <MovieCard key={m.id} m={m} />)}</div>
-        </Section>
-      )}
-
-      {explorers.length > 0 && (
-        <Section title="Top explorers this week" link="/leaderboard">
-          <div className="pl-board">
-            {explorers.map((p, i) => (
-              <Link key={p.user_id} to={`/profile/${p.username || p.user_id}`} className="pl-row">
-                <span className="pl-rank">{i + 1}</span>
-                <span className="pl-ava">{isImageUrl(p.avatar_url) ? <img src={img(p.avatar_url, 80)} alt="" /> : (p.name || '?').charAt(0).toUpperCase()}</span>
-                <span className="pl-name">{p.name || 'Explorer'}</span>
-                <span className="pl-xp">{Number(p.xp).toLocaleString('en-NG')} XP</span>
-              </Link>
-            ))}
-          </div>
         </Section>
       )}
 

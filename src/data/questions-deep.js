@@ -4,12 +4,13 @@
 // TRIVIA rows: [category, difficulty, question, correct, [three wrong answers], learn]
 // MAP rows (GeoQuiz): [category, difficulty, region, question, name, lat, lng, hint, learn]
 // difficulty: easy | medium | hard
+import { NOW_ROWS } from './questions-now.js'
 
 export const TRIVIA_CATEGORIES = {
   history: 'History', heroes: 'Heroes and people', folklore: 'Gods and folklore', culture: 'Culture and peoples',
   food: 'Food', music: 'Music', film: 'Film', literature: 'Literature', arts: 'Art and theatre', sport: 'Sport',
   science: 'Science and inventions', economy: 'Money and economy', politics: 'Politics and society',
-  places: 'Places in Nigeria', africa: 'Africa',
+  places: 'Places in Nigeria', africa: 'Africa', now: 'Nigeria now',
 }
 
 const T = [
@@ -129,7 +130,7 @@ const T = [
     '"Calm Down" became the first song by an African lead artist to pass a billion streams on Spotify, in 2023. It topped charts from India to France. CKay\'s "Love Nwantiti" had gone global a year earlier through TikTok.'],
   ['music', 'hard', 'Which singer is credited with naming and popularising Fuji music?', 'Sikiru Ayinde Barrister', ['Kollington Ayinla', 'Wasiu Ayinde', 'Ebenezer Obey'],
     'Fuji grew from "were" music, sung before dawn to wake Muslims for the Ramadan meal. Barrister said he named it after Japan\'s Mount Fuji, seen on a poster, simply because the name sounded good. His rival Kollington Ayinla and later Wasiu Ayinde ("K1") kept it the music of Lagos parties.'],
-  ['music', 'medium', 'Which Yoruba drum can "talk" by copying the tones of speech?', 'The dùndún (talking drum)', ['The djembe', 'The udu', 'The gangan bell'],
+  ['music', 'medium', 'Which Yoruba drum can "talk" by copying the tones of speech?', 'The dùndún (talking drum)', ['The djembe', 'The udu', 'The agogo bell'],
     'The hourglass-shaped dùndún is squeezed under the arm to tighten its cords and change the pitch. Because Yoruba is a tonal language, drummers can reproduce phrases, recite praise poems and send messages that listeners understand.'],
   ['music', 'medium', 'Highlife music began in which country?', 'Ghana', ['Nigeria', 'Senegal', 'Congo'],
     'Highlife started in the Gold Coast (Ghana) in the early 1900s, mixing local rhythms with brass bands and guitars. Nigeria made it its own through Bobby Benson, Victor Olaiya, Rex Lawson and Osita Osadebe, whose 1984 hit "Osondi Owendi" is still played at parties.'],
@@ -299,7 +300,7 @@ const T = [
 ]
 
 /** Trivia questions in the shape the Trivia game uses. */
-export const DEEP_TRIVIA = T.map(([category, difficulty, question, correct, wrong, learn], i) => ({
+export const DEEP_TRIVIA = [...T, ...NOW_ROWS].map(([category, difficulty, question, correct, wrong, learn], i) => ({
   id: `deep-${i}`, type: 'trivia', category, categoryLabel: TRIVIA_CATEGORIES[category], difficulty,
   question, correct, options: [correct, ...wrong], funFact: learn, region: category === 'africa' ? 'africa' : 'nigeria',
 }))
