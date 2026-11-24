@@ -81,6 +81,11 @@ export default function Explore() {
     )
   }
 
+  // from Home's planner: /explore?near=1 opens sorted by distance
+  useEffect(() => {
+    if (params.get('near') === '1') toggleNearMe()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
   const { filtered, near } = useMemo(() => {
     let results = listings || []
     if (group === 'deals') results = results.filter((l) => l.deal)

@@ -12,7 +12,9 @@ import {
   FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular, WrenchRegular,
   StoreMicrosoftRegular, CheckmarkStarburstFilled, ComposeRegular, SparkleRegular, HeartPulseRegular, BriefcaseRegular,
   DismissRegular, CalendarAddRegular, CalendarClockRegular, MegaphoneRegular,
+  TicketDiagonalRegular, SportSoccerRegular, GridRegular, LocationArrowRegular,
 } from '@fluentui/react-icons'
+import { trackFeature } from '../lib/analytics.js'
 import PlaceTile from './PlaceTile.jsx'
 import { ExperienceCard } from './Experiences.jsx'
 import { listExperiences } from '../lib/experiences.js'
@@ -34,19 +36,6 @@ const DEFAULT_FEATURED = [
   { title: 'Open a shop', subtitle: 'Get found, chat and get paid', cta: 'Get started', link: '/list-your-business', img: '/images/sites/bungalow-ikoyi_image_1.jpg' },
 ]
 
-const SHORTCUTS = [
-  { label: 'Brands', icon: <CheckmarkStarburstFilled />, to: '/explore?category=brands' },
-  { label: 'Marketplace', icon: <StoreMicrosoftRegular />, to: '/market' },
-  { label: 'Food', icon: <FoodRegular />, to: '/explore?category=food' },
-  { label: 'Stay', icon: <BedRegular />, to: '/explore?category=stay' },
-  { label: 'Things to do', icon: <CameraRegular />, to: '/explore?category=see' },
-  { label: 'Nightlife', icon: <DrinkMargaritaRegular />, to: '/explore?category=night' },
-  { label: 'Shopping', icon: <ShoppingBagRegular />, to: '/explore?category=shop' },
-  { label: 'Fashion & beauty', icon: <SparkleRegular />, to: '/explore?category=beauty' },
-  { label: 'Health', icon: <HeartPulseRegular />, to: '/explore?category=health' },
-  { label: 'Services', icon: <BriefcaseRegular />, to: '/explore?category=services' },
-  { label: 'Artisans', icon: <WrenchRegular />, to: '/explore?category=artisans' },
-]
 
 const hide = (e) => { e.currentTarget.style.visibility = 'hidden' }
 const DAY = 864e5
@@ -163,19 +152,120 @@ function ComposeFab({ session }) {
   )
 }
 
-/** The top of Home: one big photo (the first CMS hero image) and a big line. */
-function HomeHero({ image }) {
+// the planner under the hero: pick what you're after, then when or where, then go
+const PLAN = [
+  { id: 'food', label: 'Food', icon: <FoodRegular />, to: '/explore?category=food', ask: 'where' },
+  { id: 'see', label: 'Things to do', icon: <CameraRegular />, to: '/explore?category=see', ask: 'where' },
+  { id: 'events', label: 'Events', icon: <TicketDiagonalRegular />, to: '/pass', ask: 'when' },
+  { id: 'football', label: 'Football', icon: <SportSoccerRegular />, to: '/pass?tab=sports' },
+  { id: 'night', label: 'Nightlife', icon: <DrinkMargaritaRegular />, to: '/explore?category=night', ask: 'where' },
+  { id: 'stay', label: 'Stay', icon: <BedRegular />, to: '/explore?category=stay', ask: 'where' },
+  { id: 'shop', label: 'Shopping', icon: <ShoppingBagRegular />, to: '/explore?category=shop', ask: 'where' },
+  { id: 'more', label: 'More', icon: <GridRegular /> },
+  { id: 'market', label: 'Marketplace', icon: <StoreMicrosoftRegular />, to: '/market', extra: true },
+  { id: 'brands', label: 'Brands', icon: <CheckmarkStarburstFilled />, to: '/explore?category=brands', extra: true },
+  { id: 'beauty', label: 'Fashion & beauty', icon: <SparkleRegular />, to: '/explore?category=beauty', ask: 'where', extra: true },
+  { id: 'health', label: 'Health', icon: <HeartPulseRegular />, to: '/explore?category=health', ask: 'where', extra: true },
+  { id: 'services', label: 'Services', icon: <BriefcaseRegular />, to: '/explore?category=services', ask: 'where', extra: true },
+  { id: 'artisans', label: 'Artisans', icon: <WrenchRegular />, to: '/explore?category=artisans', ask: 'where', extra: true },
+]
+const ASK = {
+  when: { label: 'When?', options: [['today', 'Today'], ['weekend', 'This weekend'], ['all', 'Any time']], go: (to, v) => (v === 'all' ? to : `${to}?when=${v}`) },
+  where: { label: 'Where?', options: [['near', 'Near me'], ['all', 'All of Lagos']], go: (to, v) => (v === 'near' ? `${to}&near=1` : to) },
+}
+
+/**
+ * The top of Home, one hero only: the CMS slides (and the next events) as a slow photo slideshow
+ * with a glass headline card, and a planner card over its foot that takes you straight there.
+ */
+function HomeHero({ slides }) {
+  const navigate = useNavigate()
+  const [i, setI] = useState(0)
+  const [pick, setPick] = useState('see')
+  const [more, setMore] = useState(false)
+  const [ans, setAns] = useState({ when: 'all', where: 'all' })
+  const touch = useRef(null)
+  const n = slides?.length || 0
+  const s = n ? slides[i % n] : null
+
+  useEffect(() => {
+    if (n < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+    const t = setInterval(() => { if (document.visibilityState === 'visible') setI((x) => (x + 1) % n) }, 6500)
+    return () => clearInterval(t)
+  }, [n, i])
+
+  const item = PLAN.find((p) => p.id === pick)
+  const ask = item?.ask && ASK[item.ask]
+  function choose(p) {
+    if (p.id === 'more') { setMore((v) => !v); return }
+    setPick(p.id)
+  }
+  function go() {
+    if (!item?.to) return
+    trackFeature('home.plan', { what: item.id, ...(ask ? { [item.ask]: ans[item.ask] } : {}) })
+    navigate(ask ? ask.go(item.to, ans[item.ask]) : item.to)
+  }
+  const swipe = {
+    onTouchStart: (e) => { touch.current = e.touches[0].clientX },
+    onTouchEnd: (e) => {
+      const dx = e.changedTouches[0].clientX - (touch.current ?? 0)
+      if (n > 1 && Math.abs(dx) > 40) setI((x) => (x + (dx < 0 ? 1 : n - 1)) % n)
+      touch.current = null
+    },
+  }
+  const external = /^https?:/.test(s?.link || '')
+
   return (
     <div className="ho-hero-wrap">
-      <header className="ho-hero">
-        {image && <img src={img(image, 1600)} alt="" fetchPriority="high" onError={hide} />}
+      <header className="ho-hero" {...swipe}>
+        {slides?.map((x, k) => (
+          <img key={k} src={img(x.img, 1600)} alt="" className={k === i % n ? 'on' : ''}
+            loading={k === 0 ? 'eager' : 'lazy'} fetchPriority={k === 0 ? 'high' : 'auto'} onError={hide} />
+        ))}
         <span className="ho-hero-shade" aria-hidden="true" />
-        <div className="ho-hero-text">
-          <span className="ho-eyebrow">Lagos, on Wanda</span>
-          <p className="ho-hero-line">Find what’s good in Lagos</p>
-          <p className="ho-hero-sub">Places, events, experiences and Nigerian-made shops, in one place.</p>
-        </div>
+        {s && (
+          <div className="ho-glass" key={i % n}>
+            <span className="ho-eyebrow"><i aria-hidden="true"><LocationRegular /></i>{s.eyebrow || 'Lagos, on Wanda'}</span>
+            <p className="ho-hero-line">{s.title}</p>
+            {s.subtitle && <p className="ho-hero-sub">{s.subtitle}</p>}
+            {s.link && (external
+              ? <a className="ho-glass-cta" href={s.link} target="_blank" rel="noopener noreferrer">{s.cta || 'Open'} <ArrowRightRegular /></a>
+              : <Link className="ho-glass-cta" to={s.link}>{s.cta || 'Open'} <ArrowRightRegular /></Link>)}
+          </div>
+        )}
+        {n > 1 && (
+          <div className="ho-dots" role="tablist" aria-label="Featured">
+            {slides.map((x, k) => <button key={k} type="button" role="tab" aria-selected={k === i % n} aria-label={x.title} className={k === i % n ? 'on' : ''} onClick={() => setI(k)} />)}
+          </div>
+        )}
       </header>
+
+      <section className="ho-plan" aria-label="Plan your day">
+        <p className="ho-plan-q">What are you after?</p>
+        <div className="ho-plan-grid" role="radiogroup" aria-label="What are you after?">
+          {PLAN.filter((p) => !p.extra || more).map((p) => (
+            <button key={p.id} type="button" role={p.id === 'more' ? undefined : 'radio'} aria-checked={p.id === 'more' ? undefined : pick === p.id}
+              aria-expanded={p.id === 'more' ? more : undefined}
+              className={`ho-plan-opt ${pick === p.id ? 'on' : ''} ${p.id === 'more' && more ? 'open' : ''}`} onClick={() => choose(p)}>
+              <span>{p.icon}</span>{p.id === 'more' && more ? 'Less' : p.label}
+            </button>
+          ))}
+        </div>
+        {ask && (
+          <>
+            <p className="ho-plan-q">{ask.label}</p>
+            <div className="ho-plan-seg" role="radiogroup" aria-label={ask.label}>
+              {ask.options.map(([v, l]) => (
+                <button key={v} type="button" role="radio" aria-checked={ans[item.ask] === v} className={ans[item.ask] === v ? 'on' : ''}
+                  onClick={() => setAns((a) => ({ ...a, [item.ask]: v }))}>
+                  {v === 'near' && <LocationArrowRegular />}{l}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        <button type="button" className="ho-plan-go" onClick={go}>Show me {item?.label.toLowerCase()} <ArrowRightRegular /></button>
+      </section>
     </div>
   )
 }
@@ -251,18 +341,19 @@ export default function Landing({ session, profile }) {
     return dailyShuffle(pool, 'places').slice(0, 10)
   }, [places])
 
-  // featured: CMS cards (sign-up cards hidden once you're signed in), then the next two events
-  const featured = useMemo(() => {
+  // the hero's slides: a welcome on the first CMS photo, the other CMS slides (sign-up ones hidden
+  // once you're signed in), then the next two events with a photo
+  const heroSlides = useMemo(() => {
     if (!slides) return null
-    // the first CMS slide is the hero's photo, so the row starts from the second
+    const welcome = { title: 'Find what’s good in Lagos', subtitle: 'Places, events, experiences and Nigerian-made shops, in one place.', img: '/images/home/lagos-island.jpg' } // Lagos Island from above: always Lagos, whatever the CMS's first photo is
     const cms = slides.slice(1)
-      .filter((s) => !(session && /^\/auth/.test(s.link || '')))
-      .map((s) => ({ ...s, title: s.title === 'List Your Business' ? 'Open a shop' : s.title }))
-    const ev = (events || []).slice(0, 2).map((e) => ({
-      title: e.title, img: e.image_url, link: `/pass/${e.slug || e.id}`, cta: 'View event',
+      .filter((s) => s.img && !(session && /^\/auth/.test(s.link || '')))
+      .map((s) => ({ ...s, title: s.title === 'List Your Business' ? 'Open a shop' : s.title, eyebrow: 'Featured' }))
+    const ev = (events || []).filter((e) => e.image_url).slice(0, 2).map((e) => ({
+      title: e.title, img: e.image_url, link: `/pass/${e.slug || e.id}`, cta: 'View event', eyebrow: 'Coming up',
       subtitle: new Date(e.start_date).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' }) + (e.venue_name ? ` · ${e.venue_name.split(',')[0]}` : ''),
     }))
-    return [...cms, ...ev]
+    return [welcome, ...cms, ...ev].slice(0, 6)
   }, [slides, events, session])
 
   const name = firstName(profile)
@@ -273,31 +364,7 @@ export default function Landing({ session, profile }) {
       <h1 className="sr-only">Wanda: places, events and Nigerian-made shops in Lagos</h1>
       {session?.user?.id && <BirthdayHome uid={session.user.id} name={name} />}
 
-      <HomeHero image={slides === null ? null : slides[0]?.img || DEFAULT_FEATURED[0].img} />
-
-      <nav className="ho-shortcuts" aria-label="Browse">
-        {SHORTCUTS.map((s) => <Link key={s.label} to={s.to} className="ho-shortcut"><span>{s.icon}</span>{s.label}</Link>)}
-      </nav>
-
-      <Rail className="ho-featured" label="Featured">
-        {featured === null ? <Skeletons n={2} className="ho-feature" />
-          : featured.map((s, i) => {
-            const external = /^https?:/.test(s.link || '')
-            const inner = (
-              <>
-                <img src={img(s.img, 960)} alt="" loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'auto'} onError={hide} />
-                <span className="ho-feature-text">
-                  <b>{s.title}</b>
-                  {s.subtitle && <small>{s.subtitle}</small>}
-                  <span className="ho-feature-cta">{s.cta || 'Open'} <ArrowRightRegular /></span>
-                </span>
-              </>
-            )
-            return external
-              ? <a key={i} className="ho-feature" href={s.link} target="_blank" rel="noopener noreferrer">{inner}</a>
-              : <Link key={i} className="ho-feature" to={s.link || '/explore'}>{inner}</Link>
-          })}
-      </Rail>
+      <HomeHero slides={heroSlides} />
 
       <Section title="Updates" link="/updates">
         <div className="ho-stories">

@@ -148,7 +148,8 @@ export default function PassLanding() {
   const [params, setParams] = useSearchParams()
   const tab = ['events', 'experiences', 'movies', 'sports', 'pass'].includes(params.get('tab')) ? params.get('tab') : 'events'
   const setTab = (t) => setParams(t === 'events' ? {} : { tab: t }, { replace: true })
-  const [quick, setQuick] = useState('all')
+  // Home's planner sends ?when=today or ?when=weekend
+  const [quick, setQuick] = useState(() => (['today', 'weekend', 'week', 'free'].includes(params.get('when')) ? params.get('when') : 'all'))
   const [type, setType] = useState('all')
   const [events, setEvents] = useState(() => (supabase ? null : []))
   const today = new Date()
