@@ -34,7 +34,7 @@ export const GUIDES = [
     tips: [
       'Buy tickets only from the organiser’s official site or the ticket partner they name. Wanda shows you where.',
       'Traffic peaks in the evenings and on event nights. Leave early, especially for the Island.',
-      'Prices and opening times change often in December. Confirm before you go.',
+      'Prices and opening times change often in December. We keep them up to date here.',
     ],
   },
   {

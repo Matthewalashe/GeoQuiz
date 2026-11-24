@@ -271,7 +271,7 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
         <Avatar src={profile?.avatar_url} name={name} />
         <textarea
           ref={textRef} value={body} rows={3} maxLength={500}
-          placeholder={poll ? 'Ask a question' : shops.length ? 'New stock, a promo, an event? Tell people.' : 'What’s happening? Share it with Lagos.'}
+          placeholder={poll ? 'Ask a question' : shops.length ? 'New stock, a promo, an event? Tell people.' : 'What’s happening? Share it on Wanda.'}
           onChange={(e) => edit(e.target.value)}
           onPaste={(e) => { const fs = [...(e.clipboardData?.files || [])].filter((x) => x.type.startsWith('image/')); if (fs.length) { e.preventDefault(); pick(fs) } }}
         />

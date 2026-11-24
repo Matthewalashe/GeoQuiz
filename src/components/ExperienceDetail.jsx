@@ -275,7 +275,7 @@ export default function ExperienceDetail() {
 
       {guide && x.status === 'published' && (
         <div className="xd-bar">
-          <span><b>{shortPrice}</b><small>{x.hours ? x.hours.replace(/^Reported: /, '') : 'Confirm before you go'}</small></span>
+          <span><b>{shortPrice}</b><small>{x.hours ? x.hours.replace(/^Reported: /, '') : 'Hours to be announced'}</small></span>
           {goUrl
             ? <a className="ui-btn ui-btn--gold" href={goUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackFeature('experience.go', { to: 'site' })}>{x.booking_url ? 'Book on their site' : 'Visit their site'}</a>
             : <a className="ui-btn ui-btn--gold" href={maps} target="_blank" rel="noopener noreferrer" onClick={() => trackFeature('experience.go', { to: 'maps' })}>Get directions</a>}

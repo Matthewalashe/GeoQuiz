@@ -162,16 +162,16 @@
 .mvd-stream > span:nth-child(2) { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .mvd-stream small { opacity: 0.7; }
 .mvd-note { margin: 0 0 14px; color: var(--text-secondary); line-height: 1.55; }
-.mvd-cinemas { display: grid; grid-auto-flow: column; grid-auto-columns: 220px; gap: 12px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 6px; scroll-padding: 0 16px; scrollbar-width: none; }
+.mvd-cinemas { display: grid; grid-auto-flow: column; grid-auto-columns: 150px; gap: 10px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 6px; scroll-padding: 0 16px; scrollbar-width: none; }
 .mvd-cinemas::-webkit-scrollbar { display: none; }
-@media (min-width: 860px) { .mvd-cinemas { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); margin: 0; padding: 0; } }
-.mvd-cinema { display: grid; gap: 8px; align-content: start; }
-.mvd-cinema-pic { position: relative; display: block; isolation: isolate; aspect-ratio: 16 / 10; border-radius: 14px; overflow: hidden; background: var(--surface-container); }
+@media (min-width: 860px) { .mvd-cinemas { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(150px, 180px)); margin: 0; padding: 0; } }
+.mvd-cinema { display: grid; gap: 6px; align-content: start; }
+.mvd-cinema-pic { position: relative; display: block; isolation: isolate; aspect-ratio: 3 / 2; border-radius: 12px; overflow: hidden; background: var(--surface-container); }
 .mvd-cinema-pic img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; }
 .mvd-cinema-who { display: grid; gap: 2px; color: var(--text) !important; text-decoration: none !important; }
-.mvd-cinema-who b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mvd-cinema-who b { font-size: 0.9rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mvd-cinema-who small { display: inline-flex; align-items: center; gap: 4px; color: var(--text-secondary); font-size: 0.84rem !important; }
-.mvd-cinema-go { justify-self: start; display: inline-flex; align-items: center; gap: 2px; min-height: 38px; padding: 0 12px; border-radius: 10px; background: var(--surface-container); color: var(--text) !important; font-size: 0.86rem; font-weight: 700; text-decoration: none !important; }
+.mvd-cinema-go { justify-self: start; display: inline-flex; align-items: center; gap: 2px; min-height: 34px; padding: 0 10px; border-radius: 10px; background: var(--surface-container); color: var(--text) !important; font-size: 0.82rem; font-weight: 700; text-decoration: none !important; }
 .mvd-fine { margin: 12px 0 0; color: var(--text-secondary); font-size: 0.84rem; line-height: 1.5; }
 
 /* reviews */

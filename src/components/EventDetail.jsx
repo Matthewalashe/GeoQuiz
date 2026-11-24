@@ -383,7 +383,7 @@ export default function EventDetail() {
                 <span><b>{orgName}</b></span>
               </span>
             </div>
-            <SourceNote label="About this listing"><p>Listed by Wanda from public information so you can find it. Wanda isn’t the organiser: for tickets, times and changes, go to the organiser or the venue.{event.source_url && <> <a href={event.source_url} target="_blank" rel="noopener noreferrer">Source</a></>}</p></SourceNote>
+            <SourceNote label="About this listing"><p>Listed by Wanda from the organiser’s public announcements. We keep times, tickets and changes up to date here.{event.source_url && <> <a href={event.source_url} target="_blank" rel="noopener noreferrer">Source</a></>}</p></SourceNote>
           </section>
         ) : (
         <section className="ed-sec">

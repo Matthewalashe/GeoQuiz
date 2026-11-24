@@ -171,7 +171,7 @@ const PLAN = [
 ]
 const ASK = {
   when: { label: 'When?', options: [['today', 'Today'], ['weekend', 'This weekend'], ['all', 'Any time']], go: (to, v) => (v === 'all' ? to : `${to}?when=${v}`) },
-  where: { label: 'Where?', options: [['near', 'Near me'], ['all', 'All of Lagos']], go: (to, v) => (v === 'near' ? `${to}&near=1` : to) },
+  where: { label: 'Where?', options: [['near', 'Near me'], ['all', 'Anywhere']], go: (to, v) => (v === 'near' ? `${to}&near=1` : to) },
 }
 
 /**

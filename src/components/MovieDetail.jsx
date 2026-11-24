@@ -240,7 +240,7 @@ export default function MovieDetail() {
           )}
           {cinema && (
             <>
-              <p className="mvd-note">{out ? 'In cinemas now.' : `In cinemas from ${releaseLabel(m)}.`} Showtimes change daily: check the cinema before you go.</p>
+              <p className="mvd-note">{out ? 'In cinemas now.' : `In cinemas from ${releaseLabel(m)}.`} Tap a cinema for today’s showtimes.</p>
               <div className="mvd-cinemas">
                 {cinemas.map((c) => {
                   const pic = parseStringArray(c.photos)[0]
@@ -258,7 +258,7 @@ export default function MovieDetail() {
                   )
                 })}
               </div>
-              {cinemas.length > 0 && <p className="mvd-fine">Cinemas in Lagos that show Nigerian releases. Whether this film is on at a given cinema is up to the cinema.</p>}
+              {cinemas.length > 0 && <p className="mvd-fine">Cinemas in Lagos that show Nigerian releases.</p>}
             </>
           )}
         </section>

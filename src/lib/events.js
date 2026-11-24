@@ -65,7 +65,7 @@ export function priceNote(e) {
 export function money(event) {
   const p = currentPrice(event)
   if (event?.is_free) return 'Free'
-  if (!p) return event?.curated ? (/movie|film|cinema/i.test(`${event.category} ${event.title}`) ? 'Prices vary by cinema' : 'See the organiser') : 'Ask the organiser'
+  if (!p) return event?.curated ? (/movie|film|cinema/i.test(`${event.category} ${event.title}`) ? 'Prices vary by cinema' : 'Price TBA') : 'Price TBA'
   return `${SYMBOL[event.currency] || '₦'}${p.toLocaleString('en-NG')}`
 }
 /** Tickets are bought inside Wanda (Flutterwave), not arranged with the organiser. */
