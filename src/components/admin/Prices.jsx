@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
 
-/** CMS → Prices: what shops, verification and billboards cost (paid from the Naira wallet). */
+/** CMS → Prices: what verification, boosts, deals, premium events and social media boosts cost (paid from the Naira wallet). */
 export default function Prices({ onToast }) {
   const [rows, setRows] = useState(null)
   const [busy, setBusy] = useState(null)
 
   useEffect(() => {
     supabase.from('wanda_prices').select('*').order('key').then(({ data, error }) => {
-      if (error) { onToast?.('Run supabase/business-plans.sql to switch prices on.', 'error'); setRows([]); return }
+      if (error) { onToast?.('Run supabase/update-2026-11-24-pricing.sql to switch prices on.', 'error'); setRows([]); return }
       setRows(data || [])
     })
   }, [onToast])

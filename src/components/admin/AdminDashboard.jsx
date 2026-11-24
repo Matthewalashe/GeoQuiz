@@ -16,9 +16,11 @@ const ExperienceReview = lazy(() => import('./ExperienceReview.jsx'))
 const ClaimsReview = lazy(() => import('./ClaimsReview.jsx'))
 const Activity = lazy(() => import('./Activity.jsx'))
 const QuestionBank = lazy(() => import('./QuestionBank.jsx'))
+const Verifications = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.Verifications })))
+const Promos = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.Promos })))
 const Prices = lazy(() => import('./Prices.jsx'))
 import {
-  DataBarVerticalRegular, LocationRegular, DiamondRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular, DismissCircleRegular, MailInboxRegular, WrenchRegular, PeopleRegular, PersonRegular, ShieldCheckmarkRegular, EditRegular, PlayCircleRegular, BookQuestionMarkRegular, ImageRegular, GlobeRegular, ChatRegular, PulseRegular, DismissRegular, ReceiptRegular, MoneyRegular,
+  DataBarVerticalRegular, LocationRegular, DiamondRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular, DismissCircleRegular, MailInboxRegular, WrenchRegular, PeopleRegular, PersonRegular, ShieldCheckmarkRegular, EditRegular, MegaphoneRegular, BookQuestionMarkRegular, ImageRegular, GlobeRegular, ChatRegular, PulseRegular, DismissRegular, ReceiptRegular, MoneyRegular,
 } from '@fluentui/react-icons'
 import { sendEmail } from '../../lib/email.js'
 
@@ -29,7 +31,6 @@ const SECTIONS = [
   { id: 'usage', label: 'Usage', icon: <PulseRegular /> },
   { id: 'listings', label: 'Listings', icon: <LocationRegular />, table: 'cms_listings' },
   { id: 'sponsors', label: 'Sponsors', icon: <DiamondRegular />, table: 'cms_sponsors' },
-  { id: 'world_ads', label: 'World Billboards', icon: <ImageRegular />, table: 'cms_world_ads' },
   { id: 'questions', label: 'Questions', icon: <QuestionRegular />, table: 'cms_questions' },
   { id: 'bank', label: 'Question bank', icon: <BookQuestionMarkRegular /> },
   // ─── Game Content CMS ───
@@ -37,11 +38,12 @@ const SECTIONS = [
   { id: 'postcards', label: 'PostCards', icon: <ImageRegular />, table: 'cms_postcards' },
   { id: 'trivia_packs', label: 'Trivia Packs', icon: <BookQuestionMarkRegular />, table: 'cms_trivia_packs' },
   { id: 'pinpoint', label: 'Pin Drop Places', icon: <LocationRegular />, table: 'cms_pinpoint' },
-  { id: 'game_cards', label: 'Game Cards', icon: <DataBarVerticalRegular />, table: 'cms_game_cards' },
   // ─── Other ───
   { id: '_divider_other', label: '── Other ──', divider: true },
   { id: 'submissions', label: 'Submissions', icon: <MailInboxRegular />, },
   { id: 'experiences', label: 'Experiences', icon: <ShieldCheckmarkRegular /> },
+  { id: 'verify', label: 'Verification', icon: <ShieldCheckmarkRegular /> },
+  { id: 'promos', label: 'Social ads', icon: <MegaphoneRegular /> },
   { id: 'brands', label: 'Brands', icon: <ShieldCheckmarkRegular /> },
   { id: 'claims', label: 'Claims', icon: <ShieldCheckmarkRegular /> },
   { id: 'prices', label: 'Prices', icon: <MoneyRegular /> },
@@ -53,8 +55,6 @@ const SECTIONS = [
   { id: 'admin_messages', label: 'Messages', icon: <ChatRegular /> },
   { id: 'settings', label: 'Settings', icon: <SettingsRegular /> },
   // ─── Game Engine Config ───
-  { id: '_divider_game', label: '── Game Engine ──', divider: true },
-  { id: 'game_config', label: 'Games', icon: <PlayCircleRegular />, gameTable: 'game_config' },
 ]
 
 const FIELD_DEFS = {
@@ -2303,6 +2303,8 @@ export default function AdminDashboard({ session, profile }) {
           {active === 'overview' && <Overview />}
           {active === 'usage' && <Suspense fallback={null}><UsageAnalytics /></Suspense>}
           {active === 'bank' && <Suspense fallback={null}><QuestionBank /></Suspense>}
+          {active === 'verify' && <Suspense fallback={null}><Verifications /></Suspense>}
+          {active === 'promos' && <Suspense fallback={null}><Promos /></Suspense>}
           {active === 'users' && <UsersSection session={session} profile={profile} />}
           {active === 'referrals' && <ReferralsSection />}
           {active === 'settings' && <SettingsSection session={session} />}

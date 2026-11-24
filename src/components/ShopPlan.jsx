@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { StoreMicrosoftRegular, CheckmarkStarburstFilled, ImageRegular, DataBarVerticalRegular, ChevronRightRegular, RocketRegular, TagRegular } from '@fluentui/react-icons'
-import { getPrices, shopStatus, isVerified, isBoosted, dealActive, buyService, buyExtra, setAutoRenew, fmtDate, naira, FALLBACK_PRICES } from '../lib/plans.js'
+import { StoreMicrosoftRegular, CheckmarkStarburstFilled, DataBarVerticalRegular, ChevronRightRegular, RocketRegular, TagRegular, ClockRegular } from '@fluentui/react-icons'
+import { getPrices, shopStatus, isVerified, isBoosted, dealActive, buyService, buyExtra, setAutoRenew, myVerification, fmtDate, naira, FALLBACK_PRICES } from '../lib/plans.js'
+import SocialBoost from './SocialBoost.jsx'
 import { supabase } from '../lib/supabase.js'
 import { openTopUp } from '../lib/topup.js'
 import { trackFeature } from '../lib/analytics.js'
@@ -16,12 +17,14 @@ async function pay(listing, service, periods, ad, onDone, setBusy) {
     const r = await buyService(listing.id, service, periods, ad)
     if (r?.success) {
       trackFeature(`plan.${service}`, { id: listing.id })
-      toast(service === 'billboard' ? 'Billboard booked. It goes live once reviewed.' : `Paid. Active until ${fmtDate(r.until)}.`)
+      toast(r.pending ? 'Paid. We’re checking your details, usually within a working day.' : `Paid. Active until ${fmtDate(r.until)}.`)
       onDone(service, r)
     } else if (r?.reason === 'insufficient_naira') {
       toast(`You need ${naira(r.needed - r.naira)} more in your wallet`)
       openTopUp('naira')
-    } else toast('That didn’t go through. Try again.')
+    } else if (r?.reason === 'bad_details') toast('Check the number: it doesn’t look right for that type.')
+    else if (r?.reason === 'pending') toast('We’re still checking your last details.')
+    else toast('That didn’t go through. Try again.')
   } catch (e) {
     toast(e.message)
   }
@@ -97,49 +100,67 @@ function Toggle({ on, onChange, label }) {
   )
 }
 
-function BillboardForm({ listing, price, onBook, busy }) {
-  const [title, setTitle] = useState(listing.name)
-  const [subtitle, setSubtitle] = useState('')
-  const [weeks, setWeeks] = useState(1)
-  const [placement, setPlacement] = useState(listing.lat ? 'fixed' : 'rotation')
+const ID_TYPES = [['nin', 'NIN (11 digits)'], ['drivers_licence', 'Driver’s licence'], ['passport', 'International passport']]
+const ID_HINT = { nin: '12345678901', drivers_licence: 'e.g. ABC12345AA01', passport: 'e.g. A12345678' }
+
+/** The details we check before the badge shows: the business's RC or BN number, or the owner's ID. */
+function VerifyForm({ prices, busy, onPay }) {
+  const [method, setMethod] = useState('registration')
+  const [regType, setRegType] = useState('RC')
+  const [reg, setReg] = useState('')
+  const [idType, setIdType] = useState('nin')
+  const [id, setId] = useState('')
+  const [plan, setPlan] = useState('verified')
+  const details = method === 'registration' ? { method, reg_type: regType, reg_number: reg } : { method, id_type: idType, id_number: id }
   return (
-    <form className="sp-bb" onSubmit={(e) => { e.preventDefault(); onBook({ title, subtitle, placement, image: listing.logo_url }, weeks) }}>
-      <label><span>Headline</span><input maxLength={40} required value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-      <label><span>Second line (optional)</span><input maxLength={60} value={subtitle} onChange={(e) => setSubtitle(e.target.value)} placeholder="e.g. Free delivery in Yaba" /></label>
-      <div className="sp-bb-row">
-        <label><span>Where</span>
-          <select value={placement} onChange={(e) => setPlacement(e.target.value)}>
-            {listing.lat && <option value="fixed">A board near my shop</option>}
-            <option value="rotation">Boards across Lagos</option>
-          </select>
-        </label>
-        <label><span>Weeks</span>
-          <select value={weeks} onChange={(e) => setWeeks(Number(e.target.value))}>
-            {[1, 2, 3, 4].map((w) => <option key={w} value={w}>{w}</option>)}
-          </select>
-        </label>
+    <form className="sp-bb" onSubmit={(e) => { e.preventDefault(); onPay(plan, details) }}>
+      <div className="sp-seg" role="radiogroup" aria-label="How we verify you">
+        <button type="button" role="radio" aria-checked={method === 'registration'} className={method === 'registration' ? 'on' : ''} onClick={() => setMethod('registration')}>Business registration</button>
+        <button type="button" role="radio" aria-checked={method === 'identity'} className={method === 'identity' ? 'on' : ''} onClick={() => setMethod('identity')}>Owner’s ID</button>
       </div>
-      <button className="ui-btn ui-btn--gold" disabled={busy}>{busy ? 'Booking…' : `Book for ${naira(price.naira * weeks)}`}</button>
-      <small className="bz-muted">Uses your logo. Our team checks every board before it goes live, usually within a day.</small>
+      {method === 'registration' ? (
+        <div className="sp-bb-row">
+          <label><span>Type</span><select value={regType} onChange={(e) => setRegType(e.target.value)}><option value="RC">RC (company)</option><option value="BN">BN (business name)</option></select></label>
+          <label><span>Number</span><input inputMode="numeric" required value={reg} onChange={(e) => setReg(e.target.value.replace(/[^0-9]/g, '').slice(0, 9))} placeholder="e.g. 1234567" /></label>
+        </div>
+      ) : (
+        <div className="sp-bb-row">
+          <label><span>ID</span><select value={idType} onChange={(e) => { setIdType(e.target.value); setId('') }}>{ID_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+          <label><span>Number</span><input required autoComplete="off" value={id} onChange={(e) => setId(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15))} placeholder={ID_HINT[idType]} /></label>
+        </div>
+      )}
+      <div className="sp-seg" role="radiogroup" aria-label="Plan">
+        <button type="button" role="radio" aria-checked={plan === 'verified'} className={plan === 'verified' ? 'on' : ''} onClick={() => setPlan('verified')}>{naira(prices.verified.naira)} a month</button>
+        <button type="button" role="radio" aria-checked={plan === 'verified_year'} className={plan === 'verified_year' ? 'on' : ''} onClick={() => setPlan('verified_year')}>{naira(prices.verified_year.naira)} a year</button>
+      </div>
+      <button className="ui-btn ui-btn--gold" disabled={busy}>{busy ? 'Paying…' : `Pay ${naira(prices[plan].naira)} and verify`}</button>
+      <small className="bz-muted">We check your details, usually within a working day, and the badge goes on once they match. If they don’t, your money comes back to your wallet. Only our team sees the full number, and we delete it once checked.</small>
     </form>
   )
 }
 
-/** The owner's view of their shop plan, verification, billboards and brand page. */
+/** The owner's view of their shop plan: verification, boost, deals, social media ads and brand page. */
 export default function ShopPlan({ listing, onChange }) {
   const [prices, setPrices] = useState(FALLBACK_PRICES)
   const [busy, setBusy] = useState(null)
-  const [showBoard, setShowBoard] = useState(false)
+  const [showVerify, setShowVerify] = useState(false)
   const [showStats, setShowStats] = useState(false)
   const [showDeal, setShowDeal] = useState(false)
+  const [check, setCheck] = useState(null) // the latest verification check
 
   useEffect(() => { getPrices().then(setPrices) }, [])
+  useEffect(() => {
+    if (!listing?.id || listing.verified_checked) return
+    myVerification(listing.id).then(setCheck)
+  }, [listing?.id, listing?.verified_checked])
 
   const s = shopStatus(listing)
   const verified = isVerified(listing)
+  const pending = check?.status === 'pending'
   const done = (service, r) => {
-    if (service === 'verified') onChange({ verified_until: r.until })
-    if (service === 'billboard') setShowBoard(false)
+    setShowVerify(false)
+    if (r.pending) myVerification(listing.id).then(setCheck)
+    else onChange({ verified_until: r.until })
   }
   const auto = (service, on) => setAutoRenew(listing.id, service, on)
     .then(() => onChange({ auto_renew_verified: on }))
@@ -153,19 +174,24 @@ export default function ShopPlan({ listing, onChange }) {
   const brandDetails = ['pending', 'approved'].includes(listing.brand_status)
   return (
     <div className="sp">
-      <div className={`bz-card sp-card ${verified ? '' : 'sp-premium'}`}>
-        <CheckmarkStarburstFilled className="bz-ok" />
+      <div className={`bz-card sp-card ${verified || pending ? '' : 'sp-premium'}`}>
+        {pending ? <ClockRegular className="bz-bank" /> : <CheckmarkStarburstFilled className="bz-ok" />}
         <div>
-          <b>{verified ? (listing.verified_brand ? 'Verified brand' : 'Verified') : brandDetails ? 'Get your gold mark and brand page' : 'Get the gold mark'}</b>
+          <b>{verified ? (listing.verified_brand ? 'Verified brand' : 'Verified') : pending ? 'We’re checking your details' : brandDetails ? 'Get verified and your brand page' : 'Get verified'}</b>
           <small>{verified
             ? `Renews ${fmtDate(listing.verified_until)}. Your gold mark, a higher place in Explore${listing.verified_brand ? ', your brand page' : ''} and shop stats.`
-            : `${naira(prices.verified.naira)} a month, cancel anytime. The gold mark beside your name, a higher place in Explore${brandDetails ? ', your own brand page' : ''} and stats on who views, messages and pays you.`}</small>
-          {verified && <Toggle on={listing.auto_renew_verified !== false} onChange={(v) => auto('verified', v)} label="Renew from my wallet" />}
+            : pending ? `Sent ${fmtDate(check.created_at)}. The gold mark goes on once your ${check.method === 'registration' ? `${check.reg_type} number` : 'ID'} checks out, usually within a working day.`
+            : `${naira(prices.verified.naira)} a month or ${naira(prices.verified_year.naira)} a year. We check your RC or BN number, or your ID, then the gold mark goes beside your name, with a higher place in Explore${brandDetails ? ', your own brand page' : ''} and stats on who views, messages and pays you.${check?.status === 'rejected' ? ' Your last details didn’t check out, so try again.' : ''}`}</small>
+          {verified && <Toggle on={listing.auto_renew_verified !== false} onChange={(v) => auto('verified', v)} label="Renew monthly from my wallet" />}
         </div>
         {verified
           ? <button className="ui-btn" onClick={() => setShowStats((v) => !v)}><DataBarVerticalRegular /> {showStats ? 'Hide stats' : 'Stats'}</button>
-          : <button className="ui-btn ui-btn--gold" disabled={busy === 'verified'} onClick={() => pay(listing, 'verified', 1, null, done, setBusy)}>{busy === 'verified' ? 'Paying…' : `Subscribe · ${naira(prices.verified.naira)}/mo`}</button>}
+          : pending ? null
+            : listing.verified_checked
+              ? <button className="ui-btn ui-btn--gold" disabled={busy === 'verified'} onClick={() => pay(listing, 'verified', 1, null, done, setBusy)}>{busy === 'verified' ? 'Paying…' : `Renew · ${naira(prices.verified.naira)}/mo`}</button>
+              : <button className="ui-btn ui-btn--gold" onClick={() => setShowVerify((v) => !v)}>{showVerify ? 'Close' : 'Get verified'}</button>}
       </div>
+      {showVerify && !verified && !pending && <VerifyForm prices={prices} busy={busy === 'verified' || busy === 'verified_year'} onPay={(plan, details) => pay(listing, plan, 1, details, done, setBusy)} />}
       {verified && showStats && <ShopStats listingId={listing.id} />}
 
       <div className="bz-card sp-card">
@@ -191,15 +217,7 @@ export default function ShopPlan({ listing, onChange }) {
       </div>
       {showDeal && <DealCard listing={listing} price={prices.deal} busy={busy === 'deal'} onChange={onChange} onPay={(weeks) => payExtra(listing, 'deal', weeks, false, onChange, setBusy)} />}
 
-      <div className="bz-card sp-card">
-        <ImageRegular className="bz-bank" />
-        <div>
-          <b>Billboard in Wanda World</b>
-          <small>{naira(prices.billboard.naira)} a week. Your shop on billboards players drive past; tapping it opens your page.</small>
-        </div>
-        <button className="ui-btn" onClick={() => setShowBoard((v) => !v)}>{showBoard ? 'Close' : 'Book'}</button>
-      </div>
-      {showBoard && <BillboardForm listing={listing} price={prices.billboard} busy={busy === 'billboard'} onBook={(ad, weeks) => pay(listing, 'billboard', weeks, ad, done, setBusy)} />}
+      <SocialBoost kind="listing" id={listing.id} name={listing.name} prices={prices} onBoosted={() => onChange({ boost_until: new Date(Date.now() + 7 * 864e5).toISOString() })} />
 
       {listing.listing_type !== 'handyman' && (
         listing.verified_brand && listing.brand_slug && verified ? (

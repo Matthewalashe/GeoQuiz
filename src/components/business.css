@@ -213,3 +213,18 @@
 .sc-skel { background: var(--surface-container); }
 .sc-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; max-width: 360px; width: 100%; margin: 0 auto; }
 .sc-actions .ui-btn { justify-content: center; min-height: 48px; }
+
+/* verification and the social media boost (ShopPlan, SocialBoost) */
+.sp-bb textarea { font: inherit; font-size: 1rem; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); resize: vertical; }
+.sp-bb-row { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+.sp-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--bg); }
+.sp-seg button { min-height: 40px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: var(--text-secondary); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+.sp-seg button.on { background: var(--text); color: var(--bg); font-weight: 700; }
+.sp-pkgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.sp-pkg { display: grid; gap: 4px; padding: 14px; border: 1px solid var(--border-strong); border-radius: 16px; background: var(--bg); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.sp-pkg.on { border-color: var(--wanda-gold, #f5c518); box-shadow: 0 0 0 1px var(--wanda-gold, #f5c518); }
+.sp-pkg b { font-size: 1rem; }
+.sp-pkg-price { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; }
+.sp-pkg-price small, .sp-pkg > small { color: var(--text-secondary); font-size: 0.82rem; font-weight: 500; line-height: 1.4; }
+.sp-report { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--surface-container); font-size: 0.86rem; line-height: 1.45; }
+.mg-social { display: grid; gap: 10px; margin-top: 16px; }

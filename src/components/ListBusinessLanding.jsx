@@ -3,11 +3,11 @@ import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 
 const BENEFITS = [
-  ['Get discovered', 'Your shop appears in Explore, on the map and as a storefront in Wanda World, seen by people planning where to go in Lagos.'],
+  ['Get discovered', 'Your shop appears on Home, in Explore, in search and on the map, seen by people planning where to go and what to buy, anywhere in Nigeria.'],
   ['Chat and get paid on Wanda', 'Customers message you on Wanda and can pay by card, transfer or USSD. Money goes straight to your bank account; a 5% fee applies only when you are paid.'],
   ['Orders in one place', 'Every paid order lands in your dashboard with the customer note, next to the conversation, no screenshots of transfers to chase.'],
-  ['Real foot traffic', 'Players earn rewards for visiting places and answering quizzes about them, which sends curious people to your door.'],
-  ['Billboards and ads', 'Promote your shop on billboards, buses and walls in Wanda World and across the app.'],
+  ['People who come back', 'Daily trivia and the daily question bring people back to Wanda every day, so your shop stays in front of them.'],
+  ['Boosts and social media ads', 'Show first in Explore and search, or let us make and run ads for you on social media, a week at a time.'],
 ]
 
 export default function ListBusinessLanding() {
@@ -157,7 +157,7 @@ export default function ListBusinessLanding() {
           </details>
           <details className="lyb-faq-item">
             <summary>Is it really free?</summary>
-            <p>Yes. Listing your shop on Wanda is free. Optional extras, like a verified badge with shop stats or billboards in Wanda World, are paid. When customers pay you on Wanda, a 5% fee applies to that payment only.</p>
+            <p>Yes. Listing your shop on Wanda is free. Optional extras are paid: the verified badge with shop stats, boosts, deals and social media ads. When customers pay you on Wanda, a 5% fee applies to that payment only.</p>
           </details>
           <details className="lyb-faq-item">
             <summary>How long until my listing goes live?</summary>

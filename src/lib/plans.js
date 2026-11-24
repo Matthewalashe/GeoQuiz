@@ -1,25 +1,27 @@
 /**
- * Business plans paid from the Naira wallet (see supabase/business-plans.sql): verified (₦5,000 a month,
- * badge and stats; brands pay too, first 30 days free) and billboard (₦10,000 a week). Listing a shop is free (since 2026-10-24: seeded places
- * were listed free, so charging owners who list themselves was unfair).
+ * What businesses can pay Wanda for, from the Naira wallet (supabase/update-2026-11-24-pricing.sql).
+ * Listing is free. Verified: ₦5,000 a month or ₦50,000 a year, shown once the team has checked an RC or BN
+ * number or the owner's ID. Boost ₦5,000 a week, deal ₦2,000 a week, premium event ₦5,000, and the
+ * social media boost (Wanda runs ads for a shop or event): ₦25,000 or ₦60,000 a week.
  */
 import { supabase } from './supabase.js'
 import { getServerBalance } from '../engine/coinEconomy.js'
 
 export const FALLBACK_PRICES = {
-  shop: { label: 'Shop on Wanda (1 year)', naira: 5000, period_days: 365 },
   verified: { label: 'Verified business (1 month)', naira: 5000, period_days: 30 },
-  billboard: { label: 'Billboard in Wanda World (1 week)', naira: 10000, period_days: 7 },
-  boost: { label: 'Boost in Explore (1 week)', naira: 3000, period_days: 7 },
+  verified_year: { label: 'Verified business (1 year)', naira: 50000, period_days: 365 },
+  boost: { label: 'Boost on Wanda (1 week)', naira: 5000, period_days: 7 },
   deal: { label: 'Deal on Wanda (1 week)', naira: 2000, period_days: 7 },
   event_premium: { label: 'Premium event', naira: 5000, period_days: 365 },
+  social: { label: 'Social media boost (1 week)', naira: 25000, period_days: 7 },
+  social_plus: { label: 'Social media boost Plus (1 week)', naira: 60000, period_days: 7 },
 }
 
 export async function getPrices() {
   if (!supabase) return FALLBACK_PRICES
   const { data, error } = await supabase.from('wanda_prices').select('key, label, naira, period_days')
   if (error || !data?.length) return FALLBACK_PRICES
-  return Object.fromEntries(data.map((p) => [p.key, p]))
+  return { ...FALLBACK_PRICES, ...Object.fromEntries(data.map((p) => [p.key, p])) }
 }
 
 /** Where a listing stands: waiting for review, or live (listing is free, so an approved shop never expires). */
@@ -58,6 +60,28 @@ export async function buyService(listingId, service, periods = 1, ad = null) {
   if (error) throw new Error(/function/i.test(error.message) ? 'Plans are not switched on yet.' : error.message)
   if (data?.success) getServerBalance() // refresh the wallet shown around the app
   return data
+}
+
+/** Where the owner's verification check stands: { status, method, reg_type, id_type, id_last4, note } or null. */
+export async function myVerification(listingId) {
+  const { data, error } = await supabase.rpc('my_verification', { p_listing: listingId })
+  return error ? null : data
+}
+
+/** At least this share of a social media boost goes on ad space; the rest is Wanda making and running the ads. */
+export const AD_SHARE = { social: 0.6, social_plus: 0.75 }
+
+/** Book a social media boost for a shop ('listing') or an event, paid from the wallet. */
+export async function buyPromo(kind, id, pkg, weeks = 1, note = '') {
+  const { data, error } = await supabase.rpc('buy_promo', { p_kind: kind, p_id: id, p_package: pkg, p_weeks: weeks, p_note: note })
+  if (error) throw new Error(/function/i.test(error.message) ? 'Social media boosts are not switched on yet.' : error.message)
+  if (data?.success) getServerBalance()
+  return data
+}
+
+export async function myPromos(kind, id) {
+  const { data, error } = await supabase.rpc('my_promos', { p_kind: kind, p_id: id })
+  return error ? [] : data || []
 }
 
 export async function setAutoRenew(listingId, service, on) {

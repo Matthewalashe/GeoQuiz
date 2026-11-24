@@ -16,7 +16,8 @@ import { qrPng } from '../lib/qr.js'
 import { printHandTags } from '../lib/handTags.js'
 import AttendanceSheet from './AttendanceSheet.jsx'
 import { trackFeature } from '../lib/analytics.js'
-import { getPrices } from '../lib/plans.js'
+import { getPrices, FALLBACK_PRICES } from '../lib/plans.js'
+import SocialBoost from './SocialBoost.jsx'
 import {
   SITE, answerText, checkInGuest, eventStatus, eventWindow, getTicket, money, myEventPayout, naira, paysInApp, reviewRsvp, shortLink, ticketSales,
 } from '../lib/events.js'
@@ -549,7 +550,9 @@ function DpSettings({ event, setEvent, slug }) {
   )
 }
 
-function Premium({ event, setEvent, isOwner, canAdmin, price, go }) {
+function Premium({ event, setEvent, isOwner, canAdmin, price, prices, go }) {
+  // reach beyond Wanda: we run ads for the event on social media
+  const social = isOwner && <div className="mg-social"><SocialBoost kind="event" id={event.id} name={event.title} prices={prices} /></div>
   const [busy, setBusy] = useState(false)
   async function upgrade() {
     setBusy(true)
@@ -577,6 +580,7 @@ function Premium({ event, setEvent, isOwner, canAdmin, price, go }) {
         <ul className="mg-perks">
           {BENEFITS.map(([t, d]) => <li key={t}><CheckmarkRegular aria-hidden="true" /><span><b>{t}</b><small>{d}</small></span></li>)}
         </ul>
+        {social}
       </div>
     )
   }
@@ -589,6 +593,7 @@ function Premium({ event, setEvent, isOwner, canAdmin, price, go }) {
         <button type="button" className="mg-tool" onClick={() => go('responses')}><i><DataBarVerticalRegular /></i><span><b>Charts and exports</b><small>In Responses</small></span></button>
         {canAdmin && <a className="mg-tool" href="#mg-broadcast"><i><MegaphoneRegular /></i><span><b>Message guests</b><small>Below</small></span></a>}
       </div>
+      {social}
       <CustomLink event={event} setEvent={setEvent} disabled={!isOwner} />
       {canAdmin && <Broadcast event={event} />}
       {canAdmin && <DpSettings event={event} setEvent={setEvent} slug={event.slug} />}
@@ -607,7 +612,8 @@ export default function EventManage() {
   const [rsvps, setRsvps] = useState(null)
   const [sales, setSales] = useState({ enabled: false })
   const [payout, setPayout] = useState(undefined)
-  const [price, setPrice] = useState(30000)
+  const [price, setPrice] = useState(FALLBACK_PRICES.event_premium.naira)
+  const [prices, setPrices] = useState(FALLBACK_PRICES)
   const [now] = useState(() => Date.now())
   const [guestFilter, setGuestFilter] = useState(params.get('filter') || 'all')
 
@@ -639,7 +645,7 @@ export default function EventManage() {
         if (me === ev.organizer_id && paysInApp(ev)) myEventPayout().then((p) => live && setPayout(p)).catch(() => live && setPayout(null))
       }
     })()
-    getPrices().then((p) => { if (live && p.event_premium?.naira) setPrice(p.event_premium.naira) })
+    getPrices().then((p) => { if (!live) return; setPrices(p); if (p.event_premium?.naira) setPrice(p.event_premium.naira) })
     return () => { live = false }
   }, [slug, loadGuests])
 
@@ -691,7 +697,7 @@ export default function EventManage() {
           : tab === 'door' ? <Door event={event} rsvps={rsvps} setRsvps={setRsvps} canAdmin={canAdmin} reload={() => loadGuests(event.id)} onSeePremium={() => go('premium')} />
           : tab === 'responses' ? <EventResponses event={event} rsvps={rsvps} onSeePremium={() => go('premium')} />
           : tab === 'team' ? <TeamPanel event={event} isOwner={isOwner} me={uid} />
-          : <Premium event={event} setEvent={setEvent} isOwner={isOwner} canAdmin={canAdmin} price={price} go={go} />}
+          : <Premium event={event} setEvent={setEvent} isOwner={isOwner} canAdmin={canAdmin} price={price} prices={prices} go={go} />}
       </div>
     </div>
   )

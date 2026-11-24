@@ -88,3 +88,14 @@
 .qb-row small { color: var(--ua-muted); font-size: 0.78rem; }
 .qb-row button { flex: none; min-height: 34px; padding: 0 14px; border: 1px solid var(--ua-line); border-radius: 10px; background: none; color: #fff; font: inherit; font-size: 0.82rem; cursor: pointer; }
 .qb-row.off { opacity: 0.5; }
+
+/* Verification and Social ads queues (Queues.jsx) */
+.qv-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--border, #e5e7eb); }
+.qv-row > div:first-child { flex: 1 1 280px; min-width: 0; display: grid; gap: 4px; }
+.qv-row small { color: var(--text-secondary, #6b7280); }
+.qv-row input { margin-top: 6px; padding: 9px 12px; border: 1px solid var(--border-strong, #d1d5db); border-radius: 10px; background: var(--bg, #fff); color: inherit; font: inherit; font-size: 0.9rem; }
+.qv-num { margin: 4px 0 0; font-size: 1.05rem; letter-spacing: 0.02em; }
+.qv-note { margin: 4px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--surface-container, #f3f4f6); font-size: 0.9rem; }
+.qv-act { display: flex; flex-wrap: wrap; gap: 8px; }
+.qv-act button { min-height: 38px; padding: 0 14px; border: 1px solid var(--border-strong, #d1d5db); border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer; }
+.qv-act button.qv-ok { border-color: #0f1419; background: #0f1419; color: #fff; }

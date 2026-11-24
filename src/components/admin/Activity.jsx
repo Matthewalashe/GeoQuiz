@@ -44,7 +44,7 @@ export default function Activity() {
   const cards = [
     ['People', summary.users, `${summary.users_7d || 0} new this week`],
     ['Money added', naira(summary.topups), `${naira(summary.topups_30d)} in 30 days`],
-    ['Plans and billboards', naira(summary.plans), `Coins sold: ${naira(summary.coins_sold)}`],
+    ['Plans and promotions', naira(summary.plans), `Coins sold: ${naira(summary.coins_sold)}`],
     ['Shop orders', summary.orders ?? 0, `${naira(summary.order_value)} paid · ${naira(summary.commission)} commission`],
     ['Shops', summary.shops_live ?? 0, `${summary.shops_pending || 0} waiting · ${summary.brands_pending || 0} brands to review`],
     ['Games today', summary.games_today ?? 0, `${(summary.xp_today || 0).toLocaleString('en-NG')} XP earned today`],
