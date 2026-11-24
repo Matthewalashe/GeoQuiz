@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { getListings, getConfig, parseStringArray } from '../lib/cms.js'
 import { supabase } from '../lib/supabase.js'
 import { eventStatus } from '../lib/events.js'
@@ -24,7 +24,6 @@ import './home.css'
 import './playday.css'
 import BirthdayHome from './Birthday.jsx'
 // the daily Lagos question, loaded only when Home opens (it carries the question bank)
-const LoginDrop = lazy(() => import('./LoginDrop.jsx'))
 
 /**
  * Featured cards when the CMS has none (CMS → Hero Page sets `hero_slides`:
@@ -299,8 +298,6 @@ export default function Landing({ session, profile }) {
               : <Link key={i} className="ho-feature" to={s.link || '/explore'}>{inner}</Link>
           })}
       </Rail>
-
-      <Suspense fallback={null}><LoginDrop signedIn={!!session?.user?.id} /></Suspense>
 
       <Section title="Updates" link="/updates">
         <div className="ho-stories">

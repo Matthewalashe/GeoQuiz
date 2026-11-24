@@ -121,7 +121,7 @@ function MeRedirect({ session, ready }) {
 const Updates = lazy(() => import('./components/Updates.jsx'))
 const Search = lazy(() => import('./components/Search.jsx'))
 const WandaMap = lazy(() => import('./components/WandaMap.jsx'))
-const WorldPage = lazy(() => import('./world/WorldPage.jsx'))
+const LoginDrop = lazy(() => import('./components/LoginDrop.jsx'))
 import ProfileCompletePrompt from './components/ProfileCompletePrompt.jsx'
 import { processDailyLogin } from './engine/xp.js'
 import { scheduleNotifChecks, getNotifPermission } from './engine/notifications.js'
@@ -374,6 +374,8 @@ export default function App() {
 
       {!isGamePage && !isStandalonePage && <Header theme={theme} toggleTheme={toggleTheme} session={session} profile={profile} unreadMsgs={unreadMsgs} />}
       {!isStandalonePage && location.pathname !== '/world' && <InstallPrompt />}
+      {/* today's question: 10 seconds after Wanda opens, on any page, held back during games, sign-in and payments */}
+      {!isAdminPage && <Suspense fallback={null}><LoginDrop signedIn={!!session?.user?.id} paused={isGamePage || /^\/(auth|onboarding|book\/|pass\/[^/]+\/ticket)/.test(location.pathname) || location.pathname.startsWith('/auth')} /></Suspense>}
       {/* ═══ APP NAVIGATION, shows on ALL pages except games/admin ═══ */}
       {!isGamePage && !isStandalonePage && (
         <nav className="mobile-tab-bar" aria-label="Main navigation">
@@ -433,7 +435,8 @@ export default function App() {
             <Route path="/dashboard" element={<><SEO {...SEO_PAGES.dashboard} /><Dashboard session={session} profile={profile} /></>} />
             <Route path="/postcards" element={<><SEO title="Postcards" description="Collect beautiful digital postcards of Nigerian landmarks and places." /><PostCards /></>} />
             <Route path="/trivia" element={<><SEO {...SEO_PAGES.trivia} /><TriviaGame /></>} />
-            <Route path="/world" element={<><SEO title="Wanda World" description="Explore real Lagos in 3D, walk, drive a danfo, fly a drone, and play quiz games across the city." /><WorldPage /></>} />
+            {/* Wanda World is shelved (24 Nov 2026): its questions now live in Trivia. The code stays in src/world. */}
+            <Route path="/world" element={<Navigate to="/play" replace />} />
             <Route path="/pindrop" element={<><SEO title="Pin Drop" description="Drop a pin on Lagos landmarks and places across Nigeria. Find them, collect their postcards and earn Wanda Coins." /><PinPointGame /></>} />
             <Route path="/pinpoint" element={<Navigate to="/pindrop" replace />} />
             <Route path="/discovery" element={<><SEO {...SEO_PAGES.discovery} /><Discovery /></>} />

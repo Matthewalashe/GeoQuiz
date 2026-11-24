@@ -3,32 +3,46 @@ import { Link } from 'react-router-dom'
 import { DismissRegular, CheckmarkCircleFilled, DismissCircleFilled, FireFilled, ArrowRightRegular } from '@fluentui/react-icons'
 import { todaysQuestion, dropSeenToday, markDropSeen, dropDone, answerDrop } from '../lib/play.js'
 import { trackFeature } from '../lib/analytics.js'
+import { syncSeen, markSeen } from '../lib/seen.js'
 import './playday.css'
 
-// Wait until someone has settled on Home (15 to 20 seconds) before offering the question.
-const DELAY = 15000 + Math.round(Math.random() * 5000)
+// Offer the question 10 seconds after Wanda opens, on whatever page someone is on.
+const DELAY = 10000
 
 /**
- * Today's question: a small card that floats over Home after a while, never a screen-filling
- * modal. It can be closed at any time, shows once a day, and after an answer offers a full game.
+ * Today's question: a small card that floats over the app, never a screen-filling modal. It can
+ * be closed at any time, shows once a day, waits while `paused` (games, sign-in, payments) and
+ * after an answer offers a full game.
  */
-export default function LoginDrop({ signedIn }) {
+export default function LoginDrop({ signedIn, paused = false }) {
+  const [due, setDue] = useState(false)
   const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState(null)
   const [reward, setReward] = useState(null)
-  const [q] = useState(() => todaysQuestion())
+  const [q, setQ] = useState(null)
   const card = useRef(null)
   const shown = useRef(null)
+  const signed = useRef(signedIn)
+  signed.current = signedIn
 
   useEffect(() => {
     if (dropSeenToday()) return undefined
+    const t = setTimeout(() => setDue(true), DELAY)
+    return () => clearTimeout(t)
+  }, [])
+
+  useEffect(() => {
+    if (!due || paused || open || dropSeenToday()) return undefined
     let live = true
-    const t = setTimeout(async () => {
-      if (signedIn && (await dropDone())) { markDropSeen(); return }
-      if (live) { setOpen(true); markDropSeen(); trackFeature('drop.show') }
-    }, DELAY)
-    return () => { live = false; clearTimeout(t) }
-  }, [signedIn])
+    ;(async () => {
+      if (signed.current && (await dropDone())) { markDropSeen(); return }
+      await syncSeen() // pick a question this player has never seen, on any device
+      if (!live || dropSeenToday()) return
+      const pick = todaysQuestion()
+      setQ(pick); setOpen(true); markDropSeen(); markSeen([pick.id]); trackFeature('drop.show')
+    })()
+    return () => { live = false }
+  }, [due, paused, open])
 
   useEffect(() => {
     if (!open) return undefined
@@ -43,7 +57,7 @@ export default function LoginDrop({ signedIn }) {
     card.current.scrollTo({ top: Math.max(0, shown.current.offsetTop - 16), behavior: 'smooth' })
   }, [picked])
 
-  if (!open) return null
+  if (!open || paused || !q) return null
   const right = picked !== null && picked === q.correct
   function close() { setOpen(false) }
   async function pick(choice) {

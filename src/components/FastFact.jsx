@@ -1,14 +1,16 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LightbulbFilled, CheckmarkCircleFilled, DismissCircleFilled } from '@fluentui/react-icons'
 import { factFor, answerFact } from '../lib/play.js'
 import { trackFeature } from '../lib/analytics.js'
+import { markSeen } from '../lib/seen.js'
 import './playday.css'
 
 /** A Fast Fact in search: a question about what you searched for, 50 Wanda Coins for a right answer. */
 export default function FastFact({ query, signedIn }) {
   const q = useMemo(() => factFor(query), [query])
   const [state, setState] = useState({ id: null, picked: null, reward: null })
+  useEffect(() => { if (q?.id) markSeen([q.id]) }, [q?.id])
   if (!q) return null
   const picked = state.id === q.id ? state.picked : null
   const reward = state.id === q.id ? state.reward : null

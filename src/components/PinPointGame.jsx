@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { MapContainer, TileLayer, Marker, Polyline, useMapEvents, useMap, LayersControl, LayerGroup, ZoomControl } from 'react-leaflet'
 import L from 'leaflet'
-import { TargetRegular, CityRegular, MapRegular, ImageRegular, GlobeRegular } from '@fluentui/react-icons'
+import { TargetRegular, CityRegular, MapRegular, ImageRegular } from '@fluentui/react-icons'
 import { playCorrect, playWrong, playCelebration, vibrateTap, vibrateSuccess } from '../engine/audio.js'
 import { addXP } from '../engine/xp.js'
 import { finishGame } from '../engine/gameRewards.js'
@@ -318,7 +318,6 @@ export default function PinPointGame() {
                 <span>
                   <b>{current.name}</b>
                   {current.didYouKnow || current.blurb}
-                  <Link to="/world" className="gk-place-link"><GlobeRegular /> See it in Wanda World</Link>
                 </span>
               </span>
             ) : last.score >= 800 ? 'Spot on.' : `${current.name} is where the green pin is.`}

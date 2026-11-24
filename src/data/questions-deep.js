@@ -5,6 +5,7 @@
 // MAP rows (GeoQuiz): [category, difficulty, region, question, name, lat, lng, hint, learn]
 // difficulty: easy | medium | hard
 import { NOW_ROWS } from './questions-now.js'
+import { STATE_TRIVIA } from './questions-states.js'
 
 export const TRIVIA_CATEGORIES = {
   history: 'History', heroes: 'Heroes and people', folklore: 'Gods and folklore', culture: 'Culture and peoples',
@@ -303,7 +304,7 @@ const T = [
 export const DEEP_TRIVIA = [...T, ...NOW_ROWS].map(([category, difficulty, question, correct, wrong, learn], i) => ({
   id: `deep-${i}`, type: 'trivia', category, categoryLabel: TRIVIA_CATEGORIES[category], difficulty,
   question, correct, options: [correct, ...wrong], funFact: learn, region: category === 'africa' ? 'africa' : 'nigeria',
-}))
+})).concat(STATE_TRIVIA)
 
 // GeoQuiz questions across Nigeria and Africa. `scale` widens scoring: a Nigeria pin within
 // ~8 km scores full marks, an Africa pin within ~30 km.

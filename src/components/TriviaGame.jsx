@@ -15,6 +15,7 @@ import { orderRound } from '../lib/rounds.js'
 import { completeLevel } from '../lib/gameService.js'
 import { supabase } from '../lib/supabase.js'
 import { useGameMusic } from '../engine/useGameMusic.js'
+import { syncSeen, markSeen, pickFresh } from '../lib/seen.js'
 import { img } from '../lib/imageOptimizer.js'
 import { GameHud, QuitDialog, AnswerOptions, NextBar, GameLobby, ChoiceCard, GameLoading, GameError, RoundEnd } from './games/kit.jsx'
 
@@ -29,15 +30,8 @@ function shuffle(arr) {
 
 // ── Levels ──
 const LEVEL_KEY = 'wanda_trivia_level'
-const USED_KEY = 'wanda_trivia_used'
 const getStoredLevel = () => parseInt(localStorage.getItem(LEVEL_KEY) || '1', 10)
 const setStoredLevel = (level) => localStorage.setItem(LEVEL_KEY, String(level))
-function getUsedIds() {
-  try { return JSON.parse(localStorage.getItem(USED_KEY) || '[]') } catch { return [] }
-}
-function addUsedIds(ids) {
-  localStorage.setItem(USED_KEY, JSON.stringify([...new Set([...getUsedIds(), ...ids])].slice(-400)))
-}
 function levelConfig(level) {
   const questionsPerRound = 10
   if (level <= 5) return { passThreshold: 6, questionsPerRound, timerSecs: 20 }
@@ -104,13 +98,12 @@ export default function TriviaGame() {
   async function questionsFor(src, lvl) {
     const n = levelConfig(lvl).questionsPerRound
     const quick = QUICK.find((x) => x.id === src.quick)
+    await syncSeen() // the account's history, so no question comes back on a new phone
     if (quick && !quick.bank) {
       // curated: fresh questions first, ordered easy → hard with the topics mixed
       const pool = quick.id === 'lagos' ? LANDMARK_TRIVIA
         : quick.cats ? DEEP_TRIVIA.filter((r) => quick.cats.includes(r.category)) : [...DEEP_TRIVIA, ...LANDMARK_TRIVIA]
-      const used = getUsedIds()
-      const fresh = pool.filter((r) => !used.includes(r.id))
-      return orderRound(shuffle(fresh.length >= n ? fresh : pool).slice(0, n)).map((r) => {
+      return orderRound(pickFresh(pool, n)).map((r) => {
         const options = shuffle(r.options) // stored with the answer first
         return {
           q: r.question, options, ans: options.indexOf(r.correct), fact: r.funFact || '', image: r.image || null, _id: r.id,
@@ -119,13 +112,11 @@ export default function TriviaGame() {
       })
     }
     if (src.quick) {
-      const raw = await getQuestions({ count: n, category: src.quick })
-      return raw.filter((r) => r.options?.includes(r.correct)).map((r) => ({ q: r.question, options: r.options, ans: r.options.indexOf(r.correct), fact: r.funFact || '', image: r.image || null, _id: r.id || r.question }))
+      const raw = (await getQuestions({ count: n * 5, category: src.quick })).filter((r) => r.options?.includes(r.correct))
+      return pickFresh(raw, n, (r) => r.id || r.question).map((r) => ({ q: r.question, options: r.options, ans: r.options.indexOf(r.correct), fact: r.funFact || '', image: r.image || null, _id: r.id || r.question }))
     }
     const pool = src.pack === 'all' ? packList.flatMap((p) => p.questions) : (packs[src.pack]?.questions || [])
-    const used = getUsedIds()
-    const fresh = pool.filter((q) => !used.includes(q._id || q.q))
-    return shuffle(fresh.length >= n ? fresh : pool).slice(0, n).map((q, i) => ({ ...q, _id: q._id || q.q || `trivia-${i}` }))
+    return pickFresh(pool, n, (q) => q._id || q.q).map((q, i) => ({ ...q, _id: q._id || q.q || `trivia-${i}` }))
   }
 
   async function begin(src, lvl = level) {
@@ -153,6 +144,11 @@ export default function TriviaGame() {
     autoPlay.current = null
     if (id && QUICK.some((x) => x.id === id && !x.bank)) begin({ quick: id })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // a question counts as seen the moment it is shown, even if the round is abandoned
+  useEffect(() => {
+    if (started && questions[idx]?._id) markSeen([questions[idx]._id])
+  }, [started, idx, questions])
 
   // countdown for the current question
   const timeUp = useRef(null)
@@ -210,7 +206,6 @@ export default function TriviaGame() {
     setEarnedXP((x) => x + (win?.xpAdded || 0))
     const { coins } = finishGame({ game: 'trivia', score, maxScore: max, correct, total: questions.length, label: 'Trivia' })
     setEarnedCoins(coins)
-    addUsedIds(questions.map((x) => x._id))
     syncLevel(level, correct)
     setPhase('end')
   }

@@ -14,7 +14,7 @@ import {
   getWallet, getStreak, getGameProgress, processDailyLogin, getUserRank,
 } from '../lib/gameService.js'
 import {
-  MapRegular, CameraRegular, BrainCircuitRegular, TargetRegular, GlobeRegular, PlayRegular, SettingsRegular,
+  MapRegular, CameraRegular, BrainCircuitRegular, TargetRegular, PlayRegular, SettingsRegular,
   CalendarLtrRegular, FlashRegular, TrophyRegular, ArrowLeftRegular, ArrowRightRegular, ImageMultipleRegular, FireRegular, StarRegular,
 } from '@fluentui/react-icons'
 import { toast } from '../lib/share.js'
@@ -243,25 +243,15 @@ export default function CategorySelector({ session }) {
         })}
       </div>
 
-      <Link to="/world" className="pz-world">
-        <img src="/images/world-cover.jpg" alt="" />
-        <span className="pz-world-text">
-          <small><GlobeRegular /> Wanda World · 3D Lagos</small>
-          <b>Explore Lagos, hunt its landmarks</b>
-          <span>Walk or drive real streets, play Building Hunter and fill your album.</span>
-        </span>
-        <span className="pz-world-go"><PlayRegular /></span>
-      </Link>
-
-      <Link to="/world" className="pz-album">
+      <div className="pz-album">
         <ImageMultipleRegular />
         <span><b>Postcard album · {album.have} of {album.all}</b><small>Name or find a Lagos landmark in any game to collect its postcard. Every 8 pay a coin bonus.</small></span>
         <span className="pz-album-bar"><i style={{ width: `${Math.round((album.have / Math.max(1, album.all)) * 100)}%` }} /></span>
-      </Link>
+      </div>
 
       <div className="pz-how">
         <div><CoinIcon /><b>Earn</b><span>Right answers, finished rounds and album milestones pay Wanda Coins.</span></div>
-        <div><FlashRegular /><b>Spend</b><span>Photo hints in Pin Drop, rides and repairs in Wanda World.</span></div>
+        <div><FlashRegular /><b>Spend</b><span>Photo hints in Pin Drop, and more ways to play.</span></div>
         <div><MapRegular /><b>Go for real</b><span>Every place is real. Find it on Explore and visit.</span></div>
       </div>
     </section>

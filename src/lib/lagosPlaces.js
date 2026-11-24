@@ -41,8 +41,11 @@ export function placeByName(name) {
 
 const PARA = String.fromCharCode(10, 10) // a blank line between the fact and the story
 
-/** Trivia from the landmark quiz stations, each with a photo of the place. */
-export const LANDMARK_TRIVIA = LANDMARKS.flatMap((l) => (l.q || []).map((q, i) => ({
+/** Trivia from the landmark quiz stations (and, since Wanda World was shelved, its story
+ *  questions too), each with a photo of the place. */
+const STATION_QS = (l) => [...(l.q || []), ...(STORIES[l.id]?.more || [])]
+  .filter((q, i, all) => all.findIndex((x) => x.q === q.q) === i)
+export const LANDMARK_TRIVIA = LANDMARKS.flatMap((l) => STATION_QS(l).map((q, i) => ({
   id: `lm-${l.id}-${i}`, type: 'trivia', category: 'landmarks', difficulty: i ? 'medium' : 'easy',
   question: q.q, correct: q.o[q.a], options: q.o,
   // the answer's fact, then the place's story, so every answer teaches something
