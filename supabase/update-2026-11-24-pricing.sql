@@ -1,7 +1,7 @@
 -- ═══════════════════════════════════════════════════════════════
 -- 24 November 2026. Run after update-2026-11-24-photos.sql. Safe to re-run.
 --  1. Settled prices: verified ₦5,000 a month or ₦50,000 a year, boost ₦5,000 a week, deal ₦2,000 a
---     week, premium event ₦5,000. Billboards (Wanda World) and the old yearly shop fee are gone.
+--     week, premium event ₦30,000. Billboards (Wanda World) and the old yearly shop fee are gone.
 --  2. The verified badge is checked before it shows: the owner gives the business's RC or BN number,
 --     or their own NIN, driver's licence or passport number, and pays; the Wanda team checks it in the
 --     CMS (Verification). Approved: the badge goes live for what was paid. Rejected: the money goes back
@@ -17,7 +17,7 @@ insert into public.wanda_prices (key, label, naira, period_days) values
   ('verified_year', 'Verified business (1 year)', 50000, 365),
   ('boost', 'Boost on Wanda (1 week)', 5000, 7),
   ('deal', 'Deal on Wanda (1 week)', 2000, 7),
-  ('event_premium', 'Premium event', 5000, 365),
+  ('event_premium', 'Premium event', 30000, 365),
   ('social', 'Social media boost (1 week)', 25000, 7),
   ('social_plus', 'Social media boost Plus (1 week)', 60000, 7)
 on conflict (key) do update set label = excluded.label, naira = excluded.naira, period_days = excluded.period_days;

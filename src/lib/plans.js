@@ -1,7 +1,7 @@
 /**
  * What businesses can pay Wanda for, from the Naira wallet (supabase/update-2026-11-24-pricing.sql).
  * Listing is free. Verified: ₦5,000 a month or ₦50,000 a year, shown once the team has checked an RC or BN
- * number or the owner's ID. Boost ₦5,000 a week, deal ₦2,000 a week, premium event ₦5,000, and the
+ * number or the owner's ID. Boost ₦5,000 a week, deal ₦2,000 a week, premium event ₦30,000, and the
  * social media boost (Wanda runs ads for a shop or event): ₦25,000 or ₦60,000 a week.
  */
 import { supabase } from './supabase.js'
@@ -12,7 +12,7 @@ export const FALLBACK_PRICES = {
   verified_year: { label: 'Verified business (1 year)', naira: 50000, period_days: 365 },
   boost: { label: 'Boost on Wanda (1 week)', naira: 5000, period_days: 7 },
   deal: { label: 'Deal on Wanda (1 week)', naira: 2000, period_days: 7 },
-  event_premium: { label: 'Premium event', naira: 5000, period_days: 365 },
+  event_premium: { label: 'Premium event', naira: 30000, period_days: 365 },
   social: { label: 'Social media boost (1 week)', naira: 25000, period_days: 7 },
   social_plus: { label: 'Social media boost Plus (1 week)', naira: 60000, period_days: 7 },
 }
