@@ -97,7 +97,7 @@
       "schedule": "0 6 * * *"
     },
     {
-      "path": "/api/harvest-questions",
+      "path": "/api/cron?job=questions",
       "schedule": "30 4 * * *"
     }
   ]

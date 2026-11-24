@@ -1,7 +1,7 @@
 -- ═══════════════════════════════════════════════════════════════
 -- 24 November 2026. Safe to re-run.
 --  1. The question bank: questions harvested daily from Wikidata (free, CC0) by
---     /api/harvest-questions, played in Trivia next to the hand-written ones. Admins can hide any.
+--     /api/cron?job=questions, played in Trivia next to the hand-written ones. Admins can hide any.
 --  2. Live now: who is on Wanda this minute (signed in and guests), for the CMS.
 -- ═══════════════════════════════════════════════════════════════
 

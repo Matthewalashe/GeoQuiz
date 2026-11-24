@@ -1,15 +1,47 @@
 // GET /api/cron  Daily: renew verified plans from owners' wallets (and remind when short), remind people to complete their profiles, and invite
 // event guests who still have no account to join Wanda (once per email; see signup_nudges in SQL).
 // Scheduled in vercel.json; Vercel sends Authorization: Bearer <CRON_SECRET>.
-import { supabaseConfigured, serviceRpc } from './_supabase.js'
+import { supabaseConfigured, serviceRpc, anonRpc } from './_supabase.js'
+import { harvest } from './_wikidata.js'
 import { postResend, buildJoinInvite } from './send-email.js'
 import { birthdayEmail } from './_birthday.js'
 
 const FROM = 'Matthew Alashe <hello@visitnaija.online>'
 
+export const config = { maxDuration: 60 }
+
+/**
+ * /api/cron?job=questions  Pull new questions from Wikidata into bank_questions (daily, or when
+ * an admin taps "Fetch new questions" in the CMS). Questions already there are left alone, so a
+ * hidden one stays hidden. Lives here because the Hobby plan allows only 12 functions.
+ */
+async function harvestQuestions(res) {
+  const { rows, report } = await harvest()
+  let added = 0
+  try {
+    for (let i = 0; i < rows.length; i += 500) added += (await serviceRpc('bank_questions_add', { p_rows: rows.slice(i, i + 500) })) || 0
+  } catch (e) {
+    console.error('harvest save', e.message)
+    res.status(500).json({ error: e.message, report })
+    return
+  }
+  res.status(200).json({ found: rows.length, added, report })
+}
+
 export default async function handler(req, res) {
   const secret = process.env.CRON_SECRET
-  if (!secret || req.headers.authorization !== `Bearer ${secret}`) { res.status(401).end(); return }
+  const auth = String(req.headers.authorization || '')
+  const job = String(req.query?.job || new URL(req.url, 'http://x').searchParams.get('job') || '')
+  const cron = !!secret && auth === `Bearer ${secret}`
+  if (job === 'questions') {
+    // the daily schedule, or a signed-in admin
+    const admin = !cron && auth.startsWith('Bearer ') && (await anonRpc('analytics_is_admin', {}, auth.slice(7)).catch(() => false)) === true
+    if (!cron && !admin) { res.status(401).json({ error: 'not allowed' }); return }
+    if (!supabaseConfigured()) { res.status(503).json({ error: 'not configured' }); return }
+    await harvestQuestions(res)
+    return
+  }
+  if (!cron) { res.status(401).end(); return }
   if (!supabaseConfigured()) { res.status(503).json({ error: 'not configured' }); return }
   const out = {}
   try {

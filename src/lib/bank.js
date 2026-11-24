@@ -1,4 +1,4 @@
-// Questions from the bank (bank_questions, filled daily from Wikidata by /api/harvest-questions).
+// Questions from the bank (bank_questions, filled daily from Wikidata by /api/cron?job=questions).
 // The server leaves out what a signed-in player has seen; the game also filters by this phone.
 import { supabase } from './supabase.js'
 import { TRIVIA_CATEGORIES } from '../data/questions-deep.js'

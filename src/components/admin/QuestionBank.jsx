@@ -25,7 +25,7 @@ export default function QuestionBank() {
     setBusy(true); setNote('Asking Wikidata… this takes up to a minute.')
     try {
       const { data: { session } } = await supabase.auth.getSession()
-      const r = await fetch('/api/harvest-questions', { method: 'POST', headers: { Authorization: `Bearer ${session?.access_token}` } })
+      const r = await fetch('/api/cron?job=questions', { method: 'POST', headers: { Authorization: `Bearer ${session?.access_token}` } })
       const j = await r.json().catch(() => ({}))
       setNote(r.ok ? `Found ${fmt(j.found)}, added ${fmt(j.added)} new.` : `Could not fetch: ${j.error || r.status}`)
       await load()
