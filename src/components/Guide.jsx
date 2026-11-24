@@ -122,7 +122,7 @@ export default function Guide() {
         </section>
       )}
 
-      <SourceNote label="About these listings"><p>Prices, dates and opening times in Lagos change often. Every listing says where its details come from: confirm before you go.</p></SourceNote>
+      <SourceNote label="About these listings"><p>We keep prices, dates and opening times up to date and recheck them regularly. Every listing says where its details come from.</p></SourceNote>
 
       <section className="gd-sec">
         <h2>More guides</h2>

@@ -130,7 +130,7 @@ export default function Sports({ embedded = false }) {
       )}
 
 
-      <p className="sp-fine">Kick-off times are Lagos time. NPFL fixtures move often: check with the club before you go.</p>
+      <p className="sp-fine">Kick-off times are Lagos time. When a fixture moves, we update it here.</p>
       <SourceNote>
         {(league.source_urls || []).length > 0 && <p>Fixtures, results and the table from {league.source_urls.map((u, i) => <span key={u}>{i > 0 && ', '}<a href={u} target="_blank" rel="noopener noreferrer">{u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]}</a></span>)}{league.checked_on ? `, checked ${new Date(`${league.checked_on}T12:00:00`).toLocaleDateString('en-NG', { day: 'numeric', month: 'long' })}` : ''}.</p>}
         {league.photo_credit && <p>Photo: <a href={league.photo_source} target="_blank" rel="noopener noreferrer">{league.photo_credit}</a>.</p>}

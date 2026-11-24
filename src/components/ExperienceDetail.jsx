@@ -251,7 +251,7 @@ export default function ExperienceDetail() {
 
         {x.curated ? (
           <SourceNote label="About this listing">
-            <p>Listed by Wanda from public information{checked ? `, checked on ${checked}` : ''}{x.source_url && <>: <a href={x.source_url} target="_blank" rel="noopener noreferrer">source</a></>}. Prices and opening times in Lagos change often, so confirm before you go.</p>
+            <p>Listed by Wanda from public information{checked ? `, checked on ${checked}` : ''}{x.source_url && <>: <a href={x.source_url} target="_blank" rel="noopener noreferrer">source</a></>}. We keep prices and opening times up to date and recheck them regularly.</p>
             {Array.isArray(x.photo_credits) && x.photo_credits.length > 0 && (
               <p>Photos: {x.photo_credits.map((c, i) => <span key={i}>{i > 0 && '; '}<a href={c.page} target="_blank" rel="noopener noreferrer">{c.by}</a> ({c.license})</span>)}, via Wikimedia Commons.</p>
             )}

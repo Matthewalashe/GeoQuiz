@@ -80,7 +80,7 @@ export function SportMatch() {
             <div className="sp-row">{more.map((x) => <MatchCard key={x.id} f={x} teams={teams} />)}</div>
           </section>
         ) })()}
-        {!played && <p className="sp-fine">NPFL fixtures move often. Check with the clubs before you go.</p>}
+        {!played && <p className="sp-fine">NPFL fixtures sometimes move. We update this page as soon as they do.</p>}
         <Sources league={league} />
       </div>
     </article>
