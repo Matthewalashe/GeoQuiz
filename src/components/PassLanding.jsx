@@ -9,7 +9,7 @@ import { submitWaitlist, supabase } from '../lib/supabase.js'
 import { img } from '../lib/imageOptimizer.js'
 import {
   AddRegular, ChevronLeftRegular, ChevronRightRegular, LocationRegular, TicketDiagonalRegular, QrCodeRegular,
-  CheckmarkCircleFilled, CalendarLtrRegular, ClockRegular, ArrowRightRegular, VideoRegular, DataBarVerticalRegular,
+  CheckmarkCircleFilled, CalendarLtrRegular, VideoRegular, DataBarVerticalRegular,
   CheckmarkStarburstFilled,
 } from '@fluentui/react-icons'
 import { PageHeader, EmptyState, Segmented } from './ui/index.jsx'
@@ -40,40 +40,33 @@ const eventType = (e) => {
 }
 const priceLabel = (ev) => (ev.is_free ? 'Free' : currentPrice(ev) > 0 ? `${{ USD: '$', GBP: '£', EUR: '€' }[ev.currency] || '₦'}${currentPrice(ev).toLocaleString('en-NG')}` : 'Paid')
 
+// Wanda's own type posters carry their title: the card shows only their photo part, not the text twice
+const ownPoster = (ev) => ev.image_url === `/images/events/${ev.slug}.jpg`
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+/** An event as a photo card: the picture fills it, the title sits on a dark fade, a date tile and one clear action. */
 function EventCard({ ev, status }) {
   const { start } = eventWindow(ev)
   const online = ev.venue_type === 'virtual'
+  const where = online ? 'Online' : ev.venue_name ? ev.venue_name.split(',')[0] : 'Lagos'
+  const price = priceLabel(ev)
+  const time = ev.start_time ? start.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' }) : ''
+  const action = status?.ended ? 'See what happened' : paysInApp(ev) ? 'Get tickets' : ev.is_free ? 'RSVP free' : 'See details'
   return (
-    <Link to={`/pass/${ev.slug}`} className={`evc ${status?.ended ? 'is-past' : ''}`}>
-      <div className="evc-media">
-        {ev.image_url ? (
-          <>
-            <img className="evc-bg" src={img(ev.image_url, 120)} alt="" aria-hidden="true" loading="lazy" />
-            <img className="evc-img" src={img(ev.image_url, 640)} alt={ev.title} loading="lazy" decoding="async" />
-          </>
-        ) : (
-          // no picture yet: a poster in Wanda's style, never a bare icon
-          <span className="evc-blank evc-poster" aria-hidden="true">
-            <small>{ev.category || 'Event'}</small>
-            <b>{ev.title}</b>
-            {ev.venue_name && <i>{ev.venue_name.split(',')[0]}</i>}
-          </span>
-        )}
-        <span className="evc-date"><small>{MONTHS[start.getMonth()].slice(0, 3)}</small><b>{start.getDate()}</b></span>
-        {status?.label && !status.ended && <span className={`evc-when ${status.live ? 'live' : ''}`}>{status.live && <i aria-hidden="true" />}{status.label}</span>}
-        {status?.ended && <span className="evc-when past">Past event</span>}
-        <span className={`evc-price ${ev.is_free ? 'free' : ''}`}>{priceLabel(ev)}</span>
-      </div>
-      <div className="evc-body">
-        {ev.category && <small className="evc-cat">{ev.category}</small>}
+    <Link to={`/pass/${ev.slug}`} className={`evc ${status?.ended ? 'is-past' : ''} ${ev.image_url ? '' : 'evc--plain'} ${ownPoster(ev) ? 'evc--poster' : ''}`}>
+      {ev.image_url ? (
+        <img className="evc-img" src={img(ev.image_url, 720)} alt="" loading="lazy" decoding="async" />
+      ) : (
+        <span className="evc-blank" aria-hidden="true" />
+      )}
+      <span className="evc-date" aria-hidden="true"><small>{WEEKDAYS[start.getDay()]}</small><b>{start.getDate()}</b><small>{MONTHS[start.getMonth()].slice(0, 3)}</small></span>
+      {status?.label && !status.ended && <span className={`evc-when ${status.live ? 'live' : ''}`}>{status.live && <i aria-hidden="true" />}{status.label}</span>}
+      {status?.ended && <span className="evc-when past">Past event</span>}
+      <span className="evc-body">
+        <small className="evc-cat">{online ? <VideoRegular aria-hidden="true" /> : <LocationRegular aria-hidden="true" />}{where}</small>
         <h3>{ev.title}{ev.premium && <CheckmarkStarburstFilled className="evc-vmark" aria-label="Verified event" />}</h3>
-        <p><ClockRegular /> {start.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' })}{ev.start_time ? `, ${start.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}` : ''}</p>
-        <p>{online ? <VideoRegular /> : <LocationRegular />} {online ? 'Online' : ev.venue_name ? ev.venue_name.split(',')[0] : 'Lagos'}</p>
-        <span className="evc-foot">
-          {paysInApp(ev) ? <em className="evc-badge">Tickets on Wanda</em> : ev.max_capacity ? <em className="evc-badge evc-badge--soft">Limited places</em> : <span />}
-          <span className="evc-go" aria-hidden="true"><ArrowRightRegular /></span>
-        </span>
-      </div>
+        <span className="evc-meta">{price !== 'Paid' && <b>{price}</b>}{price !== 'Paid' && (ev.category || time) && ' · '}{[ev.category, time].filter(Boolean).join(' · ')}</span>
+        <span className="evc-cta">{action}</span>
+      </span>
     </Link>
   )
 }

@@ -177,3 +177,38 @@
 .evc-poster small { padding: 3px 10px; border-radius: 999px; background: var(--wanda-gold, #f5c518); color: #0f1419; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
 .evc-poster b { color: #fff; font-size: clamp(1.15rem, 5vw, 1.45rem); font-weight: 900; line-height: 1.05; letter-spacing: -0.02em; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .evc-poster i { color: rgba(255, 255, 255, 0.72); font-size: 0.82rem; font-style: normal; font-weight: 600; }
+
+/* ── Event cards, photo-first (Nov 2026): the picture fills the card, text on a dark fade, a date tile, one action ── */
+.ev-grid { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 18px; }
+.evc { position: relative; isolation: isolate; display: block; aspect-ratio: 4 / 5; overflow: hidden; border: 0; border-radius: 22px; background: #0f1419; color: #fff !important; box-shadow: 0 10px 30px rgba(15, 20, 25, 0.14); }
+.evc:hover { transform: translateY(-3px); box-shadow: 0 18px 44px rgba(15, 20, 25, 0.22); }
+.evc-img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
+.evc:hover .evc-img { transform: scale(1.04); }
+.evc .evc-blank { position: absolute; inset: 0; z-index: -2; background: radial-gradient(circle at 75% 15%, rgba(245, 197, 24, 0.35), transparent 55%), linear-gradient(160deg, #1b2026, #0b0d10); }
+.evc::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0%, transparent 26%, transparent 42%, rgba(0, 0, 0, 0.62) 66%, rgba(0, 0, 0, 0.9) 100%); pointer-events: none; }
+.evc .evc-date { top: 14px; left: 14px; min-width: 50px; gap: 1px; padding: 6px 6px 6px; border-radius: 12px; background: rgba(255, 255, 255, 0.96); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22); }
+.evc .evc-date small { color: #536471; font-size: 0.66rem !important; font-weight: 700; letter-spacing: 0.04em; }
+.evc .evc-date small:first-child { color: #0f1419; }
+.evc .evc-date b { font-size: 1.4rem !important; font-weight: 800; }
+.evc .evc-when { top: 14px; right: 14px; }
+.evc .evc-body { position: absolute; inset: auto 0 0 0; display: flex; flex-direction: column; gap: 6px; padding: 18px 16px 16px; }
+.evc .evc-cat { display: inline-flex; align-items: center; gap: 5px; min-width: 0; color: rgba(255, 255, 255, 0.85); font-size: 0.74rem !important; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.evc .evc-cat svg { flex: none; font-size: 14px; color: var(--wanda-gold, #f5c518); }
+.evc .evc-body h3 { margin: 0; color: #fff; font-size: 1.4rem; font-weight: 800; line-height: 1.12; letter-spacing: -0.02em; -webkit-line-clamp: 3; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.3); }
+.evc .evc-vmark { margin-left: 6px; vertical-align: -2px; font-size: 18px; color: var(--wanda-gold, #f5c518); }
+.evc-meta { color: rgba(255, 255, 255, 0.78); font-size: 0.86rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.evc-meta b { color: #fff; font-weight: 800; }
+.evc-cta { display: grid; place-items: center; min-height: 44px; margin-top: 8px; border-radius: 12px; background: #fff; color: #0f1419; font-size: 0.92rem; font-weight: 700; transition: background 0.15s; }
+.evc:hover .evc-cta { background: var(--wanda-gold, #f5c518); }
+.evc.is-past { filter: grayscale(0.7); opacity: 0.75; }
+.evc.is-past .evc-media { opacity: 1; filter: none; }
+.ev-skel.evc { background: var(--surface-container); box-shadow: none; animation: ev-pulse 1.2s ease-in-out infinite; }
+.ev-skel.evc .evc-media, .ev-skel.evc .evc-body { display: none; }
+@media (max-width: 340px) { .evc .evc-body h3 { font-size: 1.2rem; } }
+@media (prefers-reduced-motion: reduce) { .evc-img, .evc:hover .evc-img { transition: none; transform: none; } }
+.evc::after { background: linear-gradient(180deg, rgba(0, 0, 0, 0.25) 0%, transparent 22%, transparent 40%, rgba(0, 0, 0, 0.7) 60%, rgba(0, 0, 0, 0.93) 78%, rgba(0, 0, 0, 0.96) 100%); }
+.evc--poster .evc-img { object-position: 100% 0; transform: scale(1.9); transform-origin: 100% 0; }
+.evc--poster:hover .evc-img { transform: scale(1.95); }
+.evc .evc-body { padding-top: 46px; background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.55) 40px, rgba(0, 0, 0, 0.72)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 44px); mask-image: linear-gradient(180deg, transparent 0, #000 44px); }
+.evc--poster .evc-img { transform: scale(1.45); }
+.evc--poster:hover .evc-img { transform: scale(1.5); }
