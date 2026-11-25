@@ -304,14 +304,14 @@ function buildAccessCard(ev, rsvp, name, mode) {
     '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"></head>',
     '<body style="margin:0;padding:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif">',
     '<div style="max-width:520px;margin:0 auto;padding:24px 16px">',
-    '<p style="margin:0 0 14px;color:#0f1419;font-size:15px;line-height:1.6">Hi ' + esc(name) + ',<br>' + (approved ? 'Good news: the host approved your request.' : mode === 'paid' ? 'The organiser confirmed your payment.' : rsvp.payment_status === 'paid' ? 'Your ticket is confirmed.' : 'You’re on the list.') + ' Here is your access card. Show the code at the door.</p>',
+    '<p style="margin:0 0 14px;color:#0f1419;font-size:15px;line-height:1.6">Hi ' + esc(name) + ',<br>' + (approved ? 'Good news: the host approved your request.' : mode === 'sent' ? 'The organisers have sent you a pass' + (rsvp.ticket_name ? ' (' + esc(rsvp.ticket_name) + ')' : '') + '.' : mode === 'paid' ? 'The organiser confirmed your payment.' : rsvp.payment_status === 'paid' ? 'Your ticket is confirmed.' : 'You’re on the list.') + ' Here is your access card. Show the code at the door.</p>',
     // the organiser's own design, when they uploaded one
     ev.pass_style && ev.pass_style.mode === 'custom' && ev.pass_style.image ? '<img src="' + esc(ev.pass_style.image) + '" alt="" width="520" style="display:block;width:100%;border-radius:20px;margin:0 0 14px">' : '',
     // the card
     '<div style="background:#0f1419;border-radius:20px;overflow:hidden;color:#ffffff">',
     ev.image_url ? '<img src="' + esc(ev.image_url) + '" alt="" width="520" style="display:block;width:100%;max-height:220px;object-fit:cover">' : '',
     '<div style="padding:20px 22px 8px">',
-    '<div style="display:inline-block;background:#F5C518;color:#0f1419;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700">' + (rsvp.ticket_name ? esc(rsvp.ticket_name) + ' · ' : '') + (approved ? 'Approved' : rsvp.payment_status === 'paid' && Number(rsvp.amount) === 0 ? 'Free' : mode === 'paid' || rsvp.payment_status === 'paid' ? 'Paid' : 'Pass') + ' · ' + (rsvp.qty > 1 ? 'Admits ' + rsvp.qty : 'Admit one') + '</div>',
+    '<div style="display:inline-block;background:#F5C518;color:#0f1419;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700">' + (rsvp.ticket_name ? esc(rsvp.ticket_name) + ' · ' : '') + (approved ? 'Approved' : mode === 'sent' ? 'Complimentary' : rsvp.payment_status === 'paid' && Number(rsvp.amount) === 0 ? 'Free' : mode === 'paid' || rsvp.payment_status === 'paid' ? 'Paid' : 'Pass') + ' · ' + (rsvp.qty > 1 ? 'Admits ' + rsvp.qty : 'Admit one') + '</div>',
     '<h1 style="margin:12px 0 4px;font-size:22px;line-height:1.25">' + esc(ev.title) + '</h1>',
     '<p style="margin:0;color:rgba(255,255,255,0.7);font-size:14px">' + esc(fmtWhen(ev)) + '</p>',
     '</div>',
@@ -349,7 +349,7 @@ function buildAccessCard(ev, rsvp, name, mode) {
   var text = [
     'Hi ' + name + ',',
     '',
-    (approved ? 'Good news: the host approved your request.' : mode === 'paid' ? 'The organiser confirmed your payment.' : rsvp.payment_status === 'paid' ? 'Your ticket is confirmed.' : 'You’re on the list.') + ' Show the code on your pass at the door.',
+    (approved ? 'Good news: the host approved your request.' : mode === 'sent' ? 'The organisers have sent you a pass' + (rsvp.ticket_name ? ' (' + rsvp.ticket_name + ')' : '') + '.' : mode === 'paid' ? 'The organiser confirmed your payment.' : rsvp.payment_status === 'paid' ? 'Your ticket is confirmed.' : 'You’re on the list.') + ' Show the code on your pass at the door.',
     '',
     ev.title,
     'When: ' + fmtWhen(ev),
@@ -368,7 +368,7 @@ function buildAccessCard(ev, rsvp, name, mode) {
   qr.make();
   var gif = qr.createDataURL(8, 2).split(',')[1];
   return {
-    subject: 'You’re in: ' + ev.title,
+    subject: (mode === 'sent' ? 'Your pass for ' : 'You’re in: ') + ev.title,
     html: html,
     text: text,
     attachments: [{ filename: 'pass.gif', content: gif, content_id: 'pass-qr', content_type: 'image/gif' }]
@@ -391,7 +391,7 @@ async function sendAccessCard(req, res, body, mode) {
   // the ticket type and free tickets (from the 25 November ticket-types update; skipped before it runs)
   var tk = await serviceRest('event_rsvps?id=eq.' + id + '&select=ticket_name,amount').catch(function () { return null; });
   if (tk && tk[0]) { rsvp.ticket_name = tk[0].ticket_name; rsvp.amount = tk[0].amount; }
-  if (mode === 'approved' || mode === 'paid') {
+  if (mode === 'approved' || mode === 'paid' || mode === 'sent') {
     var host = await userFromToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
     var staff = host && (ev.organizer_id === host.id || ((await serviceRest('event_team?event_id=eq.' + ev.id + '&user_id=eq.' + host.id + '&status=eq.active&role=eq.admin&select=id').catch(function () { return []; })) || []).length > 0);
     if (!staff) { res.status(403).json({ error: 'Only the host can send this' }); return; }
@@ -652,9 +652,9 @@ export default function handler(req, res) {
     sendEventBroadcast(req, res, body).catch(function(err) { console.error('[send-email] broadcast: ' + err.message); res.status(500).json({ error: err.message }); });
     return;
   }
-  if (type === 'rsvp_approved' || type === 'rsvp_pass' || type === 'rsvp_paid') {
+  if (type === 'rsvp_approved' || type === 'rsvp_pass' || type === 'rsvp_paid' || type === 'rsvp_sent') {
     if (!RESEND_API_KEY) { res.status(500).json({ error: 'RESEND_API_KEY not set' }); return; }
-    sendAccessCard(req, res, body, type === 'rsvp_approved' ? 'approved' : type === 'rsvp_paid' ? 'paid' : 'pass').catch(function(err) { console.error('[send-email] access card: ' + err.message); res.status(500).json({ error: err.message }); });
+    sendAccessCard(req, res, body, type === 'rsvp_approved' ? 'approved' : type === 'rsvp_paid' ? 'paid' : type === 'rsvp_sent' ? 'sent' : 'pass').catch(function(err) { console.error('[send-email] access card: ' + err.message); res.status(500).json({ error: err.message }); });
     return;
   }
 

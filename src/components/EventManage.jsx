@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowDownloadRegular, ArrowLeftRegular, CheckmarkRegular, CheckmarkStarburstFilled, ChevronDownRegular, ChevronRightRegular, CopyRegular,
   ClipboardTaskListLtrRegular, DataBarVerticalRegular, DismissRegular, EditRegular, ImageRegular, LinkRegular, LockClosedRegular, MegaphoneRegular,
-  OpenRegular, PeopleTeamRegular, PrintRegular, QrCodeRegular, ReceiptRegular, SearchRegular, ShareRegular, StarRegular,
+  OpenRegular, PeopleTeamRegular, PrintRegular, QrCodeRegular, ReceiptRegular, SearchRegular, ShareRegular, StarRegular, TicketDiagonalRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { editImage } from '../lib/editImage.jsx'
@@ -19,7 +19,7 @@ import { trackFeature } from '../lib/analytics.js'
 import { getPrices, FALLBACK_PRICES } from '../lib/plans.js'
 import SocialBoost from './SocialBoost.jsx'
 import {
-  SITE, answerText, checkInGuest, eventStatus, eventWindow, getTicket, money, myEventPayout, naira, paysInApp, reviewRsvp, shortLink, ticketSales, ticketTypes,
+  SITE, answerText, checkInGuest, eventStatus, eventWindow, getTicket, money, myEventPayout, naira, paysInApp, reviewRsvp, shortLink, ticketSales, ticketTypes, sendPass, emailSentPass, cancelPass, passPath, tagColours,
 } from '../lib/events.js'
 import TicketTag from './ui/TicketTag.jsx'
 import { broadcastToGuests, buyEventPremium, csvCell, guestName } from '../lib/responses.js'
@@ -253,9 +253,81 @@ function Overview({ event, setEvent, rsvps, canAdmin, isOwner, payout, setPayout
   )
 }
 
+// ── Send a pass: committee, executives, speakers, press, sponsors ──
+const PASS_LABELS = [['Committee', 'green'], ['Executive', 'gold'], ['Speaker', 'blue'], ['Press', 'purple'], ['Sponsor', 'pink'], ['VIP guest', 'black']]
+const passUrl = (event, id) => `${SITE}${passPath(event.slug, id)}`
+function SendPass({ event, onSent, onClose }) {
+  const [f, setF] = useState({ name: '', email: '', phone: '', label: 'Committee', custom: '', qty: 1 })
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState(null)
+  const [sent, setSent] = useState(null) // { id, name, emailed }
+  const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
+  const label = f.label === '_custom' ? f.custom.trim() || 'Guest' : f.label
+  const tag = (PASS_LABELS.find(([l]) => l === f.label) || [null, 'green'])[1]
+  async function send(e) {
+    e.preventDefault()
+    setErr(null); setBusy(true)
+    try {
+      const r = await sendPass(event.id, { name: f.name.trim(), email: f.email.trim(), phone: f.phone.trim(), label, tag, qty: f.qty })
+      const emailed = f.email.trim() ? await emailSentPass(r.id) : false
+      trackFeature('event.pass_sent', { label, emailed })
+      setSent({ id: r.id, name: f.name.trim(), emailed, already: r.already })
+      onSent()
+    } catch (x) { setErr(x.message) }
+    setBusy(false)
+  }
+  if (sent) {
+    const url = passUrl(event, sent.id)
+    const wa = `https://wa.me/${f.phone.replace(/\D/g, '').replace(/^0/, '234')}?text=${encodeURIComponent(`Hi ${sent.name.split(' ')[0]}, here is your ${label} pass for ${event.title}: ${url}`)}`
+    return (
+      <div className="mg-sp-done">
+        <TicketTag name={label} tag={tag} />
+        <h3>{sent.already ? `${sent.name} already has a pass` : `Pass ready for ${sent.name}`}</h3>
+        <p>{sent.emailed ? `We’ve emailed it to ${f.email.trim()}.` : 'Send them the link so they have it on their phone.'}</p>
+        <div className="mg-sp-acts">
+          <button type="button" className="ui-btn" onClick={() => copyText(url, 'Pass link copied')}><CopyRegular /> Copy pass link</button>
+          {f.phone.replace(/\D/g, '').length >= 7 && <a className="ui-btn" href={wa} target="_blank" rel="noopener noreferrer"><ShareRegular /> Send on WhatsApp</a>}
+          <button type="button" className="ui-btn ui-btn--primary" onClick={() => { setSent(null); setF((x) => ({ ...x, name: '', email: '', phone: '', qty: 1 })) }}>Send another</button>
+        </div>
+        <button type="button" className="mg-textbtn" onClick={onClose}>Done</button>
+      </div>
+    )
+  }
+  return (
+    <form className="mg-sp" onSubmit={send} noValidate>
+      <p className="mg-sp-lead">For your committee, executives, speakers, press and sponsors. They get their own pass with a label on it; nothing to fill in and nothing to pay. These passes don’t use up the places you sell.</p>
+      <label className="mg-sp-f"><span>Name</span><input className="mg-sp-in" autoFocus maxLength={60} value={f.name} onChange={(e) => set('name', e.target.value)} placeholder="Their full name" /></label>
+      <div className="mg-sp-two">
+        <label className="mg-sp-f"><span>Email</span><input className="mg-sp-in" type="email" inputMode="email" maxLength={120} value={f.email} onChange={(e) => set('email', e.target.value)} placeholder="We email the pass" /></label>
+        <label className="mg-sp-f"><span>Phone</span><input className="mg-sp-in" type="tel" inputMode="tel" maxLength={30} value={f.phone} onChange={(e) => set('phone', e.target.value)} placeholder="For WhatsApp" /></label>
+      </div>
+      <div className="mg-sp-f"><span>Label on the pass</span>
+        <div className="mg-sp-labels">
+          {PASS_LABELS.map(([l, t]) => {
+            const [bg, ink] = tagColours(t)
+            return <button key={l} type="button" aria-pressed={f.label === l} className={f.label === l ? 'on' : ''} style={f.label === l ? { background: bg, color: ink, borderColor: bg } : undefined} onClick={() => set('label', l)}>{l}</button>
+          })}
+          <button type="button" aria-pressed={f.label === '_custom'} className={f.label === '_custom' ? 'on on--custom' : ''} onClick={() => set('label', '_custom')}>Other…</button>
+        </div>
+        {f.label === '_custom' && <input className="mg-sp-in" maxLength={30} value={f.custom} onChange={(e) => set('custom', e.target.value)} placeholder="e.g. Volunteer, Artist, Family" />}
+      </div>
+      <div className="mg-sp-f"><span>Admits</span>
+        <div className="er-step mg-sp-step" role="group" aria-label="How many people this pass admits">
+          <button type="button" aria-label="One less" disabled={f.qty <= 1} onClick={() => set('qty', f.qty - 1)}>−</button>
+          <output>{f.qty}</output>
+          <button type="button" aria-label="One more" disabled={f.qty >= 10} onClick={() => set('qty', f.qty + 1)}>+</button>
+        </div>
+      </div>
+      {err && <p className="mg-sp-err" role="alert">{err}</p>}
+      <button className="ui-btn ui-btn--primary mg-sp-go" disabled={busy}>{busy ? 'Sending…' : 'Send pass'}</button>
+    </form>
+  )
+}
+
 // ── Guests ──
-function Guests({ event, rsvps, setRsvps, canAdmin, initialFilter, onDoor }) {
+function Guests({ event, rsvps, setRsvps, canAdmin, initialFilter, onDoor, reload }) {
   const [filter, setFilter] = useState(initialFilter || 'all')
+  const [sending, setSending] = useState(false)
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(null)
   const { patch, checkIn, review } = useGuestActions(setRsvps)
@@ -293,7 +365,7 @@ function Guests({ event, rsvps, setRsvps, canAdmin, initialFilter, onDoor }) {
     if (r.checked_in_at) return 'Checked in'
     return 'Going'
   }
-  const paidOf = (r) => (event.is_free ? '' : r.payment_status === 'paid' ? (Number(r.amount) === 0 ? (r.promo_code ? `Free · ${r.promo_code}` : 'Free') : `${naira(r.amount)}${r.promo_code ? ` · ${r.promo_code}` : ''}`) : r.has_paid ? (r.organizer_confirmed ? 'Paid' : 'Says paid') : 'Unpaid')
+  const paidOf = (r) => (r.comp ? 'Complimentary' : event.is_free ? '' : r.payment_status === 'paid' ? (Number(r.amount) === 0 ? (r.promo_code ? `Free · ${r.promo_code}` : 'Free') : `${naira(r.amount)}${r.promo_code ? ` · ${r.promo_code}` : ''}`) : r.has_paid ? (r.organizer_confirmed ? 'Paid' : 'Says paid') : 'Unpaid')
 
   return (
     <div className="mg-guests">
@@ -301,6 +373,8 @@ function Guests({ event, rsvps, setRsvps, canAdmin, initialFilter, onDoor }) {
         <label className="mg-search"><SearchRegular aria-hidden="true" /><input type="search" placeholder="Search guests" aria-label="Search guests by name, email or phone" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         <button type="button" className="mg-iconbtn" onClick={onDoor} aria-label="Check-in: scan passes" title="Check-in"><QrCodeRegular /></button>
       </div>
+      {canAdmin && <button type="button" className="mg-sendpass" onClick={() => setSending(true)}><TicketDiagonalRegular /> <span><b>Send a pass</b><small>Committee, speakers, press, sponsors</small></span></button>}
+      {sending && <Sheet title="Send a pass" onClose={() => setSending(false)}><SendPass event={event} onSent={reload} onClose={() => setSending(false)} /></Sheet>}
       <div className="mg-subtabs" role="tablist" aria-label="Filter guests">
         {tabs.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={filter === k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{l} <small>{groups[k].length}</small></button>)}
       </div>
@@ -333,6 +407,11 @@ function Guests({ event, rsvps, setRsvps, canAdmin, initialFilter, onDoor }) {
                         ? <button type="button" className="ui-btn" onClick={() => checkIn(r.id, true)}>Undo check-in</button>
                         : <button type="button" className="ui-btn ui-btn--soft" onClick={() => checkIn(r.id)}><CheckmarkRegular /> Check in</button>)}
                       {!event.is_free && !inApp && r.payment_proof_url && canAdmin && <button type="button" className="ui-btn" onClick={() => openReceipt(r.payment_proof_url)}><ReceiptRegular /> Receipt</button>}
+                      {r.comp && canAdmin && r.status === 'interested' && <>
+                        <button type="button" className="ui-btn" onClick={() => copyText(passUrl(event, r.id), 'Pass link copied')}><CopyRegular /> Pass link</button>
+                        {r.guest_email && <button type="button" className="ui-btn" onClick={async () => toast(await emailSentPass(r.id) ? 'Pass emailed again' : 'That didn’t send. Try again.')}>Email it again</button>}
+                        <button type="button" className="ui-btn" onClick={async () => { if (!window.confirm(`Take back ${name}’s pass?`)) return; try { await cancelPass(r.id); patch(r.id, { status: 'not_interested' }); toast('Pass taken back') } catch (x) { toast(x.message) } }}>Take back</button>
+                      </>}
                       {toConfirm(event, r) && canAdmin && <><button type="button" className="ui-btn ui-btn--soft" onClick={() => confirmPayment(r)}>Confirm payment</button><button type="button" className="ui-btn" onClick={() => confirmPayment(r, false)}>Not received</button></>}
                     </div>
                   </div>
@@ -717,7 +796,7 @@ export default function EventManage() {
       <div className="mg-body">
         {!rsvps && tab !== 'team' && tab !== 'premium' ? <div className="ed-skel" style={{ height: 200, borderRadius: 12 }} aria-busy="true" />
           : tab === 'overview' ? <Overview event={event} setEvent={setEvent} rsvps={rsvps} canAdmin={canAdmin} isOwner={isOwner} payout={payout} setPayout={setPayout} sales={sales} go={go} />
-          : tab === 'guests' ? <Guests key={guestFilter} event={event} rsvps={rsvps} setRsvps={setRsvps} canAdmin={canAdmin} initialFilter={guestFilter} onDoor={() => go('door')} />
+          : tab === 'guests' ? <Guests key={guestFilter} event={event} rsvps={rsvps} setRsvps={setRsvps} canAdmin={canAdmin} initialFilter={guestFilter} onDoor={() => go('door')} reload={() => loadGuests(event.id)} />
           : tab === 'door' ? <Door event={event} rsvps={rsvps} setRsvps={setRsvps} canAdmin={canAdmin} reload={() => loadGuests(event.id)} onSeePremium={() => go('premium')} />
           : tab === 'promos' ? <Suspense fallback={<div className="ed-skel" style={{ height: 160, borderRadius: 20 }} />}><PromoCodes event={event} rsvps={rsvps} /></Suspense>
           : tab === 'responses' ? <EventResponses event={event} rsvps={rsvps} onSeePremium={() => go('premium')} />

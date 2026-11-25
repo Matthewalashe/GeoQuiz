@@ -108,6 +108,26 @@ export function quoteProblem(q) {
     not_found: 'This event isn’t taking registrations',
   }[q.reason] || 'That isn’t available'
 }
+/** The organiser sends someone a pass (committee, speakers, press…): nothing for them to fill in, no payment. */
+const SEND_ERRORS = { name_required: 'Enter their name', bad_email: 'Check the email address', contact_required: 'Add their email or phone number', not_allowed: 'Only the organiser or a co-admin can send passes', not_published: 'Publish the event first' }
+export async function sendPass(eventId, { name, email, phone, label, tag, qty }) {
+  const { data, error } = await supabase.rpc('event_send_pass', { p_event: eventId, p_name: name, p_email: email || null, p_phone: phone || null, p_label: label, p_tag: tag, p_qty: qty })
+  if (error) throw new Error(/function|schema/i.test(error.message) ? 'Sending passes is being switched on. Try again shortly.' : 'That didn’t send. Try again.')
+  if (!data?.success) throw new Error(SEND_ERRORS[data?.reason] || 'That didn’t send. Try again.')
+  return data
+}
+/** Email a sent pass (the host's session is checked on the server; it can be sent again). */
+export async function emailSentPass(rsvpId) {
+  const token = (await supabase.auth.getSession()).data?.session?.access_token
+  const r = await fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ type: 'rsvp_sent', to: 'guest', rsvpId }) })
+  const j = await r.json().catch(() => ({}))
+  return r.ok && j.success !== false
+}
+export async function cancelPass(rsvpId) {
+  const { data, error } = await supabase.rpc('event_cancel_pass', { p_rsvp: rsvpId })
+  if (error || !data?.success) throw new Error('That didn’t change. Try again.')
+}
+
 /** How many of each ticket type are left: { vip: 12 } (types without a limit aren't listed). */
 export async function typesLeft(eventId) {
   const { data } = await supabase.rpc('event_types_left', { p_event: eventId })

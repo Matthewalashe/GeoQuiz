@@ -297,7 +297,7 @@ export default function EventPass() {
           <dl className="ps-strip">
             {start && <div><dt>Date</dt><dd>{start.toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}<small>{start.toLocaleDateString('en-NG', { weekday: 'long' })}</small></dd></div>}
             {start && <div><dt>Doors</dt><dd>{event.start_time ? fmtTime(start) : 'All day'}<small>{event.end_time && end ? `till ${fmtTime(end)}` : start.getFullYear()}</small></dd></div>}
-            <div><dt>{pass.ticket_name ? 'Ticket' : 'Entry'}</dt><dd>{pass.ticket_name || (event.is_free ? 'Free' : pass.payment_status === 'paid' ? 'Paid' : pass.has_paid ? 'Paid' : 'Pay')}<small>{event.is_free ? 'RSVP' : pass.payment_status === 'paid' ? (Number(pass.amount) === 0 ? (pass.promo_code ? `Free · ${pass.promo_code}` : 'Free') : naira(pass.amount)) : money(event)}</small></dd></div>
+            <div><dt>{pass.ticket_name ? 'Ticket' : 'Entry'}</dt><dd>{pass.ticket_name || (event.is_free ? 'Free' : pass.payment_status === 'paid' ? 'Paid' : pass.has_paid ? 'Paid' : 'Pay')}<small>{pass.comp ? 'Complimentary' : event.is_free ? 'RSVP' : pass.payment_status === 'paid' ? (Number(pass.amount) === 0 ? (pass.promo_code ? `Free · ${pass.promo_code}` : 'Free') : naira(pass.amount)) : money(event)}</small></dd></div>
           </dl>
           <div className="ps-venue">
             <dt>Venue</dt>

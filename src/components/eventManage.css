@@ -268,3 +268,27 @@
 .mg-tier-bar em { display: block; height: 100%; border-radius: inherit; background: #F5C518; }
 /* big naira figures shrink to fit instead of breaking mid-number */
 .mg-hero-row dd { overflow-wrap: normal; white-space: nowrap; font-size: clamp(0.95rem, 4.4vw, 1.2rem); }
+
+/* send a pass (Nov 2026) */
+.mg-sendpass { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 12px; padding: 14px 16px; border: 0; border-radius: 18px; background: #0f1419; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.mg-sendpass > svg { flex: none; font-size: 22px; color: #F5C518; }
+.mg-sendpass span { display: grid; gap: 1px; }
+.mg-sendpass small { color: rgba(255, 255, 255, 0.7); font-size: 0.84rem; }
+.mg-sp { display: grid; gap: 14px; padding: 4px 0 8px; }
+.mg-sp-lead { margin: 0; color: var(--text-secondary); font-size: 0.92rem; line-height: 1.5; }
+.mg-sp-f { display: grid; gap: 6px; min-width: 0; }
+.mg-sp-f > span { color: var(--text-secondary); font-size: 0.85rem; font-weight: 700; }
+.mg-sp-in { width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--bg); color: var(--text); font: inherit; }
+.mg-sp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 380px) { .mg-sp-two { grid-template-columns: 1fr; } }
+.mg-sp-labels { display: flex; flex-wrap: wrap; gap: 8px; }
+.mg-sp-labels button { min-height: 38px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--bg); color: var(--text); font: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer; }
+.mg-sp-labels button.on--custom { background: var(--text); color: var(--bg); border-color: var(--text); }
+.mg-sp-step { justify-self: start; }
+.mg-sp-err { margin: 0; color: #b91c1c; font-weight: 700; font-size: 0.9rem; }
+.mg-sp-go { min-height: 50px; justify-content: center; }
+.mg-sp-done { display: grid; justify-items: center; gap: 10px; padding: 12px 0; text-align: center; }
+.mg-sp-done h3 { margin: 4px 0 0; font-size: 1.2rem; font-weight: 800; }
+.mg-sp-done p { margin: 0; color: var(--text-secondary); }
+.mg-sp-acts { display: grid; gap: 8px; width: 100%; margin-top: 6px; }
+.mg-sp-acts .ui-btn { justify-content: center; min-height: 46px; }
