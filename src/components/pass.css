@@ -114,3 +114,8 @@
 .ps-org > span { display: grid; }
 .ps-org small { color: var(--text-secondary); font-size: 0.76rem; }
 .ps-org b { font-weight: 800; }
+
+/* ticket type on the pass (Nov 2026) */
+.ps-top-right { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.ps-tier { font-size: 0.72rem !important; letter-spacing: 0.06em; text-transform: uppercase; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); }
+.ps-art-foot .ps-tier { display: inline-flex; width: max-content; margin: 4px 0 2px; }

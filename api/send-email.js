@@ -311,7 +311,7 @@ function buildAccessCard(ev, rsvp, name, mode) {
     '<div style="background:#0f1419;border-radius:20px;overflow:hidden;color:#ffffff">',
     ev.image_url ? '<img src="' + esc(ev.image_url) + '" alt="" width="520" style="display:block;width:100%;max-height:220px;object-fit:cover">' : '',
     '<div style="padding:20px 22px 8px">',
-    '<div style="display:inline-block;background:#F5C518;color:#0f1419;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700">' + (approved ? 'Approved' : mode === 'paid' || rsvp.payment_status === 'paid' ? 'Paid' : 'Pass') + ' · ' + (rsvp.qty > 1 ? 'Admits ' + rsvp.qty : 'Admit one') + '</div>',
+    '<div style="display:inline-block;background:#F5C518;color:#0f1419;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700">' + (rsvp.ticket_name ? esc(rsvp.ticket_name) + ' · ' : '') + (approved ? 'Approved' : rsvp.payment_status === 'paid' && Number(rsvp.amount) === 0 ? 'Free' : mode === 'paid' || rsvp.payment_status === 'paid' ? 'Paid' : 'Pass') + ' · ' + (rsvp.qty > 1 ? 'Admits ' + rsvp.qty : 'Admit one') + '</div>',
     '<h1 style="margin:12px 0 4px;font-size:22px;line-height:1.25">' + esc(ev.title) + '</h1>',
     '<p style="margin:0;color:rgba(255,255,255,0.7);font-size:14px">' + esc(fmtWhen(ev)) + '</p>',
     '</div>',
@@ -354,7 +354,7 @@ function buildAccessCard(ev, rsvp, name, mode) {
     ev.title,
     'When: ' + fmtWhen(ev),
     'Where: ' + where,
-    (rsvp.qty > 1 ? 'Admits ' + rsvp.qty : 'Admit one') + ' · Pass ' + rsvp.id.slice(0, 8).toUpperCase(),
+    (rsvp.ticket_name ? rsvp.ticket_name + ' · ' : '') + (rsvp.qty > 1 ? 'Admits ' + rsvp.qty : 'Admit one') + ' · Pass ' + rsvp.id.slice(0, 8).toUpperCase(),
     '',
     'Your pass: ' + pass,
     ev.premium ? 'Make your “I’m going” picture: ' + SITE_URL + '/pass/' + ev.slug + '/dp' : '',
@@ -388,6 +388,9 @@ async function sendAccessCard(req, res, body, mode) {
   var rsvp = rows && rows[0];
   var ev = rsvp && rsvp.events;
   if (!ev) { res.status(404).json({ error: 'Not found' }); return; }
+  // the ticket type and free tickets (from the 25 November ticket-types update; skipped before it runs)
+  var tk = await serviceRest('event_rsvps?id=eq.' + id + '&select=ticket_name,amount').catch(function () { return null; });
+  if (tk && tk[0]) { rsvp.ticket_name = tk[0].ticket_name; rsvp.amount = tk[0].amount; }
   if (mode === 'approved' || mode === 'paid') {
     var host = await userFromToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
     var staff = host && (ev.organizer_id === host.id || ((await serviceRest('event_team?event_id=eq.' + ev.id + '&user_id=eq.' + host.id + '&status=eq.active&role=eq.admin&select=id').catch(function () { return []; })) || []).length > 0);

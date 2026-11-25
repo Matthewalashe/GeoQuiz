@@ -2,9 +2,10 @@ import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import {
   DismissRegular, CheckmarkCircleFilled, TicketDiagonalRegular, CalendarAddRegular, ShareRegular,
-  AddRegular, SubtractRegular, LockClosedRegular, PersonRegular, HourglassHalfRegular, StarFilled, StarRegular, ArrowLeftRegular,
+  AddRegular, SubtractRegular, LockClosedRegular, PersonRegular, HourglassHalfRegular, StarFilled, StarRegular, ArrowLeftRegular, TagRegular,
 } from '@fluentui/react-icons'
 import QRCode from './ui/QRCode.jsx'
+import TicketTag from './ui/TicketTag.jsx'
 import Mascot from './Mascot.jsx'
 import ManualPay from './ManualPay.jsx'
 import { FileField } from './FormFile.jsx'
@@ -13,6 +14,7 @@ import { supabase } from '../lib/supabase.js'
 import { img } from '../lib/imageOptimizer.js'
 import {
   rsvpEvent, buyTickets, checkTicketPayment, checkAnswers, visibleFields, eligibilityProblem, pagesOf, isOther, OTHER_PREFIX, currentPrice, priceNote, paysInApp, naira, eventWindow, downloadIcs, passPath, checkLink, rememberPass, canScreen, emailPass,
+  ticketTypes, quoteTickets, quoteProblem, typesLeft,
 } from '../lib/events.js'
 import { trackFeature } from '../lib/analytics.js'
 import JoinWanda from './JoinWanda.jsx'
@@ -146,7 +148,7 @@ export function FieldInput({ field, value, onChange, preview = false, scopeId })
 const PW_RULES = [[/.{8,}/, '8 or more characters'], [/[A-Z]/, 'a capital letter'], [/[a-z]/, 'a small letter'], [/[0-9]/, 'a number'], [/[^A-Za-z0-9]/, 'a symbol, like ! or @']]
 const pwProblem = (pw) => { const miss = PW_RULES.find(([re]) => !re.test(pw || '')); return miss ? `Your password needs ${miss[1]}` : null }
 
-export default function EventRegister({ event, me, myName, placesLeft, salesOn, onClose, onDone, onShare, startQty = 1 }) {
+export default function EventRegister({ event, me, myName, placesLeft, salesOn, onClose, onDone, onShare, startQty = 1, startTicket = null }) {
   const fields = Array.isArray(event.registration_fields) ? event.registration_fields : []
   const paid = paysInApp(event) && salesOn
   // the host approves each guest: they get a request, not a pass (and need an email to hear back)
@@ -155,6 +157,15 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
   const [guest, setGuest] = useState({ name: '', email: '', phone: '' })
   const [answers, setAnswers] = useState({})
   const [qty, setQty] = useState(() => Math.max(1, Math.min(10, Number(startQty) || 1)))
+  // ticket types (Regular, VIP…) and a promo code; the server works out the total (event_quote)
+  const types = ticketTypes(event)
+  const [left, setLeft] = useState({})
+  const [ticket, setTicket] = useState(() => (types.some((t) => t.id === startTicket) ? startTicket : types[0]?.id || null))
+  const [codeOpen, setCodeOpen] = useState(false)
+  const [codeText, setCodeText] = useState('')
+  const [code, setCode] = useState(null) // the applied code
+  const [codeErr, setCodeErr] = useState(null)
+  const [quote, setQuote] = useState(null)
   const [state, setState] = useState('form') // form | saving | paying | confirming | done
   const [waiting, setWaiting] = useState(null) // a payment on its way: { id, reference, slow }
   const [error, setError] = useState(null)
@@ -219,7 +230,39 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
     setAnswers((a) => ({ ...a, [f.id]: v }))
     if (['choice', 'multi', 'select'].includes(f.type) && f.rule) { const m = eligibilityProblem([f], { [f.id]: v }); if (m) setIneligible(m) }
   }
-  const maxQty = Math.max(1, Math.min(10, placesLeft ?? 10))
+  const typeLeft = ticket != null && left[ticket] != null ? left[ticket] : null
+  const maxQty = Math.max(1, Math.min(10, placesLeft ?? 10, typeLeft ?? 10))
+  useEffect(() => {
+    if (!paid || !types.length) return undefined
+    let live = true
+    typesLeft(event.id).then((l) => {
+      if (!live) return
+      setLeft(l)
+      // start on the first type that isn't sold out
+      setTicket((cur) => (cur && l[cur] !== 0 ? cur : types.find((t) => l[t.id] !== 0)?.id || cur))
+    }).catch(() => {})
+    return () => { live = false }
+  }, [event.id, paid]) // eslint-disable-line react-hooks/exhaustive-deps
+  // the exact total from the server whenever the ticket, how many or the code changes
+  useEffect(() => {
+    if (!paid) return undefined
+    let live = true
+    const t = setTimeout(() => {
+      quoteTickets({ eventId: event.id, ticket, qty, code }).then((q) => { if (live) setQuote(q) }).catch(() => { if (live) setQuote(null) })
+    }, 250)
+    return () => { live = false; clearTimeout(t) }
+  }, [paid, event.id, ticket, qty, code])
+  async function applyCode() {
+    const c = codeText.trim().toUpperCase()
+    if (!c) return
+    setCodeErr(null)
+    try {
+      const q = await quoteTickets({ eventId: event.id, ticket, qty, code: c })
+      if (!q?.ok) { setCodeErr(quoteProblem(q)); return }
+      setCode(c); setQuote(q); setCodeOpen(false)
+      trackFeature('event.promo_applied', { free: q.amount === 0 })
+    } catch (e) { setCodeErr(e.message) }
+  }
   const { start } = eventWindow(event)
   const when = start ? start.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' }) + (event.start_time ? `, ${start.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}` : '') : ''
 
@@ -288,7 +331,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
       let id, waitlist = false
       if (paid) {
         setState('paying')
-        const bought = await buyTickets({ eventId: event.id, qty, answers, guest: g })
+        const bought = await buyTickets({ eventId: event.id, qty, answers, guest: g, ticket: types.length ? ticket : null, code })
         id = bought.rsvpId
         if (bought.pending) {
           // a transfer still on its way: wait for it here, never send them back to Pay
@@ -299,7 +342,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
           trackFeature('event.ticket_pending')
           return
         }
-        trackFeature('event.ticket_bought', { qty })
+        trackFeature(bought.free ? 'event.ticket_free' : 'event.ticket_bought', { qty, type: ticket || undefined, code: code ? 1 : 0 })
       } else {
         setState('saving')
         ;({ id, waitlist } = await rsvpEvent(event, 'interested', { answers, guest: g, userId: me }))
@@ -343,8 +386,14 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
     timer = setTimeout(tick, 4000)
     return () => { live = false; clearTimeout(timer) }
   }, [state, waiting?.id, waiting?.reference, me, qty, onDone]) // eslint-disable-line react-hooks/exhaustive-deps
-  const unit = currentPrice(event)
-  const total = unit * qty
+  const chosen = types.find((t) => t.id === ticket) || null
+  const unit = chosen ? Number(chosen.price) || 0 : currentPrice(event)
+  // the server's total when we have it (ticket type × how many, less the code); else the list price
+  const sameAsQuote = quote?.ok && quote.qty === qty && (quote.ticket?.id || null) === (types.length ? ticket : null)
+  const total = sameAsQuote ? quote.amount : unit * qty
+  const discount = sameAsQuote ? quote.discount : 0
+  const freeTicket = paid && total === 0
+  const quoteStop = paid && quote && !quote.ok && quote.reason !== 'bad_code' ? quoteProblem(quote) : null
 
   if (ineligible) {
     return (
@@ -432,7 +481,8 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
         <div className="er-panel er-done" onClick={(e) => e.stopPropagation()}>
           <button type="button" className="er-x" aria-label="Close" onClick={onClose}><DismissRegular /></button>
           <span className="er-burst" aria-hidden="true"><CheckmarkCircleFilled /></span>
-          <h2>{paid ? 'You’re in. Ticket confirmed.' : 'You’re going!'}</h2>
+          <h2>{freeTicket ? 'You’re in. Enjoy your free ticket.' : paid ? 'You’re in. Ticket confirmed.' : 'You’re going!'}</h2>
+          {chosen && <TicketTag name={chosen.name} tag={chosen.tag} className="er-done-tag" />}
           <p className="er-sub">{event.title}{when && <><br />{when}</>}</p>
           {result?.id && (
             <div className="er-mini">
@@ -526,14 +576,54 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
           {paid && last && (
             <section className="er-sec">
               <h3>{event.experience_id ? 'Guests' : 'Tickets'}</h3>
+              {types.length > 0 && (
+                <div className="er-types" role="radiogroup" aria-label="Ticket type">
+                  {types.map((t) => {
+                    const l = left[t.id]
+                    const out = l === 0
+                    return (
+                      <button key={t.id} type="button" role="radio" aria-checked={ticket === t.id} disabled={out} className={`er-type ${ticket === t.id ? 'on' : ''}`}
+                        onClick={() => { setTicket(t.id); setQty((q) => Math.min(q, Math.max(1, l ?? 10))) }}>
+                        <span className="er-type-top"><TicketTag name={t.name} tag={t.tag} /><b>{Number(t.price) ? naira(t.price) : 'Free'}</b></span>
+                        {t.about && <small>{t.about}</small>}
+                        {l != null && l <= 20 && <small className="er-type-left">{out ? 'Sold out' : `${l} left`}</small>}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
               <div className="er-tix">
-                <span><b>{event.title}</b><small>{naira(unit)} each{priceNote(event) ? ` · ${priceNote(event)}` : ''}{placesLeft != null && placesLeft <= 20 ? ` · ${placesLeft} left` : ''}</small></span>
+                <span><b>{chosen ? chosen.name : event.title}</b><small>{unit ? `${naira(unit)} each` : 'Free'}{!chosen && priceNote(event) ? ` · ${priceNote(event)}` : ''}{placesLeft != null && placesLeft <= 20 ? ` · ${placesLeft} left` : ''}</small></span>
                 <div className="er-step" role="group" aria-label="Number of tickets">
                   <button type="button" aria-label="One less" disabled={qty <= 1} onClick={() => setQty((q) => q - 1)}><SubtractRegular /></button>
                   <output aria-live="polite">{qty}</output>
                   <button type="button" aria-label="One more" disabled={qty >= maxQty} onClick={() => setQty((q) => q + 1)}><AddRegular /></button>
                 </div>
               </div>
+              {code ? (
+                <div className="er-code-on">
+                  <TagRegular aria-hidden="true" />
+                  <span><b>{code}</b><small>{total === 0 ? 'Your ticket is free' : `You save ${naira(discount)}`}</small></span>
+                  <button type="button" className="er-link" onClick={() => { setCode(null); setCodeText(''); setCodeErr(null) }}>Remove</button>
+                </div>
+              ) : codeOpen ? (
+                <div className="er-code">
+                  <input className="er-code-in" autoFocus maxLength={24} autoCapitalize="characters" autoComplete="off" spellCheck="false" placeholder="Promo code" aria-label="Promo code"
+                    value={codeText} onChange={(e) => { setCodeText(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '')); setCodeErr(null) }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyCode() } }} />
+                  <button type="button" className="ui-btn" onClick={applyCode} disabled={!codeText.trim()}>Apply</button>
+                </div>
+              ) : (
+                <button type="button" className="er-link er-code-open" onClick={() => setCodeOpen(true)}><TagRegular /> Have a promo code?</button>
+              )}
+              {codeErr && <p className="er-code-err" role="alert">{codeErr}</p>}
+              {discount > 0 && (
+                <dl className="er-sum">
+                  <div><dt>Tickets</dt><dd>{naira(unit * qty)}</dd></div>
+                  <div><dt>Code {code}</dt><dd>−{naira(discount)}</dd></div>
+                </dl>
+              )}
+              {quoteStop && <p className="er-err" role="alert">{quoteStop}</p>}
             </section>
           )}
           {error && <p className="er-err" role="alert">{error}</p>}
@@ -541,13 +631,13 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
 
         <footer className="er-foot">
           {pg > 0 && <button type="button" className="ui-btn er-back" onClick={back} disabled={busy}><ArrowLeftRegular /> Back</button>}
-          {paid && last && <span className="er-total"><small>Total</small><b>{naira(total)}</b></span>}
+          {paid && last && <span className="er-total"><small>Total</small><b>{freeTicket ? 'Free' : naira(total)}</b></span>}
           {screened && !paid && <small className="er-secure">The host approves each guest before you get a pass.</small>}
           {fields.length > 0 && !busy && <button type="button" className="er-later" onClick={later}>Save and finish later</button>}
-          <button className="ui-btn ui-btn--primary er-go" disabled={busy}>
-            {!last ? 'Next' : state === 'paying' ? 'Waiting for payment…' : state === 'saving' ? 'Saving…' : paid ? <><LockClosedRegular /> Pay {naira(total)}</> : waitlisting ? 'Join the waitlist' : screened ? 'Request to join' : 'Confirm RSVP'}
+          <button className="ui-btn ui-btn--primary er-go" disabled={busy || (last && !!quoteStop)}>
+            {!last ? 'Next' : state === 'paying' ? (freeTicket ? 'Getting your ticket…' : 'Waiting for payment…') : state === 'saving' ? 'Saving…' : freeTicket ? <><TicketDiagonalRegular /> Get {qty > 1 ? `${qty} free tickets` : 'free ticket'}</> : paid ? <><LockClosedRegular /> Pay {naira(total)}</> : waitlisting ? 'Join the waitlist' : screened ? 'Request to join' : 'Confirm RSVP'}
           </button>
-          {paid && <small className="er-secure">Secure payment. Card, transfer or USSD.</small>}
+          {paid && !freeTicket && <small className="er-secure">Secure payment. Card, transfer or USSD.</small>}
         </footer>
       </form>
     </div>

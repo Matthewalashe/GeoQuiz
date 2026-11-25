@@ -23,7 +23,10 @@ async function call(action, body) {
   return j
 }
 
-export const getBanks = () => call('banks').then((j) => j.banks)
+export const getBanks = () => call('banks').then((j) => {
+  if (!Array.isArray(j?.banks) || !j.banks.length) throw new Error('Banks didn’t load. Try again in a moment.')
+  return j.banks
+})
 export const resolveAccount = (bankCode, accountNumber) => call('resolve', { bank_code: bankCode, account_number: accountNumber })
 export const connectPayouts = (listingId, bankCode, accountNumber) => call('connect', { listing_id: listingId, bank_code: bankCode, account_number: accountNumber })
 

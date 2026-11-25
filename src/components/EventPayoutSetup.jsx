@@ -20,7 +20,7 @@ export default function EventPayoutSetup({ payout, commission = 5, onConnected }
   useEffect(() => {
     if (!open || banks.length) return
     let live = true
-    getPayoutBanks().then((b) => { if (live) setBanks(b) }).catch((e) => { if (live) setError(e.message) })
+    getPayoutBanks().then((b) => { if (live) setBanks(Array.isArray(b) ? b : []) }).catch((e) => { if (live) setError(e.message) })
     return () => { live = false }
   }, [open, banks.length])
 

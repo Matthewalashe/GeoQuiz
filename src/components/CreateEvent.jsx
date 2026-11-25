@@ -12,7 +12,7 @@ import { supabase } from '../lib/supabase.js'
 import { uploadFile } from '../lib/cms.js'
 import { shareLink, copyText, toast } from '../lib/share.js'
 import { trackFeature } from '../lib/analytics.js'
-import { FIELD_TYPES, OPTION_TYPES, NUMERIC_TYPES, MAX_FIELDS, typeDefaults, newField, cleanFields, shortLink, ticketSales, myEventPayout, naira, getPayoutBanks } from '../lib/events.js'
+import { FIELD_TYPES, OPTION_TYPES, NUMERIC_TYPES, MAX_FIELDS, typeDefaults, newField, cleanFields, shortLink, ticketSales, myEventPayout, naira, getPayoutBanks, TICKET_TAGS, tagColours } from '../lib/events.js'
 import { LinksEditor, SponsorsEditor, PassDesigner } from './EventExtras.jsx'
 import { cleanSponsors } from '../lib/eventExtras.js'
 import { normalizePassStyle } from '../lib/passThemes.js'
@@ -46,6 +46,7 @@ const BLANK = {
   links: {}, passStyle: { mode: 'theme', theme: 'wanda' },
   bankName: '', accountNumber: '', accountName: '', payNote: '',
   allowWaitlist: false, priceChangeOn: false, priceChange: '', priceChangeFrom: '', collectEmail: false, collectPhone: false,
+  tiersOn: false, tiers: [],
 }
 const localDate = (iso) => { if (!iso) return ''; const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
@@ -78,6 +79,8 @@ function formFromEvent(ev) {
     allowWaitlist: !!ev.allow_waitlist,
     priceChangeOn: !!ev.price_change, priceChange: ev.price_change?.price ? String(ev.price_change.price) : '', priceChangeFrom: localDate(ev.price_change?.from),
     collectEmail: !!ev.collect?.email, collectPhone: !!ev.collect?.phone,
+    tiersOn: Array.isArray(ev.ticket_types) && ev.ticket_types.length > 0,
+    tiers: (Array.isArray(ev.ticket_types) ? ev.ticket_types : []).map((t) => ({ id: t.id, name: t.name || '', price: t.price != null ? String(t.price) : '', qty: t.qty ? String(t.qty) : '', about: t.about || '', tag: t.tag || 'black' })),
   }
 }
 
@@ -85,6 +88,65 @@ function slugify(title) {
   return `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)}-${Math.random().toString(36).slice(2, 8)}`
 }
 const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+
+const tierId = () => `t${Math.random().toString(36).slice(2, 8)}`
+const newTier = (name = '', price = '', tag = 'black') => ({ id: tierId(), name, price, qty: '', about: '', tag })
+/** Ticket types as saved on the event (empty ones dropped). */
+const cleanTiers = (tiers) => tiers.filter((t) => t.name.trim()).map((t) => ({
+  id: t.id, name: t.name.trim().slice(0, 40), price: Math.max(0, Math.round(Number(t.price) || 0)),
+  ...(Number(t.qty) >= 1 ? { qty: Math.round(Number(t.qty)) } : {}), ...(t.about.trim() ? { about: t.about.trim().slice(0, 140) } : {}), tag: t.tag || 'black',
+}))
+/** What's wrong with the ticket types, or null. */
+function tiersProblem(tiers) {
+  const list = tiers.filter((t) => t.name.trim() || String(t.price).trim())
+  if (!list.length) return 'Add at least one ticket type'
+  if (list.some((t) => !t.name.trim())) return 'Every ticket type needs a name'
+  const names = list.map((t) => t.name.trim().toLowerCase())
+  if (new Set(names).size !== names.length) return 'Two ticket types have the same name'
+  const bad = list.find((t) => String(t.price).trim() === '' || Number(t.price) < 0 || (Number(t.price) > 0 && Number(t.price) < 100))
+  if (bad) return `Set the price of “${bad.name.trim()}” (0 for free, or ₦100 and up)`
+  if (!list.some((t) => Number(t.price) > 0)) return 'At least one ticket type needs a price, or choose Free above'
+  const q = list.find((t) => t.qty && !(Number(t.qty) >= 1))
+  if (q) return `“${q.name.trim()}”: how many must be 1 or more`
+  return null
+}
+
+/** Ticket types: Regular, VIP, Table for 4… each with its price, how many, what's included and a colour tag. */
+function TicketTypesEditor({ tiers, onChange, commission }) {
+  const set = (i, k, v) => onChange(tiers.map((t, j) => (j === i ? { ...t, [k]: v } : t)))
+  return (
+    <div className="ce-tiers">
+      {tiers.map((t, i) => {
+        const [bg, ink] = tagColours(t.tag)
+        const priced = String(t.price).trim() !== ''
+        return (
+          <div className="ce-tier" key={t.id}>
+            <div className="ce-tier-head">
+              <span className="ce-tier-chip" style={{ background: bg, color: ink }}>{t.name.trim() || `Ticket ${i + 1}`}</span>
+              <span className="ce-tier-price">{priced ? (Number(t.price) === 0 ? 'Free' : naira(Number(t.price))) : ''}</span>
+              {tiers.length > 1 && <button type="button" className="ce-tier-x" aria-label={`Remove ${t.name || 'this ticket type'}`} onClick={() => onChange(tiers.filter((_, j) => j !== i))}><DeleteRegular /></button>}
+            </div>
+            <div className="ce-two">
+              <label className="ce-f"><span>Name</span><input className="ce-in" maxLength={40} placeholder={['Regular', 'VIP', 'Table for 4'][i] || 'Early bird'} value={t.name} onChange={(e) => set(i, 'name', e.target.value)} /></label>
+              <label className="ce-f"><span>Price</span><span className="ce-money"><i>₦</i><input className="ce-in" type="number" inputMode="numeric" min="0" placeholder="0 for free" value={t.price} onChange={(e) => set(i, 'price', e.target.value)} /></span></label>
+            </div>
+            <div className="ce-two">
+              <label className="ce-f"><span>How many (optional)</span><input className="ce-in" type="number" inputMode="numeric" min="1" placeholder="No limit" value={t.qty} onChange={(e) => set(i, 'qty', e.target.value)} /></label>
+              <div className="ce-f"><span>Tag colour</span>
+                <div className="ce-swatches" role="radiogroup" aria-label="Tag colour">
+                  {Object.entries(TICKET_TAGS).map(([k, [c]]) => <button key={k} type="button" role="radio" aria-checked={t.tag === k} aria-label={k} className={t.tag === k ? 'on' : ''} style={{ background: c }} onClick={() => set(i, 'tag', k)} />)}
+                </div>
+              </div>
+            </div>
+            <label className="ce-f"><span>What’s included (optional)</span><input className="ce-in" maxLength={140} placeholder="e.g. Front rows, a welcome drink, fast entry" value={t.about} onChange={(e) => set(i, 'about', e.target.value)} /></label>
+            {Number(t.price) >= 100 && <small className="ce-hint">You receive about {naira(Number(t.price) * (1 - commission / 100))} per {t.name.trim() || 'ticket'}.</small>}
+          </div>
+        )
+      })}
+      {tiers.length < 8 && <button type="button" className="ce-add" onClick={() => onChange([...tiers, newTier('', '', Object.keys(TICKET_TAGS)[tiers.length % 6])])}><AddRegular /> Add a ticket type</button>}
+    </div>
+  )
+}
 
 /** One question in the organiser's registration form. */
 export function QuestionEditor({ field, index, count, onChange, onRemove, onMove, onDuplicate, earlier = [] }) {
@@ -363,8 +425,10 @@ export default function CreateEvent() {
     }
     if (step === 2 && !form.isFree) {
       const p = Number(form.price)
-      if (!(p > 0)) return 'Set the ticket price'
-      if (sellOnWanda && p < 100) return 'Tickets sold on Wanda start at ₦100'
+      const tiered = sellOnWanda && form.tiersOn
+      if (tiered) { const tp = tiersProblem(form.tiers); if (tp) return tp }
+      if (!tiered && !(p > 0)) return 'Set the ticket price'
+      if (!tiered && sellOnWanda && p < 100) return 'Tickets sold on Wanda start at ₦100'
       if (sellOnWanda && !payout) return 'Connect the bank account for ticket sales'
       if (!sellOnWanda) {
         if (!form.bankName.trim()) return 'Pick your bank'
@@ -372,7 +436,7 @@ export default function CreateEvent() {
         if (form.accountName.trim().length < 3) return 'Enter the account name'
       }
       if (form.maxCapacity && !(Number(form.maxCapacity) >= 1)) return 'Capacity must be 1 or more'
-      if (form.priceChangeOn && (!(Number(form.priceChange) > 0) || !form.priceChangeFrom)) return 'Set the new price and the date it starts'
+      if (!tiered && form.priceChangeOn && (!(Number(form.priceChange) > 0) || !form.priceChangeFrom)) return 'Set the new price and the date it starts'
     }
     if (step === 2 && editing && soldTickets > 0 && (form.isFree || !sellOnWanda) && editing.pay_in_app) return 'Tickets have been sold on Wanda, so payment stays on Wanda'
     if (step === 3) {
@@ -398,6 +462,8 @@ export default function CreateEvent() {
       const sponsors = cleanSponsors(form.sponsors)
       const links = Object.fromEntries(Object.entries(form.links || {}).map(([k, v]) => [k, String(v || '').trim()]).filter(([, v]) => v))
       const questions = cleanFields(fields)
+      const tiers = sellOnWanda && form.tiersOn ? cleanTiers(form.tiers) : []
+      const fromPrice = tiers.length ? Math.min(...tiers.map((t) => t.price).filter((n) => n > 0)) : null
       const row = {
         ...(editing ? {} : { organizer_id: session.user.id, slug }),
         title: form.title.trim(),
@@ -413,7 +479,8 @@ export default function CreateEvent() {
         start_time: form.startTime || null,
         end_time: form.endTime || null,
         is_free: form.isFree,
-        price: form.isFree ? null : Number(form.price),
+        price: form.isFree ? null : fromPrice ?? Number(form.price),
+        ...(tiers.length || editing ? { ticket_types: tiers } : {}),
         currency: sellOnWanda ? 'NGN' : form.currency,
         // organiser-collected: structured bank details (shown in the app with copy buttons); the text copy is for older app versions
         payment_link: form.isFree || sellOnWanda ? null : `${form.bankName.trim()} · ${form.accountNumber.replace(/\s/g, '')} · ${form.accountName.trim()}${form.payNote.trim() ? `\n${form.payNote.trim()}` : ''}`,
@@ -433,7 +500,7 @@ export default function CreateEvent() {
         ...(Object.keys(links).length || editing ? { links: Object.keys(links).length ? links : null } : {}),
         pass_style: normalizePassStyle(form.passStyle),
         allow_waitlist: !!form.allowWaitlist && !sellOnWanda,
-        price_change: !form.isFree && form.priceChangeOn && Number(form.priceChange) > 0 && form.priceChangeFrom
+        price_change: !form.isFree && !tiers.length && form.priceChangeOn && Number(form.priceChange) > 0 && form.priceChangeFrom
           ? { price: Math.round(Number(form.priceChange)), from: new Date(`${form.priceChangeFrom}T00:00`).toISOString() } : null,
         collect: { ...(form.collectEmail ? { email: true } : {}), ...(form.collectPhone ? { phone: true } : {}) },
         ...(editing ? { updated_at: new Date().toISOString() } : {}),
@@ -442,6 +509,11 @@ export default function CreateEvent() {
       const write = (x) => (editing ? supabase.from('events').update(x).eq('id', editing.id) : supabase.from('events').insert(x))
       let { error: e } = await write(row)
       // older databases: save without the newer options
+      if (e && /ticket_types/i.test(e.message)) {
+        if (tiers.length) throw new Error('Ticket types are being switched on. Try again shortly, or use one price for now.')
+        delete row.ticket_types
+        ;({ error: e } = await write(row))
+      }
       if (e && /links|pass_style|pay_details|allow_waitlist|price_change|collect/i.test(e.message)) {
         ;['links', 'pass_style', 'pay_details', 'allow_waitlist', 'price_change', 'collect'].forEach((k) => delete row[k])
         ;({ error: e } = await write(row))
@@ -578,8 +650,13 @@ export default function CreateEvent() {
                   <button type="button" className="ce-text-btn" onClick={() => update('payMode', 'wanda')}>Switch to selling on Wanda</button>
                 </p>
               )}
+              {sellOnWanda && (
+                <label className="ce-toggle"><input type="checkbox" checked={form.tiersOn} onChange={(e) => { const on = e.target.checked; setForm((p) => ({ ...p, tiersOn: on, tiers: p.tiers.length ? p.tiers : [newTier('Regular', p.price, 'black'), newTier('VIP', '', 'gold')] })) }} />
+                  <span><b>Different ticket types</b><small>Regular, VIP, Table for 4, Early bird… each with its own price and limit. The pass shows which one they bought.</small></span></label>
+              )}
+              {sellOnWanda && form.tiersOn && <TicketTypesEditor tiers={form.tiers} onChange={(t) => update('tiers', t)} commission={sales.commission} />}
               <div className="ce-two">
-                <label className="ce-f">
+                {!(sellOnWanda && form.tiersOn) && <label className="ce-f">
                   <span>Price per ticket</span>
                   <span className="ce-money">
                     {sellOnWanda ? <i>₦</i> : (
@@ -589,10 +666,10 @@ export default function CreateEvent() {
                     )}
                     <input className="ce-in" type="number" inputMode="decimal" min="0" step="any" placeholder="5000" value={form.price} onChange={(e) => update('price', e.target.value)} />
                   </span>
-                </label>
+                </label>}
                 <label className="ce-f"><span><PeopleRegular /> Capacity (optional)</span><input className="ce-in" type="number" inputMode="numeric" min="1" placeholder="Unlimited" value={form.maxCapacity} onChange={(e) => update('maxCapacity', e.target.value)} /></label>
               </div>
-              {sellOnWanda && Number(form.price) > 0 && (
+              {sellOnWanda && !form.tiersOn && Number(form.price) > 0 && (
                 <p className="ce-hint">You receive about <b>{naira(Number(form.price) * (1 - sales.commission / 100))}</b> per ticket after Wanda’s {sales.commission}%. Guests cover the small processing fee at checkout.</p>
               )}
               {sellOnWanda && payout !== undefined && <EventPayoutSetup payout={payout} commission={sales.commission} onConnected={setPayout} />}
@@ -619,7 +696,7 @@ export default function CreateEvent() {
             <label className="ce-toggle"><input type="checkbox" checked={form.allowWaitlist} onChange={(e) => update('allowWaitlist', e.target.checked)} />
               <span><b>Keep a waitlist when it’s full</b><small>People can join it; you let them in from your guest list (raise the capacity to make room).</small></span></label>
           )}
-          {!form.isFree && (
+          {!form.isFree && !(sellOnWanda && form.tiersOn) && (
             <>
               <label className="ce-toggle"><input type="checkbox" checked={form.priceChangeOn} onChange={(e) => update('priceChangeOn', e.target.checked)} />
                 <span><b>Change the price on a date</b><small>Early bird ends, or a late price starts. Guests see what’s coming.</small></span></label>
@@ -723,7 +800,7 @@ export default function CreateEvent() {
             </div>
           </article>
           <dl className="ce-sum">
-            <div><dt>Tickets</dt><dd>{form.isFree ? 'Free' : `${sellOnWanda ? '₦' : { NGN: '₦', USD: '$', GBP: '£', EUR: '€' }[form.currency]}${Number(form.price).toLocaleString('en-NG')} · ${sellOnWanda ? 'sold on Wanda' : 'you collect payment'}`}</dd></div>
+            <div><dt>Tickets</dt><dd>{form.isFree ? 'Free' : sellOnWanda && form.tiersOn ? `${cleanTiers(form.tiers).map((t) => `${t.name} ${t.price ? naira(t.price) : 'free'}`).join(', ')} · sold on Wanda` : `${sellOnWanda ? '₦' : { NGN: '₦', USD: '$', GBP: '£', EUR: '€' }[form.currency]}${Number(form.price).toLocaleString('en-NG')} · ${sellOnWanda ? 'sold on Wanda' : 'you collect payment'}`}</dd></div>
             <div><dt>Capacity</dt><dd>{form.maxCapacity || 'Unlimited'}</dd></div>
             <div><dt>Questions</dt><dd>{cleanFields(fields).length || 'None'}</dd></div>
             <div><dt>Visibility</dt><dd>{form.visibility === 'public' ? 'Public' : 'Invite only'}</dd></div>

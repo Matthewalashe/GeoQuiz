@@ -254,3 +254,17 @@
 .mg-stack > section.mg-hero { border: 0; background: color-mix(in srgb, var(--wanda-gold, #F5C518) 14%, var(--bg)); }
 .mg-hero-row { border-top-color: color-mix(in srgb, var(--text) 10%, transparent); }
 .mg-stack > section h2 { display: flex; align-items: center; gap: 8px; }
+
+/* ticket types (Nov 2026) */
+.mg-tier { flex: none; margin-left: auto; font-size: 0.72rem; }
+.mg-tiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 10px; }
+.mg-tier-card { display: grid; gap: 4px; padding: 14px; border-radius: 20px; background: color-mix(in srgb, var(--text) 4%, var(--bg)); }
+.mg-tier-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; margin-bottom: 4px; }
+.mg-tier-top small { flex: none; color: var(--text-secondary); font-weight: 700; }
+.mg-tier-card > b { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; }
+.mg-tier-card > b small { color: var(--text-secondary); font-size: 1rem; font-weight: 600; }
+.mg-tier-card > small { color: var(--text-secondary); font-size: 0.84rem; }
+.mg-tier-bar { display: block; height: 6px; margin-top: 6px; border-radius: 999px; background: var(--surface-container); overflow: hidden; }
+.mg-tier-bar em { display: block; height: 100%; border-radius: inherit; background: #F5C518; }
+/* big naira figures shrink to fit instead of breaking mid-number */
+.mg-hero-row dd { overflow-wrap: normal; white-space: nowrap; font-size: clamp(0.95rem, 4.4vw, 1.2rem); }

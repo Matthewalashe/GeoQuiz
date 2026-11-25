@@ -65,11 +65,54 @@ export function priceNote(e) {
 export function money(event) {
   const p = currentPrice(event)
   if (event?.is_free) return 'Free'
+  const tiers = tiersLabel(event)
+  if (tiers) return tiers
   if (!p) return event?.curated ? (/movie|film|cinema/i.test(`${event.category} ${event.title}`) ? 'Prices vary by cinema' : 'Price TBA') : 'Price TBA'
   return `${SYMBOL[event.currency] || '₦'}${p.toLocaleString('en-NG')}`
 }
-/** Tickets are bought inside Wanda (Flutterwave), not arranged with the organiser. */
+/** Tickets are bought inside Wanda, not arranged with the organiser. */
 export const paysInApp = (e) => !!e?.pay_in_app && !e.is_free && Number(e.price) > 0
+
+/** An event's ticket types (Regular, VIP…), when it has more than one price. */
+export const ticketTypes = (e) => (Array.isArray(e?.ticket_types) ? e.ticket_types.filter((t) => t && t.id && t.name) : [])
+/** The colour tags a ticket type can wear: [background, ink]. */
+export const TICKET_TAGS = {
+  gold: ['#F5C518', '#0f1419'], black: ['#0f1419', '#ffffff'], green: ['#1f9d63', '#ffffff'],
+  blue: ['#3b6fe0', '#ffffff'], pink: ['#e0457b', '#ffffff'], purple: ['#7b4ae2', '#ffffff'],
+}
+export const tagColours = (tag) => TICKET_TAGS[tag] || TICKET_TAGS.black
+/** "₦5,000 to ₦50,000" or "Free to ₦20,000" for an event with ticket types. */
+export function tiersLabel(e) {
+  const prices = ticketTypes(e).map((t) => Number(t.price) || 0)
+  if (!prices.length) return null
+  const lo = Math.min(...prices), hi = Math.max(...prices)
+  const f = (n) => (n === 0 ? 'Free' : naira(n))
+  return lo === hi ? f(lo) : `${f(lo)} to ${naira(hi)}`
+}
+/** The total for a ticket type, how many and a promo code, worked out by the server (the app never sets the price). */
+export async function quoteTickets({ eventId, ticket = null, qty = 1, code = null }) {
+  const { data, error } = await supabase.rpc('event_quote', { p_event: eventId, p_ticket: ticket, p_qty: qty, p_code: code || null })
+  if (error) throw new Error('Couldn’t check that. Try again.')
+  return data
+}
+/** A refusal from event_quote, in words. */
+export function quoteProblem(q) {
+  if (!q || q.ok) return null
+  return {
+    pick_ticket: 'Pick a ticket type',
+    sold_out: q.left > 0 ? `Only ${q.left} left of ${q.ticket || 'this ticket'}` : `${q.ticket || 'This ticket'} is sold out`,
+    bad_code: 'That code isn’t valid for this event',
+    code_expired: 'That code has expired',
+    code_not_for_ticket: 'That code doesn’t work on this ticket type',
+    code_used_up: q.left > 0 ? `That code has ${q.left} ${q.left === 1 ? 'use' : 'uses'} left` : 'That code has been used up',
+    not_found: 'This event isn’t taking registrations',
+  }[q.reason] || 'That isn’t available'
+}
+/** How many of each ticket type are left: { vip: 12 } (types without a limit aren't listed). */
+export async function typesLeft(eventId) {
+  const { data } = await supabase.rpc('event_types_left', { p_event: eventId })
+  return data || {}
+}
 
 /** A calendar file people can add to their phone's calendar. */
 export function downloadIcs(e) {
@@ -324,7 +367,11 @@ export function ticketSales() {
   if (!statusPromise) statusPromise = payCall('status').catch(() => ({ enabled: false, commission: 5 }))
   return statusPromise
 }
-export const getPayoutBanks = () => payCall('banks').then((j) => j.banks)
+// a reply without a list (an error page, a network hiccup) must never reach the bank picker as undefined
+export const getPayoutBanks = () => payCall('banks').then((j) => {
+  if (!Array.isArray(j?.banks) || !j.banks.length) throw new Error('Banks didn’t load. Try again in a moment.')
+  return j.banks
+})
 export const checkPayoutAccount = (bankCode, accountNumber) => payCall('resolve', { bank_code: bankCode, account_number: accountNumber })
 export const connectEventPayout = (bankCode, accountNumber) => payCall('connect', { bank_code: bankCode, account_number: accountNumber })
 export async function myEventPayout() {
@@ -336,8 +383,10 @@ export async function myEventPayout() {
  * Buy tickets: reserves the places, opens the checkout, then has our server confirm the charge.
  * Resolves with { rsvpId }; rejects with { cancelled: true } if the buyer closes the checkout.
  */
-export async function buyTickets({ eventId, qty, answers, guest }) {
-  const start = await payCall('checkout', { event_id: eventId, qty, answers, guest })
+export async function buyTickets({ eventId, qty, answers, guest, ticket = null, code = null }) {
+  const start = await payCall('checkout', { event_id: eventId, qty, answers, guest, ticket, code })
+  // a free ticket type, or a promo code that covers it all: issued straight away, nothing to pay
+  if (start.free) return { rsvpId: start.rsvp_id, free: true }
   // an earlier payment of theirs already went through, or is still on its way: no second payment
   // their own earlier payment: show the pass, or wait for the transfer. Someone else's (matched by
   // email only): just the message, the form stays as it is.

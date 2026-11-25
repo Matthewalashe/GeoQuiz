@@ -1,0 +1,41 @@
+/* Manage event → Promo codes: soft cards, the code big and copyable */
+.pc { display: grid; gap: 16px; }
+.pc-intro { display: flex; gap: 14px; align-items: flex-start; padding: 18px; border-radius: 22px; background: #0f1419; color: #fff; }
+.pc-intro > svg { flex: none; font-size: 26px; color: #F5C518; }
+.pc-intro span { display: grid; gap: 4px; }
+.pc-intro small { color: rgba(255, 255, 255, 0.75); line-height: 1.5; }
+.pc-add { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border: 0; border-radius: 16px; background: #F5C518; color: #0f1419; font: inherit; font-weight: 800; cursor: pointer; }
+.pc-new { display: grid; gap: 14px; padding: 18px; border-radius: 22px; background: color-mix(in srgb, var(--text) 4%, var(--bg)); }
+.pc-f { display: grid; gap: 6px; min-width: 0; }
+.pc-f > span:first-child { color: var(--text-secondary); font-size: 0.85rem; font-weight: 700; }
+.pc-in { width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--bg); color: var(--text); font: inherit; }
+.pc-code-row { display: flex; gap: 8px; }
+.pc-code-in { flex: 1; min-width: 0; font-weight: 800; letter-spacing: 0.08em; }
+.pc-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 380px) { .pc-two { grid-template-columns: 1fr; } }
+.pc-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-container); }
+.pc-seg button { min-height: 40px; border: 0; border-radius: 10px; background: none; color: var(--text-secondary); font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+.pc-seg button.on { background: var(--bg); color: var(--text); box-shadow: 0 2px 8px rgba(15, 20, 25, 0.12); }
+.pc-types { display: flex; flex-wrap: wrap; gap: 8px; }
+.pc-types button { min-height: 38px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--bg); color: var(--text); font: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer; }
+.pc-types button.on { border-color: #0f1419; background: #0f1419; color: #fff; }
+.pc-err { margin: 0; color: #b91c1c; font-weight: 700; font-size: 0.9rem; }
+.pc-acts { display: flex; justify-content: flex-end; gap: 8px; }
+.pc-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.pc-card { display: grid; gap: 10px; padding: 18px; border-radius: 22px; background: color-mix(in srgb, var(--text) 4%, var(--bg)); }
+.pc-card.off { opacity: 0.7; }
+.pc-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pc-code { display: inline-flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 12px; border: 1.5px dashed var(--border-strong); border-radius: 12px; background: var(--bg); color: var(--text); font: inherit; font-size: 1.05rem; font-weight: 800; letter-spacing: 0.08em; cursor: pointer; overflow: hidden; text-overflow: ellipsis; }
+.pc-code svg { flex: none; color: var(--text-secondary); }
+.pc-state { flex: none; padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 800; background: var(--surface-container); color: var(--text-secondary); }
+.pc-state--on { background: color-mix(in srgb, #1f9d63 16%, var(--bg)); color: #1f7a4f; }
+.pc-what { font-size: 1.1rem; font-weight: 800; }
+.pc-meter { display: grid; gap: 6px; color: var(--text-secondary); font-size: 0.88rem; }
+.pc-meter i { display: block; height: 6px; border-radius: 999px; background: var(--surface-container); overflow: hidden; }
+.pc-meter em { display: block; height: 100%; border-radius: inherit; background: #F5C518; }
+.pc-meta { color: var(--text-secondary); font-size: 0.84rem; }
+.pc-meta:empty { display: none; }
+.pc-on { display: flex; flex-wrap: wrap; gap: 6px; }
+.pc-card-acts { display: flex; gap: 8px; }
+.pc-card-acts .ui-btn { min-height: 40px; }
+.pc-del { width: 40px; padding: 0; justify-content: center; }

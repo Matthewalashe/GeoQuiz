@@ -21,8 +21,9 @@ import {
 import {
   eventWindow, eventStatus, money, naira, paysInApp, downloadIcs, shortLink, passPath, answerText,
   rsvpEvent, eventStats, getTicket, checkInGuest, savedPass, ticketSales,
-  reviewRsvp, currentPrice, priceNote,
+  reviewRsvp, currentPrice, priceNote, ticketTypes, typesLeft,
 } from '../lib/events.js'
+import TicketTag from './ui/TicketTag.jsx'
 import { LinkUpPanel } from './LinkUp.jsx'
 import { faceColour, faceInk } from '../lib/faceColour.js'
 import './event.css'
@@ -80,6 +81,8 @@ export default function EventDetail() {
   const [busy, setBusy] = useState(false)
   // ?register=1 (from "Continue" on the dashboard) opens the form straight away
   const [register, setRegister] = useState(() => params.get('register') === '1')
+  const [pickTicket, setPickTicket] = useState(null)
+  const [tiersLeft, setTiersLeft] = useState({})
   const [draft, setDraft] = useState(false)
   const [changing, setChanging] = useState(false)
   const [viewer, setViewer] = useState(false)
@@ -93,6 +96,7 @@ export default function EventDetail() {
   const refresh = useCallback(async (ev, uid) => {
     const s = await eventStats(ev.id)
     if (s) setStats(s)
+    if (ticketTypes(ev).length) typesLeft(ev.id).then(setTiersLeft).catch(() => {})
     // the organiser and their team see the guest list
     let staff = !!uid && uid === ev.organizer_id
     if (uid && !staff) {
@@ -353,7 +357,7 @@ export default function EventDetail() {
             <span className="ed-tile-ico"><MoneyRegular /></span>
             <div>
               <small className="ed-tile-k">Tickets</small>
-              <b>{money(event)}{!event.is_free && currentPrice(event) > 0 && <small className="ed-inline"> per person</small>}</b>
+              <b>{money(event)}{!event.is_free && !ticketTypes(event).length && currentPrice(event) > 0 && <small className="ed-inline"> per person</small>}</b>
               {priceNote(event) && <small className="ed-muted">Then {priceNote(event)}</small>}
               {inApp && <small>Pay on Wanda. Your pass arrives instantly.</small>}
               {left !== null && <small>{left > 0 ? `${left} of ${event.max_capacity} ${left === 1 ? 'place' : 'places'} left` : 'No places left'}</small>}
@@ -385,6 +389,29 @@ export default function EventDetail() {
             </section>
           )
         })()}
+
+        {ticketTypes(event).length > 0 && (
+          <section className="ed-sec ed-tickets">
+            <h2>Tickets</h2>
+            <div className="ed-tix">
+              {ticketTypes(event).map((t) => {
+                const l = tiersLeft[t.id]
+                const out = l === 0
+                const buyable = inApp && sales.enabled && !isOrganizer && !isGoing && !status.ended && !full && !out
+                const body = (
+                  <>
+                    <span className="ed-tix-top"><TicketTag name={t.name} tag={t.tag} /><b>{Number(t.price) ? naira(t.price) : 'Free'}</b></span>
+                    {t.about && <small>{t.about}</small>}
+                    {(out || (l != null && l <= 20)) && <small className="ed-tix-left">{out ? 'Sold out' : `${l} left`}</small>}
+                  </>
+                )
+                return buyable
+                  ? <button key={t.id} type="button" className="ed-tix-card" onClick={() => { setPickTicket(t.id); setRegister(true); trackFeature('event.rsvp_open', { from: 'ticket_type' }) }}>{body}<ChevronRightRegular className="ed-tix-go" aria-hidden="true" /></button>
+                  : <div key={t.id} className={`ed-tix-card ${out ? 'out' : ''}`}>{body}</div>
+              })}
+            </div>
+          </section>
+        )}
 
         {event.premium && !status.ended && !isOrganizer && (
           <Link className="ed-dp" to={`/pass/${slug}/dp`}>
@@ -483,8 +510,8 @@ export default function EventDetail() {
         </div>
       )}
       {register && (
-        <EventRegister event={event} me={me} myName={myName} placesLeft={left} salesOn={sales.enabled}
-          onClose={() => { setRegister(false); hasDraft(event.id, !!me).then(setDraft) }} onShare={share}
+        <EventRegister event={event} me={me} myName={myName} placesLeft={left} salesOn={sales.enabled} startTicket={pickTicket}
+          onClose={() => { setRegister(false); setPickTicket(null); hasDraft(event.id, !!me).then(setDraft) }} onShare={share}
           onDone={(r) => { setMine((m) => ({ ...(m || {}), ...r })); refresh(event, me) }} />
       )}
       {viewer && <FullscreenViewer images={[img(event.image_url, 1600)]} startIndex={0} onClose={() => setViewer(false)} />}

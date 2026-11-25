@@ -19,8 +19,9 @@ import { trackFeature } from '../lib/analytics.js'
 import { getPrices, FALLBACK_PRICES } from '../lib/plans.js'
 import SocialBoost from './SocialBoost.jsx'
 import {
-  SITE, answerText, checkInGuest, eventStatus, eventWindow, getTicket, money, myEventPayout, naira, paysInApp, reviewRsvp, shortLink, ticketSales,
+  SITE, answerText, checkInGuest, eventStatus, eventWindow, getTicket, money, myEventPayout, naira, paysInApp, reviewRsvp, shortLink, ticketSales, ticketTypes,
 } from '../lib/events.js'
+import TicketTag from './ui/TicketTag.jsx'
 import { broadcastToGuests, buyEventPremium, csvCell, guestName } from '../lib/responses.js'
 import EventPayoutSetup from './EventPayoutSetup.jsx'
 import EventResponses from './EventResponses.jsx'
@@ -33,6 +34,7 @@ import './WalletSheet.css'
 import './eventManage.css'
 
 const PassScanner = lazy(() => import('./PassScanner.jsx'))
+const PromoCodes = lazy(() => import('./PromoCodes.jsx'))
 const longDate = (d) => d.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 const isAsking = (r) => r.status === 'interested' && r.approval_status === 'pending'
 const isIn = (r) => r.status === 'interested' && r.approval_status !== 'pending' && r.approval_status !== 'declined'
@@ -41,10 +43,10 @@ const toConfirm = (e, r) => !e.is_free && !paysInApp(e) && r.has_paid && !r.orga
 /** A spreadsheet of the guest list and answers. */
 function exportGuests(event, rsvps) {
   const fields = Array.isArray(event.registration_fields) ? event.registration_fields : []
-  const head = ['Name', 'Email', 'Phone', 'Status', 'Tickets', 'Paid', 'Checked in', 'Registered', ...fields.map((f) => f.label)]
+  const head = ['Name', 'Email', 'Phone', 'Status', 'Ticket type', 'Tickets', 'Paid', 'Promo code', 'Checked in', 'Registered', ...fields.map((f) => f.label)]
   const rows = rsvps.filter((r) => r.status !== 'not_interested').map((r) => [
     guestName(r), r.guest_email || '', r.guest_phone || '', r.status === 'interested' ? 'Going' : r.status === 'pending' ? 'Paying' : 'Not going',
-    r.qty || 1, r.payment_status === 'paid' ? `₦${r.amount}` : r.has_paid ? (r.organizer_confirmed ? 'Confirmed' : 'Says paid') : '',
+    r.ticket_name || '', r.qty || 1, r.payment_status === 'paid' ? (Number(r.amount) === 0 ? 'Free' : `₦${r.amount}`) : r.has_paid ? (r.organizer_confirmed ? 'Confirmed' : 'Says paid') : '', r.promo_code || '',
     r.checked_in_at ? new Date(r.checked_in_at).toLocaleString('en-NG') : '', new Date(r.created_at).toLocaleString('en-NG'),
     ...fields.map((f) => answerText(r.answers?.[f.id])),
   ])
@@ -188,6 +190,27 @@ function Overview({ event, setEvent, rsvps, canAdmin, isOwner, payout, setPayout
         </dl>
       </section>
 
+      {ticketTypes(event).length > 0 && (
+        <section>
+          <h2>Tickets</h2>
+          <div className="mg-tiers">
+            {ticketTypes(event).map((t) => {
+              const mine = rsvps.filter((r) => r.ticket_type === t.id && r.payment_status === 'paid')
+              const sold = mine.reduce((n, r) => n + (r.qty || 1), 0)
+              const made = mine.reduce((n, r) => n + Math.max(0, (r.amount || 0) - (r.commission || 0)), 0)
+              return (
+                <div key={t.id} className="mg-tier-card">
+                  <span className="mg-tier-top"><TicketTag name={t.name} tag={t.tag} /><small>{Number(t.price) ? naira(t.price) : 'Free'}</small></span>
+                  <b>{sold}{t.qty ? <small> / {t.qty}</small> : null}</b>
+                  <small>{sold === 1 ? 'ticket' : 'tickets'}{made ? ` · ${naira(made)} to you` : ''}</small>
+                  {t.qty ? <i className="mg-tier-bar"><em style={{ width: `${Math.min(100, (sold / t.qty) * 100)}%` }} /></i> : null}
+                </div>
+              )
+            })}
+          </div>
+        </section>
+      )}
+
       {(asking > 0 || confirm > 0 || needBank) && canAdmin && (
         <section>
           <h2>Needs your attention</h2>
@@ -270,7 +293,7 @@ function Guests({ event, rsvps, setRsvps, canAdmin, initialFilter, onDoor }) {
     if (r.checked_in_at) return 'Checked in'
     return 'Going'
   }
-  const paidOf = (r) => (event.is_free ? '' : r.payment_status === 'paid' ? naira(r.amount) : r.has_paid ? (r.organizer_confirmed ? 'Paid' : 'Says paid') : 'Unpaid')
+  const paidOf = (r) => (event.is_free ? '' : r.payment_status === 'paid' ? (Number(r.amount) === 0 ? (r.promo_code ? `Free · ${r.promo_code}` : 'Free') : `${naira(r.amount)}${r.promo_code ? ` · ${r.promo_code}` : ''}`) : r.has_paid ? (r.organizer_confirmed ? 'Paid' : 'Says paid') : 'Unpaid')
 
   return (
     <div className="mg-guests">
@@ -292,6 +315,7 @@ function Guests({ event, rsvps, setRsvps, canAdmin, initialFilter, onDoor }) {
                 <button type="button" className="mg-guest" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.id)}>
                   <span className="mg-face">{r.profiles?.avatar_url ? <img src={img(r.profiles.avatar_url, 80)} alt="" loading="lazy" /> : name.charAt(0).toUpperCase()}</span>
                   <span className="mg-who"><b>{name}{r.qty > 1 ? ` +${r.qty - 1}` : ''}</b><small>{stateOf(r)}{paidOf(r) ? ` · ${paidOf(r)}` : ''}</small></span>
+                  {r.ticket_name && <TicketTag name={r.ticket_name} tag={r.ticket_tag} className="mg-tier" />}
                   <ChevronDownRegular className="mg-chev" aria-hidden="true" />
                 </button>
                 {isOpen && (
@@ -345,7 +369,7 @@ function Door({ event, rsvps, setRsvps, canAdmin, reload, onSeePremium }) {
     const p = t && t.event_id === event.id ? { ...row, ...t } : row ? { ...row, name: guestName(row) } : null
     const at = Date.now()
     if (!p) { setScanResult({ at, tone: 'bad', title: 'Not on your guest list', sub: 'This pass is for another event or was removed.' }); return }
-    const who = `${p.name || 'Guest'}${p.qty > 1 ? ` · admits ${p.qty}` : ''}`
+    const who = `${p.name || 'Guest'}${p.ticket_name ? ` · ${p.ticket_name}` : ''}${p.qty > 1 ? ` · admits ${p.qty}` : ''}`
     if (p.status !== 'interested') { setScanResult({ at, tone: 'bad', title: `${p.name || 'This guest'} isn’t going`, sub: p.status === 'pending' ? 'Their payment didn’t go through.' : 'They changed their RSVP.' }); return }
     if (p.approval_status === 'declined') { setScanResult({ at, tone: 'bad', title: `${p.name} was declined`, sub: 'This request was turned down.' }); return }
     if (p.approval_status === 'pending') {
@@ -357,7 +381,7 @@ function Door({ event, rsvps, setRsvps, canAdmin, reload, onSeePremium }) {
     try {
       const r = await checkInGuest(id)
       patch(id, { checked_in_at: r.checked_in_at })
-      setScanResult({ at, tone: unpaid ? 'warn' : 'ok', title: `Welcome, ${who}`, sub: unpaid ? (p.has_paid ? 'Checked in. They say they’ve paid: confirm it later.' : 'Checked in, but not paid yet.') : event.is_free ? 'Checked in' : 'Checked in · paid' })
+      setScanResult({ at, tone: unpaid ? 'warn' : 'ok', title: `Welcome, ${who}`, sub: unpaid ? (p.has_paid ? 'Checked in. They say they’ve paid: confirm it later.' : 'Checked in, but not paid yet.') : event.is_free ? 'Checked in' : Number(p.amount) === 0 ? `Checked in · free ticket${p.promo_code ? ` (${p.promo_code})` : ''}` : 'Checked in · paid' })
     } catch (e) { setScanResult({ at, tone: 'bad', title: e.message }) }
   }
 
@@ -652,8 +676,8 @@ export default function EventManage() {
   const isOwner = !!uid && event?.organizer_id === uid
   const canAdmin = isOwner || teamRole === 'admin'
   const tabs = useMemo(() => (canAdmin
-    ? [['overview', 'Overview'], ['guests', 'Guests'], ['door', 'Check-in'], ['responses', 'Responses'], ['team', 'Team'], ['premium', 'Premium']]
-    : [['door', 'Check-in'], ['guests', 'Guests']]), [canAdmin])
+    ? [['overview', 'Overview'], ['guests', 'Guests'], ['door', 'Check-in'], ...(paysInApp(event) ? [['promos', 'Promo codes']] : []), ['responses', 'Responses'], ['team', 'Team'], ['premium', 'Premium']]
+    : [['door', 'Check-in'], ['guests', 'Guests']]), [canAdmin, event])
   const asked = params.get('tab')
   const tab = tabs.some(([k]) => k === asked) ? asked : tabs[0][0]
   const go = (next, filter) => {
@@ -695,6 +719,7 @@ export default function EventManage() {
           : tab === 'overview' ? <Overview event={event} setEvent={setEvent} rsvps={rsvps} canAdmin={canAdmin} isOwner={isOwner} payout={payout} setPayout={setPayout} sales={sales} go={go} />
           : tab === 'guests' ? <Guests key={guestFilter} event={event} rsvps={rsvps} setRsvps={setRsvps} canAdmin={canAdmin} initialFilter={guestFilter} onDoor={() => go('door')} />
           : tab === 'door' ? <Door event={event} rsvps={rsvps} setRsvps={setRsvps} canAdmin={canAdmin} reload={() => loadGuests(event.id)} onSeePremium={() => go('premium')} />
+          : tab === 'promos' ? <Suspense fallback={<div className="ed-skel" style={{ height: 160, borderRadius: 20 }} />}><PromoCodes event={event} rsvps={rsvps} /></Suspense>
           : tab === 'responses' ? <EventResponses event={event} rsvps={rsvps} onSeePremium={() => go('premium')} />
           : tab === 'team' ? <TeamPanel event={event} isOwner={isOwner} me={uid} />
           : <Premium event={event} setEvent={setEvent} isOwner={isOwner} canAdmin={canAdmin} price={price} prices={prices} go={go} />}

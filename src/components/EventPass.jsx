@@ -7,6 +7,7 @@ import { shareLink, toast } from '../lib/share.js'
 import { img } from '../lib/imageOptimizer.js'
 import { EmptyState } from './ui/index.jsx'
 import QRCode from './ui/QRCode.jsx'
+import TicketTag from './ui/TicketTag.jsx'
 import { drawQR } from '../lib/qr.js'
 import { eventWindow, checkLink, shortLink, getTicket, savedPass, downloadIcs, naira, money } from '../lib/events.js'
 import { normalizePassStyle, themeOf, themeVars } from '../lib/passThemes.js'
@@ -53,7 +54,7 @@ async function customPassImage(event, pass, style) {
   ctx.fillStyle = '#fff'; ctx.font = font(900, 40); ctx.textAlign = 'left'
   ctx.fillText(pass.name.slice(0, 28), 48, artH + 78)
   ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.font = font(700, 24)
-  ctx.fillText(`${pass.qty > 1 ? `Admits ${pass.qty}` : 'Admit one'} · ${event.title}`.slice(0, 52), 48, artH + 122)
+  ctx.fillText(`${pass.ticket_name ? `${pass.ticket_name} · ` : ''}${pass.qty > 1 ? `Admits ${pass.qty}` : 'Admit one'} · ${event.title}`.slice(0, 52), 48, artH + 122)
   ctx.textAlign = 'right'; ctx.fillStyle = '#F5C518'; ctx.font = font(800, 28)
   ctx.fillText(`${pass.id.slice(0, 4).toUpperCase()} ${pass.id.slice(4, 8).toUpperCase()}`, W - 48, artH + 78)
   ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.font = font(600, 20)
@@ -117,7 +118,7 @@ async function passImage(event, pass) {
   label('VENUE', (event.venue_type === 'virtual' ? 'Online' : event.venue_name || 'To be announced').slice(0, 34), 56, y)
   y += 86
   label('GUEST', pass.name.slice(0, 26), 56, y)
-  label(pass.qty > 1 ? 'ADMITS' : 'TICKET', pass.qty > 1 ? String(pass.qty) : pass.id.slice(0, 8).toUpperCase(), 420, y)
+  label(pass.ticket_name ? 'TICKET' : pass.qty > 1 ? 'ADMITS' : 'TICKET', pass.ticket_name ? `${pass.ticket_name}${pass.qty > 1 ? ` x${pass.qty}` : ''}`.slice(0, 16) : pass.qty > 1 ? String(pass.qty) : pass.id.slice(0, 8).toUpperCase(), 420, y)
   y += 80
   ctx.setLineDash([12, 10]); ctx.strokeStyle = th.sub; ctx.lineWidth = 2
   ctx.beginPath(); ctx.moveTo(40, y); ctx.lineTo(W - 40, y); ctx.stroke(); ctx.setLineDash([])
@@ -268,7 +269,7 @@ export default function EventPass() {
             {pass.checked_in_at && <span className="ps-stamp ps-stamp--art"><b>Checked in</b><small>{new Date(pass.checked_in_at).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</small></span>}
           </div>
           <div className="ps-art-foot">
-            <span><b>{pass.name}</b><small>{pass.qty > 1 ? `Admits ${pass.qty}` : 'Admit one'}{start ? ` · ${start.toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}` : ''}</small></span>
+            <span><b>{pass.name}</b><TicketTag name={pass.ticket_name} tag={pass.ticket_tag} className="ps-tier" /><small>{pass.qty > 1 ? `Admits ${pass.qty}` : 'Admit one'}{start ? ` · ${start.toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}` : ''}</small></span>
             <span className="ps-no"><b>{pass.id.slice(0, 4).toUpperCase()} {pass.id.slice(4, 8).toUpperCase()}</b><small>Wanda Pass</small></span>
           </div>
         </article>
@@ -281,7 +282,10 @@ export default function EventPass() {
           {event.image_url ? <img src={img(event.image_url, 720)} alt={event.title} /> : <span className="ps-poster-blank" />}
           <div className="ps-poster-top">
             <span className="ps-brand"><img src="/wanda-logo.png?v=2" alt="" /> Wanda Pass</span>
-            <span className="ps-admit">Admit {pass.qty > 1 ? pass.qty : 'one'}</span>
+            <span className="ps-top-right">
+              <TicketTag name={pass.ticket_name} tag={pass.ticket_tag} className="ps-tier" />
+              <span className="ps-admit">Admit {pass.qty > 1 ? pass.qty : 'one'}</span>
+            </span>
           </div>
           <div className="ps-title">
             {event.category && <small>{event.category}</small>}
@@ -293,7 +297,7 @@ export default function EventPass() {
           <dl className="ps-strip">
             {start && <div><dt>Date</dt><dd>{start.toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}<small>{start.toLocaleDateString('en-NG', { weekday: 'long' })}</small></dd></div>}
             {start && <div><dt>Doors</dt><dd>{event.start_time ? fmtTime(start) : 'All day'}<small>{event.end_time && end ? `till ${fmtTime(end)}` : start.getFullYear()}</small></dd></div>}
-            <div><dt>Entry</dt><dd>{event.is_free ? 'Free' : pass.payment_status === 'paid' ? 'Paid' : pass.has_paid ? 'Paid' : 'Pay'}<small>{event.is_free ? 'RSVP' : pass.payment_status === 'paid' ? naira(pass.amount) : money(event)}</small></dd></div>
+            <div><dt>{pass.ticket_name ? 'Ticket' : 'Entry'}</dt><dd>{pass.ticket_name || (event.is_free ? 'Free' : pass.payment_status === 'paid' ? 'Paid' : pass.has_paid ? 'Paid' : 'Pay')}<small>{event.is_free ? 'RSVP' : pass.payment_status === 'paid' ? (Number(pass.amount) === 0 ? (pass.promo_code ? `Free · ${pass.promo_code}` : 'Free') : naira(pass.amount)) : money(event)}</small></dd></div>
           </dl>
           <div className="ps-venue">
             <dt>Venue</dt>
