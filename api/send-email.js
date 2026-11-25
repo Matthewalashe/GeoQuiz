@@ -6,7 +6,7 @@ import { birthdayEmail } from './_birthday.js';
 import { NEWSLETTER, newsletterHtml, newsletterText } from './_newsletter.js';
 
 var RESEND_API_KEY = process.env.RESEND_API_KEY || '';
-var FROM_EMAIL = 'Matthew Alashe <hello@visitnaija.online>';
+var FROM_EMAIL = 'Wanda <hello@visitnaija.online>';
 var SITE_URL = 'https://visitnaija.online';
 
 function esc(s) {

@@ -6,7 +6,7 @@ import { harvest } from './_wikidata.js'
 import { postResend, buildJoinInvite } from './send-email.js'
 import { birthdayEmail } from './_birthday.js'
 
-const FROM = 'Matthew Alashe <hello@visitnaija.online>'
+const FROM = 'Wanda <hello@visitnaija.online>'
 
 export const config = { maxDuration: 60 }
 
