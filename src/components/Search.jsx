@@ -1,4 +1,5 @@
 import PlaceTile from './PlaceTile.jsx'
+import SearchDiscover from './SearchDiscover.jsx'
 import { searchUsers } from '../lib/messaging.js';
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 // a question about what was searched for (carries the question bank, so loaded on demand)
@@ -234,13 +235,7 @@ export default function Search() {
         )}
 
         {/* No results before search */}
-        {!debouncedQuery && !showRecent && !loading && (
-          <div className="srch-empty">
-            <div className="srch-empty-ico"><SearchRegular /></div>
-            <h3>Discover Wanda</h3>
-            <p>Search for people, places, shops, events, and services across Lagos and beyond.</p>
-          </div>
-        )}
+        {!debouncedQuery && !loading && <SearchDiscover onPick={setQuery} />}
 
         {/* Empty results */}
         {showEmpty && (

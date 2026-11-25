@@ -199,7 +199,7 @@ export function EventInbox() {
 function shopGaps(l) {
   const gaps = []
   const photos = Array.isArray(l.photos) ? l.photos.filter(Boolean) : []
-  if (!l.cover_url) gaps.push('Cover photo')
+  if (l.verified_brand && !l.cover_url) gaps.push('Brand cover')
   if (photos.length < 3) gaps.push(photos.length ? `Only ${photos.length} photo${photos.length > 1 ? 's' : ''}` : 'No photos')
   if (!l.logo_url) gaps.push('Logo')
   if (!l.description || String(l.description).trim().length < 60) gaps.push('Description')
@@ -220,7 +220,7 @@ export function ShopCheckups() {
   const [busy, setBusy] = useState(null)
   const [sent, setSent] = useState(readSent)
   useEffect(() => {
-    supabase.from('business_listings').select('id, name, category, area, photos, cover_url, logo_url, description, catalog, submitted_by, created_at')
+    supabase.from('business_listings').select('id, name, category, area, photos, cover_url, logo_url, description, catalog, verified_brand, submitted_by, created_at')
       .eq('status', 'approved').order('created_at', { ascending: false }).limit(500)
       .then(({ data, error }) => { if (error) setErr(error.message); else setRows((data || []).map((l) => ({ ...l, gaps: shopGaps(l) })).filter((l) => l.gaps.length)) })
   }, [])
@@ -250,7 +250,7 @@ export function ShopCheckups() {
   return (
     <div className="ua">
       <header className="ua-head">
-        <div><h2>Shop check-ups</h2><p>Shops missing a cover, photos, a logo, a description or products. A reminder emails the owner what to add, with a link to their shop, and sends a notification in the app.</p></div>
+        <div><h2>Shop check-ups</h2><p>Shops missing photos, a logo, a description or products (and brands without a cover). A reminder emails the owner what to add, with a link to their shop, and sends a notification in the app.</p></div>
         {waiting > 0 && <div className="qv-act"><button className="qv-ok" disabled={!!busy} onClick={nudgeAll}>Send to all {waiting}</button></div>}
       </header>
       {err && <p className="ua-err">{err}</p>}

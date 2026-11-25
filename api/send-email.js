@@ -197,8 +197,8 @@ function buildBusinessUpdate(data) {
 export function shopGaps(l) {
   var gaps = [];
   var photos = Array.isArray(l.photos) ? l.photos.filter(Boolean) : [];
-  if (!l.cover_url) gaps.push(['A cover photo', 'The wide picture at the top of your page. A bright photo of your shop, your products or your team.']);
-  if (photos.length < 3) gaps.push(['Photos of your products or space', photos.length ? 'You have ' + photos.length + '. Add a few more so people see what you offer.' : 'Add at least three clear, well-lit photos of what you sell or do.']);
+  if (l.verified_brand && !l.cover_url) gaps.push(['A cover photo', 'The wide picture at the top of your brand page. A bright photo of your shop, your products or your team.']);
+  if (photos.length < 3) gaps.push(['Photos of your products or space', photos.length ? 'You have ' + photos.length + '. Add a few more so people see what you offer.' : 'Add at least three clear, well-lit photos of what you sell or do. The first one is the cover of your page.']);
   if (!l.logo_url) gaps.push(['Your logo', 'It shows next to your name everywhere on Wanda.']);
   if (!l.description || String(l.description).trim().length < 60) gaps.push(['A short description', 'Two or three lines on what you offer and what makes you different.']);
   var catalog = Array.isArray(l.catalog) ? l.catalog : [];
@@ -237,7 +237,7 @@ async function sendShopNudge(req, res, body) {
   if (!me || !me[0] || ['admin', 'super_admin'].indexOf(String(me[0].role || '').toLowerCase()) < 0) { res.status(403).json({ error: 'Admins only' }); return; }
   var id = String((body.data && body.data.listingId) || '');
   if (!/^[0-9a-f-]{36}$/i.test(id)) { res.status(400).json({ error: 'Missing shop' }); return; }
-  var rows = await serviceRest('business_listings?id=eq.' + id + '&select=id,name,submitted_by,photos,cover_url,logo_url,description,catalog');
+  var rows = await serviceRest('business_listings?id=eq.' + id + '&select=id,name,submitted_by,photos,cover_url,logo_url,description,catalog,verified_brand');
   var l = rows && rows[0];
   if (!l || !l.submitted_by) { res.status(404).json({ error: 'No owner on this shop' }); return; }
   var gaps = shopGaps(l);

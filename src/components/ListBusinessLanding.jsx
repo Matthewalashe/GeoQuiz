@@ -1,15 +1,21 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
+import { ArrowRightRegular, SearchRegular, ChatRegular, ArrowTrendingRegular, CheckmarkStarburstFilled } from '@fluentui/react-icons'
+import './onboard.css'
 
-const BENEFITS = [
-  ['Get discovered', 'Your shop appears on Home, in Explore, in search and on the map, seen by people planning where to go and what to buy, anywhere in Nigeria.'],
-  ['Chat and get paid on Wanda', 'Customers message you on Wanda and can pay by card, transfer or USSD. Money goes straight to your bank account; a 5% fee applies only when you are paid.'],
-  ['Orders in one place', 'Every paid order lands in your dashboard with the customer note, next to the conversation, no screenshots of transfers to chase.'],
-  ['People who come back', 'Daily trivia and the daily question bring people back to Wanda every day, so your shop stays in front of them.'],
-  ['Boosts and social media ads', 'Show first in Explore and search, or let us make and run ads for you on social media, a week at a time.'],
+const PERKS = [
+  [<SearchRegular key="i" />, 'Get found', 'Your shop shows on Home, in Explore, in search and on the map, to people deciding where to go and what to buy.'],
+  [<ChatRegular key="i" />, 'Chat and get paid', 'Customers message you on Wanda and pay by card, transfer or USSD, straight to your bank. A 5% fee applies only when you are paid.'],
+  [<ArrowTrendingRegular key="i" />, 'Grow when you want', 'The verified badge, boosts, deals and social media ads we run for you, a week at a time.'],
 ]
-
+const FAQ = [
+  ['What can I sell?', 'Products made in Nigeria or by Nigerians, and services and crafts: fashion, food, beauty, art, furniture, leather, tech, repairs and more.'],
+  ['Is it really free?', 'Yes. Listing is free. Extras such as the verified badge, boosts, deals and social media ads are optional. When customers pay you on Wanda, 5% of that payment is the only fee.'],
+  ['How soon does my shop go live?', 'We review every shop within 24 to 48 hours. Once approved, it shows to everyone on Wanda straight away.'],
+  ['Can I change my shop later?', 'Yes. Edit your details, photos, cover and products any time from your dashboard.'],
+  ['Do I need a physical shop?', 'No. If you deliver or work from home, add the areas you serve.'],
+]
 export default function ListBusinessLanding() {
   const navigate = useNavigate()
   const [session, setSession] = useState(null)
@@ -42,153 +48,72 @@ export default function ListBusinessLanding() {
     }
   }
 
+  const cta = checking ? 'Loading…' : session ? 'Open my shop' : 'Sign up and open a shop'
   return (
-    <section className="lyb-page">
-      {/* Hero */}
-      <div className="lyb-hero">
-        <div className="lyb-hero-badge">FREE TO LIST</div>
-        <h1 className="lyb-hero-title">Open a Shop</h1>
-        <p className="lyb-hero-sub">
-          For Nigerian-made products, services and crafts. Get found by people across Nigeria, in Explore, search and the Marketplace, then chat and get paid on Wanda.
-        </p>
+    <section className="ob">
+      <header className="ob-hero">
+        <img src="/images/sites/balogun-market_image_2.jpg" alt="" fetchPriority="high" />
+        <div className="ob-hero-text">
+          <span className="ob-eyebrow">Free to list</span>
+          <h1>Open your shop on Wanda</h1>
+          <p>Get found by people across Nigeria, chat with customers and get paid straight to your bank.</p>
+          <div className="ob-hero-cta">
+            <button type="button" className="ob-btn ob-btn--gold" onClick={handleContinue} disabled={checking}>{cta} <ArrowRightRegular /></button>
+            <Link to="/list-your-business/form?type=handyman" className="ob-btn ob-btn--ghost">I’m an artisan</Link>
+          </div>
+        </div>
+      </header>
+
+      <div className="ob-stats">
+        <span><b>{listed ?? '…'}</b>places and shops</span>
+        <span><b>3 min</b>to set up</span>
+        <span><b>₦0</b>to list</span>
       </div>
 
-      {/* Stats banner */}
-      <div className="lyb-stats">
-        <div className="lyb-stat">
-          <span className="lyb-stat-num">{listed ?? '…'}</span>
-          <span className="lyb-stat-label">Places on Wanda</span>
+      <section className="ob-show">
+        <div className="ob-phone" aria-hidden="true">
+          <div className="ob-phone-cover"><img src="/images/explore/restaurant.png" alt="" loading="lazy" /></div>
+          <div className="ob-phone-body">
+            <span className="ob-phone-logo">Y</span>
+            <b className="ob-phone-name">Your shop <CheckmarkStarburstFilled /></b>
+            <small>Fashion · Lekki · Open now</small>
+            <span className="ob-phone-btns"><i>Message</i><i>WhatsApp</i></span>
+            <span className="ob-phone-grid">
+              <span><img src="/images/sites/balogun-market_image_2.jpg" alt="" loading="lazy" /><em>₦12,500</em></span>
+              <span><img src="/images/explore/shopping.png" alt="" loading="lazy" /><em>₦8,000</em></span>
+              <span><img src="/images/sites/alaba-market_image_1.jpg" alt="" loading="lazy" /><em>₦4,500</em></span>
+            </span>
+          </div>
         </div>
-        <div className="lyb-stat">
-          <span className="lyb-stat-num">Free</span>
-          <span className="lyb-stat-label">To list</span>
-        </div>
-        <div className="lyb-stat">
-          <span className="lyb-stat-num">Direct</span>
-          <span className="lyb-stat-label">To your bank</span>
-        </div>
-      </div>
-
-      {/* Why list */}
-      <div className="lyb-section">
-        <h2 className="lyb-h2">Why list on Wanda?</h2>
-        <div className="lyb-benefits">
-          {BENEFITS.map(([title, text], i) => (
-            <div className="lyb-benefit" key={title}>
-              <div className="lyb-benefit-icon">{i + 1}</div>
-              <div>
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </div>
-            </div>
+        <div className="ob-perks">
+          {PERKS.map(([icon, title, text]) => (
+            <div key={title} className="ob-perk"><span>{icon}</span><div><h3>{title}</h3><p>{text}</p></div></div>
           ))}
         </div>
-      </div>
+      </section>
 
-      {/* What you need */}
-      <div className="lyb-section">
-        <h2 className="lyb-h2">What you'll need</h2>
-        <div className="lyb-checklist">
-          <div className="lyb-check-item"><span className="lyb-check">{'\u2713'}</span> Shop name and category</div>
-          <div className="lyb-check-item"><span className="lyb-check">{'\u2713'}</span> Your area and city</div>
-          <div className="lyb-check-item"><span className="lyb-check">{'\u2713'}</span> Contact info (phone, WhatsApp, or Instagram)</div>
-          <div className="lyb-check-item"><span className="lyb-check">{'\u25cb'}</span> Shop logo <span className="lyb-optional">(optional but recommended)</span></div>
-          <div className="lyb-check-item"><span className="lyb-check">{'\u25cb'}</span> Photos of your shop <span className="lyb-optional">(up to 5)</span></div>
-          <div className="lyb-check-item"><span className="lyb-check">{'\u25cb'}</span> Short description <span className="lyb-optional">(what makes you special)</span></div>
+      <section className="ob-sec">
+        <h2>Three steps</h2>
+        <ol className="ob-steps">
+          <li><b>Add your details</b><small>Name, category, area and how to reach you. Add your logo, cover and photos.</small></li>
+          <li><b>We check it</b><small>Every shop is reviewed within 24 to 48 hours.</small></li>
+          <li><b>Go live</b><small>Your shop shows in Explore, search and on the map, ready for messages and orders.</small></li>
+        </ol>
+      </section>
+
+      <section className="ob-sec">
+        <h2>Questions</h2>
+        <div className="ob-faq">
+          {FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
         </div>
-      </div>
+      </section>
 
-      {/* How it works */}
-      <div className="lyb-section">
-        <h2 className="lyb-h2">How it works</h2>
-        <div className="lyb-steps">
-          <div className="lyb-step">
-            <div className="lyb-step-num">1</div>
-            <div>
-              <h3>Fill out your details</h3>
-              <p>Takes about 3 minutes. Add your shop info, upload your logo and photos.</p>
-            </div>
-          </div>
-          <div className="lyb-step">
-            <div className="lyb-step-num">2</div>
-            <div>
-              <h3>We review & approve</h3>
-              <p>Our team reviews every submission within 24-48 hours to maintain quality.</p>
-            </div>
-          </div>
-          <div className="lyb-step">
-            <div className="lyb-step-num">3</div>
-            <div>
-              <h3>Go live on Wanda</h3>
-              <p>Once approved, your listing appears on the Explore page, map, and search, instantly reachable by all users.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Categories */}
-      <div className="lyb-section">
-        <h2 className="lyb-h2">Who can list?</h2>
-        <p className="lyb-section-sub">We welcome businesses and tradespeople across all categories:</p>
-
-        {/* Handyman highlight */}
-        <div className="lyb-handy">
-          <div>
-            <h3>Handymen & Artisans</h3>
-            <p>Plumbers, electricians, carpenters, mechanics, tailors and 13 more trades can open a shop.</p>
-          </div>
-          <Link to="/list-your-business/form?type=handyman" className="lyb-cta-btn">List as a handyman →</Link>
-        </div>
-
-        <div className="lyb-categories">
- {[' Handymen & Artisans', ' Restaurants', ' Hotels', ' Attractions', ' Beaches', ' Heritage sites', ' Shopping', ' Nightlife', ' Art galleries', ' Markets', ' Parks', ' Fitness', ' Cafés', ' Salons', ' Services', ' Photography', ' Fashion', ' Healthcare', ' Education', ' Logistics'].map(cat => (
-            <span key={cat} className="lyb-cat-chip">{cat}</span>
-          ))}
-        </div>
-      </div>
-
-      {/* FAQ */}
-      <div className="lyb-section">
-        <h2 className="lyb-h2">Frequently asked questions</h2>
-        <div className="lyb-faq">
-          <details className="lyb-faq-item">
-            <summary>What can I sell on Wanda?</summary>
-            <p>Products made in Nigeria or by Nigerians, and services and crafts by Nigerians: fashion, food, beauty, art, furniture, leather, tech, repairs and more. Wanda exists to get people out exploring and to grow local makers, so imported goods aren't listed.</p>
-          </details>
-          <details className="lyb-faq-item">
-            <summary>Is it really free?</summary>
-            <p>Yes. Listing your shop on Wanda is free. Optional extras are paid: the verified badge with shop stats, boosts, deals and social media ads. When customers pay you on Wanda, a 5% fee applies to that payment only.</p>
-          </details>
-          <details className="lyb-faq-item">
-            <summary>How long until my listing goes live?</summary>
-            <p>We review all submissions within 24-48 hours. Once approved, your listing appears instantly to all Wanda users.</p>
-          </details>
-          <details className="lyb-faq-item">
-            <summary>Can I edit my listing after submission?</summary>
-            <p>Currently, you can contact us to make changes. We're working on a self-service dashboard where you'll be able to edit your listing, update photos, and view analytics.</p>
-          </details>
-          <details className="lyb-faq-item">
-            <summary>What if my shop is rejected?</summary>
-            <p>We only reject shops that appear to be spam or contain inaccurate information. If rejected, you'll receive feedback and can resubmit with corrections.</p>
-          </details>
-          <details className="lyb-faq-item">
-            <summary>Do I need a physical location?</summary>
-            <p>Yes, Wanda is focused on places people can visit. If you offer services without a physical location (e.g., delivery-only), include the area you serve.</p>
-          </details>
-        </div>
-      </div>
-
-      {/* CTA */}
-      <div className="lyb-cta-section">
-        <h2 className="lyb-cta-title">Ready to get discovered?</h2>
-        <p className="lyb-cta-sub">It takes about 3 minutes. Free to list, no contracts.</p>
-        <button className="lyb-cta-btn" onClick={handleContinue} disabled={checking}>
-          {checking ? 'Loading...' : session ? 'Continue to listing form \u2192' : 'Sign up & open a shop \u2192'}
-        </button>
-        {!session && (
-          <p className="lyb-cta-note">Already have an account? <Link to="/auth?redirect=/list-your-business/form">Sign in here</Link></p>
-        )}
-      </div>
+      <section className="ob-final">
+        <h2>Ready to be found?</h2>
+        <p>Free to list. No contracts.</p>
+        <button type="button" className="ob-btn ob-btn--gold" onClick={handleContinue} disabled={checking}>{cta} <ArrowRightRegular /></button>
+        {!session && !checking && <small>Have an account? <Link to="/auth?redirect=/list-your-business/form">Sign in</Link></small>}
+      </section>
     </section>
   )
 }

@@ -179,13 +179,16 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
       {paying && listing.accepts_payments && <PayBusiness listing={forSale.length ? { ...listing, products: forSale } : listing} initialItem={catalog.find((c) => c.id === buyId)?.name} signedIn={!!currentUserId} onMessage={canMessage ? handleDM : null} onClose={() => setPaying(false)} />}
 
       {/* Brands: a cover. Others: their photos, or a plain header when there are none yet */}
-      <div className={`ld-hero ${isBrand ? 'bz-cover' : photos.length ? '' : 'bz-hero--plain'}`}>
+      <div className={`ld-hero ${isBrand ? 'bz-cover' : photos.length ? '' : 'bz-cover bz-cover--logo'}`}>
         {isBrand ? (
-          cover ? <img src={img(cover, 1280)} alt={listing.name} className="bz-cover-img" fetchPriority="high" /> : <div className="bz-cover-img bz-cover-blank" />
+          cover ? <img src={img(cover, 1280)} alt={listing.name} className="bz-cover-img" fetchPriority="high" /> : hasLogo ? <div className="bz-logohero" aria-hidden="true"><img src={img(listing.logo_url, 320)} alt="" /></div> : <div className="bz-cover-img bz-cover-blank" />
         ) : photos.length > 0 ? (
           <PhotoGallery photos={photos} name={listing.name} onPhotoClick={(i) => setFullscreenIdx(i)} />
         ) : (
-          <div className="bd-brandhero"><span className="bd-brandhero-ini">{(listing.name || '?').trim().charAt(0).toUpperCase()}</span></div>
+          // no photos yet: a cover made from their own logo (blurred and darkened), or a dark gold-lit one with their initial
+          hasLogo
+            ? <div className="bz-logohero" aria-hidden="true"><img src={img(listing.logo_url, 320)} alt="" /></div>
+            : <div className="bz-logohero bz-logohero--plain" aria-hidden="true"><span>{(listing.name || '?').trim().charAt(0).toUpperCase()}</span></div>
         )}
         <div className="ld-hero-overlay">
           <button className="ld-back-btn" onClick={back} aria-label="Back"><ArrowLeftRegular fontSize={20} /></button>
