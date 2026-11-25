@@ -347,3 +347,11 @@ html.kb-open .xe-foot, html.kb-open .xd-bar { position: static; margin-top: 24px
 .xq-grid .xq-card.xq-skel { background: var(--surface-container); box-shadow: none; }
 .xq-grid .xq-card.xq-skel::after { display: none; }
 @media (prefers-reduced-motion: reduce) { .xq-grid .xq-card, .xq-grid .xq-card:hover { transition: none; transform: none; } }
+
+/* inspiration-card details: a category line over the title and one white button (grid only) */
+.xq-card-eyebrow, .xq-card-cta { display: none; }
+.xq-grid .xq-card-eyebrow { display: block; color: var(--wanda-gold, #F5C518); font-size: 0.68rem !important; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xq-grid .xq-card-cta { display: grid; place-items: center; min-height: 36px; margin-top: 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.95); color: #0f1419; font-size: 0.82rem; font-weight: 700; transition: background 0.15s; }
+.xq-grid .xq-card:hover .xq-card-cta { background: var(--wanda-gold, #F5C518); }
+.xq-grid .xq-card { aspect-ratio: 3 / 4.4; }
+.xq-grid .xq-card-img em { padding: 6px 9px; border-radius: 10px; background: #fff; color: #0f1419; font-weight: 800; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); }

@@ -426,3 +426,39 @@ body:has(.ed-bar) .ui-toast { bottom: calc(150px + env(safe-area-inset-bottom, 0
   .ed .ed-poster-img { max-height: 480px; }
   .ed .ed-body { max-width: 760px; padding-left: 40px; padding-right: 40px; }
 }
+
+/* ── Event page as cards (Nov 2026): when, where, tickets and who's going as tiles; about and organiser in cards ── */
+.ed-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.ed-tile { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border-radius: 20px; background: color-mix(in srgb, var(--text) 4%, var(--bg)); color: var(--text) !important; text-decoration: none !important; }
+.ed-tile > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ed-tile b { font-size: 0.98rem; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+.ed-tile small { color: var(--text-secondary); font-size: 0.85rem; line-height: 1.4; overflow-wrap: anywhere; }
+.ed-tile small.ed-tile-k { color: var(--text-secondary); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.ed-tile-ico { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px; background: #0f1419; color: var(--wanda-gold, #F5C518); font-size: 22px; }
+.ed-tile--date { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 16px; background: #0f1419; color: #fff !important; }
+.ed-tile--date small { color: rgba(255, 255, 255, 0.72); }
+.ed-tile--date small.ed-tile-k { color: var(--wanda-gold, #F5C518); }
+.ed-tile--date .ed-link { color: #fff; text-decoration-color: var(--wanda-gold, #F5C518); }
+.ed-cal { flex: none; display: grid; justify-items: center; width: 68px; padding: 8px 0 9px; border-radius: 16px; background: #fff; color: #0f1419; line-height: 1; }
+.ed-cal small { color: #c0392b !important; font-size: 0.72rem !important; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.ed-cal b { margin: 3px 0 2px; font-size: 1.9rem !important; font-weight: 900; }
+.ed-cal i { color: #536471; font-size: 0.7rem; font-style: normal; font-weight: 700; text-transform: uppercase; }
+.ed-tile--venue { grid-column: 1 / -1; flex-direction: row; align-items: flex-start; gap: 14px; }
+.ed-tile--venue:hover { background: color-mix(in srgb, var(--text) 7%, var(--bg)); }
+.ed-tile--price { grid-column: 1 / -1; flex-direction: row; align-items: flex-start; gap: 14px; }
+.ed-tile--price .ed-tile-ico { background: var(--wanda-gold, #F5C518); color: #0f1419; }
+.ed-tile--going { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 14px; }
+@media (min-width: 560px) {
+  .ed-tile--venue, .ed-tile--price { grid-column: auto; flex-direction: column; }
+  .ed-tile--venue:last-child { grid-column: 1 / -1; }
+}
+.ed-sec--card { padding: 18px; border-radius: 22px; background: color-mix(in srgb, var(--text) 4%, var(--bg)); }
+.ed-org--big { padding: 16px; border: 0; background: color-mix(in srgb, var(--text) 4%, var(--bg)); }
+.ed-org--big .ed-org-who small { color: var(--text-secondary); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.ed-org--big .ed-org-who b { font-size: 1.08rem; }
+.ed-org--big .ed-av { border-radius: 16px; }
+.ed-good { margin-top: 22px; }
+.ed-good h2 { margin: 0 0 10px; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; }
+.ed-good-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.ed-good-row span { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; font-size: 0.88rem; font-weight: 600; }
+.ed-good-row svg { color: var(--text-secondary); font-size: 17px; }

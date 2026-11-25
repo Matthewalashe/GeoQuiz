@@ -35,3 +35,4 @@ export function inviteText(l) {
   const when = whenLabel(l.meet_at || l.target?.when)
   return `Link up with me: ${l.title}${when ? ` (${when})` : ''}. Join on Wanda:`
 }
+export const linkupNote = (code, action, { body = null, id = null } = {}) => rpc('linkup_note', { p_code: code, p_action: action, p_body: body, p_id: id })

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   PeopleTeamRegular, LocationRegular, CalendarLtrRegular, ShareRegular, SendRegular, TicketDiagonalRegular,
   EditRegular, DismissRegular, HandWaveRegular, ChevronRightRegular, GlobeRegular, LockClosedRegular,
+  CheckmarkRegular, AddRegular, NoteRegular, SparkleRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { img } from '../lib/imageOptimizer.js'
@@ -11,7 +12,7 @@ import { WhatsAppIcon } from './PlaceParts.jsx'
 import { EmptyState } from './ui/index.jsx'
 import {
   createLinkup, getLinkup, joinLinkup, leaveLinkup, setMyLinkup, editLinkup, linkupChat, postLinkupChat,
-  publicLinkups, myLinkups, linkupUrl, whenLabel, inviteText,
+  publicLinkups, myLinkups, linkupUrl, whenLabel, inviteText, linkupNote,
 } from '../lib/linkups.js'
 import './linkup.css'
 
@@ -117,16 +118,73 @@ export function LinkUpPanel({ kind, target, name }) {
     navigate(`/linkup/${l.code}`)
   }
   const crews = open.filter((l) => !mine.some((m) => m.code === l.code))
+  const people = crews.reduce((n, l) => n + l.members.length, 0)
   return (
     <section className="lu-panel">
-      <div className="lu-panel-top">
-        <span className="lu-panel-icon" aria-hidden="true"><PeopleTeamRegular /></span>
-        <span><h2>Link up</h2><p>Going with friends? Make a link-up, share the link and plan it together: who’s in, tickets, where to meet.</p></span>
+      <div className="lu-panel-hero">
+        <span className="lu-bubbles" aria-hidden="true"><i>A</i><i>T</i><i>K</i><i><PeopleTeamRegular /></i></span>
+        <small className="lu-panel-eyebrow"><SparkleRegular /> Link up</small>
+        <h2>Don’t go alone.</h2>
+        <p>Bring your people. Share one link, see who’s in and who has tickets, plan where to meet and keep the chat in one place.</p>
+        <div className="lu-panel-cta">
+          <button type="button" className="lu-btn lu-btn--gold" onClick={start}><PeopleTeamRegular /> Start a link-up</button>
+          {people > 0 && <span className="lu-panel-count"><b>{people}</b> {people === 1 ? 'person is' : 'people are'} in open crews</span>}
+        </div>
       </div>
-      <button type="button" className="lu-btn lu-btn--dark" onClick={start}><PeopleTeamRegular /> Link up</button>
       {mine.length > 0 && <div className="lu-list"><small className="lu-label">Your link-ups</small>{mine.map((l) => <LinkUpCard key={l.code} l={l} />)}</div>}
-      {crews.length > 0 && <div className="lu-list"><small className="lu-label">Open crews you can join</small>{crews.map((l) => <LinkUpCard key={l.code} l={l} onJoin={join} />)}</div>}
-      {making && <LinkUpSheet title="Link up" initial={{ placeholder: `Going to ${name}` }} saveLabel="Create link-up" onClose={() => setMaking(false)} onSave={save} />}
+      {crews.length > 0 && (
+        <div className="lu-list">
+          <small className="lu-label">Open crews you can join</small>
+          <div className="lu-crews">
+            {crews.map((l) => (
+              <Link key={l.code} to={`/linkup/${l.code}`} className="lu-crew">
+                <span className="lu-card-faces">{l.members.slice(0, 4).map((m) => <Face key={m.id} src={m.avatar} name={m.name} size={32} />)}</span>
+                <b>{l.title}</b>
+                <small>{l.members.length} in{l.meet_at ? ` · ${whenLabel(l.meet_at)}` : ''}</small>
+                <button type="button" className="lu-chip" onClick={(e) => { e.preventDefault(); join(l) }}>Join</button>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+      {making && <LinkUpSheet title="Start a link-up" initial={{ placeholder: `Going to ${name}` }} saveLabel="Create link-up" onClose={() => setMaking(false)} onSave={save} />}
+    </section>
+  )
+}
+
+/** Shared notes: a short checklist the group keeps together. */
+function Notes({ code, notes, onChange }) {
+  const [text, setText] = useState('')
+  async function act(action, extra) {
+    const r = await linkupNote(code, action, extra).catch(() => null)
+    if (!r?.success) { fail(r); return false }
+    onChange()
+    return true
+  }
+  async function add(e) {
+    e.preventDefault()
+    const b = text.trim()
+    if (!b) return
+    setText('')
+    if (!(await act('add', { body: b }))) setText(b)
+  }
+  return (
+    <section className="lu-sec lu-notes">
+      <h2><NoteRegular /> Notes <small>{notes.filter((n) => !n.done).length || ''}</small></h2>
+      {notes.length === 0 && <p className="lu-empty-note">Who’s driving, what to wear, who’s bringing what. Add it here and tick it off together.</p>}
+      <ul>
+        {notes.map((n) => (
+          <li key={n.id} className={n.done ? 'done' : ''}>
+            <button type="button" className="lu-tick" aria-label={n.done ? 'Mark as not done' : 'Mark as done'} onClick={() => act('toggle', { id: n.id })}>{n.done && <CheckmarkRegular />}</button>
+            <span><b>{n.body}</b><small>{n.name}</small></span>
+            {n.mine && <button type="button" className="lu-note-x" aria-label="Remove note" onClick={() => act('delete', { id: n.id })}><DismissRegular /></button>}
+          </li>
+        ))}
+      </ul>
+      <form className="lu-send" onSubmit={add}>
+        <input value={text} maxLength={200} placeholder="Add a note for the group" onChange={(e) => setText(e.target.value)} />
+        <button aria-label="Add note" disabled={!text.trim()}><AddRegular /></button>
+      </form>
     </section>
   )
 }
@@ -295,6 +353,8 @@ export default function LinkUpPage() {
             ))}
           </ul>
         </section>
+
+        {l.is_member && <Notes code={l.code} notes={l.notes || []} onChange={load} />}
 
         {l.is_member && <Chat code={l.code} me={me} />}
 

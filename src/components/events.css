@@ -212,3 +212,10 @@
 .evc .evc-body { padding-top: 46px; background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.55) 40px, rgba(0, 0, 0, 0.72)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 44px); mask-image: linear-gradient(180deg, transparent 0, #000 44px); }
 .evc--poster .evc-img { transform: scale(1.45); }
 .evc--poster:hover .evc-img { transform: scale(1.5); }
+
+/* kinds of event, like Airbnb's category row: an icon over a short label, underlined when chosen */
+.ev-quick.ev-types { gap: 22px; margin: -6px 0 18px; padding-bottom: 0; border-bottom: 1px solid var(--border); }
+.ev-quick.ev-types button { display: grid; justify-items: center; gap: 6px; min-height: 0; padding: 6px 0 10px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--text-secondary); font-size: 0.78rem; font-weight: 600; white-space: nowrap; opacity: 0.8; }
+.ev-quick.ev-types button svg { font-size: 24px; }
+.ev-quick.ev-types button:hover { opacity: 1; color: var(--text); }
+.ev-quick.ev-types button.on { border: 0; border-bottom: 2px solid var(--text); background: none; color: var(--text); opacity: 1; }

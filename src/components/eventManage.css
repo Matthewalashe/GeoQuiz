@@ -238,3 +238,19 @@
 .mg-isprem > svg { flex: none; font-size: 28px; color: var(--verified-gold, #F5C518); }
 .mg-isprem span { display: grid; gap: 2px; }
 .mg-isprem small { color: var(--text-secondary); font-size: 0.86rem; line-height: 1.4; }
+
+/* ── Manage event as cards (Nov 2026): a dark header, pill tabs, and every section in its own card ── */
+.mg-head { position: relative; isolation: isolate; align-items: center; margin-top: 10px; padding: 18px; border-radius: 24px; overflow: hidden; background: radial-gradient(120% 120% at 100% 0%, rgba(245, 197, 24, 0.25), transparent 55%), #0f1419; color: #fff; }
+.mg-head h1 { color: #fff; }
+.mg-head p { color: rgba(255, 255, 255, 0.72); }
+.mg-head .mg-cover { flex: none; width: 72px; height: 90px; border-radius: 14px; object-fit: cover; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35); }
+.mg-head .mg-view { min-height: 40px; padding: 0 14px; border-radius: 12px; background: var(--wanda-gold, #F5C518); color: #0f1419; text-decoration: none; }
+.mg-tabs { gap: 6px; margin-top: 16px; padding: 4px; border: 0; border-radius: 16px; background: var(--surface-container); }
+.mg-tabs button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 12px; margin: 0; }
+.mg-tabs button.on { border: 0; background: var(--bg); box-shadow: 0 2px 8px rgba(15, 20, 25, 0.12); }
+.mg-body { padding-top: 18px; }
+.mg-stack { gap: 14px; }
+.mg-stack > section { padding: 20px; border-radius: 22px; background: color-mix(in srgb, var(--text) 4%, var(--bg)); }
+.mg-stack > section.mg-hero { border: 0; background: color-mix(in srgb, var(--wanda-gold, #F5C518) 14%, var(--bg)); }
+.mg-hero-row { border-top-color: color-mix(in srgb, var(--text) 10%, transparent); }
+.mg-stack > section h2 { display: flex; align-items: center; gap: 8px; }

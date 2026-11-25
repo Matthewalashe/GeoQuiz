@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AddRegular, SparkleRegular, SearchRegular } from '@fluentui/react-icons'
-import { CATEGORIES, listExperiences, naira, durationLabel, dayLabel } from '../lib/experiences.js'
+import { CATEGORIES, listExperiences, naira, durationLabel, dayLabel, categoryLabel } from '../lib/experiences.js'
 import { img } from '../lib/imageOptimizer.js'
 import { EmptyState } from './ui/index.jsx'
 import PlaceTile from './PlaceTile.jsx'
@@ -19,10 +19,12 @@ export function ExperienceCard({ x }) {
         {x.photos?.[0] && <img src={img(x.photos[0], 640)} alt="" loading="lazy" decoding="async" />}
         {x.next_date && <em>{dayLabel(x.next_date)}</em>}
       </span>
+      <small className="xq-card-eyebrow">{categoryLabel(x.category)}</small>
       <b>{x.title}</b>
       <small>{[x.area, durationLabel(x.duration_min)].filter(Boolean).join(' · ')}</small>
       {x.price ? <span className="xq-card-price"><b>{naira(x.price)}</b> per person</span>
         : /^free/i.test(x.price_note || '') && <span className="xq-card-price"><b>Free entry</b></span>}
+      <span className="xq-card-cta">{x.curated ? 'See the plan' : 'Book now'}</span>
     </Link>
   )
 }

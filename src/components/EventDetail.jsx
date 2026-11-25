@@ -191,7 +191,8 @@ export default function EventDetail() {
   const mapUrl = event.lat && event.lng
     ? `https://www.google.com/maps/dir/?api=1&destination=${event.lat},${event.lng}`
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([event.venue_name, event.venue_address].filter(Boolean).join(', '))}`
-  const orgName = event.organizer_name || organizer?.full_name || organizer?.username || 'The organiser'
+  // events Wanda listed from public announcements show their real organiser, never the Wanda account that posted them
+  const orgName = event.curated ? (event.organizer_name || 'To be announced') : (event.organizer_name || organizer?.full_name || organizer?.username || 'The organiser')
   const about = [event.description, event.about].filter(Boolean).join('\n\n')
   const longText = about.length > 420
   const waiting = mine?.status === 'interested' && mine?.approval_status === 'pending'
@@ -314,11 +315,12 @@ export default function EventDetail() {
                 )}
           </div>
         )}
-        <div className="ed-facts">
+        <div className="ed-tiles">
           {start && (
-            <div className="ed-fact">
-              <CalendarRegular />
+            <div className="ed-tile ed-tile--date">
+              <span className="ed-cal" aria-hidden="true"><small>{start.toLocaleDateString('en-NG', { month: 'short' })}</small><b>{start.getDate()}</b><i>{start.toLocaleDateString('en-NG', { weekday: 'short' })}</i></span>
               <div>
+                <small className="ed-tile-k">When</small>
                 <b>{longDate(start)}{end && !sameDay && <> to {longDate(end)}</>}</b>
                 {event.start_time && <small>{time(start)}{event.end_time && end ? ` to ${time(end)}` : ''}</small>}
                 {!status.ended && <button type="button" className="ed-link" onClick={() => downloadIcs(event)}><CalendarAddRegular /> Add to calendar</button>}
@@ -326,34 +328,62 @@ export default function EventDetail() {
             </div>
           )}
           {physical && (
-            <div className="ed-fact">
-              <LocationRegular />
+            <a className="ed-tile ed-tile--venue" href={mapUrl} target="_blank" rel="noopener noreferrer">
+              <span className="ed-tile-ico"><LocationRegular /></span>
               <div>
+                <small className="ed-tile-k">Where</small>
                 <b>{event.venue_name || event.venue_address}</b>
                 {event.venue_name && event.venue_address && <small>{event.venue_address}</small>}
-                <a className="ed-link" href={mapUrl} target="_blank" rel="noopener noreferrer"><DirectionsRegular /> Directions</a>
+                <span className="ed-link"><DirectionsRegular /> Directions</span>
               </div>
-            </div>
+            </a>
           )}
           {online && (
-            <div className="ed-fact">
-              <VideoRegular />
+            <div className="ed-tile ed-tile--venue">
+              <span className="ed-tile-ico"><VideoRegular /></span>
               <div>
+                <small className="ed-tile-k">Where</small>
                 <b>Online event</b>
                 {isGoing || isOrganizer ? <a className="ed-link" href={event.meeting_link} target="_blank" rel="noopener noreferrer">Join link</a> : <small>The link shows here once you RSVP.</small>}
               </div>
             </div>
           )}
-          <div className="ed-fact">
-            <MoneyRegular />
+          <div className="ed-tile ed-tile--price">
+            <span className="ed-tile-ico"><MoneyRegular /></span>
             <div>
+              <small className="ed-tile-k">Tickets</small>
               <b>{money(event)}{!event.is_free && currentPrice(event) > 0 && <small className="ed-inline"> per person</small>}</b>
               {priceNote(event) && <small className="ed-muted">Then {priceNote(event)}</small>}
-              {inApp && <small>Pay securely on Wanda. Your pass arrives instantly.</small>}
+              {inApp && <small>Pay on Wanda. Your pass arrives instantly.</small>}
               {left !== null && <small>{left > 0 ? `${left} of ${event.max_capacity} ${left === 1 ? 'place' : 'places'} left` : 'No places left'}</small>}
             </div>
           </div>
+          {going > 0 && (
+            <div className="ed-tile ed-tile--going">
+              <span className="ed-stack">{(stats?.faces || []).slice(0, 4).map((f, i) => <Avatar key={i} src={f.avatar_url} name={f.name} size={30} />)}</span>
+              <div><small className="ed-tile-k">Going</small><b>{going} {going === 1 ? 'person' : 'people'}</b></div>
+            </div>
+          )}
         </div>
+
+        {/* good to know, like Eventbrite: the facts people scan for, as chips */}
+        {(() => {
+          const nDays = start && end ? Math.round((new Date(end.getFullYear(), end.getMonth(), end.getDate()) - new Date(start.getFullYear(), start.getMonth(), start.getDate())) / 864e5) + 1 : 1
+          const facts = [
+            event.category && [<TicketDiagonalRegular key="i" />, event.category],
+            nDays > 1 && [<CalendarRegular key="i" />, `${nDays} days`],
+            event.start_time && [<CalendarAddRegular key="i" />, `Starts ${time(start)}`],
+            inApp && [<CheckmarkCircleFilled key="i" />, 'Instant pass on Wanda'],
+            event.is_free && [<MoneyRegular key="i" />, 'Free entry'],
+            online && [<VideoRegular key="i" />, 'Watch online'],
+          ].filter(Boolean)
+          return facts.length > 1 && (
+            <section className="ed-good">
+              <h2>Good to know</h2>
+              <div className="ed-good-row">{facts.map(([icon, label]) => <span key={label}>{icon}{label}</span>)}</div>
+            </section>
+          )
+        })()}
 
         {event.premium && !status.ended && !isOrganizer && (
           <Link className="ed-dp" to={`/pass/${slug}/dp`}>
@@ -368,7 +398,7 @@ export default function EventDetail() {
         )}
 
         {about && (
-          <section className="ed-sec">
+          <section className="ed-sec ed-sec--card">
             <h2>About</h2>
             <p className={`ed-about ${longText && !moreText ? 'clamped' : ''}`}><Linkified text={about} /></p>
             {longText && <button type="button" className="ed-more" onClick={() => setMoreText((v) => !v)}>{moreText ? 'Show less' : 'Read more'}</button>}
@@ -377,14 +407,15 @@ export default function EventDetail() {
 
         {!status.ended && event.visibility !== 'private' && <LinkUpPanel kind="event" target={event.slug} name={event.title} />}
 
-        {event.curated ? (
+        {event.curated ? (event.organizer_name || event.source_url) && (
           <section className="ed-sec">
             <h2>Organiser</h2>
-            <div className="ed-card ed-org">
+            <div className="ed-card ed-org ed-org--big">
               <span className="ed-org-who">
-                <Avatar src={event.organizer_logo_url} name={orgName} size={44} />
-                <span><b>{orgName}</b></span>
+                <Avatar src={event.organizer_logo_url} name={orgName} size={56} />
+                <span><small>Organised by</small><b>{orgName}</b></span>
               </span>
+              {event.links?.website && <a className="ui-btn" href={event.links.website} target="_blank" rel="noopener noreferrer">Website</a>}
             </div>
             <SourceNote label="About this listing"><p>Listed by Wanda from the organiser’s public announcements. We keep times, tickets and changes up to date here.{event.source_url && <> <a href={event.source_url} target="_blank" rel="noopener noreferrer">Source</a></>}</p></SourceNote>
           </section>

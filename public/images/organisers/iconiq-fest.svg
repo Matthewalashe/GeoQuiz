@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="ICONIQ FEST">
+  <rect width="64" height="64" rx="10" fill="#0B0616"/>
+  <rect x="4" y="4" width="56" height="56" rx="7" fill="none" stroke="#FF1DB2" stroke-width="2"/>
+  <text x="32" y="45" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="28" font-weight="900" font-style="italic" fill="#1EDFFF">IF</text>
+</svg>

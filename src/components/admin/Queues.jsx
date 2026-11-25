@@ -170,7 +170,7 @@ export function EventInbox() {
   const pending = rows.filter((r) => r.status === 'pending')
   return (
     <div className="ua">
-      <header className="ua-head"><div><h2>Event inbox</h2><p>Found every Monday by our research agent. Open the source, check the date and venue, then approve or dismiss. Approved events go live at once, posted by Wanda.</p></div></header>
+      <header className="ua-head"><div><h2>Event inbox</h2><p>Found every Monday by our research agent. Open the source, check the date and venue, then approve or dismiss. Approved events go live at once under their own organiser, with the source linked.</p></div></header>
       <section className="ua-card ua-wide">
         <h3>To review <span>{pending.length}</span></h3>
         {!pending.length && <p className="ua-empty">Nothing waiting. New events arrive on Mondays.</p>}

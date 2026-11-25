@@ -107,3 +107,42 @@
 .lu-send button { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 14px; background: var(--wanda-gold, #f5c518); color: #0f1419; font-size: 20px; cursor: pointer; }
 .lu-send button:disabled { opacity: 0.5; }
 .lu-leave { justify-self: center; padding: 10px; border: 0; background: none; color: #c0392b; font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+
+/* ── The Link up panel, redesigned (Nov 2026): a dark hero with stacked bubbles and a gold call to action ── */
+.lu-panel { gap: 16px; padding: 0; background: none; }
+.lu-panel-hero { position: relative; isolation: isolate; display: grid; gap: 8px; padding: 22px 20px 20px; border-radius: 26px; overflow: hidden; background: radial-gradient(120% 90% at 100% 0%, rgba(245, 197, 24, 0.32), transparent 55%), radial-gradient(90% 80% at 0% 100%, rgba(120, 80, 255, 0.28), transparent 60%), #0f1419; color: #fff; }
+.lu-panel-hero h2 { margin: 0; color: #fff; font-size: 1.7rem; font-weight: 900; letter-spacing: -0.03em; line-height: 1.05; }
+.lu-panel-hero p { max-width: 420px; margin: 0; color: rgba(255, 255, 255, 0.78); font-size: 0.93rem; line-height: 1.5; }
+.lu-panel-eyebrow { display: inline-flex; align-items: center; gap: 5px; justify-self: start; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); color: var(--wanda-gold, #F5C518); font-size: 0.74rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.lu-bubbles { position: absolute; top: 18px; right: 16px; z-index: -1; display: flex; }
+.lu-bubbles i { display: grid; place-items: center; width: 40px; height: 40px; margin-left: -10px; border: 3px solid #0f1419; border-radius: 50%; background: #2a2f36; color: #fff; font-size: 0.9rem; font-style: normal; font-weight: 800; animation: lu-bob 3.2s ease-in-out infinite; }
+.lu-bubbles i:nth-child(1) { background: #ff7a59; animation-delay: 0s; }
+.lu-bubbles i:nth-child(2) { background: #5b8def; animation-delay: 0.3s; }
+.lu-bubbles i:nth-child(3) { background: #2ecc8f; animation-delay: 0.6s; }
+.lu-bubbles i:nth-child(4) { background: var(--wanda-gold, #F5C518); color: #0f1419; font-size: 20px; animation-delay: 0.9s; }
+@keyframes lu-bob { 50% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .lu-bubbles i { animation: none; } }
+.lu-panel-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 8px; }
+.lu-panel-count { color: rgba(255, 255, 255, 0.75); font-size: 0.84rem; }
+.lu-panel-count b { color: #fff; }
+.lu-crews { display: grid; grid-auto-flow: column; grid-auto-columns: 200px; gap: 10px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 6px; scrollbar-width: none; }
+.lu-crews::-webkit-scrollbar { display: none; }
+.lu-crew { display: grid; align-content: start; gap: 6px; padding: 14px; border-radius: 18px; background: color-mix(in srgb, var(--text) 4%, var(--bg)); color: var(--text) !important; text-decoration: none !important; }
+.lu-crew b { font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lu-crew small { color: var(--text-secondary); font-size: 0.8rem; }
+.lu-crew .lu-chip { justify-self: start; margin-top: 4px; }
+
+/* shared notes */
+.lu-notes h2 { display: flex; align-items: center; gap: 6px; }
+.lu-notes h2 svg { color: var(--wanda-gold, #F5C518); }
+.lu-empty-note { margin: 0; color: var(--text-secondary); font-size: 0.9rem; line-height: 1.5; }
+.lu-notes ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.lu-notes li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--wanda-gold, #F5C518) 9%, var(--bg)); }
+.lu-notes li > span { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.lu-notes li b { font-weight: 600; overflow-wrap: anywhere; }
+.lu-notes li small { color: var(--text-secondary); font-size: 0.75rem; }
+.lu-notes li.done { background: var(--surface-container); }
+.lu-notes li.done b { color: var(--text-secondary); text-decoration: line-through; }
+.lu-tick { flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 2px solid var(--text); border-radius: 8px; background: none; color: var(--bg); cursor: pointer; }
+.lu-notes li.done .lu-tick { background: var(--text); }
+.lu-note-x { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 50%; background: none; color: var(--text-secondary); cursor: pointer; }

@@ -10,7 +10,8 @@ import { img } from '../lib/imageOptimizer.js'
 import {
   AddRegular, ChevronLeftRegular, ChevronRightRegular, LocationRegular, TicketDiagonalRegular, QrCodeRegular,
   CheckmarkCircleFilled, CalendarLtrRegular, VideoRegular, DataBarVerticalRegular,
-  CheckmarkStarburstFilled,
+  CheckmarkStarburstFilled, MoviesAndTvRegular, MusicNote2Regular, EmojiLaughRegular, DrinkMargaritaRegular, FoodRegular,
+  BriefcaseRegular, PeopleCommunityRegular, SportSoccerRegular, PaintBrushRegular, GridRegular,
 } from '@fluentui/react-icons'
 import { PageHeader, EmptyState, Segmented } from './ui/index.jsx'
 import { eventWindow, eventStatus, paysInApp, currentPrice } from '../lib/events.js'
@@ -33,6 +34,12 @@ const TYPES = [
   ['sports', 'Sports & fitness', /sport|fitness|run\b|marathon|football|yoga|gym|tournament/],
   ['art', 'Art & culture', /art\b|arts|culture|exhibition|craft|fashion|book|poetry/],
 ]
+// an icon for each kind, for the Airbnb-style row of kinds
+const TYPE_ICONS = { all: GridRegular, movies: MoviesAndTvRegular, music: MusicNote2Regular, comedy: EmojiLaughRegular, parties: DrinkMargaritaRegular, food: FoodRegular, business: BriefcaseRegular, faith: PeopleCommunityRegular, sports: SportSoccerRegular, art: PaintBrushRegular }
+function TypeTab({ k, label, on, onPick }) {
+  const Icon = TYPE_ICONS[k] || GridRegular
+  return <button role="tab" aria-selected={on} className={on ? 'on' : ''} onClick={() => onPick(k)}><Icon /><span>{label}</span></button>
+}
 const eventType = (e) => {
   const c = String(e.category || '').toLowerCase()
   const hit = TYPES.find(([, , re]) => re.test(c)) || (/(in cinemas|on netflix)/i.test(e.title || '') ? TYPES[0] : null)
@@ -234,8 +241,8 @@ export default function PassLanding() {
             </div>
             {types.length > 1 && (
               <div className="ev-quick ev-types" role="tablist" aria-label="Kind of event">
-                <button role="tab" aria-selected={type === 'all'} className={type === 'all' ? 'on' : ''} onClick={() => setType('all')}>All kinds</button>
-                {types.map(([k, l]) => <button key={k} role="tab" aria-selected={type === k} className={type === k ? 'on' : ''} onClick={() => setType(k)}>{l}</button>)}
+                <TypeTab k="all" label="All" on={type === 'all'} onPick={setType} />
+                {types.map(([k, l]) => <TypeTab key={k} k={k} label={l} on={type === k} onPick={setType} />)}
               </div>
             )}
             {!events ? (

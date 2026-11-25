@@ -47,7 +47,7 @@ export function SportMatch() {
 
   return (
     <article className="spm">
-      <SEO title={`${title}: ${played ? 'result' : `${kickoffDay(f.kickoff)}, ${kickoffTime(f.kickoff)}`} (${league?.short || 'NPFL'})`} description={`${title} in the ${league?.name || 'NPFL'}${f.venue ? ` at ${f.venue}` : ''}. ${played ? `Full time: ${f.home_score}-${f.away_score}.` : `Kick-off ${kickoffLong(f.kickoff)}, ${kickoffTime(f.kickoff)} Lagos time.`}`} />
+      <SEO title={`${title}: ${played ? 'result' : `${kickoffDay(f.kickoff)}, ${kickoffTime(f.kickoff)}`} (${league?.short || 'NPFL'})`} description={`${title} in the ${league?.name || 'NPFL'}${f.venue ? ` at ${f.venue}` : ''}. ${played ? `Full time: ${f.home_score}-${f.away_score}.` : `Kick-off ${kickoffLong(f.kickoff)}, ${kickoffTime(f.kickoff)} Nigerian time.`}`} />
       <section className="spm-top">
         {league?.photo && <img className="spm-bg" src={league.photo} alt="" aria-hidden="true" />}
         <button className="mvd-round mvd-back" aria-label="Back" onClick={() => goBack(navigate, '/sports')}><ArrowLeftRegular /></button>
@@ -62,7 +62,7 @@ export function SportMatch() {
             </span>
             <Link to={`/sports/team/${f.away}`} className="sp-side"><ClubMark team={a} size="xl" /><b>{a?.name || f.away}</b></Link>
           </div>
-          <p className="spm-meta">{kickoffLong(f.kickoff)}{!played && ` · ${kickoffTime(f.kickoff)} Lagos time`}</p>
+          <p className="spm-meta">{kickoffLong(f.kickoff)}{!played && ` · ${kickoffTime(f.kickoff)} Nigerian time`}</p>
           <p className="spm-ground"><b>{f.venue ? f.venue.split(',')[0] : 'Ground to be confirmed'}</b><small>{f.venue?.includes(',') ? f.venue.split(',').slice(1).join(',').trim() : h?.city}{h?.name ? ` · ${h.name}'s home ground` : ''}</small></p>
           {!played && f.status !== 'postponed' && (
             <div className="mvd-ctas">
@@ -102,7 +102,7 @@ export function SportTeam() {
 
   return (
     <article className="spm">
-      <SEO title={`${t.name}${t.nickname ? `, ${t.nickname}` : ''}: story, home ground and next matches`} description={(t.story || `${t.name}, ${t.city}. Next matches with kick-off times in Lagos.`).slice(0, 160)} image={t.logo || undefined} />
+      <SEO title={`${t.name}${t.nickname ? `, ${t.nickname}` : ''}: story, home ground and next matches`} description={(t.story || `${t.name}, ${t.city}. Next matches with kick-off times.`).slice(0, 160)} image={t.logo || undefined} />
       <section className="spm-top">
         {t.logo ? <img className="spm-bg spm-bg--crest" src={t.logo} alt="" aria-hidden="true" /> : league?.photo && <img className="spm-bg" src={league.photo} alt="" aria-hidden="true" />}
         <button className="mvd-round mvd-back" aria-label="Back" onClick={() => goBack(navigate, '/sports')}><ArrowLeftRegular /></button>

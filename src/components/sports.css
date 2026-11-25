@@ -154,3 +154,19 @@
 .sp-club-bg { position: absolute; inset: -30%; z-index: -2; width: 160%; height: 160%; object-fit: cover; filter: blur(26px) saturate(1.7); opacity: 0.85; }
 .sp-club::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(11, 13, 16, 0.15), rgba(11, 13, 16, 0.7)); }
 .spm-top .sp-mark--logo, .sp-mark--logo { background: #fff !important; }
+
+/* the whole league (Nov 2026): fixtures, results and table as tabs; every club */
+.sp-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin: 22px 0 14px; padding: 4px; border-radius: 16px; background: var(--surface-container); }
+.sp-tabs button { min-height: 42px; border: 0; border-radius: 12px; background: none; color: var(--text-secondary); font: inherit; font-size: 0.92rem; font-weight: 700; cursor: pointer; }
+.sp-tabs button.on { background: var(--bg); color: var(--text); box-shadow: 0 2px 8px rgba(15, 20, 25, 0.12); }
+.sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 10px; }
+.sp-grid .sp-card { width: auto; }
+.sp-empty { margin: 8px 0; color: var(--text-secondary); }
+.sp-sec h2 small { margin-left: 6px; color: var(--text-secondary); font-size: 0.86rem; font-weight: 600; }
+@media (min-width: 720px) { .sp-clubs { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.sp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 720px) { .sp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } }
+.sp-grid .sp-card { min-width: 0; padding: 12px; }
+.sp-grid .sp-card-row b { font-size: 0.86rem !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.sp-grid .sp-card small { font-size: 0.72rem !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-grid .sp-card-when { font-size: 0.72rem !important; }
