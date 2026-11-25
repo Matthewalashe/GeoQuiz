@@ -5,8 +5,7 @@ import {
   DismissRegular, DeleteRegular, ChevronRightRegular, PlayFilled, VideoClipRegular, CalendarLtrRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
-import { getMovie, lagosCinemas, saveReview, deleteReview, isOut, releaseLabel, statusLabel, peopleFor, personSlug, initials, personPhoto } from '../lib/movies.js'
-import { parseStringArray } from '../lib/cms.js'
+import { getMovie, lagosCinemas, saveReview, deleteReview, isOut, releaseLabel, statusLabel, peopleFor, personSlug, initials, personPhoto, platformLogo, cinemaChains } from '../lib/movies.js'
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { shareLink, toast } from '../lib/share.js'
 import { goBack } from '../lib/nav.js'
@@ -233,7 +232,7 @@ export default function MovieDetail() {
           <h2>Where to watch</h2>
           {m.release_type !== 'cinema' && m.platform && (
             <a className="mvd-stream" href={m.platform_url || '#'} target="_blank" rel="noopener noreferrer">
-              <span className="mvd-stream-logo">{m.platform}</span>
+              <span className={`mvd-stream-logo ${platformLogo(m.platform) ? 'mvd-stream-logo--img' : ''}`}>{platformLogo(m.platform) ? <img src={platformLogo(m.platform)} alt={m.platform} /> : m.platform}</span>
               <span><b>{out ? `Streaming now on ${m.platform}` : `On ${m.platform} from ${releaseLabel(m)}`}</b><small>Open {m.platform}</small></span>
               <OpenRegular aria-hidden="true" />
             </a>
@@ -241,22 +240,21 @@ export default function MovieDetail() {
           {cinema && (
             <>
               <p className="mvd-note">{out ? 'In cinemas now.' : `In cinemas from ${releaseLabel(m)}.`} Tap a cinema for today’s showtimes.</p>
-              <div className="mvd-cinemas">
-                {cinemas.map((c) => {
-                  const pic = parseStringArray(c.photos)[0]
-                  return (
-                    <div key={c.id} className={`mvd-cinema ${pic ? '' : 'mvd-cinema--plain'}`}>
-                      {pic && (
-                        <Link to={`/explore/${c.id}`} className="mvd-cinema-pic">
-                          <PlaceTile category="cinema" />
-                          <img src={img(pic, 480)} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />
-                        </Link>
-                      )}
-                      <Link to={`/explore/${c.id}`} className="mvd-cinema-who"><b>{c.name}</b><small><LocationRegular aria-hidden="true" /> {c.area || 'Lagos'}</small></Link>
-                      {c.website && <a href={c.website} target="_blank" rel="noopener noreferrer" className="mvd-cinema-go">Showtimes <ChevronRightRegular /></a>}
+              <div className="mvd-chains">
+                {cinemaChains(cinemas).map((g) => (
+                  <div key={g.key} className="mvd-chain">
+                    <div className="mvd-chain-head">
+                      <span className="mvd-chain-logo"><PlaceTile category="cinema" size="sm" />{g.logo && <img src={img(g.logo, 160)} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />}</span>
+                      <span className="mvd-chain-name"><b>{g.name}</b><small>{g.branches.length} {g.branches.length === 1 ? 'location' : 'locations'}</small></span>
+                      {g.website && <a href={g.website} target="_blank" rel="noopener noreferrer" className="mvd-cinema-go">Showtimes <ChevronRightRegular /></a>}
                     </div>
-                  )
-                })}
+                    <ul className="mvd-branches">
+                      {g.branches.map((b) => (
+                        <li key={b.id}><Link to={`/explore/${b.id}`}><LocationRegular aria-hidden="true" /><span><b>{b.label}</b>{b.area && b.area !== b.label && <small>{b.area}</small>}</span><ChevronRightRegular aria-hidden="true" /></Link></li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
               </div>
               {cinemas.length > 0 && <p className="mvd-fine">Cinemas in Lagos that show Nigerian releases.</p>}
             </>

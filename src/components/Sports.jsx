@@ -68,7 +68,7 @@ export default function Sports({ embedded = false }) {
     return { star: next[0], round: round.slice(1), results: resultsOf(fixtures).slice(0, 12), clubs }
   }, [data])
 
-  if (!data) return <section className={`sp ${embedded ? 'sp--embedded' : ''}`}><div className="sp-hero sp-skel" aria-busy="true" /></section>
+  if (!data) return <section className={`sp ${embedded ? 'sp--embedded' : ''}`}><div className="sp-next sp-skel" aria-busy="true" /></section>
   const { league, teams, table } = data
   if (!league) return <section className={`sp ${embedded ? 'sp--embedded' : ''}`}><EmptyState icon={<SportSoccerRegular />} title="Football is on its way">Nigerian league fixtures, results and the table are coming soon.</EmptyState></section>
   const star = view.star
@@ -77,14 +77,10 @@ export default function Sports({ embedded = false }) {
     <section className={`sp ${embedded ? 'sp--embedded' : ''}`}>
       {!embedded && <SEO fullTitle={`${league.name} ${league.season}: Fixtures, Results & Table | Wanda`} description={`${league.short} fixtures with kick-off times, results, the table and all ${view.clubs.length} clubs across Nigeria.`} />}
 
-      <header className="sp-hero">
-        {league.photo && <img src={league.photo} alt="" fetchPriority="high" />}
-        <span className="sp-hero-shade" aria-hidden="true" />
-        <div className="sp-hero-text">
-          <span className="sp-eyebrow">{league.short} {league.season}</span>
-          {embedded ? <h2>Nigerian football</h2> : <h1>Nigerian football</h1>}
-          <p>Every matchday across Nigeria: {view.clubs.length} clubs, fixtures, results and the table, in Nigerian time.</p>
-        </div>
+      <header className="sp-head">
+        <span className="sp-head-tag"><SportSoccerRegular /> {league.short} {league.season}</span>
+        {embedded ? <h2>Nigerian football</h2> : <h1>Nigerian football</h1>}
+        <p>{view.clubs.length} clubs across Nigeria. Fixtures, results and the table, in Nigerian time.</p>
       </header>
 
       {star && (

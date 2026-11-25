@@ -99,3 +99,16 @@
   .xp-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 .xp-card-img::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(15, 20, 25, 0.08); pointer-events: none; }
+
+/* category tiles (like Fiverr's), in Wanda's card style: photo, dark fade, white title */
+.xp-cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 4px 0 22px; }
+@media (min-width: 720px) { .xp-cats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; } }
+.xp-cat { position: relative; isolation: isolate; display: flex; align-items: flex-end; aspect-ratio: 4 / 3; padding: 12px; border: 0; border-radius: 18px; overflow: hidden; background: #0f1419; color: #fff; font: inherit; text-align: left; cursor: pointer; box-shadow: 0 8px 22px rgba(15, 20, 25, 0.12); transition: transform 0.2s ease; }
+.xp-cat:hover { transform: translateY(-2px); }
+.xp-cat img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease; }
+.xp-cat:hover img { transform: scale(1.05); }
+.xp-cat::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 35%, rgba(0, 0, 0, 0.82)); }
+.xp-cat span { display: grid; gap: 1px; }
+.xp-cat b { font-size: 1rem; font-weight: 800; line-height: 1.2; }
+.xp-cat small { color: rgba(255, 255, 255, 0.78); font-size: 0.78rem; }
+@media (prefers-reduced-motion: reduce) { .xp-cat, .xp-cat img { transition: none; } .xp-cat:hover, .xp-cat:hover img { transform: none; } }

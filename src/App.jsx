@@ -105,6 +105,7 @@ function ResponsesRedirect() {
 const EventManage = lazy(() => import('./components/EventManage.jsx'))
 const EventDP = lazy(() => import('./components/EventDP.jsx'))
 const LinkUpPage = lazy(() => import('./components/LinkUp.jsx'))
+const LinkUpDP = lazy(() => import('./components/LinkUpDP.jsx'))
 const EventShort = lazy(() => import('./components/EventShort.jsx'))
 const Marketplace = lazy(() => import('./components/Marketplace.jsx'))
 const EventCalendar = lazy(() => import('./components/EventCalendar.jsx'))
@@ -462,6 +463,7 @@ export default function App() {
             <Route path="/market" element={<><SEO title="Marketplace" description="Made in Nigeria, by Nigerians: products from makers on Wanda." /><Marketplace /></>} />
             <Route path="/pass/:slug/responses" element={<ResponsesRedirect />} />
             <Route path="/pass/:slug/manage" element={<><SEO title="Manage event" description="Run your event on Wanda." /><EventManage /></>} />
+            <Route path="/linkup/:code/dp" element={<><SEO title="Link-up picture" description="Show who's coming." noIndex /><LinkUpDP /></>} />
             <Route path="/linkup/:code" element={<><SEO title="Link up" description="Plan it together on Wanda: who's in, tickets and where to meet." noIndex /><LinkUpPage /></>} />
             <Route path="/pass/:slug/dp" element={<><SEO title="I'm going" description="Make your I'm going picture for this event." /><EventDP /></>} />
             <Route path="/e/:code" element={<EventShort />} />

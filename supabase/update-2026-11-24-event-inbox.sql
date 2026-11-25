@@ -23,11 +23,13 @@ create table if not exists public.event_suggestions (
   description   text not null,
   source_url    text not null,
   source_name   text,
+  organizer_name text,
   status        text not null default 'pending' check (status in ('pending', 'approved', 'dismissed')),
   event_id      uuid,
   created_at    timestamptz not null default now(),
   decided_at    timestamptz
 );
+alter table public.event_suggestions add column if not exists organizer_name text; -- added 25 Nov: approved events show their organiser
 create index if not exists event_suggestions_pending on public.event_suggestions (start_date) where status = 'pending';
 alter table public.event_suggestions enable row level security; -- no policies: only the functions below
 
@@ -38,10 +40,10 @@ declare v_room integer; v_added integer;
 begin
   select greatest(0, 80 - count(*)) into v_room from event_suggestions where created_at > now() - interval '1 day';
   if v_room = 0 or jsonb_typeof(p_rows) <> 'array' then return jsonb_build_object('added', 0, 'reason', 'full'); end if;
-  insert into event_suggestions (slug, title, category, venue_name, venue_address, city, start_date, end_date, start_time, is_free, price, description, source_url, source_name)
+  insert into event_suggestions (slug, title, category, venue_name, venue_address, city, start_date, end_date, start_time, is_free, price, description, source_url, source_name, organizer_name)
   select r->>'slug', left(r->>'title', 120), left(r->>'category', 40), left(r->>'venue_name', 160), left(r->>'venue_address', 200), left(r->>'city', 60),
          (r->>'start_date')::date, nullif(r->>'end_date', '')::date, left(nullif(r->>'start_time', ''), 5),
-         coalesce((r->>'is_free')::boolean, false), nullif(r->>'price', '')::numeric, left(r->>'description', 2000), left(r->>'source_url', 400), left(r->>'source_name', 80)
+         coalesce((r->>'is_free')::boolean, false), nullif(r->>'price', '')::numeric, left(r->>'description', 2000), left(r->>'source_url', 400), left(r->>'source_name', 80), nullif(left(trim(coalesce(r->>'organizer_name', '')), 80), '')
     from jsonb_array_elements(p_rows) r
    where coalesce(r->>'slug', '') ~ '^[a-z0-9][a-z0-9-]{3,80}$'
      and length(coalesce(r->>'title', '')) between 3 and 120
@@ -82,7 +84,7 @@ begin
 end $$;
 grant execute on function public.list_event_suggestions() to authenticated;
 
--- approve: it becomes a public event posted by Wanda (the card draws a poster until a picture is added)
+-- approve: it becomes a public event under its own organiser (the card draws a poster until a picture is added)
 create or replace function public.review_event_suggestion(p_id uuid, p_approve boolean)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare s event_suggestions; v_event uuid;
@@ -93,9 +95,9 @@ begin
   if p_approve then
     insert into event_categories (name) select s.category where s.category is not null on conflict (name) do nothing;
     insert into events (organizer_id, title, slug, description, category, venue_type, venue_name, venue_address, start_date, end_date, start_time,
-                        is_free, price, currency, visibility, status, kind, organizer_name)
+                        is_free, price, currency, visibility, status, kind, organizer_name, curated, source_url)
     values (auth.uid(), s.title, s.slug, s.description, s.category, 'physical', s.venue_name, coalesce(s.venue_address, s.city), s.start_date, s.end_date, s.start_time,
-            s.is_free, s.price, 'NGN', 'public', 'published', 'event', 'Wanda')
+            s.is_free, s.price, 'NGN', 'public', 'published', 'event', s.organizer_name, true, s.source_url)
     returning id into v_event;
   end if;
   update event_suggestions set status = case when p_approve then 'approved' else 'dismissed' end, event_id = v_event, decided_at = now() where id = s.id;

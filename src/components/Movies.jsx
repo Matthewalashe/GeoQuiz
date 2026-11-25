@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { StarFilled, MoviesAndTvRegular, ChevronRightRegular } from '@fluentui/react-icons'
-import { listMovies, statusLabel, isOut, peopleFor, personSlug, personPhoto } from '../lib/movies.js'
+import { listMovies, statusLabel, isOut, peopleFor, personSlug, personPhoto, platformLogo } from '../lib/movies.js'
 import { img } from '../lib/imageOptimizer.js'
 import { EmptyState } from './ui/index.jsx'
 import SEO from './SEO.jsx'
@@ -28,7 +28,7 @@ export function MovieCard({ m }) {
         {m.poster && <img src={img(m.poster, 480)} alt="" loading="lazy" decoding="async" style={m.focus ? { objectPosition: m.focus } : undefined} />}
         {out && m.stats?.ratings ? <em className="mv-badge"><StarFilled aria-hidden="true" /> {Number(m.stats.average).toFixed(1)}</em>
           : !out && m.release_date ? <em className="mv-badge mv-badge--date">{shortDate(m)}</em> : null}
-        {m.release_type === 'streaming' && m.platform && <em className="mv-badge mv-badge--where">{m.platform}</em>}
+        {m.release_type === 'streaming' && m.platform && (platformLogo(m.platform) ? <em className="mv-badge mv-badge--logo"><img src={platformLogo(m.platform)} alt={m.platform} /></em> : <em className="mv-badge mv-badge--where">{m.platform}</em>)}
       </span>
       <b>{m.title}</b>
       <small>{m.genres.slice(0, 2).join(', ')}</small>

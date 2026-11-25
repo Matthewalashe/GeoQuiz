@@ -1,0 +1,4 @@
+.bub { display: inline-flex; flex: none; }
+.bub i { display: grid; place-items: center; width: var(--bub); height: var(--bub); margin-left: calc(var(--bub) * -0.3); overflow: hidden; border: 2px solid var(--bub-ring); border-radius: 50%; background: #2a2f36; color: #fff; font-size: calc(var(--bub) * 0.42); font-style: normal; font-weight: 800; }
+.bub i:first-child { margin-left: 0; }
+.bub i img { width: 100%; height: 100%; object-fit: cover; }

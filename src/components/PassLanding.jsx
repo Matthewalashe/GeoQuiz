@@ -14,6 +14,7 @@ import {
   BriefcaseRegular, PeopleCommunityRegular, SportSoccerRegular, PaintBrushRegular, GridRegular,
 } from '@fluentui/react-icons'
 import { PageHeader, EmptyState, Segmented } from './ui/index.jsx'
+import Bubbles from './ui/Bubbles.jsx'
 import { eventWindow, eventStatus, paysInApp, currentPrice } from '../lib/events.js'
 import { seedsOn, upcomingSeeds } from '../lib/calendarSeeds.js'
 import './events.css'
@@ -51,7 +52,7 @@ const priceLabel = (ev) => (ev.is_free ? 'Free' : currentPrice(ev) > 0 ? `${{ US
 const ownPoster = (ev) => ev.image_url === `/images/events/${ev.slug}.jpg`
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 /** An event as a photo card: the picture fills it, the title sits on a dark fade, a date tile and one clear action. */
-function EventCard({ ev, status }) {
+function EventCard({ ev, status, going }) {
   const { start } = eventWindow(ev)
   const online = ev.venue_type === 'virtual'
   const where = online ? 'Online' : ev.venue_name ? ev.venue_name.split(',')[0] : 'Lagos'
@@ -69,6 +70,7 @@ function EventCard({ ev, status }) {
       {status?.label && !status.ended && <span className={`evc-when ${status.live ? 'live' : ''}`}>{status.live && <i aria-hidden="true" />}{status.label}</span>}
       {status?.ended && <span className="evc-when past">Past event</span>}
       <span className="evc-body">
+        {going?.going > 0 && <span className="evc-going"><Bubbles faces={going.faces?.length ? going.faces : [{ name: ev.title }]} size={24} ring="#0f1419" /><b>{going.going} going</b></span>}
         <small className="evc-cat">{online ? <VideoRegular aria-hidden="true" /> : <LocationRegular aria-hidden="true" />}{where}</small>
         <h3>{ev.title}{ev.premium && <CheckmarkStarburstFilled className="evc-vmark" aria-label="Verified event" />}</h3>
         <span className="evc-meta">{price !== 'Paid' && <b>{price}</b>}{price !== 'Paid' && (ev.category || time) && ' · '}{[ev.category, time].filter(Boolean).join(' · ')}</span>
@@ -159,6 +161,14 @@ export default function PassLanding() {
   const [quick, setQuick] = useState(() => (['today', 'weekend', 'week', 'free'].includes(params.get('when')) ? params.get('when') : 'all'))
   const [type, setType] = useState('all')
   const [events, setEvents] = useState(() => (supabase ? null : []))
+  // who's going, for every card on the page, in one call
+  const [going, setGoing] = useState({})
+  useEffect(() => {
+    if (!supabase || !events?.length) return
+    let live = true
+    supabase.rpc('events_going', { p_events: events.slice(0, 60).map((e) => e.id) }).then(({ data }) => { if (live && data) setGoing(data) })
+    return () => { live = false }
+  }, [events])
   const today = new Date()
   const [month, setMonth] = useState({ y: today.getFullYear(), m: today.getMonth() })
   const [films, setFilms] = useState([])
@@ -252,7 +262,7 @@ export default function PassLanding() {
                 {quick === 'all' ? 'Hosting something? Publish it on Wanda, collect RSVPs and sell tickets in minutes.' : 'Try another filter, or put your own event on the map.'}
               </EmptyState>
             ) : (
-              <div className="ev-grid">{upcoming.map(({ ev, status }) => <EventCard key={ev.id} ev={ev} status={status} />)}</div>
+              <div className="ev-grid">{upcoming.map(({ ev, status }) => <EventCard key={ev.id} ev={ev} status={status} going={going[ev.id]} />)}</div>
             )}
 
             {films.length > 0 && (
@@ -286,7 +296,7 @@ export default function PassLanding() {
             {quick === 'all' && upcoming.length < 3 && recent.length > 0 && (
               <>
                 <h2 className="ev-h">Recent events</h2>
-                <div className="ev-grid">{recent.map(({ ev, status }) => <EventCard key={ev.id} ev={ev} status={status} />)}</div>
+                <div className="ev-grid">{recent.map(({ ev, status }) => <EventCard key={ev.id} ev={ev} status={status} going={going[ev.id]} />)}</div>
               </>
             )}
           </div>

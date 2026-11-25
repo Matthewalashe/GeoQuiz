@@ -146,3 +146,9 @@
 .lu-tick { flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 2px solid var(--text); border-radius: 8px; background: none; color: var(--bg); cursor: pointer; }
 .lu-notes li.done .lu-tick { background: var(--text); }
 .lu-note-x { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 50%; background: none; color: var(--text-secondary); cursor: pointer; }
+/* the link-up picture: the same row as the event "I'm going" picture (event.css .ed-dp) */
+.lu-dp { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface, var(--bg)); color: var(--text) !important; text-decoration: none !important; }
+.lu-dp > svg:first-child { flex: none; width: 40px; height: 40px; padding: 9px; box-sizing: border-box; border-radius: 12px; background: var(--wanda-gold-soft); }
+.lu-dp > svg:last-child { flex: none; color: var(--text-secondary); }
+.lu-dp span { flex: 1; min-width: 0; display: grid; }
+.lu-dp small { color: var(--text-secondary); font-size: 0.82rem; }

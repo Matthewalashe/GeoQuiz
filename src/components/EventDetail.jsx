@@ -24,6 +24,7 @@ import {
   reviewRsvp, currentPrice, priceNote,
 } from '../lib/events.js'
 import { LinkUpPanel } from './LinkUp.jsx'
+import { faceColour, faceInk } from '../lib/faceColour.js'
 import './event.css'
 import { AnswerValue } from './FormFile.jsx'
 import SEO from './SEO.jsx'
@@ -58,7 +59,7 @@ function Linkified({ text }) {
 
 function Avatar({ src, name, size = 36 }) {
   return (
-    <span className="ed-av" style={{ width: size, height: size }}>
+    <span className="ed-av" style={{ width: size, height: size, ...(src && /^(https?:)?\//.test(src) ? {} : { background: faceColour(name), color: faceInk(name) }) }}>
       {src && /^(https?:)?\//.test(src) ? <img src={img(src, 96)} alt="" loading="lazy" /> : (name || '?').charAt(0).toUpperCase()}
     </span>
   )

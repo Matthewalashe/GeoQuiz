@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   PeopleTeamRegular, LocationRegular, CalendarLtrRegular, ShareRegular, SendRegular, TicketDiagonalRegular,
   EditRegular, DismissRegular, HandWaveRegular, ChevronRightRegular, GlobeRegular, LockClosedRegular,
-  CheckmarkRegular, AddRegular, NoteRegular, SparkleRegular,
+  CheckmarkRegular, AddRegular, NoteRegular, SparkleRegular, ImageRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { img } from '../lib/imageOptimizer.js'
@@ -14,6 +14,7 @@ import {
   createLinkup, getLinkup, joinLinkup, leaveLinkup, setMyLinkup, editLinkup, linkupChat, postLinkupChat,
   publicLinkups, myLinkups, linkupUrl, whenLabel, inviteText, linkupNote,
 } from '../lib/linkups.js'
+import { faceColour, faceInk } from '../lib/faceColour.js'
 import './linkup.css'
 
 const REASONS = { sign_in: 'Sign in to link up', too_many: 'You have 20 open link-ups. Close one first.', not_found: 'We couldn’t find that', closed: 'This link-up is closed', full: 'This link-up is full', slow_down: 'Slow down a little', not_allowed: 'Only the host can change this' }
@@ -30,7 +31,7 @@ function useMe() {
 
 function Face({ src, name, size = 40 }) {
   return (
-    <span className="lu-face" style={{ width: size, height: size, fontSize: size * 0.4 }}>
+    <span className="lu-face" style={{ width: size, height: size, fontSize: size * 0.4, ...(src ? {} : { background: faceColour(name), color: faceInk(name) }) }}>
       {src && /^(https?:)?\//.test(src) ? <img src={img(src, 96)} alt="" loading="lazy" /> : (name || '?').charAt(0).toUpperCase()}
     </span>
   )
@@ -312,6 +313,7 @@ export default function LinkUpPage() {
             <a className="lu-btn lu-btn--wa" href={wa} target="_blank" rel="noopener noreferrer"><WhatsAppIcon /> Invite on WhatsApp</a>
             <button type="button" className="lu-btn" onClick={() => shareLink({ title: l.title, text: inviteText(l), url })}><ShareRegular /> Share</button>
             <button type="button" className="lu-btn" onClick={() => copyText(url, 'Link copied')}>Copy link</button>
+            <Link to={`/linkup/${l.code}/dp`} className="lu-dp"><ImageRegular /><span><b>Make your link-up picture</b><small>Everyone’s faces on one picture, for your status</small></span><ChevronRightRegular /></Link>
           </div>
         )}
 

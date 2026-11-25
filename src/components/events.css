@@ -219,3 +219,5 @@
 .ev-quick.ev-types button svg { font-size: 24px; }
 .ev-quick.ev-types button:hover { opacity: 1; color: var(--text); }
 .ev-quick.ev-types button.on { border: 0; border-bottom: 2px solid var(--text); background: none; color: var(--text); opacity: 1; }
+.evc-going { display: inline-flex; align-items: center; gap: 8px; color: #fff; font-size: 0.8rem; }
+.evc-going b { font-weight: 700; }

@@ -91,6 +91,21 @@ export default function Explore() {
     )
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // a tile per category with a real photo (not a logo), most places first
+  const tiles = useMemo(() => {
+    const LOGO = /logo|\/images\/places\/(genesis-cinemas|ebonylife-cinemas|filmhouse-cinemas|21st-century|cchub|silverbird-cinemas)\.jpg/i
+    const used = new Set()
+    return CATEGORY_GROUPS.filter((g) => !['brands', 'facilities', 'services', 'artisans'].includes(g.id))
+      .map((g) => ({ g, inIt: (listings || []).filter((l) => l.groups?.includes(g.id)) }))
+      .sort((a, b) => b.inIt.length - a.inIt.length)
+      .map(({ g, inIt }) => {
+        // a different picture on every tile
+        const pic = inIt.find((l) => l.photos?.[0] && !LOGO.test(l.photos[0]) && !used.has(l.photos[0]))
+        if (pic) used.add(pic.photos[0])
+        return { id: g.id, label: g.label, count: inIt.length, photo: pic?.photos[0] }
+      }).filter((t) => t.photo && t.count > 0)
+  }, [listings])
+
   const { filtered, near } = useMemo(() => {
     let results = listings || []
     if (group === 'deals') results = results.filter((l) => l.deal)
@@ -154,6 +169,17 @@ export default function Explore() {
         </div>
       ) : (
         <>
+          {/* like Fiverr's category pages: a photo tile for each kind of place, from a real listing in it */}
+          {group === 'all' && !search.trim() && !near && tiles.length > 0 && (
+            <section className="xp-cats" aria-label="Browse by category">
+              {tiles.map((t) => (
+                <button key={t.id} type="button" className="xp-cat" onClick={() => pickGroup(t.id)}>
+                  <img src={img(t.photo, 480)} alt="" loading="lazy" decoding="async" />
+                  <span><b>{t.label}</b><small>{t.count} {t.count === 1 ? 'place' : 'places'}</small></span>
+                </button>
+              ))}
+            </section>
+          )}
           {group === 'deals' && <p className="xp-intro"><b>Deals</b> Offers from shops on Wanda. Open one and tap “Get this deal” for your code.</p>}
           {group === 'artisans' && <p className="xp-intro"><b>Artisans</b> Skilled tradespeople across Lagos. Message them on Wanda and compare. <Link to="/handymen">Browse by trade</Link></p>}
           {near ? (

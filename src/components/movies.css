@@ -237,3 +237,27 @@
 
 /* a cinema with no photo yet: a plain row card, not a big empty tile */
 .mvd-cinema--plain { align-self: start; align-content: center; gap: 8px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--border); }
+
+/* platform logos */
+.mv-badge--logo { left: auto; right: 8px; top: auto; bottom: 8px; padding: 5px 8px; background: #000; }
+.mv-badge--logo img { display: block; height: 13px; width: auto; }
+.mvd-stream-logo--img { background: #000; }
+.mvd-stream-logo--img img { display: block; height: 22px; width: auto; }
+
+/* where to watch: one card per cinema chain, its branches listed under it */
+.mvd-chains { display: grid; gap: 12px; }
+@media (min-width: 720px) { .mvd-chains { grid-template-columns: 1fr 1fr; align-items: start; } }
+.mvd-chain { padding: 14px; border-radius: 20px; background: color-mix(in srgb, var(--text) 4%, var(--bg)); }
+.mvd-chain-head { display: flex; align-items: center; gap: 12px; }
+.mvd-chain-logo { position: relative; flex: none; width: 52px; height: 52px; border-radius: 14px; overflow: hidden; background: #0f1419; }
+.mvd-chain-logo img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; }
+.mvd-chain-name { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.mvd-chain-name b { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mvd-chain-name small { color: var(--text-secondary); font-size: 0.8rem; }
+.mvd-branches { display: grid; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.mvd-branches a { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg); color: var(--text) !important; text-decoration: none !important; }
+.mvd-branches a > svg:first-child { flex: none; color: var(--wanda-gold, #F5C518); font-size: 18px; }
+.mvd-branches a > svg:last-child { flex: none; color: var(--text-secondary); }
+.mvd-branches span { flex: 1; min-width: 0; display: grid; }
+.mvd-branches b { font-size: 0.9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mvd-branches small { color: var(--text-secondary); font-size: 0.78rem; }

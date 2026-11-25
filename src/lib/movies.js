@@ -97,3 +97,27 @@ export async function lagosCinemas() {
     .eq('status', 'published').ilike('subcategory', '%cinema%').order('name').limit(60)
   return data || []
 }
+
+/** A streaming service's own logo, when we have it (otherwise the name is shown). */
+const PLATFORM_LOGOS = { netflix: '/images/brands/netflix.svg' }
+export const platformLogo = (name) => PLATFORM_LOGOS[String(name || '').trim().toLowerCase()] || null
+
+/** Cinemas grouped by chain (Genesis, Filmhouse, Silverbird…): one entry per chain with its branches. */
+const CHAINS = [['genesis', 'Genesis Cinemas'], ['filmhouse', 'Filmhouse Cinemas'], ['silverbird', 'Silverbird Cinemas'], ['ebonylife', 'EbonyLife Cinemas'], ['viva', 'Viva Cinemas'], ['blue pictures', 'Blue Pictures'], ['film one', 'FilmOne']]
+export function cinemaChains(list) {
+  const groups = new Map()
+  for (const c of list || []) {
+    const hit = CHAINS.find(([k]) => c.name.toLowerCase().replace(/\s+/g, ' ').includes(k))
+    const key = hit ? hit[0] : c.id
+    const name = hit ? hit[1] : c.name
+    // the branch: whatever the name adds to the chain's ("IMAX, Leisure Mall Surulere"), or the area
+    const rest = hit ? c.name.replace(new RegExp(`^.*?${hit[0].split(' ')[0]}\\w*(\\s+cinemas?)?[\\s,:-]*`, 'i'), '').trim() : ''
+    const g = groups.get(key) || { key, name, logo: null, website: null, branches: [] }
+    const pic = Array.isArray(c.photos) ? c.photos[0] : null
+    if (!g.logo && pic) g.logo = pic
+    if (!g.website && c.website) g.website = c.website
+    g.branches.push({ id: c.id, label: rest || c.area || c.name, area: c.area })
+    groups.set(key, g)
+  }
+  return [...groups.values()].sort((a, b) => b.branches.length - a.branches.length || a.name.localeCompare(b.name))
+}

@@ -170,3 +170,11 @@
 .sp-grid .sp-card-row b { font-size: 0.86rem !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .sp-grid .sp-card small { font-size: 0.72rem !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sp-grid .sp-card-when { font-size: 0.72rem !important; }
+
+/* a plain header like the rest of Wanda; the next-match card is the picture */
+.sp-head { display: grid; gap: 6px; padding: 8px 0 4px; }
+.sp-head-tag { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--wanda-gold, #F5C518); color: #0f1419; font-size: 0.78rem; font-weight: 800; }
+.sp-head h1, .sp-head h2 { margin: 0; font-size: clamp(1.7rem, 7vw, 2.3rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+.sp-head p { margin: 0; color: var(--text-secondary); line-height: 1.5; }
+.sp-head + .sp-next { margin-top: 16px; }
+.sp-next.sp-skel { min-height: 220px; border-radius: 24px; background: var(--surface-container); }
