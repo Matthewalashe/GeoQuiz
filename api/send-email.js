@@ -190,6 +190,67 @@ function buildBusinessUpdate(data) {
   return { subject: subj, html: html };
 }
 
+
+// ─── Shop check-up (staff): tells a shop owner what their page is missing ───
+// The client sends only the listing id with a staff session. What's missing, and the owner's
+// address, come from the database here, so this can't be pointed at anyone else.
+export function shopGaps(l) {
+  var gaps = [];
+  var photos = Array.isArray(l.photos) ? l.photos.filter(Boolean) : [];
+  if (!l.cover_url) gaps.push(['A cover photo', 'The wide picture at the top of your page. A bright photo of your shop, your products or your team.']);
+  if (photos.length < 3) gaps.push(['Photos of your products or space', photos.length ? 'You have ' + photos.length + '. Add a few more so people see what you offer.' : 'Add at least three clear, well-lit photos of what you sell or do.']);
+  if (!l.logo_url) gaps.push(['Your logo', 'It shows next to your name everywhere on Wanda.']);
+  if (!l.description || String(l.description).trim().length < 60) gaps.push(['A short description', 'Two or three lines on what you offer and what makes you different.']);
+  var catalog = Array.isArray(l.catalog) ? l.catalog : [];
+  if (!catalog.length) gaps.push(['Your products and prices', 'List what you sell with prices, so customers can order and pay on Wanda.']);
+  return gaps;
+}
+function buildShopNudge(l, gaps) {
+  var name = esc(l.name || 'your shop');
+  var link = SITE_URL + '/dashboard?tab=seller';
+  var html = [
+    '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="margin:0;padding:0;background:#f5f5f4;font-family:Arial,Helvetica,sans-serif">',
+    '<div style="max-width:560px;margin:0 auto;padding:24px 16px">',
+    '<div style="background:#ffffff;border-radius:18px;overflow:hidden">',
+    '<div style="background:#0f1419;padding:28px 24px"><img src="' + SITE_URL + '/wanda-logo.png" alt="Wanda" style="height:36px"><h1 style="color:#ffffff;font-size:22px;line-height:1.25;margin:18px 0 0">Let’s make ' + name + ' look its best</h1></div>',
+    '<div style="padding:24px;color:#0f1419;font-size:15px;line-height:1.65">',
+    '<p style="margin:0 0 14px">Hello,</p>',
+    '<p style="margin:0 0 14px">Thank you for being on Wanda. People decide in a second whether to tap on a shop, and pictures do most of the work. Your page is live, but a few things would help it stand out:</p>',
+    '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 20px">',
+    gaps.map(function (g) { return _fRow(g[0], g[1]); }).join(''),
+    '</table>',
+    '<p style="margin:0 0 20px">It takes about five minutes. Shops with a cover photo and product pictures get far more visits and messages.</p>',
+    '<div style="text-align:center;margin:0 0 22px"><a href="' + link + '" style="display:inline-block;background:#F5C518;color:#0f1419;padding:14px 30px;border-radius:12px;text-decoration:none;font-weight:700;font-size:15px">Update my shop</a></div>',
+    '<p style="margin:0">Reply to this email if you need a hand.</p>',
+    '<p style="margin:16px 0 0"><strong>Matthew Alashe</strong><br><span style="color:#536471;font-size:13px">Founder, Wanda</span></p>',
+    '</div></div>',
+    '<p style="text-align:center;color:#8b98a5;font-size:12px;margin:16px 0 0">Wanda · Find what’s good near you</p>',
+    '</div></body></html>'
+  ].join('\n');
+  return { subject: 'A few photos will make ' + (l.name || 'your shop') + ' stand out on Wanda', html: html };
+}
+async function sendShopNudge(req, res, body) {
+  if (!supabaseConfigured()) { res.status(500).json({ error: 'Server not configured' }); return; }
+  var who = await userFromToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
+  if (!who) { res.status(401).json({ error: 'Sign in again' }); return; }
+  var me = await serviceRest('profiles?id=eq.' + who.id + '&select=role');
+  if (!me || !me[0] || ['admin', 'super_admin'].indexOf(String(me[0].role || '').toLowerCase()) < 0) { res.status(403).json({ error: 'Admins only' }); return; }
+  var id = String((body.data && body.data.listingId) || '');
+  if (!/^[0-9a-f-]{36}$/i.test(id)) { res.status(400).json({ error: 'Missing shop' }); return; }
+  var rows = await serviceRest('business_listings?id=eq.' + id + '&select=id,name,submitted_by,photos,cover_url,logo_url,description,catalog');
+  var l = rows && rows[0];
+  if (!l || !l.submitted_by) { res.status(404).json({ error: 'No owner on this shop' }); return; }
+  var gaps = shopGaps(l);
+  if (!gaps.length) { res.status(200).json({ success: true, skipped: 'complete' }); return; }
+  var to = await serviceUserEmail(l.submitted_by);
+  if (!to) { res.status(404).json({ error: 'The owner has no email' }); return; }
+  var email = buildShopNudge(l, gaps);
+  var result = await postResend({ from: FROM_EMAIL, to: [to], reply_to: 'hello@visitnaija.online', subject: email.subject, html: email.html });
+  if (!result.ok) { res.status(result.status || 500).json({ error: (result.data && result.data.message) || 'Failed' }); return; }
+  await serviceRest('notifications', { method: 'POST', body: { user_id: l.submitted_by, type: 'business_update', title: 'Make your shop stand out', body: 'Add ' + gaps.map(function (g) { return g[0].toLowerCase(); }).slice(0, 2).join(' and ') + ' so more people tap on ' + (l.name || 'your shop') + '.', icon: '📸', link: '/dashboard?tab=seller' } }).catch(function () {});
+  res.status(200).json({ success: true, gaps: gaps.length });
+}
+
 // ─── Access card when a host approves a guest ───────────────
 // The client sends only the RSVP id with the host's session: who it goes to and what it says
 // come from the database, so this can't be used to email anyone else.
@@ -559,6 +620,10 @@ export default function handler(req, res) {
   var to = body.to;
   var data = body.data || {};
 
+  if (type === 'shop_nudge') {
+    sendShopNudge(req, res, body).catch(function(err) { console.error('[send-email] shop_nudge: ' + err.message); res.status(500).json({ error: 'Failed' }); });
+    return;
+  }
   if (type === 'notification') {
     if (!RESEND_API_KEY) { res.status(500).json({ error: 'RESEND_API_KEY not set' }); return; }
     sendNotificationEmail(req, res, body).catch(function(err) { console.error('[send-email] notification: ' + err.message); res.status(500).json({ error: err.message }); });

@@ -96,6 +96,8 @@ export default function Explore() {
     if (group === 'deals') results = results.filter((l) => l.deal)
     else if (group !== 'all') results = results.filter((l) => l.groups.includes(group))
     if (search.trim()) results = results.filter((l) => matches(l.search, search, l.groups))
+    // places with a photo first (a stable sort keeps each half in its order), so the grid opens on pictures
+    if (!search.trim()) results = [...results].sort((x, y) => (y.photos?.length ? 1 : 0) - (x.photos?.length ? 1 : 0))
     if (!(nearMe && userLoc)) return { filtered: results, near: null }
     // distance from the exact pin, or the rough centre of the area a shop gave
     const withDist = results.map((l) => {

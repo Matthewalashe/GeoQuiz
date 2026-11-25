@@ -194,3 +194,86 @@ export function EventInbox() {
     </div>
   )
 }
+
+// what a shop page is missing (the same checks the email makes in api/send-email.js)
+function shopGaps(l) {
+  const gaps = []
+  const photos = Array.isArray(l.photos) ? l.photos.filter(Boolean) : []
+  if (!l.cover_url) gaps.push('Cover photo')
+  if (photos.length < 3) gaps.push(photos.length ? `Only ${photos.length} photo${photos.length > 1 ? 's' : ''}` : 'No photos')
+  if (!l.logo_url) gaps.push('Logo')
+  if (!l.description || String(l.description).trim().length < 60) gaps.push('Description')
+  if (!(Array.isArray(l.catalog) && l.catalog.length)) gaps.push('Products and prices')
+  return gaps
+}
+const SENT_KEY = 'wanda.cms.nudged'
+const readSent = () => { try { return JSON.parse(localStorage.getItem(SENT_KEY) || '{}') } catch { return {} } }
+
+/**
+ * CMS → Shop check-ups: shops whose pages are missing a cover, photos, a logo, a description or
+ * products. "Send reminder" emails the owner a friendly list of what to add (the server finds the
+ * owner's address) and drops a notification in their app.
+ */
+export function ShopCheckups() {
+  const [rows, setRows] = useState(null)
+  const [err, setErr] = useState(null)
+  const [busy, setBusy] = useState(null)
+  const [sent, setSent] = useState(readSent)
+  useEffect(() => {
+    supabase.from('business_listings').select('id, name, category, area, photos, cover_url, logo_url, description, catalog, submitted_by, created_at')
+      .eq('status', 'approved').order('created_at', { ascending: false }).limit(500)
+      .then(({ data, error }) => { if (error) setErr(error.message); else setRows((data || []).map((l) => ({ ...l, gaps: shopGaps(l) })).filter((l) => l.gaps.length)) })
+  }, [])
+
+  async function nudge(l) {
+    setBusy(l.id)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const r = await fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` }, body: JSON.stringify({ type: 'shop_nudge', data: { listingId: l.id } }) })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(j.error || 'That didn’t send')
+      const next = { ...readSent(), [l.id]: new Date().toISOString() }
+      try { localStorage.setItem(SENT_KEY, JSON.stringify(next)) } catch { /* private mode */ }
+      setSent(next)
+      return true
+    } catch (e) { setErr(`${l.name}: ${e.message}`); return false } finally { setBusy(null) }
+  }
+  async function nudgeAll() {
+    const todo = rows.filter((l) => l.submitted_by && !sent[l.id])
+    if (!todo.length || !window.confirm(`Email ${todo.length} shop owner${todo.length > 1 ? 's' : ''} what their page is missing?`)) return
+    for (const l of todo) await nudge(l)
+  }
+
+  if (err && !rows) return <div className="ua"><p className="ua-err">{err}</p></div>
+  if (!rows) return <div className="ua"><p className="ua-empty">Loading…</p></div>
+  const waiting = rows.filter((l) => l.submitted_by && !sent[l.id]).length
+  return (
+    <div className="ua">
+      <header className="ua-head">
+        <div><h2>Shop check-ups</h2><p>Shops missing a cover, photos, a logo, a description or products. A reminder emails the owner what to add, with a link to their shop, and sends a notification in the app.</p></div>
+        {waiting > 0 && <div className="qv-act"><button className="qv-ok" disabled={!!busy} onClick={nudgeAll}>Send to all {waiting}</button></div>}
+      </header>
+      {err && <p className="ua-err">{err}</p>}
+      <section className="ua-card ua-wide">
+        <h3>Need attention <span>{rows.length}</span></h3>
+        {!rows.length && <p className="ua-empty">Every shop page is complete.</p>}
+        <div className="qb-list">
+          {rows.map((l) => (
+            <div key={l.id} className="qv-row">
+              <div>
+                <b><a href={`/business/${l.id}`} target="_blank" rel="noopener noreferrer">{l.name}</a></b>
+                <small>{[l.category, l.area].filter(Boolean).join(' · ')}</small>
+                <p className="qv-note">Missing: {l.gaps.join(', ')}</p>
+              </div>
+              <div className="qv-act">
+                {!l.submitted_by ? <small>No owner account</small>
+                  : sent[l.id] ? <small>Reminder sent {when(sent[l.id])}</small>
+                  : <button className="qv-ok" disabled={busy === l.id} onClick={() => nudge(l)}>{busy === l.id ? 'Sending…' : 'Send reminder'}</button>}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  )
+}

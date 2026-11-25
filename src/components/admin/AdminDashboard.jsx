@@ -19,6 +19,7 @@ const QuestionBank = lazy(() => import('./QuestionBank.jsx'))
 const Verifications = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.Verifications })))
 const Promos = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.Promos })))
 const EventInbox = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.EventInbox })))
+const ShopCheckups = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.ShopCheckups })))
 const Prices = lazy(() => import('./Prices.jsx'))
 import {
   DataBarVerticalRegular, LocationRegular, DiamondRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular, DismissCircleRegular, MailInboxRegular, WrenchRegular, PeopleRegular, PersonRegular, ShieldCheckmarkRegular, EditRegular, MegaphoneRegular, BookQuestionMarkRegular, ImageRegular, GlobeRegular, ChatRegular, PulseRegular, DismissRegular, ReceiptRegular, MoneyRegular,
@@ -46,6 +47,7 @@ const SECTIONS = [
   { id: 'event_inbox', label: 'Event inbox', icon: <MailInboxRegular /> },
   { id: 'verify', label: 'Verification', icon: <ShieldCheckmarkRegular /> },
   { id: 'promos', label: 'Social ads', icon: <MegaphoneRegular /> },
+  { id: 'checkups', label: 'Shop check-ups', icon: <ImageRegular /> },
   { id: 'brands', label: 'Brands', icon: <ShieldCheckmarkRegular /> },
   { id: 'claims', label: 'Claims', icon: <ShieldCheckmarkRegular /> },
   { id: 'prices', label: 'Prices', icon: <MoneyRegular /> },
@@ -2307,6 +2309,7 @@ export default function AdminDashboard({ session, profile }) {
           {active === 'bank' && <Suspense fallback={null}><QuestionBank /></Suspense>}
           {active === 'verify' && <Suspense fallback={null}><Verifications /></Suspense>}
           {active === 'promos' && <Suspense fallback={null}><Promos /></Suspense>}
+          {active === 'checkups' && <Suspense fallback={null}><ShopCheckups /></Suspense>}
           {active === 'event_inbox' && <Suspense fallback={null}><EventInbox /></Suspense>}
           {active === 'users' && <UsersSection session={session} profile={profile} />}
           {active === 'referrals' && <ReferralsSection />}

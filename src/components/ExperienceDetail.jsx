@@ -17,7 +17,8 @@ import EventRegister from './EventRegister.jsx'
 import { FullscreenViewer } from './PhotoGallery.jsx'
 import SEO from './SEO.jsx'
 import SourceNote from './SourceNote.jsx'
-import PlaceTile from './PlaceTile.jsx'
+import PlaceTile, { PlaceIcon } from './PlaceTile.jsx'
+import { MapHero } from './PlaceParts.jsx'
 
 import { LinkUpPanel } from './LinkUp.jsx'
 import './experiences.css'
@@ -145,7 +146,9 @@ export default function ExperienceDetail() {
 
       {/* like an Instagram post: the photos (back and share float on them), the actions, then the caption */}
       <Carousel photos={x.photos} title={x.title} onOpen={setViewer}
-        empty={<PlaceTile category={TILE[x.category] || 'attraction'} label={categoryLabel(x.category)} size="lg" />}>
+        empty={x.lat && x.lng
+          ? <MapHero lat={x.lat} lng={x.lng} label={categoryLabel(x.category)} icon={<PlaceIcon category={TILE[x.category] || 'attraction'} />} />
+          : <PlaceTile category={TILE[x.category] || 'attraction'} label={categoryLabel(x.category)} size="lg" />}>
         <button className="xd-round xd-back" aria-label="Back" onClick={() => goBack(navigate, '/experiences')}><ArrowLeftRegular /></button>
         <button className="xd-round xd-share" aria-label="Share" onClick={share}><ShareRegular /></button>
       </Carousel>

@@ -23,3 +23,8 @@
 .bz-similar-card .bz-similar-img img { width: 100%; height: 100%; margin: 0; border-radius: 0; }
 /* badges on the photo stay on top */
 .xp-card-img .xp-badge, .ho-card-img .ho-badge { z-index: 2; }
+/* the big tile at the top of a page with no photo and no map: dark and quiet, not beige */
+.pt-hero .pt, .xd-media--empty .pt { background: radial-gradient(circle at 78% 12%, rgba(245, 197, 24, 0.28), transparent 55%), linear-gradient(160deg, #1b2026, #0b0d10); color: #fff; }
+.pt-hero .pt i, .xd-media--empty .pt i { background: #F5C518; color: #0f1419; }
+.pt-hero .pt small, .xd-media--empty .pt small { color: rgba(255, 255, 255, 0.85); letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.78rem; font-weight: 700; }
+.pt-hero .pt .pt-ghost, .xd-media--empty .pt .pt-ghost { color: #fff; opacity: 0.05; }

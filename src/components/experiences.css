@@ -323,3 +323,27 @@ html.kb-open .xe-foot, html.kb-open .xd-bar { position: static; margin-top: 24px
 .gd-films { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 22px 14px; }
 @media (max-width: 359px) { .gd-films { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .gd .gd-matches { margin: 0; padding: 2px 0 6px; scroll-padding: 0; }
+.xd-media--empty { aspect-ratio: 16 / 11; background: #0f1419; }
+.xd-media--empty .pl-maphero { position: absolute; inset: 0; min-height: 0; }
+
+/* ── The experiences grid as photo cards (Nov 2026), like event cards: two across on a phone,
+      the title and price on a dark fade over the picture. Rails elsewhere keep the plain card. ── */
+.xq-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 720px) { .xq-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; } }
+@media (min-width: 1040px) { .xq-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.xq-grid .xq-card { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; aspect-ratio: 3 / 4; padding: 14px 12px 12px; border-radius: 18px; overflow: hidden; background: #0f1419; color: #fff !important; box-shadow: 0 8px 24px rgba(15, 20, 25, 0.12); transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.xq-grid .xq-card:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(15, 20, 25, 0.2); }
+.xq-grid .xq-card-img, .xq-grid .xq-card-img:not(:has(img)) { position: absolute; inset: 0; z-index: -2; aspect-ratio: auto; margin: 0; border-radius: 0; }
+.xq-grid .xq-card::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 35%, rgba(0, 0, 0, 0.55) 62%, rgba(0, 0, 0, 0.9) 100%); pointer-events: none; }
+.xq-grid .xq-card-img .pt { background: radial-gradient(circle at 75% 15%, rgba(245, 197, 24, 0.3), transparent 55%), linear-gradient(160deg, #1b2026, #0b0d10); place-content: start center; padding-top: 28%; }
+.xq-grid .xq-card-img .pt i { background: #F5C518; color: #0f1419; }
+.xq-grid .xq-card-img .pt .pt-ghost { color: #fff; opacity: 0.05; }
+.xq-grid .xq-card > b { color: #fff; font-size: 1rem !important; font-weight: 700; line-height: 1.2; -webkit-line-clamp: 3; }
+.xq-grid .xq-card > small { color: rgba(255, 255, 255, 0.78); font-size: 0.78rem !important; }
+.xq-grid .xq-card-price { margin-top: 4px; color: rgba(255, 255, 255, 0.78); font-size: 0.78rem !important; }
+.xq-grid .xq-card-price b { color: var(--wanda-gold, #F5C518); font-size: 0.9rem !important; }
+.xq-grid .xq-card-img em { left: 10px; top: 10px; font-size: 0.72rem !important; }
+@media (min-width: 720px) { .xq-grid .xq-card { padding: 18px 16px 16px; } .xq-grid .xq-card > b { font-size: 1.12rem !important; } }
+.xq-grid .xq-card.xq-skel { background: var(--surface-container); box-shadow: none; }
+.xq-grid .xq-card.xq-skel::after { display: none; }
+@media (prefers-reduced-motion: reduce) { .xq-grid .xq-card, .xq-grid .xq-card:hover { transition: none; transform: none; } }

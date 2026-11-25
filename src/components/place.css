@@ -109,3 +109,15 @@
 .cl-done h2 { margin: 0; font-size: 1.35rem; font-weight: 800; }
 .cl-done p { margin: 0; color: var(--text-secondary); max-width: 420px; line-height: 1.5; }
 .cl-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
+/* a place with no photo: its map, in Wanda's dark tone, as the hero */
+.pl-maphero { position: relative; isolation: isolate; height: 100%; min-height: 280px; overflow: hidden; background: #0f1419; }
+.pl-maphero-tiles { position: absolute; left: 0; top: 0; z-index: -2; width: 1792px; height: 1280px; filter: grayscale(1) invert(1) brightness(0.95) contrast(1.1); }
+.pl-maphero-tiles img { position: absolute; width: 256px; height: 256px; max-width: none; user-select: none; }
+.pl-maphero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(circle at 50% 46%, transparent 0, transparent 90px, rgba(15, 20, 25, 0.45) 260px), linear-gradient(180deg, rgba(15, 20, 25, 0.35), transparent 30%, transparent 70%, rgba(15, 20, 25, 0.6)); pointer-events: none; }
+.pl-maphero-pin { position: absolute; left: 50%; top: 46%; display: grid; place-items: center; width: 58px; height: 58px; margin: -58px 0 0 -29px; border-radius: 50% 50% 50% 0; background: #F5C518; color: #0f1419; transform: rotate(-45deg); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5), 0 0 0 8px rgba(245, 197, 24, 0.18); }
+.pl-maphero-pin > svg { width: 26px; height: 26px; transform: rotate(45deg); }
+.pl-maphero-label { position: absolute; left: 50%; top: calc(46% + 22px); transform: translateX(-50%); padding: 6px 14px; border-radius: 999px; background: rgba(15, 20, 25, 0.75); color: #fff; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.pl-maphero-attr { z-index: 1; background: rgba(15, 20, 25, 0.6); color: rgba(255, 255, 255, 0.75); }
+.ld-hero .pl-maphero { height: 280px; }
+@media (min-width: 900px) { .ld-hero .pl-maphero { height: 100%; min-height: 380px; } }

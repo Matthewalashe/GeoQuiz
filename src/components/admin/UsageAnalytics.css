@@ -99,3 +99,4 @@
 .qv-act { display: flex; flex-wrap: wrap; gap: 8px; }
 .qv-act button { min-height: 38px; padding: 0 14px; border: 1px solid var(--border-strong, #d1d5db); border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer; }
 .qv-act button.qv-ok { border-color: #0f1419; background: #0f1419; color: #fff; }
+.ua-err { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: #fdecea; color: #b42318; font-size: 0.9rem; }

@@ -10,12 +10,12 @@ import { getListings } from '../lib/cms.js'
 import { supabase } from '../lib/supabase.js'
 import { waNumber } from '../lib/place.js'
 import { openStatus } from '../lib/hours.js'
-import { PlaceActions, InfoRow, MiniMap, OpenNow, WhatsAppIcon } from './PlaceParts.jsx'
+import { PlaceActions, InfoRow, MiniMap, MapHero, OpenNow, WhatsAppIcon } from './PlaceParts.jsx'
 import { trackFeature } from '../lib/analytics.js'
 import { img } from '../lib/imageOptimizer.js'
 import PhotoGallery, { FullscreenViewer } from './PhotoGallery.jsx'
 import { EmptyState } from './ui/index.jsx'
-import PlaceTile from './PlaceTile.jsx'
+import PlaceTile, { PlaceIcon } from './PlaceTile.jsx'
 import SEO from './SEO.jsx'
 import { placeSeo } from '../lib/seoData.js'
 import { LinkUpPanel } from './LinkUp.jsx'
@@ -143,7 +143,9 @@ export default function ListingDetail() {
       <div className={`ld-hero ${photos.length ? '' : 'bz-hero--plain'}`}>
         {photos.length > 0
           ? <PhotoGallery photos={photos} name={listing.name} onPhotoClick={setFullscreenIdx} />
-          : <div className="bd-brandhero pt-hero"><PlaceTile category={listing.category} label={listing.subcategory || listing.category} size="lg" /></div>}
+          : hasPin
+            ? <MapHero lat={listing.lat} lng={listing.lng} label={listing.subcategory || listing.category} icon={<PlaceIcon category={listing.category} />} />
+            : <div className="bd-brandhero pt-hero"><PlaceTile category={listing.category} label={listing.subcategory || listing.category} size="lg" /></div>}
         <div className="ld-hero-overlay">
           <button className="ld-back-btn" onClick={() => goBack(navigate, '/explore')} aria-label="Back"><ArrowLeftRegular fontSize={20} /></button>
           <div className="ld-hero-actions">

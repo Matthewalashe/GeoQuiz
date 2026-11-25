@@ -24,6 +24,12 @@ const ICONS = {
  * the category's icon and name, instead of a blank box or a letter. Sits behind the <img>, so a
  * broken photo (hidden by installImageFallback) reveals it.
  */
+/** The icon for a category, for the map hero's pin. */
+export function PlaceIcon({ category }) {
+  const Icon = ICONS[String(category || '').toLowerCase()] || LocationRegular
+  return <Icon />
+}
+
 export default function PlaceTile({ category, label, size = 'md' }) {
   const Icon = ICONS[String(category || '').toLowerCase()] || LocationRegular
   return (

@@ -22,7 +22,7 @@ export function ExperienceCard({ x }) {
       <b>{x.title}</b>
       <small>{[x.area, durationLabel(x.duration_min)].filter(Boolean).join(' · ')}</small>
       {x.price ? <span className="xq-card-price"><b>{naira(x.price)}</b> per person</span>
-        : <span className="xq-card-price">{/^free/i.test(x.price_note || '') ? <b>Free entry</b> : 'Prices vary'}</span>}
+        : /^free/i.test(x.price_note || '') && <span className="xq-card-price"><b>Free entry</b></span>}
     </Link>
   )
 }

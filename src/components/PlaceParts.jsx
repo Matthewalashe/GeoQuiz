@@ -86,3 +86,34 @@ export function MiniMap({ lat, lng, href, label = 'Open in Maps' }) {
     </a>
   )
 }
+
+/**
+ * The top of a place or experience page that has no photo yet: its street map, toned down to
+ * Wanda's dark look, with a gold pin and what kind of place it is. Better than an empty tile.
+ */
+export function MapHero({ lat, lng, label, icon }) {
+  if (!Number.isFinite(+lat) || !Number.isFinite(+lng) || (!+lat && !+lng)) return null
+  const z = 15
+  const n = 2 ** z
+  const x = ((+lng + 180) / 360) * n
+  const r = (+lat * Math.PI) / 180
+  const y = ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n
+  const tx = Math.floor(x), ty = Math.floor(y)
+  const ox = (x - tx) * 256, oy = (y - ty) * 256
+  const tiles = []
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -3; dx <= 3; dx++) tiles.push([dx, dy])
+  return (
+    <div className="pl-maphero">
+      <span className="pl-maphero-tiles" style={{ transform: `translate(calc(-${3 * 256 + ox}px + 50%), calc(-${2 * 256 + oy}px + 50%))` }}>
+        {tiles.map(([dx, dy]) => (
+          <img key={`${dx},${dy}`} alt="" decoding="async" draggable={false}
+            src={`https://tile.openstreetmap.org/${z}/${tx + dx}/${ty + dy}.png`}
+            style={{ left: (dx + 3) * 256, top: (dy + 2) * 256 }} />
+        ))}
+      </span>
+      <span className="pl-maphero-pin" aria-hidden="true">{icon}</span>
+      {label && <span className="pl-maphero-label">{label}</span>}
+      <small className="pl-map-attr pl-maphero-attr">© OpenStreetMap</small>
+    </div>
+  )
+}
