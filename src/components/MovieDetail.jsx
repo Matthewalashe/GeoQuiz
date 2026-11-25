@@ -88,6 +88,38 @@ export function Face({ person, name, className = '' }) {
     : <span className={`${className} mvd-mono`} aria-hidden="true">{initials(name)}</span>
 }
 
+const youtubeId = (u) => String(u || '').match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([\w-]{11})/)?.[1] || null
+
+/** The trailer on the page: its still with a gold play button, then the video itself. */
+function Trailer({ url, title, play, onPlay }) {
+  const id = youtubeId(url)
+  if (!id) return <a className="mvd-cta mvd-cta--line" href={url} target="_blank" rel="noopener noreferrer"><PlayFilled /> Watch the trailer</a>
+  return (
+    <div className="mvd-trailer">
+      {play
+        ? <iframe src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`} title={`${title}: trailer`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+        : (
+          <button type="button" onClick={onPlay} aria-label={`Play the ${title} trailer`}>
+            <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" />
+            <span className="mvd-trailer-play" aria-hidden="true"><PlayFilled /></span>
+            <span className="mvd-trailer-cap"><b>Watch the trailer</b><small>{title}</small></span>
+          </button>
+        )}
+    </div>
+  )
+}
+
+/** "Director · Writers · Stars", the quick credits under the title. */
+function Credit({ label, names }) {
+  if (!names.length) return null
+  return (
+    <div className="mvd-credit">
+      <dt>{label}</dt>
+      <dd>{names.map((n, i) => <span key={n}>{i > 0 && <i aria-hidden="true"> · </i>}<Link to={`/movies/people/${personSlug(n)}`}>{n.replace(/\s*\(.*?\)\s*$/, '')}</Link></span>)}</dd>
+    </div>
+  )
+}
+
 /** /movies/:slug: one Nollywood film. */
 export default function MovieDetail() {
   const { slug } = useParams()
@@ -98,6 +130,7 @@ export default function MovieDetail() {
   const [cinemas, setCinemas] = useState([])
   const [sheet, setSheet] = useState(false)
   const [more, setMore] = useState(false)
+  const [play, setPlay] = useState(false)
   const [shown, setShown] = useState({}) // spoilers someone chose to read
 
   const load = useCallback(() => getMovie(slug).then((row) => {
@@ -130,11 +163,15 @@ export default function MovieDetail() {
     const produced = m.producers.find((p) => bare(p) === name)
     return { name, jobs: [m.directors.includes(name) && 'Director', m.writers.includes(name) && 'Writer', produced && (/executive/i.test(produced) ? 'Executive producer' : 'Producer')].filter(Boolean) }
   })
+  const runtime = m.runtime_min && `${Math.floor(m.runtime_min / 60)}h ${m.runtime_min % 60}m`
   const facts = [
-    [m.release_type === 'streaming' ? `On ${m.platform || 'streaming'}` : 'In cinemas', releaseLabel(m, { month: 'short' })],
-    m.distributor && ['Distributor', m.distributor], m.studio && ['Studio', m.studio],
-    m.runtime_min && ['Runtime', `${Math.floor(m.runtime_min / 60)}h ${m.runtime_min % 60}m`], m.age_rating && ['Rated', m.age_rating],
+    [m.release_type === 'streaming' ? `On ${m.platform || 'streaming'} from` : 'In cinemas from', releaseLabel(m)],
+    ['Country of origin', 'Nigeria'],
+    m.genres.length > 0 && [m.genres.length > 1 ? 'Genres' : 'Genre', m.genres.join(', ')],
+    runtime && ['Runtime', runtime], m.age_rating && ['Rated', m.age_rating],
+    m.studio && ['Production company', m.studio], m.distributor && ['Distributor', m.distributor],
   ].filter(Boolean)
+  const watchTrailer = () => { setPlay(true); trackFeature('movie.trailer'); document.getElementById('trailer')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
   const counts = [5, 4, 3, 2, 1].map((n) => [n, m.reviews.filter((r) => r.rating === n).length])
   const most = Math.max(1, ...counts.map(([, c]) => c))
   const credited = Object.values(people).filter((p) => p.photo && p.photo_credit)
@@ -159,7 +196,12 @@ export default function MovieDetail() {
           <div className="mvd-head">
             <span className="mvd-status">{statusLabel(m)}</span>
             <h1>{m.title}</h1>
-            <p className="mvd-meta">{[m.release_date?.slice(0, 4), m.genres.join(', '), m.runtime_min && `${Math.floor(m.runtime_min / 60)}h ${m.runtime_min % 60}m`, m.age_rating].filter(Boolean).join(' · ')}</p>
+            <p className="mvd-meta">{[m.release_date?.slice(0, 4), m.genres.join(', '), runtime, m.age_rating].filter(Boolean).join(' · ')}</p>
+            <dl className="mvd-credits">
+              <Credit label={m.directors.length > 1 ? 'Directors' : 'Director'} names={m.directors} />
+              <Credit label={m.writers.length > 1 ? 'Writers' : 'Writer'} names={m.writers} />
+              <Credit label="Stars" names={m.cast_list.slice(0, 3).map((c) => c.name)} />
+            </dl>
             <div className="mvd-meters">
               {m.stats?.ratings ? (
                 <>
@@ -172,7 +214,9 @@ export default function MovieDetail() {
             </div>
             <div className="mvd-ctas">
               <button type="button" className="mvd-cta mvd-cta--gold" onClick={rate}><StarRegular /> {mine ? 'Your rating' : 'Rate'}</button>
-              {m.trailer_url && <a className="mvd-cta" href={m.trailer_url} target="_blank" rel="noopener noreferrer"><PlayFilled /> Trailer</a>}
+              {m.trailer_url && (youtubeId(m.trailer_url)
+                ? <button type="button" className="mvd-cta" onClick={watchTrailer}><PlayFilled /> Trailer</button>
+                : <a className="mvd-cta" href={m.trailer_url} target="_blank" rel="noopener noreferrer"><PlayFilled /> Trailer</a>)}
               <a className="mvd-cta" href="#watch"><VideoClipRegular /> Where to watch</a>
             </div>
           </div>
@@ -188,9 +232,16 @@ export default function MovieDetail() {
           </section>
         )}
 
+        {m.trailer_url && (
+          <section id="trailer">
+            <h2>Trailer</h2>
+            <Trailer url={m.trailer_url} title={m.title} play={play} onPlay={() => { setPlay(true); trackFeature('movie.trailer') }} />
+          </section>
+        )}
+
         {m.cast_list.length > 0 && (
           <section>
-            <h2>Starring</h2>
+            <h2>Starring <small>{m.cast_list.length}</small></h2>
             <div className="mvd-cast">
               {m.cast_list.map((c) => (
                 <Link key={c.name} to={`/movies/people/${personSlug(c.name)}`} className="mvd-actor">
@@ -217,9 +268,12 @@ export default function MovieDetail() {
           </section>
         )}
 
-        <div className="mvd-facts">
-          {facts.map(([k, v]) => <div key={k}><small>{k}</small><b>{v}</b></div>)}
-        </div>
+        <section>
+          <h2>Details</h2>
+          <dl className="mvd-details">
+            {facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+          </dl>
+        </section>
 
         {(m.premiere || m.awards.length > 0) && (
           <section className="mvd-honours">

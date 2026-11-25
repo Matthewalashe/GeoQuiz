@@ -261,3 +261,26 @@
 .mvd-branches span { flex: 1; min-width: 0; display: grid; }
 .mvd-branches b { font-size: 0.9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mvd-branches small { color: var(--text-secondary); font-size: 0.78rem; }
+
+/* IMDb-style film page (Nov 2026): quick credits, the trailer on the page, a details card */
+.mvd-credits { display: grid; gap: 6px; margin: 2px 0 0; }
+.mvd-credit { display: flex; gap: 10px; align-items: baseline; min-width: 0; }
+.mvd-credit dt { flex: none; min-width: 64px; color: #f5c518; font-size: 0.8rem; font-weight: 700; }
+.mvd-credit dd { margin: 0; min-width: 0; color: rgba(255, 255, 255, 0.92); font-size: 0.95rem; line-height: 1.4; }
+.mvd-credit dd a { color: inherit !important; font-weight: 600; text-decoration: none !important; }
+.mvd-credit dd a:hover { text-decoration: underline !important; }
+.mvd-credit dd i { font-style: normal; color: rgba(255, 255, 255, 0.45); }
+.mvd-trailer { position: relative; aspect-ratio: 16 / 9; max-width: 820px; border-radius: 20px; overflow: hidden; background: #0b0d10; }
+.mvd-trailer iframe, .mvd-trailer button { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.mvd-trailer button { display: block; padding: 0; background: none; color: #fff; cursor: pointer; }
+.mvd-trailer img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease; }
+.mvd-trailer button:hover img { transform: scale(1.03); }
+.mvd-trailer button::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11, 13, 16, 0.1), rgba(11, 13, 16, 0.75)); }
+.mvd-trailer-play { position: absolute; z-index: 1; left: 50%; top: 50%; display: grid; place-items: center; width: 68px; height: 68px; margin: -34px 0 0 -34px; border-radius: 50%; background: #f5c518; color: #0f1419; font-size: 30px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45); }
+.mvd-trailer-cap { position: absolute; z-index: 1; left: 16px; right: 16px; bottom: 14px; display: grid; gap: 1px; text-align: left; }
+.mvd-trailer-cap b { font-size: 1.05rem; font-weight: 800; }
+.mvd-trailer-cap small { color: rgba(255, 255, 255, 0.75); font-size: 0.84rem !important; }
+.mvd-details { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 0 24px; margin: 0; padding: 6px 18px; border-radius: 22px; background: color-mix(in srgb, var(--text) 4%, var(--bg)); }
+.mvd-details > div { display: grid; gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.mvd-details dt { color: var(--text-secondary); font-size: 0.8rem; font-weight: 600; }
+.mvd-details dd { margin: 0; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
