@@ -23,6 +23,7 @@ import {
   rsvpEvent, eventStats, getTicket, checkInGuest, savedPass, ticketSales,
   reviewRsvp, currentPrice, priceNote,
 } from '../lib/events.js'
+import { LinkUpPanel } from './LinkUp.jsx'
 import './event.css'
 import { AnswerValue } from './FormFile.jsx'
 import SEO from './SEO.jsx'
@@ -373,6 +374,8 @@ export default function EventDetail() {
             {longText && <button type="button" className="ed-more" onClick={() => setMoreText((v) => !v)}>{moreText ? 'Show less' : 'Read more'}</button>}
           </section>
         )}
+
+        {!status.ended && event.visibility !== 'private' && <LinkUpPanel kind="event" target={event.slug} name={event.title} />}
 
         {event.curated ? (
           <section className="ed-sec">

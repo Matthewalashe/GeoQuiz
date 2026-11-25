@@ -18,6 +18,7 @@ import { EmptyState } from './ui/index.jsx'
 import PlaceTile from './PlaceTile.jsx'
 import SEO from './SEO.jsx'
 import { placeSeo } from '../lib/seoData.js'
+import { LinkUpPanel } from './LinkUp.jsx'
 import './business.css'
 
 // a quick game that fits each kind of place
@@ -202,6 +203,8 @@ export default function ListingDetail() {
               <ChevronRightRegular />
             </Link>
           )}
+
+          <LinkUpPanel kind="place" target={listing.id} name={listing.name} />
 
           {similar.length > 0 && (
             <section className="pl-sec">

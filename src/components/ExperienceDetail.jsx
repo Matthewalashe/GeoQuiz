@@ -19,6 +19,7 @@ import SEO from './SEO.jsx'
 import SourceNote from './SourceNote.jsx'
 import PlaceTile from './PlaceTile.jsx'
 
+import { LinkUpPanel } from './LinkUp.jsx'
 import './experiences.css'
 
 // the place tile icon for each kind of experience (when there's no photo)
@@ -248,6 +249,8 @@ export default function ExperienceDetail() {
             <a className="xd-more" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.lat && x.lng ? `${x.lat},${x.lng}` : `${x.meeting_point} ${x.area || ''} Lagos`)}`} target="_blank" rel="noopener noreferrer">Open in Maps</a>
           </section>
         )}
+
+        {x.status === 'published' && <LinkUpPanel kind="experience" target={x.slug} name={x.title} />}
 
         {x.curated ? (
           <SourceNote label="About this listing">

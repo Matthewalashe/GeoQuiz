@@ -136,6 +136,19 @@ async function dynamicRoute(path, query) {
     const x = await one(`experiences?slug=eq.${encodeURIComponent(m[1])}&status=eq.published&select=title,summary,description,photos,area,price,curated`)
     if (x) return { title: `${x.title} | ${x.curated ? 'Wanda' : 'Book on Wanda'}`, description: clip(`${x.price ? `₦${Number(x.price).toLocaleString('en-NG')} per person · ` : ''}${x.area ? `${x.area}. ` : ''}${x.summary || x.description || ''}`), image: firstPhoto(x.photos), large: true }
   }
+  // link-up invites: what the group is going to, with the host's name (never the list of who's in)
+  m = path.match(/^\/linkup\/([a-z0-9]{6,16})$/)
+  if (m && SUPABASE_KEY) {
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/linkup_preview`, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: m[1] }) })
+      const l = r.ok ? await r.json() : null
+      if (l?.title) {
+        const when = l.when ? new Date(l.when).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Lagos' }) : ''
+        const others = Math.max(0, Number(l.count || 1) - 1)
+        return { title: `${l.host ? `${l.host} invited you: ` : ''}${l.title} | Link up on Wanda`, description: clip(`${[l.target, when].filter(Boolean).join(' · ')}. ${others ? `${others + 1} people are in so far. ` : ''}Tap to join, see the plan and chat with the group.`), image: l.image ? (l.image.startsWith('/') ? `${SITE_URL}${l.image}` : l.image) : undefined, large: true }
+      }
+    } catch { /* fall through to the default page */ }
+  }
   // short links open the same preview as the event
   m = path.match(/^\/e\/([a-z0-9-]+)$/i)
   if (m) {
