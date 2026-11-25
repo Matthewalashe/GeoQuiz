@@ -49,7 +49,7 @@ export default function ListBusinessLanding() {
         <div className="lyb-hero-badge">FREE TO LIST</div>
         <h1 className="lyb-hero-title">Open a Shop</h1>
         <p className="lyb-hero-sub">
-          For Nigerian-made products, services and crafts. Get found by people exploring Lagos, in Explore, the Marketplace and Wanda World, then chat and get paid on Wanda.
+          For Nigerian-made products, services and crafts. Get found by people across Nigeria, in Explore, search and the Marketplace, then chat and get paid on Wanda.
         </p>
       </div>
 
@@ -90,7 +90,7 @@ export default function ListBusinessLanding() {
         <h2 className="lyb-h2">What you'll need</h2>
         <div className="lyb-checklist">
           <div className="lyb-check-item"><span className="lyb-check">{'\u2713'}</span> Shop name and category</div>
-          <div className="lyb-check-item"><span className="lyb-check">{'\u2713'}</span> Area / neighborhood in Lagos</div>
+          <div className="lyb-check-item"><span className="lyb-check">{'\u2713'}</span> Your area and city</div>
           <div className="lyb-check-item"><span className="lyb-check">{'\u2713'}</span> Contact info (phone, WhatsApp, or Instagram)</div>
           <div className="lyb-check-item"><span className="lyb-check">{'\u25cb'}</span> Shop logo <span className="lyb-optional">(optional but recommended)</span></div>
           <div className="lyb-check-item"><span className="lyb-check">{'\u25cb'}</span> Photos of your shop <span className="lyb-optional">(up to 5)</span></div>

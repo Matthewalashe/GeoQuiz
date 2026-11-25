@@ -727,7 +727,7 @@ export default function ListBusiness({ embedded = false }) {
       <div className="lb-form-header">
         {!embedded && <Link to="/list-your-business" className="lb-backlink"><ArrowLeftRegular /> Back</Link>}
         <h1>{listingType === 'handyman' ? 'List your trade' : 'List your business'}</h1>
-        <p>Get found by people exploring Lagos, then chat and get paid on Wanda. Listing is free; once approved, your shop goes live.</p>
+        <p>Get found by people across Nigeria, then chat and get paid on Wanda. Listing is free; once approved, your shop goes live.</p>
       </div>
 
       {/* ─── Progress Bar ─── */}
