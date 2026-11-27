@@ -136,6 +136,9 @@ export default function ListingDetail() {
     shareLink({ title: listing.name, text: listing.description ? listing.description.slice(0, 140) : `${listing.name} on Wanda`, url: `${window.location.origin}/explore/${listing.id}` })
   }
 
+  // getaways are for leisure, stays and tours: not shops, restaurants, offices, schools or hospitals
+  const canGetaway = ['attraction', 'park', 'beach', 'heritage', 'culture', 'art', 'experience', 'hotel'].includes(String(listing.category || '').toLowerCase())
+    && !/universit|polytechnic|college|council|institut|library|hub|office|cinema|terminal|hospital/i.test(`${listing.subcategory || ''} ${listing.name || ''}`)
   // guides who take visitors round this place (cms_listings.guides: [{ name, note, phone, whatsapp, website }])
   const guides = (Array.isArray(listing.guides) ? listing.guides : []).filter((g) => g && g.name)
   const hasPin = Number.isFinite(+listing.lat) && +listing.lat !== 0
@@ -237,12 +240,12 @@ export default function ListingDetail() {
 
           <PlaceReviews place={listing} />
 
-          {/* plan a trip here: dates, how many, the costs split across the group and paid bit by bit */}
-          <Link to={`/getaways/plan?place=${listing.id}`} className="tr-cta" onClick={() => trackFeature('trip.cta', { id })}>
+          {/* plan a getaway here, only where a getaway makes sense: sights, nature, heritage, culture, tours and stays */}
+          {canGetaway && <Link to={`/getaways/plan?place=${listing.id}`} className="tr-cta" onClick={() => trackFeature('trip.cta', { id })}>
             <span className="tr-cta-ico" aria-hidden="true"><CalendarRegular /></span>
             <span><b>Plan a getaway here</b><small>A family trip, friends, a couple’s escape, just you or a private tour. Wanda works out the cost and each person’s share, paid bit by bit.</small></span>
             <ChevronRightRegular />
-          </Link>
+          </Link>}
 
           <LinkUpPanel kind="place" target={listing.id} name={listing.name} />
 

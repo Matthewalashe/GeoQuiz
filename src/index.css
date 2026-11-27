@@ -4450,4 +4450,11 @@ button:disabled, .btn:disabled, [role="button"]:disabled {
    measured with the address bar showing, so a short page never scrolls (and the bottom bar never jumps) */
 @media (max-width: 768px) {
   .play-page, .discovery, .auth-page, .user-layout { min-height: calc(100svh - 126px) !important; }
+  /* every page, and the loader shown while one opens, fills at least the visible screen under the header
+     (62px), bottom bar included: a short or loading page then behaves like the rest, so the phone's own
+     toolbar doesn't pop in and push the bottom bar up */
+  .app-main { box-sizing: border-box; min-height: calc(100svh - 62px); }
+}
+@supports not (height: 100svh) {
+  @media (max-width: 768px) { .app-main { min-height: calc(100vh - 62px); } }
 }
