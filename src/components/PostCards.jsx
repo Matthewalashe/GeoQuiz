@@ -218,7 +218,7 @@ export default function PostCards() {
             : <img key={q.image} src={img(q.image, 960)} alt="A place in Nigeria" className={loaded ? 'ready' : ''} draggable={false}
                 onLoad={() => setLoaded(true)} onError={() => { setBroken(true); setLoaded(true) }} />}
           <span className="gk-photo-tag">{tag}</span>
-          {q.credit?.author && <small className="gk-photo-credit">Photo: {q.credit.author} · {q.credit.license}</small>}
+          {q.credit?.author && <small className="gk-photo-credit">Photo: {q.credit.author}{q.credit.license ? ` · ${q.credit.license}` : ''}</small>}
         </div>
         <div className="gk-question"><h2>{q.question}</h2></div>
         <AnswerOptions options={opts} correct={right} picked={picked} revealed={phase === 'answered'} onPick={answer} />

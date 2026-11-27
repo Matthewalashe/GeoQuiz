@@ -22,7 +22,8 @@ function wrapLines(g, text, maxW) {
   return lines
 }
 
-export const creditLine = (credit) => credit ? `Photo: ${credit.author} · ${credit.license || 'see source'} · Wikimedia Commons` : ''
+// Commons photos carry their licence; others (venue, press or Maps photos) just name the photographer
+export const creditLine = (credit) => credit ? (/wikimedia\.org/.test(credit.source || '') ? `Photo: ${credit.author} · ${credit.license || 'see source'} · Wikimedia Commons` : `Photo: ${credit.author}`) : ''
 
 export async function composePostcard(card, { collectedOn } = {}) {
   const W = 1600, H = 1120, pad = 56
