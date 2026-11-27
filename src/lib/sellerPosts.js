@@ -119,8 +119,9 @@ export async function createPost({ listingId = null, userId, body, imageUrl = nu
     user_id: userId,
     type: 'update',
     body: text,
-    image_url: photos[0] || null, // the first photo, for older app versions
-    ...(photos.length > 1 ? { images: photos } : {}),
+    // the first photo, for older app versions and link previews (never a video)
+    image_url: photos.find((u) => !isVideoUrl(u)) || null,
+    ...(photos.length > 1 || photos.some(isVideoUrl) ? { images: photos } : {}),
     // each photo's width and height, so the feed keeps its space before it loads (like X)
     ...(imageMeta?.some(Boolean) ? { image_meta: photos.map((_, i) => imageMeta[i] || null) } : {}),
     // the table expects an expiry; updates stay up
@@ -198,6 +199,51 @@ export async function uploadPostImage(userId, file) {
   let { error } = await put()
   if (error && staleSession(error) && await refreshed()) ({ error } = await put())
   if (error) throw new Error(uploadError(error))
+  return supabase.storage.from('media').getPublicUrl(path).data?.publicUrl
+}
+
+/* ─── Videos (Wanda's own account only, for now; the database refuses them from anyone else) ─── */
+
+const VIDEO_EXT = /\.(mp4|m4v|mov|webm)$/i
+export const MAX_VIDEO_MB = 50
+/** A video in an update, by its address. */
+export const isVideoUrl = (u) => /\.(mp4|m4v|mov|webm)(\?|#|$)/i.test(String(u || ''))
+/** A picked file that's a video (Drive and some pickers leave the type blank, so the name counts too). */
+export const isVideoFile = (f) => /^video\//.test(f?.type || '') || VIDEO_EXT.test(f?.name || '')
+/** Only Wanda's admin account can post videos for now. */
+export const canPostVideo = (profile) => profile?.role === 'admin'
+
+/** Check a video before posting. Resolves an error message, or null when it's fine. */
+export function checkPostVideo(file) {
+  if (!isVideoFile(file)) return 'Choose a video (MP4, MOV or WebM).'
+  if (file.size > MAX_VIDEO_MB * 1024 * 1024) return `That video is over ${MAX_VIDEO_MB}MB. Trim it or export it smaller.`
+  return null
+}
+
+/** A video's width and height, read from the file. */
+export function videoSize(file) {
+  return new Promise((resolve) => {
+    const v = document.createElement('video')
+    const url = URL.createObjectURL(file)
+    const done = (r) => { URL.revokeObjectURL(url); resolve(r) }
+    v.preload = 'metadata'; v.muted = true
+    v.onloadedmetadata = () => done(v.videoWidth && v.videoHeight ? { w: v.videoWidth, h: v.videoHeight } : null)
+    v.onerror = () => done(null)
+    setTimeout(() => done(null), 8000)
+    v.src = url
+  })
+}
+
+/** Upload a video for an update as it is (no re-encoding); resolves its public URL. */
+export async function uploadPostVideo(userId, file) {
+  if (!supabase || !userId || !file) throw new Error('Sign in to add a video.')
+  const ext = ((file.name || '').match(VIDEO_EXT)?.[1] || (file.type.split('/')[1] || 'mp4')).toLowerCase().replace('quicktime', 'mov')
+  const type = file.type || (ext === 'mov' ? 'video/quicktime' : ext === 'webm' ? 'video/webm' : 'video/mp4')
+  const path = `posts/${userId}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`
+  const put = () => supabase.storage.from('media').upload(path, file, { cacheControl: '31536000', upsert: false, contentType: type })
+  let { error } = await put()
+  if (error && staleSession(error) && await refreshed()) ({ error } = await put())
+  if (error) throw new Error(/mime|type/i.test(error.message || '') ? 'Videos can’t be stored yet. Run the latest update SQL, then try again.' : uploadError(error))
   return supabase.storage.from('media').getPublicUrl(path).data?.publicUrl
 }
 

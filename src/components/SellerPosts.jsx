@@ -3,10 +3,12 @@ import { Link, useNavigate } from 'react-router-dom'
 import {
   DeleteRegular, ImageRegular, SendFilled, DismissRegular, ShareRegular, ArrowDownloadRegular, CopyRegular,
   HeartRegular, HeartFilled, ChatRegular, MoreHorizontalRegular, LinkRegular, CheckmarkStarburstFilled, ArrowClockwiseRegular, ComposeRegular, EditRegular, StickerRegular,
-  CameraRegular, GifRegular, PollRegular, AddRegular, CheckmarkCircleFilled, ChevronLeftRegular, ChevronRightRegular,
+  CameraRegular, GifRegular, PollRegular, AddRegular, CheckmarkCircleFilled, ChevronLeftRegular, ChevronRightRegular, FolderOpenRegular,
+  Speaker2Regular, SpeakerMuteRegular,
 } from '@fluentui/react-icons'
 import { shareLink, copyText, toast } from '../lib/share.js'
-import { getFeed, getLikedIds, createPost, deletePost, uploadPostImage, checkPostImage, timeAgo, postUrl, postPhotos, MAX_PHOTOS, createPoll, votePoll, POLL_CHOICE_MAX } from '../lib/sellerPosts.js'
+import { getFeed, getLikedIds, createPost, deletePost, uploadPostImage, checkPostImage, timeAgo, postUrl, postPhotos, MAX_PHOTOS, createPoll, votePoll, POLL_CHOICE_MAX,
+  isVideoUrl, isVideoFile, canPostVideo, checkPostVideo, uploadPostVideo, videoSize } from '../lib/sellerPosts.js'
 import { toggleLike, getComments, addComment, deleteComment, getLikedCommentIds, toggleCommentLike } from '../lib/reactions.js'
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { RichText, MentionSuggest } from './Mentions.jsx'
@@ -174,6 +176,7 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
     return () => window.removeEventListener('keydown', onKey)
   }, [sheet, onClose])
 
+  const canVideo = canPostVideo(profile)
   async function pick(list) {
     const files = [...(list || [])]
     if (!files.length) return
@@ -182,6 +185,13 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
     const ok = []
     let problem = files.length > room ? `Up to ${MAX_PHOTOS} photos per update. The first ${room} were added.` : null
     for (const f of files.slice(0, room)) {
+      if (isVideoFile(f)) {
+        // videos are Wanda's own account only, for now
+        const p = canVideo ? checkPostVideo(f) : 'Only photos can be added to an update.'
+        if (p) problem = p
+        else ok.push({ file: f, url: URL.createObjectURL(f), video: true })
+        continue
+      }
       const p = await checkPostImage(f)
       if (p) problem = p
       else ok.push({ file: f, url: URL.createObjectURL(f) })
@@ -217,8 +227,8 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
       if (gif) { images = [gif.url]; imageMeta = [gif.w && gif.h ? { w: gif.w, h: gif.h } : null] }
       else {
         ;[images, imageMeta] = await Promise.all([
-          Promise.all(photos.map((p) => uploadPostImage(me, p.file))),
-          Promise.all(photos.map((p) => imageSize(p.file))),
+          Promise.all(photos.map((p) => (p.video ? uploadPostVideo(me, p.file) : uploadPostImage(me, p.file)))),
+          Promise.all(photos.map((p) => (p.video ? videoSize(p.file) : imageSize(p.file)))),
         ])
       }
       const row = await createPost({ listingId: shopId || null, userId: me, body, images, imageMeta })
@@ -323,10 +333,10 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
         <div className={`up-compose-photos ${photos.length > 1 ? 'strip' : 'n1'}`} aria-label={photos.length > 1 ? `${photos.length} of ${MAX_PHOTOS} photos, posted as a carousel in this order` : undefined}>
           {photos.map((p, i) => (
             <div key={p.url} className="up-compose-photo">
-              <img src={p.url} alt={`Photo ${i + 1}`} />
+              {p.video ? <video src={p.url} muted playsInline preload="metadata" aria-label={`Video ${i + 1}`} /> : <img src={p.url} alt={`Photo ${i + 1}`} />}
               {photos.length > 1 && <span className="up-compose-num" aria-hidden="true">{i + 1}</span>}
               <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => unpick(i)}><DismissRegular /></button>
-              <button type="button" className="up-photo-edit" aria-label={`Edit photo ${i + 1}`} onClick={() => retouch(i)}><EditRegular /></button>
+              {!p.video && <button type="button" className="up-photo-edit" aria-label={`Edit photo ${i + 1}`} onClick={() => retouch(i)}><EditRegular /></button>}
             </div>
           ))}
         </div>
@@ -349,7 +359,14 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
         <label className={`up-tool ${photos.length >= MAX_PHOTOS || gif || poll ? 'off' : ''}`} aria-label={photos.length ? `Add photos (${photos.length} of ${MAX_PHOTOS})` : 'Add photos'} title="Photos">
           <ImageRegular />
           {/* accept lists types as well as image/*: some installed (PWA) pickers on Android hide gallery apps for image/* alone */}
-          <input type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.heic" multiple hidden disabled={photos.length >= MAX_PHOTOS || !!gif || !!poll}
+          <input type="file" accept={`image/*,.jpg,.jpeg,.png,.webp,.gif,.heic${canVideo ? ',video/*,.mp4,.mov,.webm' : ''}`} multiple hidden disabled={photos.length >= MAX_PHOTOS || !!gif || !!poll}
+            onChange={(e) => { const fs = [...(e.target.files || [])]; e.target.value = ''; pick(fs) }} />
+        </label>
+        {/* only file types, no image/*: phones then open the full file chooser (Google Drive, Google Photos,
+            iCloud Drive, OneDrive, Dropbox, Files) instead of just the gallery */}
+        <label className={`up-tool ${photos.length >= MAX_PHOTOS || gif || poll ? 'off' : ''}`} aria-label="Add from Drive or files" title="Drive and files">
+          <FolderOpenRegular />
+          <input type="file" accept={`.jpg,.jpeg,.png,.webp,.gif${canVideo ? ',.mp4,.mov,.m4v,.webm' : ''}`} multiple hidden disabled={photos.length >= MAX_PHOTOS || !!gif || !!poll}
             onChange={(e) => { const fs = [...(e.target.files || [])]; e.target.value = ''; pick(fs) }} />
         </label>
         <label className={`up-tool up-cam ${photos.length >= MAX_PHOTOS || gif || poll ? 'off' : ''}`} aria-label="Take a photo" title="Camera">
@@ -541,6 +558,39 @@ function Comments({ post, me, onCount, onNeedSignIn, autoFocus }) {
 const fitRatio = (w, h) => (w && h ? Math.min(2, Math.max(4 / 5, w / h)) : null)
 
 /**
+ * A video in an update, the Instagram way: plays muted on a loop while most of it is on screen,
+ * pauses when it scrolls away; tap it (or the speaker) for sound.
+ */
+function PostVideo({ src, label, onMeasure }) {
+  const ref = useRef(null)
+  const [muted, setMuted] = useState(true)
+  useEffect(() => {
+    const v = ref.current
+    if (!v || typeof IntersectionObserver === 'undefined') return undefined
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && e.intersectionRatio >= 0.6) v.play().catch(() => {})
+      else v.pause()
+    }, { threshold: [0, 0.6, 1] })
+    io.observe(v)
+    return () => io.disconnect()
+  }, [])
+  const toggle = (e) => {
+    e.stopPropagation()
+    const v = ref.current; if (!v) return
+    v.muted = !v.muted; setMuted(v.muted)
+    if (v.paused) v.play().catch(() => {})
+  }
+  return (
+    <div className="up-video" onClick={toggle} role="button" tabIndex={0} aria-label={`${label}. Tap for sound`} onKeyDown={(e) => e.key === 'Enter' && toggle(e)}>
+      {/* #t=0.1 shows the first frame before it plays (iPhones show black otherwise) */}
+      <video ref={ref} src={`${src}#t=0.1`} muted loop playsInline preload="metadata"
+        onLoadedMetadata={onMeasure ? (e) => onMeasure(fitRatio(e.currentTarget.videoWidth, e.currentTarget.videoHeight)) : undefined} />
+      <span className="up-video-sound" aria-hidden="true">{muted ? <SpeakerMuteRegular /> : <Speaker2Regular />}</span>
+    </div>
+  )
+}
+
+/**
  * Two to ten photos as one swipeable series, like an Instagram carousel: every slide takes the
  * first photo's shape (4:5 to 2:1), with a 2/5 counter, dots, and arrows on computers.
  * Tap opens a photo full screen; double tap likes.
@@ -563,11 +613,17 @@ function PhotoCarousel({ pics, ratio, eager, onMeasure, onTap, onOpen, burst }) 
         <div ref={track} className="up-car-track" onScroll={onScroll} role="group" aria-roledescription="carousel" aria-label={`${n} photos`} tabIndex={-1}
           onKeyDown={(e) => { if (e.key === 'ArrowRight') { e.preventDefault(); go(at + 1) } if (e.key === 'ArrowLeft') { e.preventDefault(); go(at - 1) } }}>
           {pics.map((src, i) => (
+            isVideoUrl(src) ? (
+              <div key={`${src}-${i}`} className="up-car-slide" aria-roledescription="slide">
+                <PostVideo src={src} label={`Video ${i + 1} of ${n}`} onMeasure={i === 0 ? onMeasure : null} />
+              </div>
+            ) : (
             <div key={`${src}-${i}`} className="up-car-slide" onClick={(e) => onTap(i, e.timeStamp)} role="button" tabIndex={0}
               aria-roledescription="slide" aria-label={`Photo ${i + 1} of ${n}. Tap to open, double tap to like`} onKeyDown={(e) => e.key === 'Enter' && onOpen(i)}>
               <img src={img(src, 960)} alt={`Photo ${i + 1} of ${n}`} loading={eager && i === 0 ? 'eager' : 'lazy'} decoding="async" draggable="false"
                 onLoad={i === 0 && onMeasure ? (e) => onMeasure(fitRatio(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)) : undefined} />
             </div>
+            )
           ))}
         </div>
         <span className="up-car-count" aria-live="polite">{at + 1}/{n}</span>
@@ -650,6 +706,7 @@ export function PostCard({ post, me, liked: likedAtStart = false, detail = false
   const [viewer, setViewer] = useState(null) // index of the photo open full screen
   const [burst, setBurst] = useState(0)
   const pics = postPhotos(post)
+  const stills = pics.filter((src) => !isVideoUrl(src)) // the full-screen viewer shows photos only
   // a single photo keeps its own shape, like X: from the size saved at upload, else measured on load
   const [measured, setMeasured] = useState(null)
   const saved = post.image_meta?.[0]
@@ -730,7 +787,9 @@ export function PostCard({ post, me, liked: likedAtStart = false, detail = false
       )}
       {pics.length === 1 && (
         <div className={`up-photos n${pics.length}`} style={pics.length === 1 && ratio ? { aspectRatio: String(ratio) } : undefined}>
-          {pics.map((src, i) => (
+          {pics.map((src, i) => isVideoUrl(src) ? (
+            <div key={src} className="up-photo"><PostVideo src={src} label="Video" onMeasure={saved ? null : setMeasured} /></div>
+          ) : (
             <div key={src} className="up-photo" onClick={(e) => tapPhoto(i, e.timeStamp)} role="button" tabIndex={0} aria-label={`Open photo ${i + 1}, double tap to like`}
               onKeyDown={(e) => e.key === 'Enter' && setViewer(i)}>
               <img src={img(src, pics.length > 1 ? 640 : 960)} alt={pics.length > 1 ? `Photo ${i + 1} of ${pics.length}` : 'Photo'} loading={detail ? 'eager' : 'lazy'} decoding="async"
@@ -758,11 +817,11 @@ export function PostCard({ post, me, liked: likedAtStart = false, detail = false
           { label: 'Share', icon: <ShareRegular />, run: share },
           { label: 'Copy link', icon: <LinkRegular />, run: () => copyText(postUrl(post.id), 'Link copied') },
           post.body && { label: 'Copy text', icon: <CopyRegular />, run: () => copyText(post.body, 'Text copied') },
-          pics.length > 0 && { label: pics.length > 1 ? 'Save photos' : 'Save photo', icon: <ArrowDownloadRegular />, run: () => pics.forEach((src, i) => savePhoto(src, pics.length > 1 ? `${post.id}-${i + 1}` : post.id)) },
+          stills.length > 0 && { label: stills.length > 1 ? 'Save photos' : 'Save photo', icon: <ArrowDownloadRegular />, run: () => stills.forEach((src, i) => savePhoto(src, stills.length > 1 ? `${post.id}-${i + 1}` : post.id)) },
           mine && { label: 'Delete update', icon: <DeleteRegular />, danger: true, run: remove },
         ]} />
       )}
-      {viewer !== null && <FullscreenViewer images={pics.map((src) => img(src, 1600))} startIndex={viewer} onClose={() => setViewer(null)} />}
+      {viewer !== null && <FullscreenViewer images={stills.map((src) => img(src, 1600))} startIndex={Math.max(0, stills.indexOf(pics[viewer]))} onClose={() => setViewer(null)} />}
     </article>
   )
 }
