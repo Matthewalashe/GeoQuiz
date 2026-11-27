@@ -1,3 +1,4 @@
+import { addressState, stateOf } from '../lib/states.js'
 import { useParams, useNavigate, Link, Navigate } from 'react-router-dom'
 import { goBack } from '../lib/nav.js'
 import { shareLink } from '../lib/share.js'
@@ -118,10 +119,10 @@ export default function ListingDetail() {
 
   const photos = Array.isArray(listing.photos) ? listing.photos.filter(Boolean) : []
   const similar = listings.filter((l) => l.category === listing.category && l.id !== listing.id).slice(0, 4)
-  const quiz = QUIZ[listing.category]
+  const quiz = stateOf(listing) === 'Lagos' ? QUIZ[listing.category] : null // the quizzes are about Lagos
   const mapsUrl = listing.lat && listing.lng
     ? `https://www.google.com/maps/dir/?api=1&destination=${listing.lat},${listing.lng}`
-    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([listing.name, listing.address, listing.area, 'Lagos'].filter(Boolean).join(' '))}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([listing.name, listing.address, listing.area, addressState(listing)].filter(Boolean).join(' '))}`
   const price = listing.price_min
     ? `From ${naira(listing.price_min)}${listing.price_max ? ` – ${naira(listing.price_max)}` : ''}`
     : listing.price_min === 0 ? 'Free entry' : null
@@ -180,7 +181,7 @@ export default function ListingDetail() {
           {listing.description && <PlaceDescription text={listing.description} />}
 
           <div className="pl-info">
-            {(listing.address || listing.area) && <InfoRow icon={<LocationRegular />} copy={[listing.address, listing.area, 'Lagos'].filter(Boolean).join(', ')}>{[listing.address, listing.area].filter(Boolean).join(', ')}, Lagos</InfoRow>}
+            {(listing.address || listing.area) && <InfoRow icon={<LocationRegular />} copy={[listing.address, listing.area, addressState(listing)].filter(Boolean).join(', ')}>{[listing.address, listing.area].filter(Boolean).join(', ')}, {addressState(listing)}</InfoRow>}
             {listing.hours && <InfoRow icon={<ClockRegular />} sub={listing.hours}><OpenNow hours={listing.hours} />{!openStatus(listing.hours) && listing.hours}</InfoRow>}
             {listing.phone && <InfoRow icon={<CallRegular />} href={`tel:${listing.phone}`} copy={listing.phone}>{listing.phone}</InfoRow>}
             {listing.website && <InfoRow icon={<GlobeRegular />} href={listing.website}>{listing.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}</InfoRow>}

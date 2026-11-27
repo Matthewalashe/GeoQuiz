@@ -17,6 +17,17 @@
 }
 .xp-icon.on { background: var(--text); color: var(--bg); border-color: var(--text); }
 
+/* the state picker: quiet text tabs (not more pills) with a gold underline on the one you're in */
+.xp-states { display: flex; gap: 22px; overflow-x: auto; scrollbar-width: none; margin: 10px -16px 2px; padding: 0 16px; border-bottom: 1px solid var(--border); }
+.xp-states::-webkit-scrollbar { display: none; }
+.xp-states button {
+  flex: none; display: inline-flex; align-items: baseline; gap: 6px; padding: 10px 0 9px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  background: none; color: var(--text-secondary); font: inherit; font-size: 0.95rem; font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+.xp-states button small { font-size: 0.75rem; font-weight: 500; color: var(--text-tertiary, var(--text-secondary)); }
+.xp-states button.on { color: var(--text); font-weight: 700; border-bottom-color: #F5C518; }
+.xp-states button:focus-visible { outline: 2px solid #F5C518; outline-offset: 2px; border-radius: 4px; }
+
 .xp-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 6px 0 4px; margin: 0 -16px; padding-left: 16px; padding-right: 16px; }
 .xp-chips::-webkit-scrollbar { display: none; }
 .xp-chips button, .xp-chip-link {

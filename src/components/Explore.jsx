@@ -8,6 +8,7 @@ import {
 } from '@fluentui/react-icons'
 import { areaPoint, areaName } from '../lib/areas.js'
 import { loadPlaces, haversineKm } from '../lib/places.js'
+import { STATES, stateInfo } from '../lib/states.js'
 import { img } from '../lib/imageOptimizer.js'
 import { trackFeature } from '../lib/analytics.js'
 import TransitLayers from './TransitLayers.jsx'
@@ -16,7 +17,10 @@ import { EmptyState } from './ui/index.jsx'
 import PlaceTile from './PlaceTile.jsx'
 import './explore.css'
 
-const LAGOS_CENTER = [6.52, 3.4]
+const NIGERIA_CENTER = [8.6, 7.4]
+// the state picked last time, so Abuja people land on Abuja
+const STATE_KEY = 'wanda.explore.state'
+const savedState = () => { try { return localStorage.getItem(STATE_KEY) || '' } catch { return '' } }
 
 // what people look for (see lib/categories.js: a listing can be in several)
 const ICONS = {
@@ -53,6 +57,8 @@ export default function Explore() {
   const [locError, setLocError] = useState(null)
   const [radius, setRadius] = useState(null) // km chosen by the person; null = the neighbourhood (5 km, wider if needed)
   const [shown, setShown] = useState(PAGE)
+  // '' is all of Nigeria; otherwise a state id from lib/states.js (?state=fct works too)
+  const [state, setState] = useState(() => stateInfo(params.get('state'))?.id || stateInfo(savedState())?.id || '')
 
   useEffect(() => {
     let live = true
@@ -67,6 +73,20 @@ export default function Explore() {
     trackFeature('explore.filter', { group: id })
     setParams((p) => { const n = new URLSearchParams(p); if (id === 'all') n.delete('category'); else n.set('category', id); return n }, { replace: true })
   }
+
+  function pickState(id) {
+    setState(id); setShown(PAGE)
+    try { if (id) localStorage.setItem(STATE_KEY, id); else localStorage.removeItem(STATE_KEY) } catch { /* private mode */ }
+    trackFeature('explore.state', { state: id || 'all' })
+    setParams((p) => { const n = new URLSearchParams(p); if (id) n.set('state', id.toLowerCase()); else n.delete('state'); return n }, { replace: true })
+  }
+
+  // how many places each state has; a state shows in the picker once it has any
+  const stateCounts = useMemo(() => {
+    const c = {}
+    for (const l of listings || []) c[l.state] = (c[l.state] || 0) + 1
+    return c
+  }, [listings])
 
   function toggleNearMe() {
     setShown(PAGE); setRadius(null)
@@ -96,7 +116,7 @@ export default function Explore() {
     const LOGO = /logo|\/images\/places\/(genesis-cinemas|ebonylife-cinemas|filmhouse-cinemas|21st-century|cchub|silverbird-cinemas)\.jpg/i
     const used = new Set()
     return CATEGORY_GROUPS.filter((g) => !['brands', 'facilities', 'services', 'artisans'].includes(g.id))
-      .map((g) => ({ g, inIt: (listings || []).filter((l) => l.groups?.includes(g.id)) }))
+      .map((g) => ({ g, inIt: (listings || []).filter((l) => l.groups?.includes(g.id) && (!state || l.state === state)) }))
       .sort((a, b) => b.inIt.length - a.inIt.length)
       .map(({ g, inIt }) => {
         // a different picture on every tile
@@ -104,10 +124,12 @@ export default function Explore() {
         if (pic) used.add(pic.photos[0])
         return { id: g.id, label: g.label, count: inIt.length, photo: pic?.photos[0] }
       }).filter((t) => t.photo && t.count > 0)
-  }, [listings])
+  }, [listings, state])
 
   const { filtered, near } = useMemo(() => {
     let results = listings || []
+    // near me looks around you wherever you are, so it ignores the state picker
+    if (state && !(nearMe && userLoc)) results = results.filter((l) => l.state === state)
     if (group === 'deals') results = results.filter((l) => l.deal)
     else if (group !== 'all') results = results.filter((l) => l.groups.includes(group))
     if (search.trim()) results = results.filter((l) => matches(l.search, search, l.groups))
@@ -128,25 +150,36 @@ export default function Explore() {
     for (const l of withDist.slice(0, 8)) { const a = areaName(l.area); if (a) counts[a] = (counts[a] || 0) + 1 }
     const hood = withDist[0]?.dist <= 10 ? Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] : null
     return { filtered: inside, near: { km, auto, widened: auto && km > 5, hood, total: withDist.length, closest: withDist[0]?.dist ?? null } }
-  }, [listings, search, group, nearMe, userLoc, radius])
+  }, [listings, search, group, nearMe, userLoc, radius, state])
   const page = view === 'list' ? filtered.slice(0, shown) : filtered
 
   return (
     <section className="xp">
-      <h1 className="sr-only">Things to do in Lagos</h1>
+      <h1 className="sr-only">{state ? `Things to do in ${stateInfo(state).label}` : 'Things to do in Nigeria'}</h1>
       <div className="xp-bar">
         <label className="xp-search">
           <SearchRegular />
           <input type="search" placeholder="Search places, food, shops…" value={search} onChange={(e) => { setSearch(e.target.value); setShown(PAGE) }} aria-label="Search places" />
           {search && <button className="xp-clear" onClick={() => setSearch('')} aria-label="Clear search"><DismissRegular /></button>}
         </label>
-        <button className={`xp-icon ${nearMe ? 'on' : ''}`} onClick={toggleNearMe} disabled={locating} aria-pressed={nearMe} title={nearMe ? 'Show all of Lagos' : 'Show places near me'} aria-label={nearMe ? 'Show all of Lagos' : 'Show places near me'}>
+        <button className={`xp-icon ${nearMe ? 'on' : ''}`} onClick={toggleNearMe} disabled={locating} aria-pressed={nearMe} title={nearMe ? 'Show every place' : 'Show places near me'} aria-label={nearMe ? 'Show every place' : 'Show places near me'}>
           <MyLocationRegular />
         </button>
         <button className="xp-icon" onClick={() => setView((v) => (v === 'list' ? 'map' : 'list'))} title={view === 'list' ? 'Map view' : 'Grid view'} aria-label={view === 'list' ? 'Show map' : 'Show grid'}>
           {view === 'list' ? <MapRegular /> : <GridRegular />}
         </button>
       </div>
+
+      {!nearMe && (
+        <div className="xp-states" role="group" aria-label="State">
+          <button type="button" aria-pressed={!state} className={!state ? 'on' : ''} onClick={() => pickState('')}>All Nigeria</button>
+          {STATES.filter((st) => stateCounts[st.id] || state === st.id).map((st) => (
+            <button key={st.id} type="button" aria-pressed={state === st.id} className={state === st.id ? 'on' : ''} onClick={() => pickState(st.id)}>
+              {st.label}{listings && <small>{stateCounts[st.id] || 0}</small>}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="xp-chips" role="group" aria-label="Categories">
         {GROUPS.map((g, i) => [
@@ -200,13 +233,13 @@ export default function Explore() {
 
           {view === 'map' && (
             <div className="xp-map">
-              <div className="xp-map-toggles">
+              {(!state || state === 'Lagos') && <div className="xp-map-toggles">
                 <button className={showBRT ? 'on' : ''} onClick={() => setShowBRT((v) => !v)}><VehicleBusRegular /> BRT</button>
                 <button className={showRail ? 'on' : ''} onClick={() => setShowRail((v) => !v)}><VehicleSubwayRegular /> Rail</button>
-              </div>
-              <MapContainer center={LAGOS_CENTER} zoom={11} style={{ width: '100%', height: '100%' }} attributionControl={false}>
+              </div>}
+              <MapContainer key={state || 'all'} center={stateInfo(state)?.center || NIGERIA_CENTER} zoom={stateInfo(state)?.zoom || 6} style={{ width: '100%', height: '100%' }} attributionControl={false}>
                 <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />
-                <TransitLayers showBRT={showBRT} showRail={showRail} />
+                {(!state || state === 'Lagos') && <TransitLayers showBRT={showBRT} showRail={showRail} />}
                 {page.filter((l) => Number.isFinite(l.lat) && Number.isFinite(l.lng)).map((l) => (
                   <CircleMarker key={l.id} center={[l.lat, l.lng]} radius={7} pathOptions={{ color: '#fff', weight: 2, fillColor: l.isBusiness ? '#D9A900' : '#0F1419', fillOpacity: 1 }}>
                     <Tooltip direction="top" offset={[0, -6]}><strong>{l.name}</strong><br />{l.subcategory}{l.rating ? ` · ★ ${l.rating}` : ''}</Tooltip>
@@ -255,7 +288,7 @@ export default function Explore() {
               <EmptyState icon={<MyLocationRegular />} title="Nothing on Wanda this close yet"
                 action={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
                   {near.km < 25 && <button className="ui-btn ui-btn--primary" onClick={() => setRadius(25)}>Look within 25 km</button>}
-                  <button className="ui-btn" onClick={toggleNearMe}>Show all of Lagos</button>
+                  <button className="ui-btn" onClick={toggleNearMe}>Show every place</button>
                 </div>}>
                 {near.closest != null ? `The closest place is ${formatDist(near.closest)} away.` : 'We couldn’t place any listings near you.'} More places join every week.
               </EmptyState>

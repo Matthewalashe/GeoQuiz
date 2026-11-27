@@ -7,6 +7,7 @@ import { parseStringArray } from './cms.js'
 import { isLive, isVerified, isBoosted, dealActive } from './plans.js'
 import { dailyShuffle } from './daily.js'
 import { groupsOf, searchText } from './categories.js'
+import { stateOf, stateInfo } from './states.js'
 
 export function haversineKm(lat1, lng1, lat2, lng2) {
   const R = 6371
@@ -52,7 +53,9 @@ export async function loadPlaces() {
   })
   const all = [...places, ...businesses].map((l) => {
     const groups = groupsOf(l)
-    return { ...l, groups, search: searchText(l), boosted: isBoosted(l), verified: isVerified(l), deal: dealActive(l) ? l.deal : null }
+    const state = stateOf(l)
+    // the state's name is searchable too ("abuja", "taraba")
+    return { ...l, state, groups, search: `${searchText(l)} ${state.toLowerCase()} ${stateInfo(state)?.label.toLowerCase() || ''}`, boosted: isBoosted(l), verified: isVerified(l), deal: dealActive(l) ? l.deal : null }
   })
   // boosted shops first (a fresh order each day, so each gets the top spot), then verified ones,
   // then places with a photo (most imported places have none yet); otherwise the order stays as loaded

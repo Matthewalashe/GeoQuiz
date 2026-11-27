@@ -1,3 +1,4 @@
+import { addressState } from '../lib/states.js'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MapContainer, TileLayer, CircleMarker, Tooltip } from 'react-leaflet'
@@ -27,7 +28,7 @@ const KINDS = [
 const fmt = (km) => (km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(km < 10 ? 1 : 0)} km`)
 const directions = (l) => (Number.isFinite(l.lat) && Number.isFinite(l.lng)
   ? `https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}`
-  : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([l.name, l.address || l.area, 'Lagos'].filter(Boolean).join(', '))}`)
+  : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([l.name, l.address || l.area, addressState(l)].filter(Boolean).join(', '))}`)
 
 /** One place: photo, what and where, how far, directions, and check in when you're there. */
 function Place({ l, onCheckIn, checked }) {
