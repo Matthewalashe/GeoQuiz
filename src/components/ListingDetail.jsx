@@ -238,9 +238,9 @@ export default function ListingDetail() {
           <PlaceReviews place={listing} />
 
           {/* plan a trip here: dates, how many, the costs split across the group and paid bit by bit */}
-          <Link to={`/trips/new?place=${listing.id}`} className="tr-cta" onClick={() => trackFeature('trip.cta', { id })}>
+          <Link to={`/getaways/plan?place=${listing.id}`} className="tr-cta" onClick={() => trackFeature('trip.cta', { id })}>
             <span className="tr-cta-ico" aria-hidden="true"><CalendarRegular /></span>
-            <span><b>Plan a trip here</b><small>Pick dates and how many are coming. Wanda works out each person’s share, and everyone pays towards it bit by bit.</small></span>
+            <span><b>Plan a getaway here</b><small>A family trip, friends, a couple’s escape, just you or a private tour. Wanda works out the cost and each person’s share, paid bit by bit.</small></span>
             <ChevronRightRegular />
           </Link>
 

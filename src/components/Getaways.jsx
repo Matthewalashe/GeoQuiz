@@ -2,9 +2,14 @@
  * /getaways (and the Getaways tab on Events): festivals, countdowns, seasons and weekly shows at
  * places across Nigeria, with when they next happen, so people can plan a trip around them.
  */
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarRegular } from '@fluentui/react-icons'
 import { allGetaways, untilLabel, rangeLabel } from '../lib/getaways.js'
+import { KINDS, kindOf, myTrips } from '../lib/trips.js'
+import { supabase } from '../lib/supabase.js'
+import { KIND_ICONS } from '../lib/tripIcons.jsx'
+import './trips.css'
 import { img } from '../lib/imageOptimizer.js'
 import './place-extras.css'
 
@@ -29,7 +34,19 @@ function Card({ g }) {
   return to ? <Link to={to} className="gw-card">{body}</Link> : <div className="gw-card">{body}</div>
 }
 
+/** Your own getaways (organised or joined), when signed in. */
+function useMyGetaways() {
+  const [list, setList] = useState([])
+  useEffect(() => {
+    let live = true
+    supabase?.auth.getSession().then(({ data }) => { if (data?.session) myTrips().then((l) => { if (live) setList(Array.isArray(l) ? l : []) }).catch(() => {}) })
+    return () => { live = false }
+  }, [])
+  return list
+}
+
 export default function Getaways({ embedded = false }) {
+  const mine = useMyGetaways().filter((t) => t.status !== 'cancelled' && new Date(t.start_date) >= new Date(new Date().toDateString()))
   const all = allGetaways()
   const dated = all.filter((g) => (g.kind === 'festival' || g.kind === 'countdown') && g.next).sort((a, b) => a.next.date - b.next.date)
   const seasons = all.filter((g) => g.kind === 'season' && g.next).sort((a, b) => a.next.date - b.next.date)
@@ -40,9 +57,33 @@ export default function Getaways({ embedded = false }) {
     <Wrap className={embedded ? '' : 'gw-page'}>
       <div className="gw-hero">
         {embedded ? <h2 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800 }}>Getaways</h2> : <h1>Getaways</h1>}
-        <p>Festivals, countdowns and the best seasons to visit places across Nigeria, with when each one happens next. Plan a trip around them.</p>
+        <p>Plan your own getaway, or pick a festival or season to plan it around. Wanda works out the cost and each person’s share, paid bit by bit.</p>
       </div>
-      {dated.length > 0 && <div className="gw-sec"><h2>Coming up</h2><div className="gw-grid">{dated.map((g) => <Card key={g.id} g={g} />)}</div></div>}
+      {mine.length > 0 && (
+        <div className="gw-sec"><h2>Your getaways</h2>
+          <div className="gw-mine">
+            {mine.map((t) => (
+              <Link key={t.code} to={`/getaway/${t.code}`} className="tr-kind">
+                <span className="tr-kind-ico" aria-hidden="true">{KIND_ICONS[t.kind] || KIND_ICONS.friends}</span>
+                <b>{t.title}</b>
+                <small>{kindOf(t.kind).label} · {new Date(t.start_date).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}{t.is_owner ? ' · You’re organising' : ''}</small>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="gw-sec"><h2>Plan a getaway</h2>
+        <div className="tr-kinds">
+          {KINDS.map((k) => (
+            <Link key={k.id} to={`/getaways/plan?kind=${k.id}`} className="tr-kind">
+              <span className="tr-kind-ico" aria-hidden="true">{KIND_ICONS[k.id]}</span>
+              <b>{k.label}</b>
+              <small>{k.blurb}</small>
+            </Link>
+          ))}
+        </div>
+      </div>
+      {dated.length > 0 && <div className="gw-sec"><h2>Festivals coming up</h2><div className="gw-grid">{dated.map((g) => <Card key={g.id} g={g} />)}</div></div>}
       {seasons.length > 0 && <div className="gw-sec"><h2>Seasons to go</h2><div className="gw-grid">{seasons.map((g) => <Card key={g.id} g={g} />)}</div></div>}
       {weekly.length > 0 && <div className="gw-sec"><h2>Every week</h2><div className="gw-grid">{weekly.map((g) => <Card key={g.id} g={g} />)}</div></div>}
       {occasional.length > 0 && <div className="gw-sec"><h2>From time to time</h2><div className="gw-grid">{occasional.map((g) => <Card key={g.id} g={g} />)}</div></div>}

@@ -1,4 +1,4 @@
-// Trips: a planned visit to a place, with costs split across the group and paid little by little
+// Getaways you plan (stored as trips): a planned visit to a place, with costs split across the group and paid little by little
 // through Wanda's checkout. See supabase/update-2026-11-27-trips.sql and api/event-payments.js.
 import { supabase } from './supabase.js'
 import { openCheckout } from './flutterwave.js'
@@ -16,7 +16,18 @@ export const updateTrip = (code, p) => rpc('update_trip', { p_code: code, p })
 export const joinTrip = (code, seats, name) => rpc('join_trip', { p_code: code, p_seats: seats, p_name: name || null })
 export const leaveTrip = (code) => rpc('leave_trip', { p_code: code })
 export const myTrips = () => rpc('my_trips', {})
-export const tripUrl = (code) => `${window.location.origin}/trip/${code}`
+export const tripUrl = (code) => `${window.location.origin}/getaway/${code}`
+
+// what kind of getaway it is, and the numbers it starts with
+export const KINDS = [
+  { id: 'family', label: 'Family trip', blurb: 'One of you can pay for everyone, bit by bit.', people: 4, mine: 4, title: (p) => `Family getaway${p ? ` to ${p}` : ''}` },
+  { id: 'friends', label: 'With friends', blurb: 'Everyone pays their own share.', people: 6, mine: 1, title: (p) => `Getaway${p ? ` to ${p}` : ''} with the gang` },
+  { id: 'couple', label: 'Couple', blurb: 'Plan it together and save towards it.', people: 2, mine: 2, title: (p) => `Our getaway${p ? ` to ${p}` : ''}` },
+  { id: 'solo', label: 'Just me', blurb: 'Save towards your own trip, bit by bit.', people: 1, mine: 1, title: (p) => `My getaway${p ? ` to ${p}` : ''}` },
+  { id: 'private_tour', label: 'Private tour', blurb: 'Your group with a guide of your own.', people: 4, mine: 1, guide: true, title: (p) => `Private tour${p ? ` of ${p}` : ''}` },
+  { id: 'group_tour', label: 'Group tour', blurb: 'For guides and tour operators: anyone with the link can join.', people: 12, mine: 1, guide: true, title: (p) => `Group tour${p ? ` to ${p}` : ''}` },
+]
+export const kindOf = (id) => KINDS.find((k) => k.id === id) || KINDS[1]
 
 // how each cost is charged
 export const BASES = [

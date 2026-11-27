@@ -5,8 +5,9 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeftRegular, AddRegular, DeleteRegular, CheckmarkCircleFilled, ShareRegular, PeopleRegular, CalendarRegular, WalletRegular } from '@fluentui/react-icons'
+import { KIND_ICONS } from '../lib/tripIcons.jsx'
 import { supabase } from '../lib/supabase.js'
-import { getTrip, createTrip, updateTrip, joinTrip, leaveTrip, tripUrl, BASES, tripLength, lineTotal, totals, defaultItems, defaultNeeds, payTowardsTrip, naira } from '../lib/trips.js'
+import { getTrip, createTrip, updateTrip, joinTrip, leaveTrip, tripUrl, KINDS, kindOf, BASES, tripLength, lineTotal, totals, defaultItems, defaultNeeds, payTowardsTrip, naira } from '../lib/trips.js'
 import { myEventPayout, ticketSales } from '../lib/events.js'
 import { daysUntil } from '../lib/getaways.js'
 import { img } from '../lib/imageOptimizer.js'
@@ -59,7 +60,9 @@ export function TripNew() {
   const [params] = useSearchParams()
   const me = useMe()
   const [place, setPlace] = useState(null)
-  const [form, setForm] = useState({ title: '', start: '', end: '', people: 4, mine: 1, min: 1000, note: '' })
+  const startKind = kindOf(params.get('kind'))
+  const [kind, setKind] = useState(startKind.id)
+  const [form, setForm] = useState({ title: startKind.title(''), start: '', end: '', people: startKind.people, mine: startKind.mine, min: 1000, note: '' })
   const placeId = params.get('place')
   const [items, setItems] = useState(() => (placeId ? null : defaultItems(null, 0)))
   const [busy, setBusy] = useState(false)
@@ -67,8 +70,8 @@ export function TripNew() {
   useEffect(() => {
     if (!placeId || !supabase) return
     supabase.from('cms_listings').select('id, name, area, state, photos, price_min, tags, description').eq('id', placeId).maybeSingle()
-      .then(({ data }) => { setPlace(data || null); setForm((f) => ({ ...f, title: data ? `Trip to ${data.name}` : f.title })); setItems(defaultItems(data, 0)) })
-  }, [placeId])
+      .then(({ data }) => { setPlace(data || null); setForm((f) => ({ ...f, title: kindOf(params.get('kind')).title(data?.name || '') })); setItems(defaultItems(data, 0)) })
+  }, [placeId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const len = tripLength(form.start, form.end)
   // a trip with nights gets a hotel line, added when the dates first make it overnight
@@ -81,7 +84,14 @@ export function TripNew() {
   const people = Math.max(1, Number(form.people) || 1)
   const { total, perPerson } = totals(items || [], people, len)
 
-  if (me === null) return <section className="tr-page"><EmptyState icon={<CalendarRegular />} title="Sign in to plan a trip" action={<Link className="ui-btn ui-btn--primary" to={`/auth?redirect=${encodeURIComponent(`/trips/new${placeId ? `?place=${placeId}` : ''}`)}`}>Sign in</Link>}>Plan the dates, invite your people, and everyone pays towards their share bit by bit.</EmptyState></section>
+  if (me === null) return <section className="tr-page"><EmptyState icon={<CalendarRegular />} title="Sign in to plan a getaway" action={<Link className="ui-btn ui-btn--primary" to={`/auth?redirect=${encodeURIComponent(`/getaways/plan${window.location.search}`)}`}>Sign in</Link>}>Plan the dates, invite your people, and everyone pays towards their share bit by bit.</EmptyState></section>
+
+  // picking a kind sets its usual numbers and name (still editable)
+  function pickKind(id) {
+    const k = kindOf(id)
+    setKind(id)
+    setForm((f) => ({ ...f, people: k.people, mine: k.mine, title: k.title(place?.name || '') }))
+  }
 
   async function save(e) {
     e.preventDefault()
@@ -90,19 +100,19 @@ export function TripNew() {
     setBusy(true)
     try {
       const code = await createTrip({
-        place_id: placeId || null, title: form.title.trim(), start_date: form.start, end_date: form.end || null, people,
+        kind, place_id: placeId || null, title: form.title.trim(), start_date: form.start, end_date: form.end || null, people,
         items: items.map((i) => ({ label: i.label.trim() || 'Cost', basis: i.basis, amount: Math.round(Number(i.amount) || 0) })),
         total, min_payment: Math.max(100, Number(form.min) || 1000), needs: defaultNeeds(place), note: form.note.trim(), my_seats: Math.max(1, Number(form.mine) || 1),
       })
-      trackFeature('trip.create', { place: placeId || null })
-      navigate(`/trip/${code}`, { replace: true })
+      trackFeature('trip.create', { place: placeId || null, kind })
+      navigate(`/getaway/${code}`, { replace: true })
     } catch (err) { toast(err.message) }
     setBusy(false)
   }
 
   return (
     <section className="tr-page">
-      <div className="tr-top"><button type="button" className="tr-icon" aria-label="Back" onClick={() => goBack(navigate, placeId ? `/explore/${placeId}` : '/explore')}><ArrowLeftRegular /></button><h1>Plan a trip</h1></div>
+      <div className="tr-top"><button type="button" className="tr-icon" aria-label="Back" onClick={() => goBack(navigate, placeId ? `/explore/${placeId}` : '/explore')}><ArrowLeftRegular /></button><h1>Plan a getaway</h1></div>
       {place && (
         <div className="tr-place">
           {place.photos?.[0] && <img src={img(place.photos[0], 320)} alt="" />}
@@ -110,14 +120,23 @@ export function TripNew() {
         </div>
       )}
       <form className="tr-form" onSubmit={save}>
-        <label className="tr-field"><span>Name of the trip</span><input value={form.title} maxLength={90} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Easter at Obudu" /></label>
+        <div className="tr-kinds" role="radiogroup" aria-label="What kind of getaway">
+          {KINDS.map((k) => (
+            <button key={k.id} type="button" role="radio" aria-checked={kind === k.id} className={`tr-kind ${kind === k.id ? 'on' : ''}`} onClick={() => pickKind(k.id)}>
+              <span className="tr-kind-ico" aria-hidden="true">{KIND_ICONS[k.id]}</span>
+              <b>{k.label}</b>
+              <small>{k.blurb}</small>
+            </button>
+          ))}
+        </div>
+        <label className="tr-field"><span>Name of the getaway</span><input value={form.title} maxLength={90} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Easter at Obudu" /></label>
         <div className="tr-two">
           <label className="tr-field"><span>From</span><input type="date" min={today()} value={form.start} onChange={(e) => setDates({ ...form, start: e.target.value })} /></label>
           <label className="tr-field"><span>To (optional)</span><input type="date" min={form.start || today()} value={form.end} onChange={(e) => setDates({ ...form, end: e.target.value })} /></label>
         </div>
         <div className="tr-two">
           <label className="tr-field"><span>How many people in all</span><input inputMode="numeric" value={form.people} onChange={(e) => setForm({ ...form, people: e.target.value.replace(/\D/g, '').slice(0, 3) })} /></label>
-          <label className="tr-field"><span>You’re bringing (you included)</span><input inputMode="numeric" value={form.mine} onChange={(e) => setForm({ ...form, mine: e.target.value.replace(/\D/g, '').slice(0, 2) })} /></label>
+          <label className="tr-field"><span>{kind === 'family' ? 'You’re paying for (you included)' : 'You’re bringing (you included)'}</span><input inputMode="numeric" value={form.mine} onChange={(e) => setForm({ ...form, mine: e.target.value.replace(/\D/g, '').slice(0, 2) })} /></label>
         </div>
         <div className="tr-card">
           <div className="tr-card-head"><b>What it will cost</b><small>{len.days} {len.days === 1 ? 'day' : 'days'}{len.nights ? `, ${len.nights} ${len.nights === 1 ? 'night' : 'nights'}` : ''} · {people} {people === 1 ? 'person' : 'people'}</small></div>
@@ -128,7 +147,7 @@ export function TripNew() {
         </div>
         <label className="tr-field"><span>Smallest payment at a time (₦)</span><input inputMode="numeric" value={form.min} onChange={(e) => setForm({ ...form, min: e.target.value.replace(/\D/g, '').slice(0, 7) })} /></label>
         <label className="tr-field"><span>A note for the group (optional)</span><textarea rows={3} maxLength={1000} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="Meeting point, what’s included, who to call…" /></label>
-        <button className="ui-btn ui-btn--primary tr-submit" disabled={busy || !items}>{busy ? 'Saving…' : 'Create the trip'}</button>
+        <button className="ui-btn ui-btn--primary tr-submit" disabled={busy || !items}>{busy ? 'Saving…' : 'Create the getaway'}</button>
       </form>
     </section>
   )
@@ -137,7 +156,7 @@ export function TripNew() {
 function Qr({ value }) {
   const { n, cells } = useMemo(() => qrMatrix(value), [value])
   return (
-    <svg viewBox={`-2 -2 ${n + 4} ${n + 4}`} width="168" height="168" role="img" aria-label="Trip pass QR code">
+    <svg viewBox={`-2 -2 ${n + 4} ${n + 4}`} width="168" height="168" role="img" aria-label="Getaway pass QR code">
       <rect x="-2" y="-2" width={n + 4} height={n + 4} fill="#fff" />
       {cells.map(([x, y]) => <rect key={`${x}-${y}`} x={x} y={y} width="1.02" height="1.02" fill="#0F1419" />)}
     </svg>
@@ -161,7 +180,7 @@ export function TripView() {
   useEffect(() => { if (owner) myEventPayout().then((p) => setPayout(p || null)).catch(() => setPayout(null)) }, [owner])
 
   if (data === undefined) return <section className="tr-page"><div className="tr-card tr-skel" aria-busy="true" /></section>
-  if (!data) return <section className="tr-page"><EmptyState icon={<CalendarRegular />} title="Trip not found" action={<Link className="ui-btn" to="/getaways">See getaways</Link>}>The link may be wrong, or the trip was removed.</EmptyState></section>
+  if (!data) return <section className="tr-page"><EmptyState icon={<CalendarRegular />} title="Getaway not found" action={<Link className="ui-btn" to="/getaways">See getaways</Link>}>The link may be wrong, or the getaway was removed.</EmptyState></section>
 
   const { trip, place, members } = data
   const len = tripLength(trip.start_date, trip.end_date)
@@ -174,7 +193,7 @@ export function TripView() {
   const photo = place?.photos?.[0]
 
   async function join() {
-    if (!me) { navigate(`/auth?redirect=${encodeURIComponent(`/trip/${code}`)}`); return }
+    if (!me) { navigate(`/auth?redirect=${encodeURIComponent(`/getaway/${code}`)}`); return }
     setBusy(true)
     try { await joinTrip(code, Math.max(1, Number(seats) || 1)); trackFeature('trip.join'); toast('You’re in'); await load() } catch (e) { toast(e.message) }
     setBusy(false)
@@ -187,7 +206,7 @@ export function TripView() {
     setBusy(false)
   }
   async function cancelTrip() {
-    if (!window.confirm('Cancel this trip? People who paid will need refunds from you.')) return
+    if (!window.confirm('Cancel this getaway? People who paid will need refunds from you.')) return
     try { await updateTrip(code, { status: 'cancelled' }); await load() } catch (e) { toast(e.message) }
   }
 
@@ -197,14 +216,14 @@ export function TripView() {
         {photo ? <img src={img(photo, 960)} alt="" /> : <span className="tr-hero-blank" />}
         <button type="button" className="tr-icon tr-back" aria-label="Back" onClick={() => goBack(navigate, '/getaways')}><ArrowLeftRegular /></button>
         <div className="tr-hero-text">
-          <small>{trip.status === 'cancelled' ? 'Cancelled' : days > 0 ? `In ${days} ${days === 1 ? 'day' : 'days'}` : days === 0 ? 'Today' : 'Done'}</small>
+          <small>{kindOf(trip.kind).label} · {trip.status === 'cancelled' ? 'Cancelled' : days > 0 ? `In ${days} ${days === 1 ? 'day' : 'days'}` : days === 0 ? 'Today' : 'Done'}</small>
           <h1>{trip.title}</h1>
           <p>{fmtDate(trip.start_date)}{trip.end_date && trip.end_date !== trip.start_date ? ` to ${fmtDate(trip.end_date)}` : ''}{place ? ` · ${place.name}` : ''}</p>
         </div>
       </div>
 
       <div className="tr-actions">
-        <button type="button" className="ui-btn" onClick={() => shareLink({ title: trip.title, text: `Join my trip on Wanda: ${trip.title}`, url: tripUrl(code) })}><ShareRegular /> Invite people</button>
+        <button type="button" className="ui-btn" onClick={() => shareLink({ title: trip.title, text: `Join my getaway on Wanda: ${trip.title}`, url: tripUrl(code) })}><ShareRegular /> Invite people</button>
         {place && <Link className="ui-btn" to={`/explore/${place.id}`}>About the place</Link>}
       </div>
 
@@ -221,29 +240,29 @@ export function TripView() {
                   {[Math.min(trip.min_payment, left), Math.round(left / 2), left].filter((v, i, a) => v > 0 && a.indexOf(v) === i).map((v) => <button key={v} type="button" onClick={() => setAmount(String(v))}>{naira(v)}</button>)}
                 </div>
                 <button type="button" className="ui-btn ui-btn--gold" disabled={busy} onClick={() => pay(amount || Math.min(trip.min_payment, left))}><WalletRegular /> {busy ? 'Opening…' : 'Pay towards my share'}</button>
-                <p className="tr-hint">Pay in bits whenever you like until the trip. The money goes to the organiser through Wanda’s checkout.</p>
+                <p className="tr-hint">Pay in bits whenever you like before you go. The money goes to the organiser through Wanda’s checkout.</p>
               </div>
             ) : <p className="tr-hint">Payments open soon. Your share is saved.</p>
           )}
           {left === 0 && mine.share > 0 && (
             <div className="tr-pass">
               <Qr value={`wanda-trip:${code}:${mine.id}`} />
-              <div><small><CheckmarkCircleFilled /> Paid in full</small><b>Your trip pass</b><p>Show this to the organiser on the day.</p></div>
+              <div><small><CheckmarkCircleFilled /> Paid in full</small><b>Your getaway pass</b><p>Show this to the organiser on the day.</p></div>
             </div>
           )}
-          {mine.paid === 0 && !owner && <button type="button" className="tr-link" onClick={async () => { await leaveTrip(code); load() }}>Leave this trip</button>}
+          {mine.paid === 0 && !owner && <button type="button" className="tr-link" onClick={async () => { await leaveTrip(code); load() }}>Leave this getaway</button>}
         </div>
       ) : trip.status !== 'cancelled' && (
         <div className="tr-card tr-join">
-          <div className="tr-card-head"><b>Join this trip</b><small>{naira(trip.per_person)} a person</small></div>
+          <div className="tr-card-head"><b>Join this getaway</b><small>{naira(trip.per_person)} a person</small></div>
           <label className="tr-field"><span>How many are you bringing (you included)?</span><input inputMode="numeric" value={seats} onChange={(e) => setSeats(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>
-          <p className="tr-paid">Your share: <b>{naira((Math.max(1, Number(seats) || 1)) * trip.per_person)}</b>, paid in bits until the trip.</p>
+          <p className="tr-paid">Your share: <b>{naira((Math.max(1, Number(seats) || 1)) * trip.per_person)}</b>, paid in bits before you go.</p>
           <button type="button" className="ui-btn ui-btn--primary" disabled={busy} onClick={join}>{me ? 'Join' : 'Sign in to join'}</button>
         </div>
       )}
 
       {owner && sales.enabled && payout !== undefined && !payout && (
-        <div className="tr-card"><div className="tr-card-head"><b>Get paid for this trip</b><small>Payments go straight to your bank</small></div>
+        <div className="tr-card"><div className="tr-card-head"><b>Get paid for this getaway</b><small>Payments go straight to your bank</small></div>
           <EventPayoutSetup payout={payout} commission={sales.commission} onConnected={setPayout} />
         </div>
       )}
@@ -277,7 +296,7 @@ export function TripView() {
         </div>
       )}
 
-      {owner && trip.status !== 'cancelled' && <button type="button" className="tr-link tr-danger" onClick={cancelTrip}>Cancel this trip</button>}
+      {owner && trip.status !== 'cancelled' && <button type="button" className="tr-link tr-danger" onClick={cancelTrip}>Cancel this getaway</button>}
     </section>
   )
 }

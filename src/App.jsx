@@ -455,6 +455,8 @@ export default function App() {
             <Route path="/sports/team/:slug" element={<SportTeam />} />
             <Route path="/movies/people/:slug" element={<MoviePerson />} />
             <Route path="/movies/:slug" element={<MovieDetail />} />
+            <Route path="/getaways/plan" element={<><SEO title="Plan a getaway" description="Plan a family trip, a getaway with friends, a couple’s escape, a solo trip or a private tour in Nigeria: dates, how many are coming and the cost, with everyone paying their share bit by bit." noIndex /><TripNew /></>} />
+            <Route path="/getaway/:code" element={<><SEO title="Getaway" description="A getaway planned on Wanda: join, see the plan and pay your share bit by bit." noIndex /><TripView /></>} />
             <Route path="/trips/new" element={<><SEO title="Plan a trip" description="Plan a trip to a place in Nigeria: dates, how many are coming and what it costs, with everyone paying their share bit by bit." noIndex /><TripNew /></>} />
             <Route path="/trip/:code" element={<><SEO title="Trip" description="A trip planned on Wanda: join, see the plan and pay your share bit by bit." noIndex /><TripView /></>} />
             <Route path="/getaways" element={<><SEO title="Getaways" description="Festivals, countdowns and the best seasons to visit places across Nigeria: Osun-Osogbo, Ojude Oba, Calabar Carnival, Felabration and more, with when each happens next." /><Getaways /></>} />

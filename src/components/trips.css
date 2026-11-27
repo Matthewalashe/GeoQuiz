@@ -78,3 +78,12 @@
 .tr-cta span:nth-child(2) { flex: 1; display: grid; gap: 2px; }
 .tr-cta b { font-size: 1rem; }
 .tr-cta small { color: var(--text-secondary); font-size: 0.86rem; line-height: 1.45; }
+
+/* the kind of getaway: a grid of small cards */
+.tr-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 640px) { .tr-kinds { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.tr-kind { display: grid; gap: 4px; align-content: start; text-align: left; padding: 14px; border-radius: 18px; border: 0; background: var(--bg); color: var(--text); font: inherit; cursor: pointer; box-shadow: 0 0 0 1px var(--border), 0 4px 14px rgba(15, 20, 25, 0.04); }
+.tr-kind.on { box-shadow: 0 0 0 2px #F5C518, 0 6px 18px rgba(15, 20, 25, 0.08); }
+.tr-kind-ico { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: #0F1419; color: #F5C518; font-size: 20px; margin-bottom: 4px; }
+.tr-kind b { font-size: 0.95rem; }
+.tr-kind small { color: var(--text-secondary); font-size: 0.8rem; line-height: 1.4; }

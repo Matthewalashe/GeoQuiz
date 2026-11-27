@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════
--- Wanda update 2026-11-27: Trips (private tours and holiday plans). Run this one file in Supabase. Safe to re-run.
+-- Wanda update 2026-11-27: Getaways you plan (family trips, friends, couples, solo, private and group tours). Run this one file in Supabase. Safe to re-run.
 -- Someone plans a trip to a place: dates, how many people, and the costs (entry, guide, transport,
 -- stay, food). Wanda works out each person's share. People join with how many they're bringing and
 -- pay towards their share little by little, through Wanda's checkout, settled to the organiser's bank
@@ -26,6 +26,11 @@ create table if not exists public.trips (
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
+-- what kind of getaway it is (added after the first version, so also added here for tables that exist)
+alter table public.trips add column if not exists kind text not null default 'friends';
+do $$ begin
+  alter table public.trips add constraint trips_kind_check check (kind in ('family', 'friends', 'couple', 'solo', 'private_tour', 'group_tour'));
+exception when duplicate_object then null; end $$;
 create index if not exists trips_owner on public.trips (owner_id, start_date);
 create index if not exists trips_place on public.trips (place_id);
 
@@ -83,8 +88,8 @@ begin
   v_people := greatest(1, least(500, coalesce((p->>'people')::int, 2)));
   v_total := greatest(0, coalesce((p->>'total')::int, 0));
   v_code := lower(substr(md5(random()::text || clock_timestamp()::text), 1, 8));
-  insert into trips (code, owner_id, place_id, title, start_date, end_date, people, items, total, per_person, min_payment, needs, note)
-  values (v_code, me, nullif(p->>'place_id', ''), left(coalesce(p->>'title', 'Trip'), 90), (p->>'start_date')::date, nullif(p->>'end_date', '')::date,
+  insert into trips (code, owner_id, kind, place_id, title, start_date, end_date, people, items, total, per_person, min_payment, needs, note)
+  values (v_code, me, case when p->>'kind' in ('family', 'friends', 'couple', 'solo', 'private_tour', 'group_tour') then p->>'kind' else 'friends' end, nullif(p->>'place_id', ''), left(coalesce(p->>'title', 'Trip'), 90), (p->>'start_date')::date, nullif(p->>'end_date', '')::date,
           v_people, coalesce(p->'items', '[]'::jsonb), v_total, ceil(v_total::numeric / v_people)::int,
           greatest(100, coalesce((p->>'min_payment')::int, 1000)), coalesce(p->'needs', '[]'::jsonb), nullif(left(coalesce(p->>'note', ''), 1000), ''))
   returning id into v_id;
@@ -178,7 +183,7 @@ $$;
 -- the trips I organise or have joined
 create or replace function public.my_trips() returns jsonb
 language sql stable security definer set search_path = public as $$
-  select coalesce(jsonb_agg(jsonb_build_object('code', t.code, 'title', t.title, 'start_date', t.start_date, 'status', t.status, 'place_id', t.place_id, 'is_owner', t.owner_id = auth.uid()) order by t.start_date), '[]'::jsonb)
+  select coalesce(jsonb_agg(jsonb_build_object('code', t.code, 'kind', t.kind, 'title', t.title, 'start_date', t.start_date, 'status', t.status, 'place_id', t.place_id, 'is_owner', t.owner_id = auth.uid()) order by t.start_date), '[]'::jsonb)
     from trips t where t.owner_id = auth.uid() or exists (select 1 from trip_members m where m.trip_id = t.id and m.user_id = auth.uid());
 $$;
 
