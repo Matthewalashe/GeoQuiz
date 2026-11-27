@@ -43,6 +43,14 @@ export const STATES = [
     intro: 'The national museum in Kaduna and its ancient terracottas.' },
   { id: 'Kogi', label: 'Kogi', center: [7.8, 6.74], zoom: 10, slogan: 'Confluence State', photo: '/images/places/kgi-mount-patti.jpg',
     intro: 'Lokoja, where the Niger meets the Benue, and the hill linked to the naming of Nigeria.' },
+  { id: 'Bauchi', label: 'Bauchi', center: [10.3, 9.84], zoom: 8, slogan: 'Pearl of Tourism', photo: '/images/places/bau-yankari.jpg',
+    intro: 'Yankari’s elephants and the clear, warm water of Wikki Spring.' },
+  { id: 'Ekiti', label: 'Ekiti', center: [7.72, 5.31], zoom: 9, slogan: 'Fountain of Knowledge', photo: '/images/places/ekt-ikogosi.jpg',
+    intro: 'Ikogosi, where a warm spring and a cold spring meet.' },
+  { id: 'Enugu', label: 'Enugu', center: [6.45, 7.5], zoom: 9, slogan: 'Coal City State', photo: '/images/places/enu-awhum.jpg',
+    intro: 'The Awhum waterfall and cave, kept by the monastery in Udi.' },
+  { id: 'Kebbi', label: 'Kebbi', center: [12.45, 4.2], zoom: 9, slogan: 'Land of Equity', photo: '/images/places/keb-argungu.jpg',
+    intro: 'Argungu and its world-famous fishing festival every February.' },
 ]
 
 const byId = Object.fromEntries(STATES.map((s) => [s.id.toLowerCase(), s]))

@@ -86,6 +86,13 @@ export const GETAWAYS = [
     rule: (y) => ({ date: new Date(y, 11, 1), end: new Date(y + 1, 5, 30) }),
   },
   {
+    id: 'argungu', title: 'Argungu Fishing Festival', kind: 'festival', places: ['keb-argungu'], where: 'Argungu, Kebbi',
+    photo: '/images/places/keb-argungu.jpg',
+    note: 'Four days of fishing, durbars and camel parades, ending with thousands of fishermen racing into the river for the biggest catch. Kebbi State sets the dates each year.',
+    rule: (y) => { const d = nth(y, 1, 3, 2); return { date: d, end: addDays(d, 3) } },
+    known: { 2026: ['2026-02-11', '2026-02-14'] },
+  },
+  {
     id: 'igue', title: 'Igue Festival', kind: 'festival', places: ['edo-oba-palace'], where: 'Benin City, Edo',
     photo: '/images/places/edo-oba-palace.jpg',
     note: 'The Oba of Benin’s festival of thanksgiving and blessing for his people and the land, with royal dances and court rites. Usually held in the second half of December.',
