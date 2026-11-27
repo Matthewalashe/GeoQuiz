@@ -35,8 +35,8 @@ export const STATES = [
     intro: 'Sukur, a hilltop kingdom of stone terraces and iron working, and a UNESCO World Heritage Site.' },
   { id: 'Abia', label: 'Abia', center: [5.53, 7.49], zoom: 9, slogan: 'God’s Own State', photo: '/images/places/abi-war-museum.jpg',
     intro: 'Umuahia’s National War Museum and the story of the Civil War.' },
-  { id: 'Akwa Ibom', label: 'Akwa Ibom', center: [4.9, 7.85], zoom: 9, slogan: 'Land of Promise', photo: null,
-    intro: 'Oron and its museum of carved ekpu ancestor figures.' },
+  { id: 'Akwa Ibom', label: 'Akwa Ibom', center: [4.9, 7.85], zoom: 9, slogan: 'Land of Promise', photo: '/images/places/akw-ibeno.jpg',
+    intro: 'Ibeno, said to be West Africa’s longest beach, and the Oron Museum’s carved ancestor figures.' },
   { id: 'Ondo', label: 'Ondo', center: [7.19, 5.59], zoom: 9, slogan: 'Sunshine State', photo: '/images/places/ond-owo-museum.jpg',
     intro: 'Owo and the antiquities of an ancient kingdom.' },
   { id: 'Kaduna', label: 'Kaduna', center: [10.52, 7.44], zoom: 9, slogan: 'Centre of Learning', photo: null,
@@ -51,6 +51,12 @@ export const STATES = [
     intro: 'The Awhum waterfall and cave, kept by the monastery in Udi.' },
   { id: 'Kebbi', label: 'Kebbi', center: [12.45, 4.2], zoom: 9, slogan: 'Land of Equity', photo: '/images/places/keb-argungu.jpg',
     intro: 'Argungu and its world-famous fishing festival every February.' },
+  { id: 'Nasarawa', label: 'Nasarawa', center: [8.5, 8.4], zoom: 8, slogan: 'Home of Solid Minerals', photo: '/images/places/nas-farin-ruwa.jpg',
+    intro: 'Farin Ruwa, one of the highest waterfalls in Nigeria.' },
+  { id: 'Imo', label: 'Imo', center: [5.5, 7.03], zoom: 9, slogan: 'Eastern Heartland', photo: '/images/places/imo-oguta.jpg',
+    intro: 'Oguta Lake and its boats and fishing canoes.' },
+  { id: 'Katsina', label: 'Katsina', center: [12.99, 7.6], zoom: 10, slogan: 'Home of Hospitality', photo: '/images/places/kat-gobarau.jpg',
+    intro: 'Old Katsina and the Gobarau Minaret.' },
 ]
 
 const byId = Object.fromEntries(STATES.map((s) => [s.id.toLowerCase(), s]))

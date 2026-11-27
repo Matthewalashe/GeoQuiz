@@ -14,7 +14,7 @@ const STATIC = [
   ...['fun', 'see', 'food', 'stay', 'night', 'shop', 'beauty', 'health', 'artisans', 'learn', 'services'].map((g) => [`/explore?category=${g}`, 'weekly', '0.7']),
   // a page per state ("things to do in Oyo"), and the getaways: festivals, seasons and trips to plan
   ['/getaways', 'daily', '0.9'],
-  ...['lagos', 'fct', 'ogun', 'oyo', 'osun', 'taraba', 'niger', 'cross river', 'benue', 'kano', 'edo', 'plateau', 'kwara', 'anambra', 'adamawa', 'abia', 'akwa ibom', 'ondo', 'kaduna', 'kogi', 'bauchi', 'ekiti', 'enugu', 'kebbi'].map((st) => [`/explore?state=${encodeURIComponent(st)}`, 'weekly', '0.8']),
+  ...['lagos', 'fct', 'ogun', 'oyo', 'osun', 'taraba', 'niger', 'cross river', 'benue', 'kano', 'edo', 'plateau', 'kwara', 'anambra', 'adamawa', 'abia', 'akwa ibom', 'ondo', 'kaduna', 'kogi', 'bauchi', 'ekiti', 'enugu', 'kebbi', 'nasarawa', 'imo', 'katsina'].map((st) => [`/explore?state=${encodeURIComponent(st)}`, 'weekly', '0.8']),
 ]
 
 async function rows(path) {
