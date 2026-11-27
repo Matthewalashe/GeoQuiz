@@ -5,8 +5,7 @@ import { shareLink } from '../lib/share.js'
 import { useState, useEffect } from 'react'
 import {
   ArrowLeftRegular, StarFilled, CallRegular, GlobeRegular, ShareRegular, DirectionsRegular, LocationRegular, ClockRegular, ChevronRightRegular, PlayCircleRegular,
-  ShieldCheckmarkRegular, CameraRegular, TagRegular,
-} from '@fluentui/react-icons'
+  ShieldCheckmarkRegular, CameraRegular, TagRegular, MailRegular, PersonRegular } from '@fluentui/react-icons'
 import { getListings } from '../lib/cms.js'
 import { supabase } from '../lib/supabase.js'
 import { waNumber } from '../lib/place.js'
@@ -133,6 +132,8 @@ export default function ListingDetail() {
     shareLink({ title: listing.name, text: listing.description ? listing.description.slice(0, 140) : `${listing.name} on Wanda`, url: `${window.location.origin}/explore/${listing.id}` })
   }
 
+  // guides who take visitors round this place (cms_listings.guides: [{ name, note, phone, whatsapp, website }])
+  const guides = (Array.isArray(listing.guides) ? listing.guides : []).filter((g) => g && g.name)
   const hasPin = Number.isFinite(+listing.lat) && +listing.lat !== 0
   const fromOsm = String(listing.id).startsWith('osm-') || listing.tags?.includes('OpenStreetMap')
   const commonsPhoto = photos.some((p) => /wikimedia\.org/.test(p))
@@ -185,6 +186,7 @@ export default function ListingDetail() {
             {(listing.address || listing.area) && <InfoRow icon={<LocationRegular />} copy={[listing.address, listing.area, addressState(listing)].filter(Boolean).join(', ')}>{[listing.address, listing.area].filter(Boolean).join(', ')}, {addressState(listing)}</InfoRow>}
             {listing.hours && <InfoRow icon={<ClockRegular />} sub={listing.hours}><OpenNow hours={listing.hours} />{!openStatus(listing.hours) && listing.hours}</InfoRow>}
             {listing.phone && <InfoRow icon={<CallRegular />} href={`tel:${listing.phone}`} copy={listing.phone}>{listing.phone}</InfoRow>}
+            {listing.email && <InfoRow icon={<MailRegular />} href={`mailto:${listing.email.split(/[\s,]+/)[0]}`} copy={listing.email.split(/[\s,]+/)[0]}>{listing.email.split(/[\s,]+/)[0]}</InfoRow>}
             {listing.website && <InfoRow icon={<GlobeRegular />} href={listing.website}>{listing.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}</InfoRow>}
             {listing.instagram && <InfoRow icon={<CameraRegular />} href={`https://instagram.com/${listing.instagram.replace('@', '')}`}>@{listing.instagram.replace('@', '')}</InfoRow>}
             {listing.tags?.filter((x) => !['OpenStreetMap', 'Wikimedia Commons'].includes(x)).length > 0 && (
@@ -197,6 +199,25 @@ export default function ListingDetail() {
               <ChevronRightRegular />
             </Link>
           </div>
+
+          {guides.length > 0 && (
+            <section className="pl-sec pl-guides" aria-label="Tour guides">
+              <h3>Tour guides</h3>
+              <ul>
+                {guides.map((g, i) => (
+                  <li key={i} className="pl-guide">
+                    <span className="pl-guide-ico" aria-hidden="true"><PersonRegular /></span>
+                    <span className="pl-guide-text"><b>{g.name}</b>{g.note && <small>{g.note}</small>}</span>
+                    <span className="pl-guide-act">
+                      {g.phone && <a href={`tel:${g.phone}`} aria-label={`Call ${g.name}`} onClick={() => trackFeature('place.guide_call', { id })}><CallRegular /></a>}
+                      {g.whatsapp && <a href={`https://wa.me/${waNumber(g.whatsapp)}`} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${g.name}`} onClick={() => trackFeature('place.guide_whatsapp', { id })}><WhatsAppIcon /></a>}
+                      {g.website && <a href={g.website} target="_blank" rel="noopener noreferrer" aria-label={`${g.name} website`} onClick={() => trackFeature('place.guide_web', { id })}><GlobeRegular /></a>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {hasPin && <MiniMap lat={listing.lat} lng={listing.lng} href={mapsUrl} label="Get directions" />}
 

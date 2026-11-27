@@ -34,7 +34,16 @@
 .pl-desc h2 { margin: 0; font-size: 1.02rem; font-weight: 800; }
 .pl-desc p { margin: 0; overflow-wrap: anywhere; }
 .pl-desc ul { display: grid; gap: 6px; margin: 0; padding-left: 20px; }
-.pl-desc .pl-story { gap: 10px; padding: 4px 0 4px 16px; border-left: 3px solid #F5C518; }
+/* the story as a card: soft surface, generous padding, a small gold label above the heading */
+.pl-desc .pl-story {
+  gap: 10px; padding: 20px 20px 22px; border-radius: 20px;
+  background: var(--surface-container); box-shadow: 0 1px 2px rgba(15, 20, 25, 0.04), 0 8px 24px rgba(15, 20, 25, 0.05);
+}
+.pl-desc .pl-story h2 { font-size: 1.15rem; }
+.pl-desc .pl-story h2::before {
+  content: 'History'; display: block; margin-bottom: 6px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: #B8860B;
+}
 .pl-desc .pl-story p { font-size: 1rem; line-height: 1.65; }
 .pl-desc .pl-sources { gap: 4px; padding-top: 14px; border-top: 1px solid var(--border); }
 .pl-desc .pl-sources h2 { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); }
@@ -127,3 +136,15 @@
 .pl-maphero-attr { z-index: 1; background: rgba(15, 20, 25, 0.6); color: rgba(255, 255, 255, 0.75); }
 .ld-hero .pl-maphero { height: 280px; }
 @media (min-width: 900px) { .ld-hero .pl-maphero { height: 100%; min-height: 380px; } }
+
+/* tour guides on a place: a quiet list with call, WhatsApp and website buttons */
+.pl-guides ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pl-guide { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg); }
+.pl-guide-ico { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-container); font-size: 18px; }
+.pl-guide-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.pl-guide-text b { font-weight: 700; font-size: 0.95rem; }
+.pl-guide-text small { color: var(--text-secondary); font-size: 0.82rem; line-height: 1.4; }
+.pl-guide-act { flex: none; display: flex; gap: 6px; }
+.pl-guide-act a { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--border-strong); color: var(--text) !important; font-size: 18px; }
+.pl-guide-act a:hover { border-color: #F5C518; }
+.pl-guide-act svg { width: 18px; height: 18px; }
