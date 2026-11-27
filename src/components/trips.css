@@ -1,0 +1,80 @@
+/* Trips: cards, a money input, progress bars and a pass */
+.tr-page { max-width: 720px; margin: 0 auto; padding: 12px 16px 56px; display: grid; gap: 14px; }
+.tr-top { display: flex; align-items: center; gap: 10px; }
+.tr-top h1 { margin: 0; font-size: 1.4rem; font-weight: 800; }
+.tr-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--surface-container); color: var(--text); font-size: 20px; cursor: pointer; flex: none; }
+.tr-place { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 18px; background: var(--surface-container); }
+.tr-place img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; }
+.tr-place span { display: grid; }
+.tr-place small { color: var(--text-secondary); font-size: 0.8rem; }
+.tr-place b { font-size: 1.02rem; }
+.tr-form { display: grid; gap: 14px; }
+.tr-field { display: grid; gap: 6px; }
+.tr-field span { color: var(--text-secondary); font-size: 0.86rem; font-weight: 600; }
+.tr-field input, .tr-field textarea, .tr-cost select, .tr-cost-label input, input.tr-cost-label {
+  width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 16px;
+}
+.tr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tr-card { display: grid; gap: 12px; padding: 16px; border-radius: 20px; background: var(--bg); box-shadow: 0 0 0 1px var(--border), 0 8px 24px rgba(15, 20, 25, 0.05); }
+.tr-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.tr-card-head b { font-size: 1.05rem; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; }
+.tr-card-head small { color: var(--text-secondary); font-size: 0.84rem; }
+.tr-costs { display: grid; gap: 10px; }
+.tr-cost { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.tr-cost > input.tr-cost-label { grid-column: 1 / -1; padding: 10px 12px; }
+.tr-cost span.tr-cost-label { display: grid; font-weight: 600; }
+.tr-cost span.tr-cost-label small { color: var(--text-secondary); font-weight: 400; font-size: 0.82rem; }
+.tr-cost-row { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.tr-cost-row select { flex: 1; min-width: 0; padding: 10px; }
+.tr-cost-total { font-weight: 700; white-space: nowrap; }
+.tr-money { display: flex; align-items: center; gap: 4px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg); }
+.tr-money span { color: var(--text-secondary); font-weight: 700; }
+.tr-money input { width: 100%; min-width: 70px; max-width: 140px; border: 0; background: none; padding: 10px 0; font: inherit; font-size: 16px; color: var(--text); outline: none; }
+.tr-add { justify-self: start; display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; padding: 4px 0; }
+.tr-sum { display: flex; justify-content: space-between; align-items: baseline; color: var(--text-secondary); }
+.tr-sum b { color: var(--text); }
+.tr-sum--big { font-size: 1.1rem; color: var(--text); }
+.tr-sum--big b { font-size: 1.5rem; font-weight: 800; }
+.tr-hint { margin: 0; color: var(--text-secondary); font-size: 0.84rem; line-height: 1.5; }
+.tr-submit { min-height: 52px; justify-content: center; }
+.tr-hero { position: relative; border-radius: 22px; overflow: hidden; aspect-ratio: 16 / 10; background: #0F1419; margin: 0 -4px; }
+.tr-hero img, .tr-hero-blank { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tr-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,13,16,0.1) 30%, rgba(11,13,16,0.85) 100%); }
+.tr-back { position: absolute; top: 12px; left: 12px; z-index: 1; background: rgba(255,255,255,0.9); color: #0F1419; }
+.tr-hero-text { position: absolute; left: 18px; right: 18px; bottom: 16px; z-index: 1; color: #fff; }
+.tr-hero-text small { color: #F5C518; font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.tr-hero-text h1 { margin: 4px 0; font-size: 1.5rem; font-weight: 800; line-height: 1.15; }
+.tr-hero-text p { margin: 0; opacity: 0.85; font-size: 0.9rem; }
+.tr-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.tr-progress, .tr-mbar { height: 10px; border-radius: 999px; background: var(--surface-container); overflow: hidden; }
+.tr-progress span, .tr-mbar span { display: block; height: 100%; background: #F5C518; border-radius: 999px; transition: width 0.4s ease; }
+.tr-paid { margin: 0; color: var(--text-secondary); }
+.tr-paid b { color: var(--text); }
+.tr-pay { display: grid; gap: 10px; }
+.tr-pay .tr-money input { max-width: none; }
+.tr-quick { display: flex; gap: 8px; flex-wrap: wrap; }
+.tr-quick button { border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
+.tr-pass { display: flex; gap: 16px; align-items: center; padding: 14px; border-radius: 18px; background: #0F1419; color: #fff; }
+.tr-pass small { color: #F5C518; font-weight: 700; display: inline-flex; gap: 4px; align-items: center; }
+.tr-pass b { display: block; font-size: 1.1rem; margin: 2px 0; }
+.tr-pass p { margin: 0; opacity: 0.8; font-size: 0.86rem; }
+.tr-pass svg { flex: none; border-radius: 10px; }
+.tr-members { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.tr-members li { display: grid; grid-template-columns: auto 1fr minmax(70px, 30%) auto; gap: 10px; align-items: center; }
+.tr-avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #F5C518; color: #0F1419; font-weight: 800; }
+.tr-mname { display: grid; min-width: 0; }
+.tr-mname b { font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr-mname small { color: var(--text-secondary); font-size: 0.78rem; }
+.tr-done { color: #1a8f3c; font-size: 20px; }
+.tr-needs { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.tr-note { margin: 0; padding: 12px; border-radius: 14px; background: var(--surface-container); line-height: 1.5; }
+.tr-link { justify-self: start; border: 0; background: none; color: var(--text-secondary); font: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
+.tr-danger { color: #c0392b; }
+.tr-skel { min-height: 240px; }
+
+/* the "Plan a trip" card on a place */
+.tr-cta { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 20px; background: var(--surface-container); color: var(--text) !important; text-decoration: none !important; }
+.tr-cta-ico { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: #0F1419; color: #F5C518; font-size: 22px; }
+.tr-cta span:nth-child(2) { flex: 1; display: grid; gap: 2px; }
+.tr-cta b { font-size: 1rem; }
+.tr-cta small { color: var(--text-secondary); font-size: 0.86rem; line-height: 1.45; }

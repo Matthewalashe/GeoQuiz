@@ -140,6 +140,18 @@ export async function markBookingPaid(tx) {
   return r
 }
 
+/** Add a trip payment to what the member has paid, after Flutterwave confirms it (idempotent). */
+export async function markTripPaid(tx) {
+  if (!tx?.reference) throw new Error('No reference')
+  if (tx.status !== 'success' || tx.currency !== 'NGN') {
+    if (tx.status === 'failed' || tx.status === 'abandoned') await serviceRpc('trip_mark_failed', { p_reference: tx.reference }).catch(() => null)
+    throw new Error(`Payment ${tx.status || 'not completed'}`)
+  }
+  const r = await serviceRpc('trip_mark_paid', { p_reference: tx.reference, p_amount: Math.round(tx.amount / 100), p_channel: tx.channel || null })
+  if (!r?.success) throw new Error(r?.reason === 'amount_mismatch' ? 'The amount paid does not match the trip payment' : 'Trip payment not found')
+  return r
+}
+
 const notify = (userId, n) => serviceRest('notifications', { method: 'POST', body: { user_id: userId, icon: '', ...n } }).catch(() => null)
 
 /**

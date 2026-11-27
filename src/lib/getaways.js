@@ -86,6 +86,12 @@ export const GETAWAYS = [
     rule: (y) => ({ date: new Date(y, 11, 1), end: new Date(y + 1, 5, 30) }),
   },
   {
+    id: 'igue', title: 'Igue Festival', kind: 'festival', places: ['edo-oba-palace'], where: 'Benin City, Edo',
+    photo: '/images/places/edo-oba-palace.jpg',
+    note: 'The Oba of Benin’s festival of thanksgiving and blessing for his people and the land, with royal dances and court rites. Usually held in the second half of December.',
+    rule: (y) => ({ date: new Date(y, 11, 15), end: new Date(y, 11, 31) }),
+  },
+  {
     id: 'shrine-live', title: 'Femi Kuti live at the Shrine', kind: 'weekly', places: ['new-afrika-shrine'], where: 'New Afrika Shrine, Ikeja',
     days: [4, 0], time: 'Thursdays and Sundays, late',
     note: 'Femi Kuti and The Positive Force play most Thursdays and Sundays when they are not touring. Most nights have no entrance fee.',

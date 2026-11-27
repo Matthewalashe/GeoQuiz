@@ -7,7 +7,7 @@
 // Every payment is still re-checked with Flutterwave's API before anything is marked paid.
 import crypto from 'crypto'
 import { configured, verifyTransaction, checkCharge, creditTopup, topupOwner } from './_wallet.js'
-import { markOrderPaid, markTicketPaid, markBookingPaid } from './_payments.js'
+import { markOrderPaid, markTicketPaid, markBookingPaid, markTripPaid } from './_payments.js'
 
 export const config = { api: { bodyParser: false } } // the signature is over the exact bytes sent
 
@@ -77,6 +77,9 @@ export default async function handler(req, res) {
     } else if (reference.startsWith('wbk_')) {
       // a booking paid to its host (settled to their bank)
       await markBookingPaid(tx).catch((e) => { if (!/^(Booking not found|The amount|Payment )/.test(e.message)) throw e; console.error('booking webhook', reference, e.message) })
+    } else if (reference.startsWith('wtr_')) {
+      // a payment towards a trip share (settled to the organiser's bank)
+      await markTripPaid(tx).catch((e) => { if (!/^(Trip payment not found|The amount|Payment )/.test(e.message)) throw e; console.error('trip webhook', reference, e.message) })
     } else if (reference.startsWith('wo_')) {
       // payment to a business (settled to their bank)
       await markOrderPaid(tx).catch((e) => { if (!/^(Order not found|Payment )/.test(e.message)) throw e; console.error('order webhook', reference, e.message) })

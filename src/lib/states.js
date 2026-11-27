@@ -23,8 +23,16 @@ export const STATES = [
     intro: 'The wide River Benue at Makurdi, yam markets and the farms that feed the country.' },
   { id: 'Kano', label: 'Kano', center: [12.0, 8.52], zoom: 10, slogan: 'Centre of Commerce', photo: '/images/places/kno-kofar-mata.jpg',
     intro: 'Old Kano and its indigo dye pits, worked since 1498.' },
-  { id: 'Edo', label: 'Edo', center: [6.34, 5.62], zoom: 11, slogan: 'Heartbeat of the Nation', photo: null,
-    intro: 'Benin City, where the royal guild of bronze casters still works on Igun Street.' },
+  { id: 'Edo', label: 'Edo', center: [6.34, 5.62], zoom: 11, slogan: 'Heartbeat of the Nation', photo: '/images/places/edo-oba-palace.jpg',
+    intro: 'Benin City: the Oba’s palace, the national museum and the bronze casters of Igun Street.' },
+  { id: 'Plateau', label: 'Plateau', center: [9.9, 8.9], zoom: 9, slogan: 'Home of Peace and Tourism', photo: '/images/places/plt-jos-museum.jpg',
+    intro: 'Cool Jos and its museum of Nok terracottas and traditional architecture.' },
+  { id: 'Kwara', label: 'Kwara', center: [8.5, 4.6], zoom: 8, slogan: 'State of Harmony', photo: '/images/places/kwr-esie.jpg',
+    intro: 'Esie, Nigeria’s first museum, and its thousand mysterious soapstone figures.' },
+  { id: 'Anambra', label: 'Anambra', center: [6.2, 6.95], zoom: 9, slogan: 'Light of the Nation', photo: '/images/places/ana-igbo-ukwu.jpg',
+    intro: 'Igbo-Ukwu, where some of the oldest bronzes in West Africa were found.' },
+  { id: 'Adamawa', label: 'Adamawa', center: [10.75, 13.55], zoom: 9, slogan: 'Land of Beauty', photo: '/images/places/adm-sukur.jpg',
+    intro: 'Sukur, a hilltop kingdom of stone terraces and iron working, and a UNESCO World Heritage Site.' },
 ]
 
 const byId = Object.fromEntries(STATES.map((s) => [s.id.toLowerCase(), s]))

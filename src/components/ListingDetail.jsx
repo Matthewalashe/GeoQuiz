@@ -5,9 +5,10 @@ import { shareLink } from '../lib/share.js'
 import { useState, useEffect } from 'react'
 import {
   ArrowLeftRegular, StarFilled, CallRegular, GlobeRegular, ShareRegular, DirectionsRegular, LocationRegular, ClockRegular, ChevronRightRegular, PlayCircleRegular,
-  ShieldCheckmarkRegular, CameraRegular, TagRegular, MailRegular, PersonRegular } from '@fluentui/react-icons'
+  ShieldCheckmarkRegular, CameraRegular, TagRegular, MailRegular, PersonRegular, CalendarRegular } from '@fluentui/react-icons'
 import { getListings } from '../lib/cms.js'
 import { PlaceGetaways, PlaceReviews } from './PlaceExtras.jsx'
+import './trips.css'
 import { supabase } from '../lib/supabase.js'
 import { waNumber } from '../lib/place.js'
 import { openStatus } from '../lib/hours.js'
@@ -119,7 +120,9 @@ export default function ListingDetail() {
   }
 
   const photos = Array.isArray(listing.photos) ? listing.photos.filter(Boolean) : []
-  const similar = listings.filter((l) => l.category === listing.category && l.id !== listing.id).slice(0, 4)
+  // similar places, the same state first (Olumo Rock suggests Abeokuta before Abuja)
+  const similar = listings.filter((l) => l.category === listing.category && l.id !== listing.id)
+    .sort((x, y) => (stateOf(x) === stateOf(listing) ? 0 : 1) - (stateOf(y) === stateOf(listing) ? 0 : 1)).slice(0, 4)
   const quiz = stateOf(listing) === 'Lagos' ? QUIZ[listing.category] : null // the quizzes are about Lagos
   const mapsUrl = listing.lat && listing.lng
     ? `https://www.google.com/maps/dir/?api=1&destination=${listing.lat},${listing.lng}`
@@ -233,6 +236,13 @@ export default function ListingDetail() {
           )}
 
           <PlaceReviews place={listing} />
+
+          {/* plan a trip here: dates, how many, the costs split across the group and paid bit by bit */}
+          <Link to={`/trips/new?place=${listing.id}`} className="tr-cta" onClick={() => trackFeature('trip.cta', { id })}>
+            <span className="tr-cta-ico" aria-hidden="true"><CalendarRegular /></span>
+            <span><b>Plan a trip here</b><small>Pick dates and how many are coming. Wanda works out each person’s share, and everyone pays towards it bit by bit.</small></span>
+            <ChevronRightRegular />
+          </Link>
 
           <LinkUpPanel kind="place" target={listing.id} name={listing.name} />
 

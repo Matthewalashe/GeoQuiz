@@ -8,10 +8,12 @@
 //   POST confirm  { reference }                        → verifies with Flutterwave and issues the pass
 //   POST book_checkout { page_id, start, answers, guest?, note } → holds the slot + the checkout
 //   POST book_confirm  { reference }                   → verifies with Flutterwave and confirms the booking
+//   POST trip_checkout { code, amount }                → holds a payment towards your share of a trip + the checkout
+//   POST trip_confirm  { reference }                   → verifies with Flutterwave and adds it to what you've paid
 // resolve and connect need Authorization: Bearer <Supabase access token>; checkout works for
 // guests too (they give a name and email).
 import { supabaseConfigured, userFromToken, serviceRest, serviceRpc } from './_supabase.js'
-import { paymentsConfigured, verifyTransaction, checkoutFor, upsertSubaccount, profilePhone, banks, resolveAccount, markTicketPaid, markBookingPaid, COMMISSION_PERCENT, ORDER_MIN, ORDER_MAX } from './_payments.js'
+import { paymentsConfigured, verifyTransaction, checkoutFor, upsertSubaccount, profilePhone, banks, resolveAccount, markTicketPaid, markBookingPaid, markTripPaid, COMMISSION_PERCENT, ORDER_MIN, ORDER_MAX } from './_payments.js'
 
 import crypto from 'crypto'
 
@@ -233,6 +235,42 @@ export default async function handler(req, res) {
       if (!tx) return bad(res, 400, 'Payment not found yet')
       const r = await markBookingPaid(tx)
       return res.status(200).json({ ok: true, booking_id: r.id, reference })
+    }
+
+    if (action === 'trip_checkout') {
+      // a payment towards your share of a trip, settled to the organiser's bank like a ticket
+      if (!user) return bad(res, 401, 'Sign in to pay towards this trip')
+      const code = String(body.code || '')
+      if (!/^[a-z0-9]{6,12}$/.test(code)) return bad(res, 404, 'Trip not found')
+      const amount = Math.round(Number(body.amount))
+      if (!(amount >= ORDER_MIN && amount <= ORDER_MAX)) return bad(res, 400, 'This amount cannot be paid online')
+      const [trip] = await serviceRest(`trips?code=eq.${code}&select=owner_id,title,status`)
+      if (!trip || trip.status === 'cancelled') return bad(res, 404, 'This trip is not taking payments')
+      const [payout] = await serviceRest(`event_payouts?organizer_id=eq.${trip.owner_id}&select=subaccount_code`)
+      if (!payout) return bad(res, 400, 'The organiser has not finished setting up payments yet')
+      const reference = `wtr_${code}_${Date.now().toString(36)}${rand()}`
+      const commission = Math.round((amount * COMMISSION_PERCENT) / 100)
+      const hold = await serviceRpc('trip_hold_payment', { p_code: code, p_user: user.id, p_amount: amount, p_reference: reference, p_commission: commission })
+      if (!hold?.success) {
+        const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
+        const msg = { join_first: 'Join the trip first', paid_up: 'Your share is fully paid', too_much: `You have ${naira(hold?.left)} left to pay`, too_little: `The smallest payment is ${naira(hold?.min)}`, not_found: 'This trip is not taking payments' }[hold?.reason]
+        return bad(res, 400, msg || 'Could not start the payment')
+      }
+      const [profile] = await serviceRest(`profiles?id=eq.${user.id}&select=full_name,username`)
+      const checkout = checkoutFor({
+        reference, amount, email: user.email, name: profile?.full_name || profile?.username || undefined, subaccount: payout.subaccount_code, title: trip.title,
+        meta: { purpose: 'trip', trip_code: code, member_id: hold.member_id, user_id: user.id },
+      })
+      return res.status(200).json({ checkout, reference, amount })
+    }
+
+    if (action === 'trip_confirm') {
+      const reference = String(body.reference || '')
+      if (!/^wtr_[a-z0-9_]{6,60}$/i.test(reference)) return bad(res, 400, 'Payment not found')
+      const tx = await verifyTransaction(reference)
+      if (!tx) return bad(res, 400, 'Payment not found yet')
+      const r = await markTripPaid(tx)
+      return res.status(200).json({ ok: true, id: r.id, reference })
     }
 
     return bad(res, 400, 'Unknown action')
