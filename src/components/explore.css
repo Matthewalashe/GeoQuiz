@@ -137,3 +137,11 @@
 .xp-cat b { font-size: 1rem; font-weight: 800; line-height: 1.2; }
 .xp-cat small { color: rgba(255, 255, 255, 0.78); font-size: 0.78rem; }
 @media (prefers-reduced-motion: reduce) { .xp-cat, .xp-cat img { transition: none; } .xp-cat:hover, .xp-cat:hover img { transform: none; } }
+
+/* the getaway card on Explore */
+.xp-getaway { display: flex; align-items: stretch; gap: 0; margin: 4px 0 14px; border-radius: 20px; overflow: hidden; background: #0F1419; color: #fff !important; text-decoration: none !important; box-shadow: 0 8px 24px rgba(15, 20, 25, 0.12); }
+.xp-getaway img { flex: none; width: 38%; max-width: 260px; object-fit: cover; }
+.xp-getaway-text { display: grid; gap: 4px; padding: 16px 18px; align-content: center; }
+.xp-getaway-text small { color: #F5C518; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.xp-getaway-text b { font-size: 1.1rem; font-weight: 800; }
+.xp-getaway-text span { color: rgba(255, 255, 255, 0.78); font-size: 0.86rem; line-height: 1.45; }

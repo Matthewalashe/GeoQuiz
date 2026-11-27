@@ -110,7 +110,7 @@ export async function getListings() {
         price_max: d.price_max ? parseInt(d.price_max, 10) : null,
         lat: d.lat ? parseFloat(d.lat) : null,
         lng: d.lng ? parseFloat(d.lng) : null,
-        rating: d.rating ? parseFloat(d.rating) : 5.0,
+        rating: d.rating ? parseFloat(d.rating) : null, // only real ratings; never a made-up 5.0
         photos: parseStringArray(d.photos),
         tags: parseStringArray(d.tags),
       }

@@ -9,6 +9,7 @@ import {
 import { areaPoint, areaName } from '../lib/areas.js'
 import { loadPlaces, haversineKm } from '../lib/places.js'
 import { STATES, stateInfo } from '../lib/states.js'
+import { allGetaways, untilLabel } from '../lib/getaways.js'
 import { img } from '../lib/imageOptimizer.js'
 import { trackFeature } from '../lib/analytics.js'
 import TransitLayers from './TransitLayers.jsx'
@@ -134,6 +135,12 @@ export default function Explore() {
       }).filter((t) => t.photo && t.count > 0)
   }, [listings, state])
 
+  // the next dated getaway (in the chosen state when there is one)
+  const nextGetaway = useMemo(() => allGetaways()
+    .filter((g) => (g.kind === 'festival' || g.kind === 'countdown') && g.next)
+    .filter((g) => !state || !g.places.length || g.places.some((id) => (listings || []).find((l) => l.id === id)?.state === state))
+    .sort((a, b) => a.next.date - b.next.date)[0] || null, [state, listings])
+
   const { filtered, near } = useMemo(() => {
     let results = listings || []
     // near me looks around you wherever you are, so it ignores the state picker
@@ -184,14 +191,14 @@ export default function Explore() {
           <div className="xp-states" role="group" aria-label="Choose a state">
             <button type="button" aria-pressed={!state} className={`xp-state ${!state ? 'on' : ''}`} onClick={() => pickState('')}>
               <span className="xp-state-mosaic" aria-hidden="true">
-                {STATES.filter((st) => stateCounts[st.id]).slice(0, 4).map((st) => <img key={st.id} src={img(st.photo, 160)} alt="" loading="lazy" decoding="async" />)}
+                {STATES.filter((st) => stateCounts[st.id] && st.photo).slice(0, 4).map((st) => <img key={st.id} src={img(st.photo, 160)} alt="" loading="lazy" decoding="async" />)}
               </span>
               <span className="xp-state-text"><b>All Nigeria</b>{listings && <small>{listings.length} places</small>}</span>
               {!state && <CheckmarkCircleFilled className="xp-state-tick" aria-hidden="true" />}
             </button>
             {STATES.filter((st) => stateCounts[st.id] || state === st.id).map((st) => (
               <button key={st.id} type="button" aria-pressed={state === st.id} className={`xp-state ${state === st.id ? 'on' : ''}`} onClick={() => pickState(st.id)}>
-                <img src={img(st.photo, 360)} alt="" loading="lazy" decoding="async" />
+                {st.photo && <img src={img(st.photo, 360)} alt="" loading="lazy" decoding="async" />}
                 <span className="xp-state-text"><b>{st.label}</b><small>{stateCounts[st.id] || 0} places</small></span>
                 {state === st.id && <CheckmarkCircleFilled className="xp-state-tick" aria-hidden="true" />}
               </button>
@@ -227,6 +234,17 @@ export default function Explore() {
         </div>
       ) : (
         <>
+          {/* getaways are things to do too: the next festival or countdown, leading to all of them */}
+          {(group === 'all' || group === 'see') && !search.trim() && !near && nextGetaway && (
+            <Link to="/getaways" className="xp-getaway">
+              {nextGetaway.photo && <img src={img(nextGetaway.photo, 480)} alt="" loading="lazy" decoding="async" />}
+              <span className="xp-getaway-text">
+                <small>Getaways · {untilLabel(nextGetaway.next)}</small>
+                <b>{nextGetaway.title}</b>
+                <span>{nextGetaway.where}. See every festival and season to plan a trip around.</span>
+              </span>
+            </Link>
+          )}
           {/* like Fiverr's category pages: a photo tile for each kind of place, from a real listing in it */}
           {group === 'all' && !search.trim() && !near && tiles.length > 0 && (
             <section className="xp-cats" aria-label="Browse by category">

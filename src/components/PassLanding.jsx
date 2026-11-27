@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Experiences, { ExperienceCard } from './Experiences.jsx'
+import Getaways from './Getaways.jsx'
 import Movies, { MovieCard } from './Movies.jsx'
 import Sports from './Sports.jsx'
 import { listMovies, isOut } from '../lib/movies.js'
@@ -155,7 +156,7 @@ function WeekStrip({ events }) {
 
 export default function PassLanding() {
   const [params, setParams] = useSearchParams()
-  const tab = ['events', 'experiences', 'movies', 'sports', 'pass'].includes(params.get('tab')) ? params.get('tab') : 'events'
+  const tab = ['events', 'experiences', 'getaways', 'movies', 'sports', 'pass'].includes(params.get('tab')) ? params.get('tab') : 'events'
   const setTab = (t) => setParams(t === 'events' ? {} : { tab: t }, { replace: true })
   // Home's planner sends ?when=today or ?when=weekend
   const [quick, setQuick] = useState(() => (['today', 'weekend', 'week', 'free'].includes(params.get('when')) ? params.get('when') : 'all'))
@@ -240,9 +241,9 @@ export default function PassLanding() {
           <Link to="/dashboard?tab=events" className="ui-btn"><DataBarVerticalRegular /> My events</Link>
           <Link to="/pass/create" className="ui-btn ui-btn--primary"><AddRegular /> Create event</Link>
         </>} />
-      <Segmented value={tab} onChange={setTab} label="Events, experiences, movies, sports or Wanda Pass" options={[['events', 'Events'], ['experiences', 'Experiences'], ['movies', 'Movies'], ['sports', 'Sports'], ['pass', 'Pass']]} />
+      <Segmented value={tab} onChange={setTab} label="Events, experiences, getaways, movies, sports or Wanda Pass" options={[['events', 'Events'], ['experiences', 'Experiences'], ['getaways', 'Getaways'], ['movies', 'Movies'], ['sports', 'Sports'], ['pass', 'Pass']]} />
 
-      {tab === 'pass' ? <PassTab /> : tab === 'experiences' ? <Experiences embedded /> : tab === 'movies' ? <Movies embedded /> : tab === 'sports' ? <Sports embedded /> : (
+      {tab === 'pass' ? <PassTab /> : tab === 'getaways' ? <Getaways embedded /> : tab === 'experiences' ? <Experiences embedded /> : tab === 'movies' ? <Movies embedded /> : tab === 'sports' ? <Sports embedded /> : (
         <div className="ev-layout">
           <div className="ev-main">
             <WeekStrip events={events} />

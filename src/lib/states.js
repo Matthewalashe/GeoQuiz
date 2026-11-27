@@ -13,6 +13,18 @@ export const STATES = [
     intro: 'Ibadan’s landmarks, the seat of the old Oyo Empire, the aso-oke looms of Iseyin and a lake on a hilltop.' },
   { id: 'Taraba', label: 'Taraba', center: [7.9, 10.6], zoom: 7, slogan: 'Nature’s Gift to the Nation', photo: '/images/places/tar-kakara-tea.jpg',
     intro: 'Nigeria’s highest mountain, cool tea country on the Mambilla Plateau and the country’s largest national park.' },
+  { id: 'Osun', label: 'Osun', center: [7.6, 4.55], zoom: 9, slogan: 'State of the Living Spring', photo: '/images/places/osn-osun-grove.jpg',
+    intro: 'The UNESCO-listed Osun-Osogbo Sacred Grove and its August festival.' },
+  { id: 'Niger', label: 'Niger', center: [9.9, 5.6], zoom: 7, slogan: 'Power State', photo: '/images/places/ngr-zuma-rock.jpg',
+    intro: 'Zuma Rock, Kainji Lake and its national park, and the dam that drowned old Bussa.' },
+  { id: 'Cross River', label: 'Cross River', center: [5.9, 8.6], zoom: 8, slogan: 'The People’s Paradise', photo: '/images/places/crs-obudu.jpg',
+    intro: 'Obudu’s cool mountains and old cattle ranch, and the Calabar Carnival every December.' },
+  { id: 'Benue', label: 'Benue', center: [7.4, 8.6], zoom: 8, slogan: 'Food Basket of the Nation', photo: '/images/places/ben-river-benue.jpg',
+    intro: 'The wide River Benue at Makurdi, yam markets and the farms that feed the country.' },
+  { id: 'Kano', label: 'Kano', center: [12.0, 8.52], zoom: 10, slogan: 'Centre of Commerce', photo: '/images/places/kno-kofar-mata.jpg',
+    intro: 'Old Kano and its indigo dye pits, worked since 1498.' },
+  { id: 'Edo', label: 'Edo', center: [6.34, 5.62], zoom: 11, slogan: 'Heartbeat of the Nation', photo: null,
+    intro: 'Benin City, where the royal guild of bronze casters still works on Igun Street.' },
 ]
 
 const byId = Object.fromEntries(STATES.map((s) => [s.id.toLowerCase(), s]))

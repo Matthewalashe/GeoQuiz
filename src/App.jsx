@@ -66,6 +66,7 @@ const PinPointGame = lazy(() => import('./components/PinPointGame.jsx'))
 const Discovery = lazy(() => import('./components/Discovery.jsx'))
 const Explore = lazy(() => import('./components/Explore.jsx'))
 const ListingDetail = lazy(() => import('./components/ListingDetail.jsx'))
+const Getaways = lazy(() => import('./components/Getaways.jsx'))
 const ClaimPlace = lazy(() => import('./components/ClaimPlace.jsx'))
 const PushPrompt = lazy(() => import('./components/PushPrompt.jsx'))
 const TeamJoin = lazy(() => import('./components/TeamJoin.jsx'))
@@ -452,6 +453,7 @@ export default function App() {
             <Route path="/sports/team/:slug" element={<SportTeam />} />
             <Route path="/movies/people/:slug" element={<MoviePerson />} />
             <Route path="/movies/:slug" element={<MovieDetail />} />
+            <Route path="/getaways" element={<><SEO title="Getaways" description="Festivals, countdowns and the best seasons to visit places across Nigeria: Osun-Osogbo, Ojude Oba, Calabar Carnival, Felabration and more, with when each happens next." /><Getaways /></>} />
             <Route path="/experiences" element={<><SEO fullTitle="Experiences in Lagos: Beach Days, Tours, Art, Live Music & Adventures | Wanda" description="Things to do in Lagos: Tarkwa Bay, the Lekki canopy walk, Nike Art Gallery, Kalakuta Museum, Badagry and more, with what each costs, when it's open and how to go." /><Experiences /></>} />
             <Route path="/experiences/new" element={<><SEO title="List an experience" description="Take bookings for your boat cruise, tour, class or beach day on Wanda." noIndex /><ExperienceEdit /></>} />
             <Route path="/experiences/:slug/edit" element={<><SEO title="Edit experience" noIndex /><ExperienceEdit /></>} />

@@ -12,7 +12,7 @@ export const GROUPS = [
     words: ['restaurant', 'catering', 'caterer', 'food', 'chef', 'kitchen', 'cake', 'pastry', 'pastries', 'bakery', 'baker', 'bread', 'jollof', 'suya', 'grill', 'eatery', 'buka', 'small chops', 'snack', 'juice', 'smoothie', 'cafe', 'coffee', 'pizza', 'shawarma', 'meal', 'dish', 'cuisine', 'drinks', 'zobo', 'parfait', 'dessert', 'icecream', 'ice cream'] },
   { id: 'stay', label: 'Stay', cats: ['hotel'],
     words: ['hotel', 'apartment', 'shortlet', 'short let', 'guest house', 'guesthouse', 'lodge', 'resort', 'suite', 'airbnb', 'inn', 'hostel', 'accommodation'] },
-  { id: 'see', label: 'Things to do', cats: ['attraction', 'culture', 'park', 'beach', 'experience', 'heritage', 'art', 'entertainment', 'sports'],
+  { id: 'see', label: 'Things to do', cats: ['attraction', 'culture', 'park', 'beach', 'experience', 'heritage', 'art', 'entertainment', 'sports', 'farm', 'farming'],
     words: ['attraction', 'museum', 'gallery', 'park', 'beach', 'heritage', 'monument', 'cinema', 'tour', 'experience', 'zoo', 'amusement', 'theatre', 'theater', 'garden', 'lake', 'island', 'arcade', 'bowling', 'games', 'stadium', 'arena', 'sports'] },
   // cinemas, comedy, amusement and water parks, karting, paintball, spas: a member asked for one place for all of it
   { id: 'fun', label: 'Fun & relax', cats: ['entertainment', 'spa', 'cinema'],

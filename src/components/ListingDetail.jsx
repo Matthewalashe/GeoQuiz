@@ -7,6 +7,7 @@ import {
   ArrowLeftRegular, StarFilled, CallRegular, GlobeRegular, ShareRegular, DirectionsRegular, LocationRegular, ClockRegular, ChevronRightRegular, PlayCircleRegular,
   ShieldCheckmarkRegular, CameraRegular, TagRegular, MailRegular, PersonRegular } from '@fluentui/react-icons'
 import { getListings } from '../lib/cms.js'
+import { PlaceGetaways, PlaceReviews } from './PlaceExtras.jsx'
 import { supabase } from '../lib/supabase.js'
 import { waNumber } from '../lib/place.js'
 import { openStatus } from '../lib/hours.js'
@@ -200,6 +201,8 @@ export default function ListingDetail() {
             </Link>
           </div>
 
+          <PlaceGetaways place={listing} />
+
           {guides.length > 0 && (
             <section className="pl-sec pl-guides" aria-label="Tour guides">
               <h3>Tour guides</h3>
@@ -228,6 +231,8 @@ export default function ListingDetail() {
               <ChevronRightRegular />
             </Link>
           )}
+
+          <PlaceReviews place={listing} />
 
           <LinkUpPanel kind="place" target={listing.id} name={listing.name} />
 
