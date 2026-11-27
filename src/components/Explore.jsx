@@ -16,6 +16,7 @@ import TransitLayers from './TransitLayers.jsx'
 import { GROUPS as CATEGORY_GROUPS, groupOfCategory, matches } from '../lib/categories.js'
 import { EmptyState } from './ui/index.jsx'
 import PlaceTile from './PlaceTile.jsx'
+import SEO from './SEO.jsx'
 import './explore.css'
 
 const NIGERIA_CENTER = [8.6, 7.4]
@@ -170,6 +171,14 @@ export default function Explore() {
 
   return (
     <section className="xp">
+      {/* each state and category is a page of its own for search ("things to do in Oyo", "food in Abuja") */}
+      <SEO
+        title={`${group !== 'all' && GROUPS.find((g) => g.id === group) ? `${GROUPS.find((g) => g.id === group).label} in ` : 'Things to do in '}${state ? stateInfo(state).label : 'Nigeria'}${state ? `: ${stateInfo(state).slogan}` : ''}`}
+        description={state
+          ? `${stateInfo(state).intro} Places to visit in ${stateInfo(state).label}, with photos, prices, opening hours, stories and how to get there, on Wanda.`
+          : 'Places to visit across Nigeria: sights, museums, waterfalls, parks, beaches, hotels, food and nightlife, from Lagos and Abuja to Calabar and Kano, with photos, prices and stories.'}
+        image={state ? stateInfo(state).photo || undefined : undefined}
+      />
       <h1 className="sr-only">{state ? `Things to do in ${stateInfo(state).label}` : 'Things to do in Nigeria'}</h1>
       <div className="xp-bar">
         <label className="xp-search">

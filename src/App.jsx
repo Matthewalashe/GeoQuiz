@@ -426,7 +426,7 @@ export default function App() {
           <Suspense fallback={<MascotLoader title="On the way…" />}>
           <Routes>
             <Route path="/" element={<><SEO {...SEO_PAGES.home} /><Landing session={session} profile={profile} /></>} />
-            <Route path="/explore" element={<><SEO {...SEO_PAGES.explore} /><Explore /></>} />
+            <Route path="/explore" element={<Explore />} />
             <Route path="/explore/:id/claim" element={<><SEO title="Claim this business" description="Run this place? Claim it on Wanda to manage it, reply to customers and take payments." /><ClaimPlace /></>} />
             <Route path="/explore/:id" element={<><SEO title="Explore" description="Discover this listing on Wanda." /><ListingDetail /></>} />
             <Route path="/play" element={<><SEO {...SEO_PAGES.play} /><CategorySelector session={session} /></>} />
@@ -459,7 +459,7 @@ export default function App() {
             <Route path="/getaway/:code" element={<><SEO title="Getaway" description="A getaway planned on Wanda: join, see the plan and pay your share bit by bit." noIndex /><TripView /></>} />
             <Route path="/trips/new" element={<><SEO title="Plan a trip" description="Plan a trip to a place in Nigeria: dates, how many are coming and what it costs, with everyone paying their share bit by bit." noIndex /><TripNew /></>} />
             <Route path="/trip/:code" element={<><SEO title="Trip" description="A trip planned on Wanda: join, see the plan and pay your share bit by bit." noIndex /><TripView /></>} />
-            <Route path="/getaways" element={<><SEO title="Getaways" description="Festivals, countdowns and the best seasons to visit places across Nigeria: Osun-Osogbo, Ojude Oba, Calabar Carnival, Felabration and more, with when each happens next." /><Getaways /></>} />
+            <Route path="/getaways" element={<Getaways />} />
             <Route path="/experiences" element={<><SEO fullTitle="Experiences in Lagos: Beach Days, Tours, Art, Live Music & Adventures | Wanda" description="Things to do in Lagos: Tarkwa Bay, the Lekki canopy walk, Nike Art Gallery, Kalakuta Museum, Badagry and more, with what each costs, when it's open and how to go." /><Experiences /></>} />
             <Route path="/experiences/new" element={<><SEO title="List an experience" description="Take bookings for your boat cruise, tour, class or beach day on Wanda." noIndex /><ExperienceEdit /></>} />
             <Route path="/experiences/:slug/edit" element={<><SEO title="Edit experience" noIndex /><ExperienceEdit /></>} />

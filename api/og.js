@@ -11,8 +11,9 @@ const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_
 
 // CMS keys (see AdminDashboard SEO section) for each static page
 const STATIC_ROUTES = {
-  '/': { key: 'home', title: 'Wanda: Discover Lagos | visitnaija.online', description: 'Places, shops, events and games about real Lagos, in one free app. Find things to do, book experiences, play Lagos trivia and support local businesses.' },
-  '/explore': { key: 'explore', title: 'Explore Lagos | Wanda', description: 'Restaurants, hotels, nightlife, parks, beaches and attractions across Lagos.' },
+  '/': { key: 'home', title: 'Wanda: Discover Nigeria | visitnaija.online', description: 'Places to visit in every state, festivals and getaways, events, Nigerian-made shops and games, in one free app.' },
+  '/explore': { key: 'explore', title: 'Explore Nigeria | Wanda', description: 'Places to visit across Nigeria: sights, museums, waterfalls, parks, beaches, hotels, food and nightlife, from Lagos and Abuja to Calabar and Kano.' },
+  '/getaways': { key: 'explore', title: 'Getaways in Nigeria: festivals, seasons and trips | Wanda', description: 'Plan a family trip, a getaway with friends or a private tour, around festivals like Osun-Osogbo, Ojude Oba, Argungu and the Calabar Carnival. Wanda works out the cost and each person’s share.' },
   '/play': { key: 'play', title: 'Play on Wanda | Games and Wanda World', description: 'Quizzes, word games, trivia and Wanda World: real Lagos in 3D. Earn Wanda Coins as you play.' },
   '/world': { key: 'play', title: 'Wanda World | Real Lagos in 3D', description: 'Walk, drive a danfo or fly over 170,000 real buildings. Quiz stations, postcards and real businesses on every street.' },
   '/guide': { key: 'pass', title: 'Lagos guides | Wanda', description: 'Detty December, what’s on this weekend, beaches, culture and free things to do in Lagos.' },
@@ -24,7 +25,7 @@ const STATIC_ROUTES = {
   '/sports': { key: 'pass', title: 'Nigerian football: NPFL fixtures, results and table | Wanda', description: 'NPFL fixtures with kick-off times in Lagos, results and the table. Ikorodu City, Inter Lagos and Sporting Lagos at Onikan Stadium.' },
   '/movies': { key: 'pass', title: 'Nollywood movies | Wanda', description: 'Nigerian films in cinemas and on streaming: who’s in them, when they’re out, where to watch in Lagos and what people think.' },
   '/experiences': { key: 'pass', title: 'Experiences in Lagos | Wanda', description: 'Beach days, tours, art, live music and adventures in Lagos: what each costs, when it is open and how to go.' },
-  '/pass': { key: 'pass', title: 'Events in Lagos | Wanda', description: 'Concerts, festivals, food fairs and meetups across Lagos. Create events and sell tickets.' },
+  '/pass': { key: 'pass', title: 'Events in Nigeria | Wanda', description: 'Concerts, festivals, food fairs and meetups across Nigeria. Create events and sell tickets.' },
   '/list-your-business': { key: 'listBusiness', title: 'Open a shop on Wanda', description: 'Get found by people exploring Lagos, chat with customers and get paid on Wanda.' },
   '/handymen': { key: 'handymen', title: 'Artisans in Lagos | Wanda', description: 'Plumbers, electricians, tailors and more. Message them on Wanda.' },
   '/about': { key: 'about', title: 'About Wanda', description: "Wanda is Nigeria's city experience app, built by WhiteArts Technologies." },
@@ -93,8 +94,9 @@ async function dynamicRoute(path, query) {
   }
   m = path.match(/^\/explore\/([a-z0-9_-]+)$/i)
   if (m) {
-    const l = await one(`cms_listings?id=eq.${encodeURIComponent(m[1])}&select=name,description,photos,area,subcategory`)
-    if (l) return { title: `${l.name} | Wanda`, description: clip(l.description || `${l.subcategory || 'Place'} in ${l.area || 'Lagos'}`), image: firstPhoto(l.photos), large: true }
+    const l = await one(`cms_listings?id=eq.${encodeURIComponent(m[1])}&select=name,description,photos,area,subcategory,state`)
+    const st = !l?.state || l.state === 'Lagos' ? 'Lagos' : l.state === 'FCT' ? 'Abuja' : `${l.state} State`
+    if (l) return { title: `${l.name}, ${l.area && l.area !== l.name ? `${l.area}, ` : ''}${st} | Wanda`, description: clip(l.description || `${l.subcategory || 'Place'} in ${l.area ? `${l.area}, ` : ''}${st}`), image: firstPhoto(l.photos), large: true }
   }
   m = path.match(/^\/updates\/([a-f0-9-]{36})$/i)
   if (m) {

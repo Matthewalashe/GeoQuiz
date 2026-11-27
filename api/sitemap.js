@@ -11,7 +11,10 @@ const STATIC = [
   ['/postcards', 'monthly', '0.5'], ['/trivia', 'monthly', '0.5'], ['/pindrop', 'monthly', '0.5'],
   ['/market', 'daily', '0.8'], ['/invite', 'weekly', '0.6'], ['/search', 'weekly', '0.5'],
   // Explore's groups are landing pages for what people search ("fun places in Lagos", "food in Lagos")
-  ...['fun', 'see', 'food', 'stay', 'night', 'shop', 'beauty', 'health', 'artisans', 'learn', 'services'].map((g) => [`/explore?group=${g}`, 'weekly', '0.7']),
+  ...['fun', 'see', 'food', 'stay', 'night', 'shop', 'beauty', 'health', 'artisans', 'learn', 'services'].map((g) => [`/explore?category=${g}`, 'weekly', '0.7']),
+  // a page per state ("things to do in Oyo"), and the getaways: festivals, seasons and trips to plan
+  ['/getaways', 'daily', '0.9'],
+  ...['lagos', 'fct', 'ogun', 'oyo', 'osun', 'taraba', 'niger', 'cross river', 'benue', 'kano', 'edo', 'plateau', 'kwara', 'anambra', 'adamawa', 'abia', 'akwa ibom', 'ondo', 'kaduna', 'kogi', 'bauchi', 'ekiti', 'enugu', 'kebbi'].map((st) => [`/explore?state=${encodeURIComponent(st)}`, 'weekly', '0.8']),
 ]
 
 async function rows(path) {

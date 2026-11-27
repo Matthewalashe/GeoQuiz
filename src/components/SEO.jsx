@@ -27,10 +27,12 @@ export default function SEO({
 }) {
   const { pathname, search } = useLocation()
   const displayTitle = fullTitle || (title ? `${title} | ${SITE_NAME}` : SITE_NAME)
-  // Explore's groups (/explore?group=food) are pages of their own in the sitemap, so they keep their address
-  const group = pathname === '/explore' ? new URLSearchParams(search).get('group') : null
-  const fullUrl = `${BASE_URL}${pathname}${group && /^[a-z]{2,20}$/.test(group) ? `?group=${group}` : ''}`
-  const desc = description || "Wanda is the free app for things to do in Lagos: places to visit, events and tickets, Nigerian-made shops, artisans and games about the city."
+  // Explore by state or category (/explore?state=oyo, /explore?category=food) are pages of their own in the
+  // sitemap, so they keep that part of their address
+  const qs = pathname === '/explore' ? new URLSearchParams(search) : null
+  const keep = qs ? [['state', qs.get('state')], ['category', qs.get('category')]].filter(([, v]) => v && /^[a-z -]{2,20}$/.test(v)) : []
+  const fullUrl = `${BASE_URL}${pathname}${keep.length ? `?${keep.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}` : ''}`
+  const desc = description || "Wanda is the free app for things to do across Nigeria: places to visit, festivals and getaways, events and tickets, Nigerian-made shops, artisans and games."
   const keywords = 'Wanda, Wanda app, Wanda Nigeria, Wanda Travels, Wanda Visit, Wanda artisans, Wanda art, Wanda game, Wanda Pass, Wanda Lagos, visitnaija, visit naija, visit nigeria, Visit Naija, Visit Nigeria, detty december, detty december Lagos, sabilists, sabi, helpmeet, Lagos, Nigeria, restaurants, hotels, attractions, events, handymen, artisans, geography quiz, explore Lagos, things to do Lagos, Lagos nightlife, Nigerian travel, Nigeria discovery app'
   const ogImage = image || DEFAULT_IMAGE
 

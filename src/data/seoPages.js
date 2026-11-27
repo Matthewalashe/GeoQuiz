@@ -9,8 +9,8 @@ const BASE_URL = 'https://visitnaija.online'
  */
 export const SEO_PAGES = {
   home: {
-    fullTitle: "Wanda (Visit Naija): Things to Do in Lagos, Events, Cinemas, Shops & Games",
-    description: "Find things to do in Lagos on Wanda: places to visit, fun spots, cinemas and what's showing, comedy shows, music festivals and Detty December, Nigerian-made shops, artisans, bookings and games. Free at visitnaija.online.",
+    fullTitle: "Wanda (Visit Naija): Things to Do in Nigeria, Getaways, Events, Shops & Games",
+    description: "Find things to do across Nigeria on Wanda: places to visit in every state, festivals and getaways, museums and waterfalls, events and tickets, Nollywood films, Nigerian-made shops, artisans and games. Free at visitnaija.online.",
     image: `${BASE_URL}/og/wanda-preview.jpg`,
     jsonLd: [
       {
@@ -41,8 +41,8 @@ export const SEO_PAGES = {
     ],
   },
   explore: {
-    fullTitle: "Things to Do in Lagos: Places to Visit, Fun Spots, Cinemas, Spas & Food | Wanda",
-    description: "The best places to visit in Lagos: beaches, parks, museums, cinemas, amusement parks, spas, restaurants, hotels and nightlife, with what each offers, prices, opening hours and directions.",
+    fullTitle: "Things to Do in Nigeria: Places to Visit, Museums, Waterfalls, Food & Stays | Wanda",
+    description: "The best places to visit across Nigeria: sights, museums, waterfalls, parks, beaches, hotels, food and nightlife in every state, with what each offers, prices, opening hours, stories and directions.",
     image: `${BASE_URL}/og/wanda-preview.jpg`,
     jsonLd: {
       '@context': 'https://schema.org',

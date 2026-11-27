@@ -12,6 +12,7 @@ import { KIND_ICONS } from '../lib/tripIcons.jsx'
 import './trips.css'
 import { img } from '../lib/imageOptimizer.js'
 import './place-extras.css'
+import SEO from './SEO.jsx'
 
 const TAG = { festival: 'Festival', countdown: 'Countdown', season: 'Best time to go', weekly: 'Every week', occasional: 'From time to time' }
 
@@ -55,6 +56,9 @@ export default function Getaways({ embedded = false }) {
   const Wrap = embedded ? 'div' : 'section'
   return (
     <Wrap className={embedded ? '' : 'gw-page'}>
+      {/* on its own page, a list of the getaways for search engines (the tab on Events keeps the Events page's own tags) */}
+      {!embedded && <SEO title="Getaways in Nigeria: festivals, seasons and trips" description="Plan a family trip, a getaway with friends or a private tour around Osun-Osogbo, Ojude Oba, Argungu, the Calabar Carnival and more. Wanda works out the cost and each person’s share."
+        jsonLd={{ '@context': 'https://schema.org', '@type': 'ItemList', name: 'Getaways in Nigeria', itemListElement: [...dated, ...seasons].map((g, i) => ({ '@type': 'ListItem', position: i + 1, name: g.title, description: g.note, url: g.places[0] ? `https://visitnaija.online/explore/${g.places[0]}` : 'https://visitnaija.online/getaways' })) }} />}
       <div className="gw-hero">
         {embedded ? <h2 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800 }}>Getaways</h2> : <h1>Getaways</h1>}
         <p>Plan your own getaway, or pick a festival or season to plan it around. Wanda works out the cost and each person’s share, paid bit by bit.</p>
