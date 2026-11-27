@@ -46,7 +46,9 @@ const text = (l) => [l.name, l.category, l.subcategory, l.description, l.trade, 
 /** Every group a listing belongs to (at least one). */
 export function groupsOf(l) {
   const cat = String(l.category || '').toLowerCase()
-  const t = text(l)
+  // a place Wanda wrote up (no listing_type) is grouped by its name, kind and tags, not its long description,
+  // where "wear good shoes" or "best-supported clubs" would put a hill under Fashion and a stadium under Nightlife
+  const t = 'listing_type' in l ? text(l) : text({ ...l, description: '' })
   const out = GROUPS.filter((g) => {
     if (g.id === 'brands') return !!(l.verified_brand && l.brand_slug && l.verified_until && new Date(l.verified_until) > new Date())
     if (g.id === 'artisans' && l.listing_type === 'handyman') return true

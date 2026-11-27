@@ -3,11 +3,16 @@
  * (cms_listings.state); shops and older rows without one are placed by their pin, else Lagos.
  */
 export const STATES = [
-  { id: 'Lagos', label: 'Lagos', center: [6.52, 3.4], zoom: 11 },
-  { id: 'FCT', label: 'Abuja', center: [9.06, 7.47], zoom: 11 },
-  { id: 'Ogun', label: 'Ogun', center: [7.0, 3.55], zoom: 9 },
-  { id: 'Oyo', label: 'Oyo', center: [7.9, 3.75], zoom: 8 },
-  { id: 'Taraba', label: 'Taraba', center: [7.9, 10.6], zoom: 7 },
+  { id: 'Lagos', label: 'Lagos', center: [6.52, 3.4], zoom: 11, slogan: 'Centre of Excellence', photo: '/images/home/lagos-civic-centre.jpg',
+    intro: 'Nigeria’s biggest city: beaches, art, history on Lagos Island and food and nightlife that run late.' },
+  { id: 'FCT', label: 'Abuja', center: [9.06, 7.47], zoom: 11, slogan: 'Centre of Unity', photo: '/images/places/abj-aso-rock.jpg',
+    intro: 'The capital, built among granite rocks: Aso Rock, Millennium Park, Jabi Lake and the potters of Ushafa.' },
+  { id: 'Ogun', label: 'Ogun', center: [7.0, 3.55], zoom: 9, slogan: 'Gateway State', photo: '/images/places/ogn-olumo-rock.jpg',
+    intro: 'Olumo Rock, Abeokuta’s adire cloth, the Ojude Oba festival and earthworks more than a thousand years old.' },
+  { id: 'Oyo', label: 'Oyo', center: [7.9, 3.75], zoom: 8, slogan: 'Pace Setter State', photo: '/images/places/oyo-ado-awaye.jpg',
+    intro: 'Ibadan’s landmarks, the seat of the old Oyo Empire, the aso-oke looms of Iseyin and a lake on a hilltop.' },
+  { id: 'Taraba', label: 'Taraba', center: [7.9, 10.6], zoom: 7, slogan: 'Nature’s Gift to the Nation', photo: '/images/places/tar-kakara-tea.jpg',
+    intro: 'Nigeria’s highest mountain, cool tea country on the Mambilla Plateau and the country’s largest national park.' },
 ]
 
 const byId = Object.fromEntries(STATES.map((s) => [s.id.toLowerCase(), s]))

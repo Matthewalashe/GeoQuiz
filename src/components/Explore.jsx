@@ -81,6 +81,13 @@ export default function Explore() {
     setParams((p) => { const n = new URLSearchParams(p); if (id) n.set('state', id.toLowerCase()); else n.delete('state'); return n }, { replace: true })
   }
 
+  // bring the chosen state's card into view (from a link or a remembered choice it may be off to the right)
+  useEffect(() => {
+    if (!listings) return
+    const el = document.querySelector('.xp-state.on')
+    el?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }, [listings, state])
+
   // how many places each state has; a state shows in the picker once it has any
   const stateCounts = useMemo(() => {
     const c = {}
@@ -120,7 +127,8 @@ export default function Explore() {
       .sort((a, b) => b.inIt.length - a.inIt.length)
       .map(({ g, inIt }) => {
         // a different picture on every tile
-        const pic = inIt.find((l) => l.photos?.[0] && !LOGO.test(l.photos[0]) && !used.has(l.photos[0]))
+        // (in a small state a group may only have a photo another tile took: reuse it rather than hide the group)
+        const pic = inIt.find((l) => l.photos?.[0] && !LOGO.test(l.photos[0]) && !used.has(l.photos[0])) || inIt.find((l) => l.photos?.[0] && !LOGO.test(l.photos[0]))
         if (pic) used.add(pic.photos[0])
         return { id: g.id, label: g.label, count: inIt.length, photo: pic?.photos[0] }
       }).filter((t) => t.photo && t.count > 0)
@@ -171,14 +179,31 @@ export default function Explore() {
       </div>
 
       {!nearMe && (
-        <div className="xp-states" role="group" aria-label="State">
-          <button type="button" aria-pressed={!state} className={!state ? 'on' : ''} onClick={() => pickState('')}>All Nigeria</button>
-          {STATES.filter((st) => stateCounts[st.id] || state === st.id).map((st) => (
-            <button key={st.id} type="button" aria-pressed={state === st.id} className={state === st.id ? 'on' : ''} onClick={() => pickState(st.id)}>
-              {st.label}{listings && <small>{stateCounts[st.id] || 0}</small>}
+        <>
+          {/* the states as photo cards, like the category tiles: pick one to see only its places */}
+          <div className="xp-states" role="group" aria-label="Choose a state">
+            <button type="button" aria-pressed={!state} className={`xp-state ${!state ? 'on' : ''}`} onClick={() => pickState('')}>
+              <span className="xp-state-mosaic" aria-hidden="true">
+                {STATES.filter((st) => stateCounts[st.id]).slice(0, 4).map((st) => <img key={st.id} src={img(st.photo, 160)} alt="" loading="lazy" decoding="async" />)}
+              </span>
+              <span className="xp-state-text"><b>All Nigeria</b>{listings && <small>{listings.length} places</small>}</span>
+              {!state && <CheckmarkCircleFilled className="xp-state-tick" aria-hidden="true" />}
             </button>
-          ))}
-        </div>
+            {STATES.filter((st) => stateCounts[st.id] || state === st.id).map((st) => (
+              <button key={st.id} type="button" aria-pressed={state === st.id} className={`xp-state ${state === st.id ? 'on' : ''}`} onClick={() => pickState(st.id)}>
+                <img src={img(st.photo, 360)} alt="" loading="lazy" decoding="async" />
+                <span className="xp-state-text"><b>{st.label}</b><small>{stateCounts[st.id] || 0} places</small></span>
+                {state === st.id && <CheckmarkCircleFilled className="xp-state-tick" aria-hidden="true" />}
+              </button>
+            ))}
+          </div>
+          {state && stateInfo(state) && (
+            <div className="xp-state-intro">
+              <p className="xp-state-slogan">{stateInfo(state).label} · {stateInfo(state).slogan}</p>
+              <p>{stateInfo(state).intro}</p>
+            </div>
+          )}
+        </>
       )}
 
       <div className="xp-chips" role="group" aria-label="Categories">

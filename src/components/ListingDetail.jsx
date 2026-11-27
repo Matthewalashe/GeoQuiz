@@ -47,7 +47,8 @@ function PlaceDescription({ text }) {
         const items = lines.filter((l) => l.startsWith('• '))
         const paras = lines.filter((l) => !l.startsWith('• '))
         return (
-          <section key={i}>
+          // "The story" reads like a feature; "Sources" sits small at the end so readers can check it
+          <section key={i} className={head === 'The story' ? 'pl-story' : head === 'Sources' ? 'pl-sources' : undefined}>
             {head && <h2>{head}</h2>}
             {paras.map((p, j) => <p key={j}>{p}</p>)}
             {items.length > 0 && <ul>{items.map((l, j) => <li key={j}>{l.slice(2)}</li>)}</ul>}
