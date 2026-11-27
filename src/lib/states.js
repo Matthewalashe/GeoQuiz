@@ -33,6 +33,16 @@ export const STATES = [
     intro: 'Igbo-Ukwu, where some of the oldest bronzes in West Africa were found.' },
   { id: 'Adamawa', label: 'Adamawa', center: [10.75, 13.55], zoom: 9, slogan: 'Land of Beauty', photo: '/images/places/adm-sukur.jpg',
     intro: 'Sukur, a hilltop kingdom of stone terraces and iron working, and a UNESCO World Heritage Site.' },
+  { id: 'Abia', label: 'Abia', center: [5.53, 7.49], zoom: 9, slogan: 'God’s Own State', photo: '/images/places/abi-war-museum.jpg',
+    intro: 'Umuahia’s National War Museum and the story of the Civil War.' },
+  { id: 'Akwa Ibom', label: 'Akwa Ibom', center: [4.9, 7.85], zoom: 9, slogan: 'Land of Promise', photo: null,
+    intro: 'Oron and its museum of carved ekpu ancestor figures.' },
+  { id: 'Ondo', label: 'Ondo', center: [7.19, 5.59], zoom: 9, slogan: 'Sunshine State', photo: '/images/places/ond-owo-museum.jpg',
+    intro: 'Owo and the antiquities of an ancient kingdom.' },
+  { id: 'Kaduna', label: 'Kaduna', center: [10.52, 7.44], zoom: 9, slogan: 'Centre of Learning', photo: null,
+    intro: 'The national museum in Kaduna and its ancient terracottas.' },
+  { id: 'Kogi', label: 'Kogi', center: [7.8, 6.74], zoom: 10, slogan: 'Confluence State', photo: '/images/places/kgi-mount-patti.jpg',
+    intro: 'Lokoja, where the Niger meets the Benue, and the hill linked to the naming of Nigeria.' },
 ]
 
 const byId = Object.fromEntries(STATES.map((s) => [s.id.toLowerCase(), s]))
