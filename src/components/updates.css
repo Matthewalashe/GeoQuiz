@@ -342,3 +342,30 @@
 .up-compose-photos.n3 .up-compose-photo:first-child { grid-row: span 2; }
 .up-compose-photos.n2 .up-compose-photo, .up-compose-photos.n3 .up-compose-photo, .up-compose-photos.n4 .up-compose-photo { min-height: 0; height: 100%; align-self: stretch; }
 .up-compose-photos.n2 .up-compose-photo img, .up-compose-photos.n3 .up-compose-photo img, .up-compose-photos.n4 .up-compose-photo img { aspect-ratio: auto; width: 100%; height: 100%; max-height: none; object-fit: cover; border-radius: 0; }
+
+/* 2 to 10 photos: one swipeable series, like an Instagram carousel */
+.up-car-wrap { margin-top: 12px; }
+.up-carousel { position: relative; width: 100%; max-height: min(85vh, 720px); border-radius: 16px; overflow: hidden; border: 1px solid var(--border); background: var(--surface-container); }
+.up-car-track { display: flex; width: 100%; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; outline: none; }
+.up-car-track::-webkit-scrollbar { display: none; }
+.up-car-slide { flex: 0 0 100%; width: 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; cursor: zoom-in; }
+.up-car-slide img { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; -webkit-user-drag: none; }
+.up-car-count { position: absolute; top: 12px; right: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.62); color: #fff; font-size: 0.78rem; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; }
+.up-car-nav { position: absolute; top: 50%; width: 32px; height: 32px; margin-top: -16px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.92); color: #111; font-size: 18px; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+.up-car-nav.prev { left: 10px; }
+.up-car-nav.next { right: 10px; }
+/* phones swipe; the arrows are for mouse and keyboard */
+@media (hover: none) { .up-car-nav { display: none; } }
+.up-car-dots { display: flex; justify-content: center; align-items: center; gap: 5px; padding: 10px 0 2px; }
+.up-car-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--border-strong); transition: background 0.2s, transform 0.2s; }
+.up-car-dots span.on { background: #F5C518; transform: scale(1.2); }
+.up-car-dots span.far { transform: scale(0.65); }
+.up-carousel .up-burst { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .up-car-track { scroll-behavior: auto; } .up-car-dots span { transition: none; } }
+
+/* the composer with several photos: a strip to scroll, numbered in the order they'll show */
+.up-compose-photos.strip { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; padding-bottom: 4px; aspect-ratio: auto; border-radius: 0; }
+.up-compose-photos.strip .up-compose-photo { flex: 0 0 auto; width: 132px; height: 165px; scroll-snap-align: start; align-self: auto; }
+.up-compose-photos.strip .up-compose-photo img { width: 100%; height: 100%; max-height: none; aspect-ratio: auto; object-fit: cover; border-radius: 12px; }
+.up-compose-num { position: absolute; left: 6px; top: 6px; min-width: 22px; height: 22px; padding: 0 6px; display: grid; place-items: center; border-radius: 999px; background: rgba(0, 0, 0, 0.65); color: #fff; font-size: 0.75rem; font-weight: 700; }
+.hashtag { font-weight: 600; }

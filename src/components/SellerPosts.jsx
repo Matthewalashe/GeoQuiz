@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import {
   DeleteRegular, ImageRegular, SendFilled, DismissRegular, ShareRegular, ArrowDownloadRegular, CopyRegular,
   HeartRegular, HeartFilled, ChatRegular, MoreHorizontalRegular, LinkRegular, CheckmarkStarburstFilled, ArrowClockwiseRegular, ComposeRegular, EditRegular, StickerRegular,
-  CameraRegular, GifRegular, PollRegular, AddRegular, CheckmarkCircleFilled,
+  CameraRegular, GifRegular, PollRegular, AddRegular, CheckmarkCircleFilled, ChevronLeftRegular, ChevronRightRegular,
 } from '@fluentui/react-icons'
 import { shareLink, copyText, toast } from '../lib/share.js'
 import { getFeed, getLikedIds, createPost, deletePost, uploadPostImage, checkPostImage, timeAgo, postUrl, postPhotos, MAX_PHOTOS, createPoll, votePoll, POLL_CHOICE_MAX } from '../lib/sellerPosts.js'
@@ -320,10 +320,11 @@ export function Composer({ me, profile, onPosted, autoOpen = false, sheet = fals
       )}
 
       {photos.length > 0 && (
-        <div className={`up-compose-photos n${photos.length}`}>
+        <div className={`up-compose-photos ${photos.length > 1 ? 'strip' : 'n1'}`} aria-label={photos.length > 1 ? `${photos.length} of ${MAX_PHOTOS} photos, posted as a carousel in this order` : undefined}>
           {photos.map((p, i) => (
             <div key={p.url} className="up-compose-photo">
               <img src={p.url} alt={`Photo ${i + 1}`} />
+              {photos.length > 1 && <span className="up-compose-num" aria-hidden="true">{i + 1}</span>}
               <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => unpick(i)}><DismissRegular /></button>
               <button type="button" className="up-photo-edit" aria-label={`Edit photo ${i + 1}`} onClick={() => retouch(i)}><EditRegular /></button>
             </div>
@@ -540,6 +541,48 @@ function Comments({ post, me, onCount, onNeedSignIn, autoFocus }) {
 const fitRatio = (w, h) => (w && h ? Math.min(2, Math.max(4 / 5, w / h)) : null)
 
 /**
+ * Two to ten photos as one swipeable series, like an Instagram carousel: every slide takes the
+ * first photo's shape (4:5 to 2:1), with a 2/5 counter, dots, and arrows on computers.
+ * Tap opens a photo full screen; double tap likes.
+ */
+function PhotoCarousel({ pics, ratio, eager, onMeasure, onTap, onOpen, burst }) {
+  const track = useRef(null)
+  const [at, setAt] = useState(0)
+  const n = pics.length
+  const onScroll = () => {
+    const el = track.current
+    if (el && el.clientWidth) setAt(Math.min(n - 1, Math.max(0, Math.round(el.scrollLeft / el.clientWidth))))
+  }
+  const go = (i) => {
+    const el = track.current
+    if (el) el.scrollTo({ left: Math.min(n - 1, Math.max(0, i)) * el.clientWidth, behavior: 'smooth' })
+  }
+  return (
+    <div className="up-car-wrap" onClick={(e) => e.stopPropagation()}>
+      <div className="up-carousel" style={{ aspectRatio: String(ratio || 1) }}>
+        <div ref={track} className="up-car-track" onScroll={onScroll} role="group" aria-roledescription="carousel" aria-label={`${n} photos`} tabIndex={-1}
+          onKeyDown={(e) => { if (e.key === 'ArrowRight') { e.preventDefault(); go(at + 1) } if (e.key === 'ArrowLeft') { e.preventDefault(); go(at - 1) } }}>
+          {pics.map((src, i) => (
+            <div key={`${src}-${i}`} className="up-car-slide" onClick={(e) => onTap(i, e.timeStamp)} role="button" tabIndex={0}
+              aria-roledescription="slide" aria-label={`Photo ${i + 1} of ${n}. Tap to open, double tap to like`} onKeyDown={(e) => e.key === 'Enter' && onOpen(i)}>
+              <img src={img(src, 960)} alt={`Photo ${i + 1} of ${n}`} loading={eager && i === 0 ? 'eager' : 'lazy'} decoding="async" draggable="false"
+                onLoad={i === 0 && onMeasure ? (e) => onMeasure(fitRatio(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)) : undefined} />
+            </div>
+          ))}
+        </div>
+        <span className="up-car-count" aria-live="polite">{at + 1}/{n}</span>
+        {at > 0 && <button type="button" className="up-car-nav prev" aria-label="Previous photo" onClick={() => go(at - 1)}><ChevronLeftRegular /></button>}
+        {at < n - 1 && <button type="button" className="up-car-nav next" aria-label="Next photo" onClick={() => go(at + 1)}><ChevronRightRegular /></button>}
+        {burst > 0 && <HeartFilled key={burst} className="up-burst" aria-hidden="true" />}
+      </div>
+      <div className="up-car-dots" aria-hidden="true">
+        {pics.map((_, i) => <span key={i} className={i === at ? 'on' : Math.abs(i - at) > 3 ? 'far' : ''} />)}
+      </div>
+    </div>
+  )
+}
+
+/**
  * An update with like, comment and share. `detail` is the single-update page: comments open
  * and the text isn't shortened.
  */
@@ -682,7 +725,10 @@ export function PostCard({ post, me, liked: likedAtStart = false, detail = false
       )}
       {post.poll && <PollView post={post} me={me} onNeedSignIn={onNeedSignIn} />}
 
-      {pics.length > 0 && (
+      {pics.length > 1 && (
+        <PhotoCarousel pics={pics} ratio={ratio} eager={detail} onMeasure={saved ? null : setMeasured} onTap={tapPhoto} onOpen={setViewer} burst={burst} />
+      )}
+      {pics.length === 1 && (
         <div className={`up-photos n${pics.length}`} style={pics.length === 1 && ratio ? { aspectRatio: String(ratio) } : undefined}>
           {pics.map((src, i) => (
             <div key={src} className="up-photo" onClick={(e) => tapPhoto(i, e.timeStamp)} role="button" tabIndex={0} aria-label={`Open photo ${i + 1}, double tap to like`}
@@ -736,7 +782,7 @@ function Skeleton() {
  * Updates, newest first, loading more as you scroll. Filter with `userId` or `listingId`.
  * With `composer`, signed-in people can post at the top.
  */
-export function UpdatesFeed({ session, profile, userId = null, listingId = null, composer = false, autoCompose = false, fab = false, empty }) {
+export function UpdatesFeed({ session, profile, userId = null, listingId = null, tag = null, composer = false, autoCompose = false, fab = false, empty }) {
   const navigate = useNavigate()
   const me = session?.user?.id || null
   const [composing, setComposing] = useState(autoCompose)
@@ -745,17 +791,19 @@ export function UpdatesFeed({ session, profile, userId = null, listingId = null,
   const [liked, setLiked] = useState(() => new Set())
   const [state, setState] = useState('loading') // loading | ready | more | done | error
   const sentinel = useRef(null)
-  const signIn = useCallback(() => navigate(`/auth?redirect=${encodeURIComponent(window.location.pathname)}`), [navigate])
+  const cursor = useRef(null) // where the last page ended (a #tag page can skip posts it filtered out)
+  const signIn = useCallback(() => navigate(`/auth?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`), [navigate])
 
   // first page when before is null; state is set to 'more' by whoever asks for the next page
-  const load = useCallback((before) => getFeed({ before, userId, listingId })
+  const load = useCallback((before) => getFeed({ before, userId, listingId, tag })
     .then(async (page) => {
       const likedNow = await getLikedIds(page.map((p) => p.id), me)
+      cursor.current = page.cursor || page[page.length - 1]?.created_at || cursor.current
       setPosts((list) => (before ? [...list, ...page] : page))
       setLiked((s) => (before ? new Set([...s, ...likedNow]) : likedNow))
-      setState(page.length < 20 ? 'done' : 'ready')
+      setState((page.pageSize ?? page.length) < 20 ? 'done' : 'ready')
     })
-    .catch(() => setState('error')), [userId, listingId, me])
+    .catch(() => setState('error')), [userId, listingId, tag, me])
 
   useEffect(() => { load(null) }, [load])
 
@@ -768,7 +816,7 @@ export function UpdatesFeed({ session, profile, userId = null, listingId = null,
     return () => io.disconnect()
   })
 
-  function more() { setState('more'); load(posts[posts.length - 1]?.created_at) }
+  function more() { setState('more'); load(cursor.current || posts[posts.length - 1]?.created_at) }
   function retry() { setState('loading'); load(null) }
   const removeOne = (id) => setPosts((list) => list.filter((p) => p.id !== id))
 

@@ -6,26 +6,47 @@ import './mentions.css'
 
 // @handles: 3 to 20 letters, numbers, dots or underscores (the same rule as usernames)
 const TOKEN = /(^|[\s(])@([A-Za-z0-9_.]{1,20})$/
-const SPLIT = /(https?:\/\/[^\s]+|@[A-Za-z0-9_.]{3,20})/g
+// web links (with or without https://, e.g. visitnaija.online or www.site.com/page), @mentions and #hashtags
+const TLDS = 'com|ng|online|org|net|io|co|africa|app|me|tv|info|biz|shop|store|xyz|dev|uk|gov|edu'
+const SPLIT = new RegExp(`(https?:\\/\\/[^\\s]+|(?:www\\.)?[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.(?:${TLDS})\\b(?:\\/[^\\s]*)?|@[A-Za-z0-9_.]{3,20}|#[\\p{L}\\p{N}_]{1,50})`, 'gu')
+// punctuation that ends a sentence, not the link
+const TRAIL = /[.,!?;:'")\]]+$/
 
-/** Text with web links and @mentions made tappable. */
+/** The tag in "#LagosFood", lower case, for links and search. */
+const tagOf =(t) => String(t || '').replace(/^#/, '').toLowerCase()
+
+/** Text with web links, @mentions and #hashtags made tappable. */
 export function RichText({ text }) {
   const parts = String(text || '').split(SPLIT)
   const out = []
+  const stop = (e) => e.stopPropagation()
   parts.forEach((p, i) => {
     if (i % 2 === 0) { if (p) out.push(p); return }
+    const prev = parts[i - 1] || ''
     if (p.startsWith('@')) {
-      const prev = parts[i - 1] || ''
       // an email address (name@site.com) is not a mention
       if (/[A-Za-z0-9_.]$/.test(prev)) { out.push(p); return }
       const handle = p.slice(1).replace(/\.+$/, '')
       const tail = p.slice(1 + handle.length)
       if (handle.length < 3) { out.push(p); return }
-      out.push(<Link key={i} className="mention" to={`/u/${handle}`} onClick={(e) => e.stopPropagation()}>@{handle}</Link>)
+      out.push(<Link key={i} className="mention" to={`/u/${handle}`} onClick={stop}>@{handle}</Link>)
       if (tail) out.push(tail)
       return
     }
-    out.push(<a key={i} href={p} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>{p.replace(/^https?:\/\//, '').slice(0, 48)}{p.length > 56 ? '…' : ''}</a>)
+    if (p.startsWith('#')) {
+      // "C#" or "no#1" is not a hashtag; a tag needs at least one letter
+      if (/[\p{L}\p{N}_&]$/u.test(prev) || !/\p{L}/u.test(p)) { out.push(p); return }
+      out.push(<Link key={i} className="mention hashtag" to={`/updates?tag=${encodeURIComponent(tagOf(p))}`} onClick={stop}>{p}</Link>)
+      return
+    }
+    // a bare domain glued to a word or an email (ada@site.com) stays plain text
+    if (!/^https?:\/\//i.test(p) && /[A-Za-z0-9_@.-]$/.test(prev)) { out.push(p); return }
+    const link = p.replace(TRAIL, '')
+    const tail = p.slice(link.length)
+    const href = /^https?:\/\//i.test(link) ? link : `https://${link}`
+    const shown = link.replace(/^https?:\/\//i, '').replace(/^www\./i, '')
+    out.push(<a key={i} href={href} target="_blank" rel="noopener noreferrer" onClick={stop}>{shown.slice(0, 48)}{shown.length > 48 ? '…' : ''}</a>)
+    if (tail) out.push(tail)
   })
   return out
 }

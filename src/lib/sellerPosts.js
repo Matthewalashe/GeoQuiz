@@ -68,17 +68,27 @@ export async function votePoll(postId, choice) {
 
 /**
  * A page of updates, newest first. Pass the last post's created_at as `before` for the next page.
- * Filter by `userId` (a profile) or `listingId` (a shop).
+ * Filter by `userId` (a profile), `listingId` (a shop) or `tag` (a #hashtag, without the #).
  */
-export async function getFeed({ before = null, limit = PAGE, userId = null, listingId = null } = {}) {
+export async function getFeed({ before = null, limit = PAGE, userId = null, listingId = null, tag = null } = {}) {
   if (!supabase) return []
-  return select((q) => {
+  const t = String(tag || '').replace(/^#/, '').replace(/[%_\\]/g, '').toLowerCase()
+  const rows = await select((q) => {
     q = q.order('created_at', { ascending: false }).limit(limit)
     if (before) q = q.lt('created_at', before)
     if (userId) q = q.eq('user_id', userId)
     if (listingId) q = q.eq('listing_id', listingId)
+    if (t) q = q.ilike('body', `%#${t}%`)
     return q
   })
+  // #lagos should not bring up #lagosfood: keep posts with the whole tag
+  if (!t) return rows
+  const whole = new RegExp(`(^|[^\\p{L}\\p{N}_&])#${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}_])`, 'iu')
+  const kept = rows.filter((p) => whole.test(p.body || ''))
+  // how many came back before filtering, and where they ended, so paging goes on from there
+  kept.pageSize = rows.length
+  kept.cursor = rows[rows.length - 1]?.created_at || null
+  return kept
 }
 
 /** One update, for /updates/:id. Resolves null when it was deleted. */
@@ -140,7 +150,7 @@ export async function deletePost(postId) {
   return !error
 }
 
-export const MAX_PHOTOS = 4
+export const MAX_PHOTOS = 10 // shown as a swipeable carousel, like Instagram
 
 /** The real format of a picture from its first bytes (some phones send no type or name). */
 async function sniffImage(file) {

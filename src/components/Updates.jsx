@@ -60,7 +60,27 @@ function OneUpdate({ id, session }) {
 export default function Updates({ session, profile }) {
   const { id } = useParams()
   const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const tag = (params.get('tag') || '').replace(/^#/, '').trim().toLowerCase()
   if (id) return <OneUpdate id={id} session={session} />
+
+  // /updates?tag=lagosfood: every update with that #hashtag
+  if (tag) {
+    return (
+      <section className="up-page">
+        <SEO title={`#${tag} on Wanda`} description={`Updates tagged #${tag} on Wanda.`} />
+        <div className="up-page-head">
+          <button className="cv-icon" onClick={() => goBack(navigate, '/updates')} aria-label="Back"><ArrowLeftRegular /></button>
+          <div>
+            <h1>#{tag}</h1>
+            <p>Updates tagged #{tag}</p>
+          </div>
+        </div>
+        <UpdatesFeed key={tag} session={session} profile={profile} tag={tag}
+          empty={<EmptyState icon={<ChatRegular />} title={`No updates tagged #${tag} yet`}>Add #{tag} to an update and it will show here.</EmptyState>} />
+      </section>
+    )
+  }
 
   return (
     <section className="up-page">
