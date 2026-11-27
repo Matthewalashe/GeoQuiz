@@ -347,7 +347,7 @@ export default function Landing({ session, profile }) {
   // once you're signed in), then the next two events with a photo
   const heroSlides = useMemo(() => {
     if (!slides) return null
-    const welcome = { title: 'Find what’s good near you', subtitle: 'Places, events, experiences and Nigerian-made shops across Nigeria, in one place.', img: '/images/home/lagos-island.jpg' } // Lagos Island from above: always Lagos, whatever the CMS's first photo is
+    const welcome = { title: 'Find what’s good near you', subtitle: 'Places, events, experiences and Nigerian-made shops across Nigeria, in one place.', img: '/images/home/lagos-civic-centre.jpg' } // Civic Towers on the Victoria Island waterfront (Forbes Africa, 2023): always this, whatever the CMS's first photo is
     const cms = slides.slice(1)
       .filter((s) => s.img && !(session && /^\/auth/.test(s.link || '')))
       .map((s) => ({ ...s, title: s.title === 'List Your Business' ? 'Open a shop' : s.title, eyebrow: 'Featured' }))
