@@ -198,7 +198,9 @@ export default function EventDetail() {
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([event.venue_name, event.venue_address].filter(Boolean).join(', '))}`
   // events Wanda listed from public announcements show their real organiser, never the Wanda account that posted them
   const orgName = event.curated ? (event.organizer_name || 'To be announced') : (event.organizer_name || organizer?.full_name || organizer?.username || 'The organiser')
-  const about = [event.description, event.about].filter(Boolean).join('\n\n')
+  // photo credits written into seeded descriptions stay in the CMS, not on the page
+  const about = [event.description, event.about].filter(Boolean).join('\n\n').split(/\n\s*\n/)
+    .filter((b) => !/^(Poster photo|Background photo|Photo|Photos):/i.test(b.trim())).join('\n\n')
   const longText = about.length > 420
   const waiting = mine?.status === 'interested' && mine?.approval_status === 'pending'
   const turnedDown = mine?.status === 'interested' && mine?.approval_status === 'declined'
@@ -256,6 +258,9 @@ export default function EventDetail() {
   let cta
   if (isOrganizer) cta = <Link className="ui-btn ui-btn--primary ed-cta" to={`/pass/${slug}/manage`}>Manage event</Link>
   else if (status.ended) cta = <button className="ui-btn ed-cta" disabled>This event has ended</button>
+  else if (isGoing && event.curated) cta = event.links?.tickets
+    ? <a className="ui-btn ui-btn--gold ed-cta" href={event.links.tickets} target="_blank" rel="noopener noreferrer"><TicketDiagonalRegular /> You’re going · Official tickets</a>
+    : <button className="ui-btn ed-cta" onClick={() => setChanging(true)}>You’re going</button>
   else if (isGoing) cta = <Link className="ui-btn ui-btn--primary ed-cta" to={myPass}><TicketDiagonalRegular /> My pass</Link>
   else if (waiting) cta = <button className="ui-btn ed-cta" onClick={() => setChanging(true)}>Request sent</button>
   else if (turnedDown) cta = <button className="ui-btn ed-cta" disabled>Not accepted</button>
@@ -421,7 +426,7 @@ export default function EventDetail() {
           </Link>
         )}
 
-        {isGoing && !event.is_free && !inApp && (event.pay_details || event.payment_link) && !status.ended && (
+        {isGoing && !event.curated && !event.is_free && !inApp && (event.pay_details || event.payment_link) && !status.ended && (
           <ManualPay event={event} rsvp={mine} onReported={(p) => setMine((m) => ({ ...m, ...p }))} />
         )}
 
@@ -435,7 +440,7 @@ export default function EventDetail() {
 
         {!status.ended && event.visibility !== 'private' && <LinkUpPanel kind="event" target={event.slug} name={event.title} />}
 
-        {event.curated ? (event.organizer_name || event.source_url) && (
+        {event.curated ? (event.organizer_name && event.organizer_name !== 'Wanda') && (
           <section className="ed-sec">
             <h2>Organiser</h2>
             <div className="ed-card ed-org ed-org--big">

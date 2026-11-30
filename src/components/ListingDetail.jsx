@@ -45,6 +45,8 @@ function PlaceDescription({ text }) {
       {blocks.map((block, i) => {
         const lines = block.split('\n').map((l) => l.trim()).filter(Boolean)
         const head = lines.length > 1 && lines[0].length <= 40 && !lines[0].startsWith('• ') ? lines.shift() : null
+        // where the facts come from stays in the CMS, not on the page
+        if (head === 'Sources' || /^(Photo|Photos|Poster photo|Background photo)( credit)?s?:/i.test(lines[0] || '')) return null
         const items = lines.filter((l) => l.startsWith('• '))
         const paras = lines.filter((l) => !l.startsWith('• '))
         return (
@@ -142,8 +144,6 @@ export default function ListingDetail() {
   // guides who take visitors round this place (cms_listings.guides: [{ name, note, phone, whatsapp, website }])
   const guides = (Array.isArray(listing.guides) ? listing.guides : []).filter((g) => g && g.name)
   const hasPin = Number.isFinite(+listing.lat) && +listing.lat !== 0
-  const fromOsm = String(listing.id).startsWith('osm-') || listing.tags?.includes('OpenStreetMap')
-  const commonsPhoto = photos.some((p) => /wikimedia\.org/.test(p))
 
   return (
     <section className="ld-page bz-page pl-page">
@@ -264,12 +264,6 @@ export default function ListingDetail() {
             </section>
           )}
 
-          {(fromOsm || commonsPhoto) && (
-            <p className="pl-credit">
-              {fromOsm && <>Place data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>. </>}
-              {commonsPhoto && <>Photo from <a href={photos.find((p) => /wikimedia/.test(p))} target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>.</>}
-            </p>
-          )}
         </div>
       </div>
     </section>

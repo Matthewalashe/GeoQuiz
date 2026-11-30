@@ -38,7 +38,6 @@ export default function Intro({ onDone }) {
         {SLIDES.map((s, n) => (
           <section key={s.img} className="in-slide" aria-roledescription="slide" aria-label={`${n + 1} of ${SLIDES.length}`} aria-hidden={n !== i}>
             <div className="in-photo" style={{ backgroundImage: `url(${s.img})`, backgroundPosition: s.pos }}>
-              {s.credit && <small className="in-credit">{s.credit}</small>}
             </div>
             <div className="in-text">
               <h1>{s.title}</h1>

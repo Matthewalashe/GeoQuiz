@@ -434,7 +434,7 @@ export default function GameScreen() {
               return place?.postcard ? (
                 <figure className="gqf-fb-card">
                   <img src={img(place.postcard.src, 640)} alt={place.name} loading="lazy" />
-                  <figcaption>Postcard · {place.postcard.credit?.author ? `Photo: ${place.postcard.credit.author}${place.postcard.credit.license ? `, ${place.postcard.credit.license}` : ''}` : 'Wikimedia Commons'}</figcaption>
+                  <figcaption>Postcard · {place.name}</figcaption>
                 </figure>
               ) : null
             })()}

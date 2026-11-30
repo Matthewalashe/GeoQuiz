@@ -475,7 +475,9 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
   }
 
   if (state === 'done') {
-    const manualPay = !event.is_free && !paid
+    // events Wanda lists from the organiser's announcements sell their own tickets: no payment here, no Wanda pass
+    const listed = !!event.curated
+    const manualPay = !event.is_free && !paid && !listed
     return (
       <div className="er" role="dialog" aria-modal="true" aria-label="You're going" onClick={onClose}>
         <div className="er-panel er-done" onClick={(e) => e.stopPropagation()}>
@@ -484,7 +486,11 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
           <h2>{freeTicket ? 'You’re in. Enjoy your free ticket.' : paid ? 'You’re in. Ticket confirmed.' : 'You’re going!'}</h2>
           {chosen && <TicketTag name={chosen.name} tag={chosen.tag} className="er-done-tag" />}
           <p className="er-sub">{event.title}{when && <><br />{when}</>}</p>
-          {result?.id && (
+          {listed && (
+            <p className="er-sub">It’s in your plans, and we’ll remind you before it starts. Tickets are sold by the organiser{event.links?.tickets ? '' : ': To be announced. Check back here soon.'}</p>
+          )}
+          {listed && event.links?.tickets && <a className="ui-btn ui-btn--gold" href={event.links.tickets} target="_blank" rel="noopener noreferrer"><TicketDiagonalRegular /> Official tickets</a>}
+          {result?.id && !listed && (
             <div className="er-mini">
               <QRCode value={checkLink(event.slug, result.id)} size={112} label="Your pass QR code" />
               <span>
@@ -496,7 +502,7 @@ export default function EventRegister({ event, me, myName, placesLeft, salesOn, 
           )}
           {manualPay && <ManualPay event={event} rsvp={{ id: result?.id }} onReported={(p) => onDone?.({ id: result?.id, status: 'interested', guest: !me, ...p })} compact />}
           <div className="er-done-actions">
-            {result?.id && <Link className="ui-btn ui-btn--primary" to={passPath(event.slug, me ? null : result.id)}><TicketDiagonalRegular /> Open my pass</Link>}
+            {result?.id && !listed && <Link className="ui-btn ui-btn--primary" to={passPath(event.slug, me ? null : result.id)}><TicketDiagonalRegular /> Open my pass</Link>}
             {event.premium && <Link className="ui-btn" to={`/pass/${event.slug}/dp`}>Make your “I’m going” picture</Link>}
             {!result?.id && !me && <Link className="ui-btn ui-btn--primary" to={`/auth?redirect=${encodeURIComponent(`/pass/${event.slug}/ticket`)}`}>Sign in to get your pass</Link>}
             <div className="er-row">
