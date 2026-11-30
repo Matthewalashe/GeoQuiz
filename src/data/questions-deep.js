@@ -5,12 +5,13 @@
 // MAP rows (GeoQuiz): [category, difficulty, region, question, name, lat, lng, hint, learn]
 // difficulty: easy | medium | hard
 import { NOW_ROWS } from './questions-now.js'
+import { TRAVEL_ROWS } from './questions-travel.js'
 import { STATE_TRIVIA } from './questions-states.js'
 
 export const TRIVIA_CATEGORIES = {
   history: 'History', heroes: 'Heroes and people', folklore: 'Gods and folklore', culture: 'Culture and peoples',
   food: 'Food', music: 'Music', film: 'Film', literature: 'Literature', arts: 'Art and theatre', sport: 'Sport',
-  science: 'Science and inventions', economy: 'Money and economy', politics: 'Politics and society',
+  science: 'Science and inventions', economy: 'Money and economy', politics: 'Politics and society', travel: 'Trips and wonders',
   places: 'Places in Nigeria', africa: 'Africa', now: 'Nigeria now',
 }
 
@@ -301,7 +302,7 @@ const T = [
 ]
 
 /** Trivia questions in the shape the Trivia game uses. */
-export const DEEP_TRIVIA = [...T, ...NOW_ROWS].map(([category, difficulty, question, correct, wrong, learn], i) => ({
+export const DEEP_TRIVIA = [...T, ...NOW_ROWS, ...TRAVEL_ROWS].map(([category, difficulty, question, correct, wrong, learn], i) => ({
   id: `deep-${i}`, type: 'trivia', category, categoryLabel: TRIVIA_CATEGORIES[category], difficulty,
   question, correct, options: [correct, ...wrong], funFact: learn, region: category === 'africa' ? 'africa' : 'nigeria',
 })).concat(STATE_TRIVIA)

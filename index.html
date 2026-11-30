@@ -24,8 +24,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="manifest" href="/manifest.json" />
 
-    <title>Wanda (Visit Naija): Things to Do in Nigeria, Getaways, Events, Shops &amp; Games</title>
-    <meta name="description" content="Wanda, at visitnaija.online, is the free app for things to do across Nigeria: places to visit from Lagos and Abuja to Ibadan, Calabar, Kano and Obudu, festivals and getaways, events and tickets, Nollywood films, Nigerian-made shops and artisans, and games about real Nigeria." />
+    <title>Wanda | VisitNaija: Things to Do in Nigeria, Events, Movies, Getaways &amp; Games</title>
+    <meta name="description" content="Wanda (VisitNaija, at visitnaija.online) is the free app for things to do across Nigeria: places to visit from Lagos and Abuja to Ibadan, Calabar, Kano and Obudu, festivals and getaways, events and tickets, Nollywood films, Nigerian-made shops and artisans, and games about real Nigeria." />
     <meta name="author" content="Wanda by WhiteArts Technologies" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <!-- canonical is set per route by SEO.jsx -->
@@ -61,6 +61,7 @@
     {
       "@context": "https://schema.org",
       "@type": "WebApplication",
+      "@id": "https://visitnaija.online/#app",
       "name": "Wanda",
       "alternateName": ["VisitNaija", "Visit Naija", "Wanda Nigeria", "Wanda App"],
       "url": "https://visitnaija.online",
@@ -96,7 +97,9 @@
     {
       "@context": "https://schema.org",
       "@type": "Organization",
+      "@id": "https://visitnaija.online/#organization",
       "name": "Wanda",
+      "legalName": "WhiteArts Technologies",
       "alternateName": ["VisitNaija", "Visit Naija", "Wanda Nigeria", "Wanda App"],
       "url": "https://visitnaija.online",
       "logo": "https://visitnaija.online/icon-512.png?v=3",
@@ -122,9 +125,12 @@
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
+      "@id": "https://visitnaija.online/#website",
       "name": "Wanda",
       "alternateName": ["VisitNaija", "Visit Naija", "Wanda Nigeria", "Wanda App"],
       "url": "https://visitnaija.online",
+      "inLanguage": "en-NG",
+      "publisher": { "@id": "https://visitnaija.online/#organization" },
       "potentialAction": {
         "@type": "SearchAction",
         "target": "https://visitnaija.online/search?q={search_term_string}",
@@ -219,18 +225,22 @@
     </div>
 
     <div id="root"><main class="seo-fallback" style="max-width:720px;margin:0 auto;padding:24px 16px;font-family:'Public Sans',system-ui,sans-serif;line-height:1.6">
-      <h1>Wanda: discover Lagos</h1>
-      <p>Wanda (visitnaija.online) is a free app for discovering Lagos and Nigeria. Find restaurants, hotels, beaches, parks and nightlife; message local shops and artisans; get tickets for events; and play games about real Lagos.</p>
+      <h1>Wanda (VisitNaija): discover Nigeria</h1>
+      <p>Wanda, also known as VisitNaija, is the free app at visitnaija.online for things to do across Nigeria. Find places to eat, stay and visit in every state, from Lagos and Abuja to Ibadan, Calabar, Kano and Obudu; plan getaways around festivals like Osun-Osogbo and the Calabar Carnival; get tickets for concerts, comedy and Detty December shows; see the Nollywood films in cinemas; shop from Nigerian-made brands and artisans; and play games about real Nigeria.</p>
       <h2>What you can do on Wanda</h2>
       <ul>
-        <li><a href="/explore">Explore Lagos</a>: places to eat, stay and visit, on a map and in lists.</li>
-        <li><a href="/pass">Events in Lagos</a>: concerts, festivals and meetups, with RSVPs, tickets and a calendar of public holidays.</li>
-        <li><a href="/play">Games</a>: GeoQuiz, PostCards, Pin Drop and Trivia about Nigerian places. Earn Wanda Coins.</li>
-        <li><a href="/world">Wanda World</a>: real Lagos in 3D. Explore the streets and hunt its landmarks.</li>
-        <li><a href="/updates">Updates</a>: new stock, promos and news from shops and people around Lagos.</li>
+        <li><a href="/explore">Explore Nigeria with Wanda</a>: places to eat, stay and visit, on a map and in lists, state by state.</li>
+        <li><a href="/pass">Events on Wanda</a>: concerts, comedy, festivals and meetups, with tickets and a calendar.</li>
+        <li><a href="/movies">Nollywood movies</a>: what's in cinemas, coming soon and streaming, with ratings.</li>
+        <li><a href="/getaways">Getaways</a>: festivals, seasons and trips you can plan and pay for little by little.</li>
+        <li><a href="/play">Wanda games</a>: Trivia, PostCards, GeoQuiz and Pin Drop about Nigerian places. Earn Wanda Coins.</li>
+        <li><a href="/world">Wanda World</a>: real Lagos in 3D.</li>
+        <li><a href="/updates">Updates</a>: new stock, promos and news from shops and people.</li>
         <li><a href="/handymen">Artisans</a>: plumbers, electricians, tailors and more near you.</li>
-        <li><a href="/list-your-business">Open a shop</a>: get found, chat with customers and get paid.</li>
+        <li><a href="/list-your-business">List your business on Wanda</a>: get found, chat with customers and get paid.</li>
       </ul>
+      <h2>Things to do by state</h2>
+      <p><a href="/explore?state=Lagos">Lagos</a> · <a href="/explore?state=FCT">Abuja</a> · <a href="/explore?state=Ogun">Ogun</a> · <a href="/explore?state=Oyo">Oyo</a> · <a href="/explore?state=Osun">Osun</a> · <a href="/explore?state=Cross%20River">Cross River</a> · <a href="/explore?state=Edo">Edo</a> · <a href="/explore?state=Kano">Kano</a> · <a href="/explore?state=Plateau">Plateau</a> · <a href="/explore?state=Taraba">Taraba</a> · <a href="/explore?state=Bauchi">Bauchi</a> · <a href="/explore?state=Enugu">Enugu</a></p>
       <p><a href="/about">About Wanda</a></p>
     </main></div>
     <script>

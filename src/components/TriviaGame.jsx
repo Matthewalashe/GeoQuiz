@@ -47,6 +47,7 @@ const POINTS_MAX = 150 // a fast right answer
 const QUICK = [
   { id: 'mixed', label: 'Naija mix', desc: 'Every topic, from easy to hard', icon: <SparkleRegular />, cats: null },
   { id: 'lagos', label: 'Lagos landmarks', desc: 'Real photos. Win the postcard for your album', icon: <CityRegular /> },
+  { id: 'travel', label: 'Trips and wonders', desc: 'Waterfalls, museums and festivals across the states', icon: <EarthRegular />, cats: ['travel'] },
   { id: 'now', label: 'Nigeria now', desc: 'The last few years: politics, money, music, film and sport', icon: <SparkleRegular />, cats: ['now'] },
   { id: 'politics', label: 'Power and rights', desc: 'How Nigeria is governed, your vote and the fights for democracy', icon: <FlagRegular />, cats: ['politics'] },
   { id: 'history', label: 'History and heroes', desc: 'Empires, independence and the people who shaped Nigeria', icon: <HistoryRegular />, cats: ['history', 'heroes', 'politics'] },
@@ -105,7 +106,7 @@ export default function TriviaGame() {
       const local = quick.id === 'lagos' ? LANDMARK_TRIVIA
         : quick.cats ? DEEP_TRIVIA.filter((r) => quick.cats.includes(r.category)) : [...DEEP_TRIVIA, ...LANDMARK_TRIVIA]
       // plus questions from the growing bank (Wikidata), unseen ones only
-      const bankCats = quick.id === 'lagos' || quick.id === 'now' ? [] : quick.cats
+      const bankCats = quick.id === 'lagos' || quick.id === 'now' || quick.id === 'travel' ? [] : quick.cats
       const bank = bankCats && !bankCats.length ? [] : await bankPick(n * 3, bankCats).catch(() => [])
       const pool = [...local, ...bank]
       return orderRound(pickFresh(pool, n)).map((r) => {

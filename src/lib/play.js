@@ -6,7 +6,7 @@ import { LAGOS_CULTURE_Q } from '../data/questions-lagos-culture.js'
 import { LANDMARK_TRIVIA } from './lagosPlaces.js'
 import { hasSeen } from './seen.js'
 
-const NIGERIA = new Set(['history', 'heroes', 'folklore', 'culture', 'food', 'music', 'film', 'literature', 'arts', 'sport', 'places', 'politics', 'now'])
+const NIGERIA = new Set(['history', 'heroes', 'folklore', 'culture', 'food', 'music', 'film', 'literature', 'arts', 'sport', 'places', 'politics', 'now', 'travel'])
 // each question once (the culture bank repeats some)
 const seen = new Set()
 const POOL = [...DEEP_TRIVIA.filter((q) => NIGERIA.has(q.category)), ...LANDMARK_TRIVIA, ...LAGOS_CULTURE_Q.filter((q) => q.type === 'trivia' && q.options?.length)]

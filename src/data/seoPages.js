@@ -9,7 +9,7 @@ const BASE_URL = 'https://visitnaija.online'
  */
 export const SEO_PAGES = {
   home: {
-    fullTitle: "Wanda (Visit Naija): Things to Do in Nigeria, Getaways, Events, Shops & Games",
+    fullTitle: "Wanda | VisitNaija: Things to Do in Nigeria, Events, Movies, Getaways & Games",
     description: "Find things to do across Nigeria on Wanda: places to visit in every state, festivals and getaways, museums and waterfalls, events and tickets, Nollywood films, Nigerian-made shops, artisans and games. Free at visitnaija.online.",
     image: `${BASE_URL}/og/wanda-preview.jpg`,
     jsonLd: [
@@ -17,9 +17,9 @@ export const SEO_PAGES = {
         '@context': 'https://schema.org',
         '@type': 'WebApplication',
         name: 'Wanda',
-        alternateName: ['Visit Naija', 'Visit Nigeria', 'visitnaija', 'Wanda Nigeria', 'Wanda App', 'Wanda Travels', 'Wanda Visit', 'Wanda Lagos', 'Wanda Art', 'Wanda Game', 'detty december'],
+        alternateName: ['VisitNaija', 'Visit Naija', 'Wanda Nigeria', 'Wanda App'],
         url: BASE_URL,
-        description: "Wanda is Nigeria's all-in-one city experience app. Explore Lagos attractions, find artisans, sabilists, helpmeet services. Play Wanda geography games. Your sabi guide to Lagos and Nigeria.",
+        description: 'Wanda (VisitNaija) is the free app for things to do across Nigeria: places to visit in every state, festivals and getaways, events and tickets, Nollywood films, Nigerian-made shops, artisans and games.',
         applicationCategory: 'TravelApplication',
         operatingSystem: 'Web',
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'NGN' },

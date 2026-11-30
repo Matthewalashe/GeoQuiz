@@ -11,7 +11,7 @@ const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_
 
 // CMS keys (see AdminDashboard SEO section) for each static page
 const STATIC_ROUTES = {
-  '/': { key: 'home', title: 'Wanda: Discover Nigeria | visitnaija.online', description: 'Places to visit in every state, festivals and getaways, events, Nigerian-made shops and games, in one free app.' },
+  '/': { key: 'home', title: 'Wanda (VisitNaija): Discover Nigeria', description: 'Places to visit in every state, festivals and getaways, events, Nigerian-made shops and games, in one free app.' },
   '/explore': { key: 'explore', title: 'Explore Nigeria | Wanda', description: 'Places to visit across Nigeria: sights, museums, waterfalls, parks, beaches, hotels, food and nightlife, from Lagos and Abuja to Calabar and Kano.' },
   '/getaways': { key: 'explore', title: 'Getaways in Nigeria: festivals, seasons and trips | Wanda', description: 'Plan a family trip, a getaway with friends or a private tour, around festivals like Osun-Osogbo, Ojude Oba, Argungu and the Calabar Carnival. Wanda works out the cost and each person’s share.' },
   '/play': { key: 'play', title: 'Play on Wanda | Games and Wanda World', description: 'Quizzes, word games, trivia and Wanda World: real Lagos in 3D. Earn Wanda Coins as you play.' },
