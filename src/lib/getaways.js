@@ -53,11 +53,13 @@ export const GETAWAYS = [
   },
   {
     id: 'felabration', title: 'Felabration', kind: 'festival', places: ['new-afrika-shrine', 'kalakuta-museum'], where: 'New Afrika Shrine, Ikeja',
+    photo: '/images/places/getaway-felabration-p1.jpg',
     note: 'A week of concerts, debates and art for Fela’s birthday on 15 October, ending in an all-night show at the Shrine.',
     rule: (y) => ({ date: new Date(y, 9, 12), end: new Date(y, 9, 18) }),
   },
   {
     id: 'calabar-carnival', title: 'Calabar Carnival', kind: 'festival', places: [], where: 'Calabar, Cross River',
+    photo: '/images/places/getaway-calabar-carnival-p1.jpg',
     note: 'Africa’s biggest street party: concerts, costume bands and the Parade of the Bands, usually on 28 December.',
     rule: (y) => ({ date: new Date(y, 11, 26), end: new Date(y, 11, 30) }),
   },
