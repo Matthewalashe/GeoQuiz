@@ -1,3 +1,4 @@
+import { uuid } from './uuid.js'
 import { createClient } from '@supabase/supabase-js'
 import { compressImage } from './imageOptimizer.js'
 
@@ -94,7 +95,7 @@ export async function createPost({ author, content, parentId = null, level = 1, 
   }
   if (!supabase) {
     const all = getLocalPosts()
-    const newPost = { ...post, id: crypto.randomUUID(), created_at: new Date().toISOString() }
+    const newPost = { ...post, id: uuid(), created_at: new Date().toISOString() }
     all.unshift(newPost)
     saveLocalPosts(all.slice(0, 200))
     return newPost

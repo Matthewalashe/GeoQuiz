@@ -57,6 +57,15 @@ function platform() {
   return 'other'
 }
 
+/** Browser and major version only ("Safari 15 ios"), so an error can be traced to old phones. */
+function browserName() {
+  const ua = navigator.userAgent
+  const m = ua.match(/(Edg|OPR|SamsungBrowser|CriOS|FxiOS|Firefox|Chrome)\/(\d+)/) || ua.match(/Version\/(\d+)(?:\.\d+)*.*Safari/)
+  const name = !m ? 'other' : m.length === 3 ? { Edg: 'Edge', OPR: 'Opera', CriOS: 'Chrome', FxiOS: 'Firefox' }[m[1]] || m[1] : 'Safari'
+  const version = !m ? '' : m.length === 3 ? m[2] : m[1]
+  return `${name} ${version} ${platform()}`.replace(/\s+/g, ' ').trim()
+}
+
 /** Which part of Wanda a path belongs to. */
 export function verticalFor(path = '/') {
   if (path === '/') return 'home'
@@ -155,8 +164,18 @@ if (enabled) {
 
   const onError = (message) => {
     if (errors++ >= MAX_ERRORS) return
-    push('error', { path: location.pathname, props: { message: String(message).slice(0, 300) } })
+    push('error', { path: location.pathname, props: { message: String(message).slice(0, 300), browser: browserName() } })
   }
   window.addEventListener('error', (e) => onError(e.message || e.error))
   window.addEventListener('unhandledrejection', (e) => onError(e.reason?.message || e.reason))
+  // the app has been running a while: a later stale deploy may reload once again
+  setTimeout(() => { try { sessionStorage.removeItem('wanda_chunk_reload') } catch { /* storage blocked */ } }, 15000)
+  // crashes the app's error screen caught, which never reach window.onerror
+  window.addEventListener('wanda:crash', (e) => onError(`Crash: ${e.detail}`))
+  // a lazy page from an older deploy failed to load: reload once to pick up the new files
+  window.addEventListener('vite:preloadError', () => {
+    try {
+      if (!sessionStorage.getItem('wanda_chunk_reload')) { sessionStorage.setItem('wanda_chunk_reload', '1'); location.reload() }
+    } catch { /* storage blocked */ }
+  })
 }

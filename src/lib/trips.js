@@ -83,7 +83,7 @@ export function defaultNeeds(place) {
   if (/beach|swim|pool|lake/.test(tags)) needs.push('Swimwear, a towel and sunscreen')
   if (/festival/.test(tags)) needs.push('Comfortable clothes for long crowds')
   const before = String(place?.description || '').split('\n\n').find((b) => b.startsWith('Before you go'))
-  if (before) needs.push(before.replace(/^Before you go\n/, '').split(/(?<=\.)\s/)[0])
+  if (before) needs.push(before.replace(/^Before you go\n/, '').replace(/\.\s[\s\S]*$/, '.'))
   return needs
 }
 

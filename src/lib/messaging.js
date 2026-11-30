@@ -1,3 +1,4 @@
+import { uuid } from './uuid.js'
 import { supabase, PUBLIC_PROFILE } from './supabase.js'
 import { trackFeature } from './analytics.js'
 import { mediaText, mediaFallbackText } from './media.js'
@@ -39,7 +40,7 @@ export async function getOrCreateConversation(userId, otherUserId) {
 
   // 2. Generate UUID client-side so we know the ID before insert
   //    This avoids the RLS race condition (SELECT policy requires being a participant)
-  const convId = crypto.randomUUID()
+  const convId = uuid()
 
   // 3. Insert conversation with known ID
   const { error: convErr } = await supabase

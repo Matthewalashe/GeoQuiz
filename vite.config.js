@@ -21,10 +21,61 @@ function stampServiceWorker() {
   }
 }
 
+
+// Older phones (an iPhone 7 stops at iOS 15) don't know color-mix() (Safari 16.2+) or the dvh/svh units
+// (Safari 15.4+). Before every such declaration, add a plain one they understand: a color-mix() falls back
+// to whichever colour makes up most of the mix, and dvh/svh fall back to vh. Newer browsers use the second.
+function splitArgs(s) {
+  const out = []; let depth = 0, cur = ''
+  for (const ch of s) {
+    if (ch === '(') depth++
+    if (ch === ')') depth--
+    if (ch === ',' && depth === 0) { out.push(cur.trim()); cur = '' } else cur += ch
+  }
+  out.push(cur.trim()); return out
+}
+function plainColour(value) {
+  let v = value, i
+  while ((i = v.indexOf('color-mix(')) !== -1) {
+    let depth = 0, j = i + 'color-mix'.length
+    for (; j < v.length; j++) { if (v[j] === '(') depth++; else if (v[j] === ')' && --depth === 0) break }
+    const [, a = '', b = ''] = splitArgs(v.slice(i + 'color-mix('.length, j))
+    const pct = (x) => { const m = x.match(/\s(\d+(?:\.\d+)?)%\s*$/); return m ? parseFloat(m[1]) : null }
+    const strip = (x) => x.replace(/\s\d+(?:\.\d+)?%\s*$/, '').trim()
+    const pa = pct(a), pb = pct(b)
+    const aShare = pa != null ? pa : pb != null ? 100 - pb : 50
+    let pick = aShare >= 50 ? strip(a) : strip(b)
+    const other = aShare >= 50 ? strip(b) : strip(a)
+    // a faint tint of the text colour over the page is a card: use the card surface
+    if (pick === 'var(--bg)' && other === 'var(--text)') pick = 'var(--surface, var(--bg))'
+    v = v.slice(0, i) + pick + v.slice(j + 1)
+  }
+  return v
+}
+function oldSafariFallbacks() {
+  return {
+    name: 'wanda-old-safari-fallbacks',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!/\.css($|\?)/.test(id)) return null
+      const next = code.replace(/(^|[;{\s])([a-z-]+)(\s*:\s*)([^;{}]*(?:color-mix\(|\d(?:dvh|svh)\b)[^;{}]*)(;|(?=\}))/g, (all, pre, prop, colon, value, end) => {
+        if (prop.startsWith('--')) return all
+        let plain = plainColour(value).replace(/(\d)(?:dvh|svh)\b/g, '$1vh')
+        plain = plain.replace(/\s*!important\s*$/, '') + (/!important\s*$/.test(value) ? ' !important' : '')
+        return `${pre}${prop}${colon}${plain};${prop}${colon}${value}${end}`
+      })
+      return next === code ? null : { code: next, map: null }
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), stampServiceWorker()],
+  plugins: [react(), stampServiceWorker(), oldSafariFallbacks()],
   build: {
+    // iPhone 7 and 8 run iOS 15 at most: keep the code they can parse
+    target: ['es2020', 'safari14', 'chrome87', 'firefox78', 'edge88'],
+    cssTarget: ['safari14', 'chrome87', 'firefox78', 'edge88'],
     rollupOptions: {
       output: {
         manualChunks(id) {

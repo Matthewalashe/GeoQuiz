@@ -1,4 +1,5 @@
 // Events: timing, RSVPs, registration questions, passes and paid tickets.
+import { uuid } from './uuid.js'
 import { supabase } from './supabase.js'
 import { openCheckout, PAY_PUBLIC_KEY } from './flutterwave.js'
 
@@ -284,7 +285,7 @@ export async function uploadFormFile(scopeId, file) {
   if (!FORM_FILE_TYPES.test(file.type)) throw new Error('Upload a photo (JPG, PNG, HEIC) or a PDF.')
   if (file.size > FORM_FILE_MAX) throw new Error('That file is over 10 MB. Try a smaller photo or PDF.')
   const name = file.name.toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-+|-+$/g, '').slice(-60) || 'file'
-  const path = `forms/${scopeId}/${crypto.randomUUID()}/${name}`
+  const path = `forms/${scopeId}/${uuid()}/${name}`
   const { error } = await supabase.storage.from('documents').upload(path, file, { contentType: file.type, upsert: false })
   if (error) throw new Error(/policy|row-level|unauthori/i.test(error.message) ? 'File uploads aren’t switched on for this form yet. Ask the organiser.' : 'The file didn’t upload. Check your connection and try again.')
   return `documents/${path}`
