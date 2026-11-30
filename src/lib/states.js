@@ -69,6 +69,14 @@ export const STATES = [
     intro: 'The tomb of Usman dan Fodio and the walls of Surame.' },
   { id: 'Gombe', label: 'Gombe', center: [9.95, 11.35], zoom: 9, slogan: 'Jewel in the Savannah', photo: '/images/places/gom-tula.jpg',
     intro: 'The rocky hills of Tula and the Wure Titilo cave.' },
+  { id: 'Borno', label: 'Borno', center: [11.85, 13.15], zoom: 9, slogan: 'Home of Peace', photo: '/images/places/bor-shehu-palace.jpg',
+    intro: 'Maiduguri and the palace of the Shehu of Borno, heir to Kanem-Bornu.' },
+  { id: 'Yobe', label: 'Yobe', center: [11.75, 11.96], zoom: 9, slogan: 'Pride of the Sahel', photo: '/images/places/yob-dufuna-canoe.jpg',
+    intro: 'The Dufuna Canoe, Africa’s oldest known boat, about 8,000 years old.' },
+  { id: 'Jigawa', label: 'Jigawa', center: [11.7, 9.35], zoom: 8, slogan: 'The New World', photo: '/images/places/jig-birnin-kudu.jpg',
+    intro: 'The Birnin Kudu rock paintings and the birds of the Baturiya wetland.' },
+  { id: 'Zamfara', label: 'Zamfara', center: [12.16, 6.66], zoom: 9, slogan: 'Farming is Our Pride', photo: '/images/places/zam-kwatarkwashi.jpg',
+    intro: 'Kwatarkwashi Rock and its ever-flowing spring, near Gusau.' },
 ]
 
 const byId = Object.fromEntries(STATES.map((s) => [s.id.toLowerCase(), s]))
