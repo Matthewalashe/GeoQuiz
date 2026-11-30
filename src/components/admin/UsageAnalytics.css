@@ -100,3 +100,15 @@
 .qv-act button { min-height: 38px; padding: 0 14px; border: 1px solid var(--border-strong, #d1d5db); border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer; }
 .qv-act button.qv-ok { border-color: #0f1419; background: #0f1419; color: #fff; }
 .ua-err { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: #fdecea; color: #b42318; font-size: 0.9rem; }
+
+/* error report */
+.ua-kpi--link { color: inherit; text-decoration: none; cursor: pointer; }
+.ua-kpi--link span { color: #f4212e; }
+.ua-errs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-height: 640px; overflow-y: auto; }
+.ua-errs li { display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: rgba(244, 33, 46, 0.08); }
+.ua-err-top { display: flex; gap: 10px; align-items: baseline; }
+.ua-err-top b { color: #f4212e; font-size: 0.95rem; flex: none; }
+.ua-err-top code { font-size: 0.82rem; white-space: pre-wrap; word-break: break-word; }
+.ua-err-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--ua-muted); font-size: 0.75rem; }
+.ua-err-paths { display: flex; flex-wrap: wrap; gap: 6px; }
+.ua-err-paths em { font-style: normal; font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--ua-line); color: var(--ua-muted); }

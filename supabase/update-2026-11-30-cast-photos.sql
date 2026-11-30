@@ -1,4 +1,4 @@
--- 30 November 2026. Safe to re-run. Photos for 23 film cast and crew who showed a blank card: each one's own
+-- 30 November 2026. Safe to re-run. Photos for 22 film cast and crew who showed a blank card: each one's own
 -- photo on Wikimedia Commons (found through Wikidata, credited on their page). Only fills people without a photo.
 insert into public.movie_people (slug, name, photo, photo_credit, photo_source)
 values
@@ -20,7 +20,6 @@ values
 ('yakubu-mohammed', 'Yakubu Mohammed', '/people/yakubu-mohammed.jpg', 'Musaddam Idriss, CC BY-SA 4.0, via Wikimedia Commons', 'https://commons.wikimedia.org/wiki/File:Yakubu-Mohammed.jpg'),
 ('sandra-okunzuwa', 'Sandra Okunzuwa', '/people/sandra-okunzuwa.jpg', 'Oilblock, CC BY-SA 4.0, via Wikimedia Commons', 'https://commons.wikimedia.org/wiki/File:Sandra_Okunzuwa.jpg'),
 ('bamike-olawunmi', 'Bamike Olawunmi (BamBam)', '/people/bamike-olawunmi.jpg', 'Perfect Pen1, CC BY-SA 4.0, via Wikimedia Commons', 'https://commons.wikimedia.org/wiki/File:Bamike_Olawunmi_Adenibuyan.jpg'),
-('michelle-bello', 'Michelle Bello', '/people/michelle-bello.jpg', 'U.S. Department of Defense Current Photos, Public domain, via Wikimedia Commons', 'https://commons.wikimedia.org/wiki/File:121211-O-RX234-865_(8270635288).jpg'),
 ('regina-daniels', 'Regina Daniels', '/people/regina-daniels.jpg', 'Patrice Andrew, CC BY-SA 4.0, via Wikimedia Commons', 'https://commons.wikimedia.org/wiki/File:Regina_daniels.png'),
 ('daniel-etim-effiong', 'Daniel Etim Effiong', '/people/daniel-etim-effiong.jpg', 'Anakle Films, CC BY 3.0, via Wikimedia Commons', 'https://commons.wikimedia.org/wiki/File:Daniel_Etim_Effiong_in_Fishbone_cropped.png'),
 ('mike-afolarin', 'Mike Afolarin', '/people/mike-afolarin.jpg', 'Afolarin, CC BY-SA 4.0, via Wikimedia Commons', 'https://commons.wikimedia.org/wiki/File:Mike_Afolarin_Beach_Image.jpg'),

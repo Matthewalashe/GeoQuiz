@@ -92,6 +92,42 @@ async function fetchUsage(days, device) {
   return { summary: s.data, devices: d.data || [], log: l.data || [] }
 }
 
+/** The errors browsers reported, grouped by message: how often, where, on which browsers, and when. */
+function ErrorReport({ days, refresh }) {
+  const [rows, setRows] = useState(null)
+  const [problem, setProblem] = useState(null)
+  useEffect(() => {
+    let live = true
+    supabase.rpc('analytics_errors', { p_days: days }).then(({ data, error }) => {
+      if (!live) return
+      if (error) setProblem(/function|does not exist|PGRST202|42883/i.test(`${error.code} ${error.message}`)
+        ? 'Run supabase/update-2026-11-30-error-report.sql in Supabase to see the error report.' : error.message)
+      else { setProblem(null); setRows(data || []) }
+    })
+    return () => { live = false }
+  }, [days, refresh])
+  return (
+    <section className="ua-card ua-wide" id="ua-errors">
+      <h3>Errors <span>grouped by message, last {days} days</span></h3>
+      {problem ? <p className="ua-muted">{problem}</p> : !rows ? <p className="ua-muted">Loading…</p> : !rows.length ? <p className="ua-empty">No errors reported</p> : (
+        <ol className="ua-errs">
+          {rows.map((r) => (
+            <li key={r.message}>
+              <div className="ua-err-top"><b>{r.times}×</b><code>{r.message}</code></div>
+              <div className="ua-err-meta">
+                <span>{r.devices} {r.devices === 1 ? 'device' : 'devices'}</span>
+                <span>last {when(r.last_at)}</span>
+                {r.browsers?.length > 0 && <span>{r.browsers.filter(Boolean).join(', ')}</span>}
+              </div>
+              {r.paths?.length > 0 && <div className="ua-err-paths">{r.paths.map((p) => <em key={p}>{p}</em>)}</div>}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  )
+}
+
 export default function UsageAnalytics() {
   const [days, setDays] = useState(30)
   const [data, setData] = useState(null)
@@ -145,9 +181,13 @@ export default function UsageAnalytics() {
 
       <div className="ua-kpis">
         {kpis.map(([label, value, sub]) => (
-          <div className="ua-kpi" key={label}><small>{label}</small><b>{value}</b><span>{sub}</span></div>
+          label === 'Errors'
+            ? <a className="ua-kpi ua-kpi--link" key={label} href="#ua-errors"><small>{label}</small><b>{value}</b><span>tap to see them</span></a>
+            : <div className="ua-kpi" key={label}><small>{label}</small><b>{value}</b><span>{sub}</span></div>
         ))}
       </div>
+
+      <ErrorReport days={days} refresh={refresh} />
 
       <section className="ua-card ua-wide"><h3>Daily activity</h3><DailyChart days={data?.daily || []} /></section>
 
