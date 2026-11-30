@@ -33,7 +33,7 @@ class ErrorBoundary extends Component {
     if (this.state.hasError) {
       const errMsg = this.state.error?.message || 'Unknown error'
       return (
-        <div style={{ padding: '2rem', textAlign: 'center', fontFamily: 'Inter, sans-serif', color: '#E7E9EA', background: '#000', minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ padding: '2rem', textAlign: 'center', fontFamily: 'Inter, sans-serif', color: '#E7E9EA', background: '#101317', minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
           <h2 style={{ color: '#E7E9EA', marginBottom: '1rem' }}>Something went wrong</h2>
           <p style={{ color: '#aaa', marginBottom: '0.5rem' }}>We hit a bump. Tap reload to continue.</p>
           <p style={{ color: '#666', fontSize: '12px', marginBottom: '1.5rem', maxWidth: '300px', wordBreak: 'break-word' }}>{errMsg}</p>
@@ -152,7 +152,7 @@ function useTheme() {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
     // the phone's status bar takes the page colour, like X
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#000000' : '#FFFFFF')
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#101317' : '#FFFFFF')
     localStorage.setItem('geoquiz_theme', theme)
   }, [theme])
   const toggle = () => setTheme(t => t === 'dark' ? 'light' : 'dark')

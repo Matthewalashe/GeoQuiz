@@ -80,12 +80,13 @@
 
 /* â”€â”€ Dark Mode (Monochrome) â”€â”€ */
 [data-theme="dark"] {
-  --bg: #000000;
-  --bg-alt: #0A0A0A;
-  --surface: #16181C;
-  --surface-dim: #0F1114;
-  --surface-container: #1D1F23;
-  --surface-elevated: #22242A;
+  /* a deep charcoal, never pure black: easier on the eyes in a dark room */
+  --bg: #101317;
+  --bg-alt: #14181C;
+  --surface: #1A1E23;
+  --surface-dim: #15191D;
+  --surface-container: #21262B;
+  --surface-elevated: #272C32;
   --text: #E7E9EA;
   --text-secondary: #71767B;
   --primary: #E7E9EA;
@@ -108,7 +109,7 @@
   --blue: #9ECAFF;
   --gold: #E7E9EA;
   --gold-light: #D6D9DB;
-  --border: #2F3336;
+  --border: #31373D;
   --shadow-xs: 0 1px 2px rgba(0,0,0,0.5);
   --shadow-sm: 0 1px 3px rgba(0,0,0,0.6), 0 1px 2px rgba(0,0,0,0.4);
   --shadow: 0 4px 12px rgba(0,0,0,0.5), 0 2px 4px rgba(0,0,0,0.35);

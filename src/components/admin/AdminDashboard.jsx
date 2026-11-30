@@ -489,13 +489,13 @@ function CrudSection({ table, profile }) {
                     ) : f.type === 'image' ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                         {form[f.key] && (
-                          <div style={{ position: 'relative', width: 160, height: 100, borderRadius: 8, overflow: 'hidden', border: '1px solid var(--border)', background: '#1e293b' }}>
+                          <div style={{ position: 'relative', width: 160, height: 100, borderRadius: 8, overflow: 'hidden', border: '1px solid var(--border)', background: '#F1F3F5' }}>
                             <img src={form[f.key]} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={e => { e.target.style.display = 'none' }} />
  <button type="button" onClick={() => setForm(prev => ({ ...prev, [f.key]: '' }))} style={{ position: 'absolute', top: 4, right: 4, background: 'rgba(239,68,68,0.9)', color: '#fff', border: 'none', borderRadius: '50%', width: 20, height: 20, cursor: 'pointer', fontSize: 11, lineHeight: 1, display: 'grid', placeItems: 'center' }} aria-label="Remove image"><DismissRegular /></button>
                           </div>
                         )}
                         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                          <label style={{ padding: '0.4rem 0.8rem', background: 'rgba(14,165,233,0.15)', color: '#0ea5e9', border: '1px dashed #0ea5e9', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                          <label style={{ padding: '0.4rem 0.8rem', background: 'rgba(14,165,233,0.15)', color: '#0369a1', border: '1px dashed #0ea5e9', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
  Upload
                             <input type="file" accept="image/*" style={{ display: 'none' }} onChange={async (ev) => {
                               const file = ev.target.files?.[0]
@@ -511,7 +511,7 @@ function CrudSection({ table, profile }) {
                               setUploading(false)
                             }} />
                           </label>
-                          {uploading && <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>Uploading...</span>}
+                          {uploading && <span style={{ color: '#64748b', fontSize: '0.75rem' }}>Uploading...</span>}
                           <input
                             type="text"
                             value={form[f.key] || ''}
@@ -545,7 +545,7 @@ function CrudSection({ table, profile }) {
                     {Array.isArray(form.photos) && form.photos.length > 0 && (
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '0.5rem', marginBottom: '0.75rem' }}>
                         {form.photos.map((url, i) => (
-                          <div key={i} style={{ position: 'relative', borderRadius: '0.5rem', overflow: 'hidden', aspectRatio: '4/3', background: '#1e293b' }}>
+                          <div key={i} style={{ position: 'relative', borderRadius: '0.5rem', overflow: 'hidden', aspectRatio: '4/3', background: '#F1F3F5' }}>
                             <img src={url} alt={`Photo ${i + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                               onError={e => { e.target.style.display = 'none' }} />
                             <button
@@ -561,11 +561,11 @@ function CrudSection({ table, profile }) {
 
                     {/* Upload button */}
                     <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                      <label style={{ padding: '0.5rem 1rem', background: 'rgba(14,165,233,0.15)', color: '#0ea5e9', border: '1px dashed #0ea5e9', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.85rem' }}>
+                      <label style={{ padding: '0.5rem 1rem', background: 'rgba(14,165,233,0.15)', color: '#0369a1', border: '1px dashed #0ea5e9', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.85rem' }}>
  Upload Image
                         <input type="file" accept="image/*" onChange={handleImageUpload} style={{ display: 'none' }} />
                       </label>
-                      {uploading && <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>Uploading...</span>}
+                      {uploading && <span style={{ color: '#64748b', fontSize: '0.8rem' }}>Uploading...</span>}
                       
                       {/* Manual URL input */}
                       <input
@@ -653,9 +653,9 @@ function Overview() {
 
       <div className="admin-table-wrap" style={{ padding: '2rem' }}>
         <div>
-          <h3 style={{ color: '#fff', marginBottom: '0.75rem' }}>Welcome to Wanda CMS</h3>
-          <p style={{ color: '#94a3b8', marginBottom: '1rem' }}>
-            You have <strong style={{ color: '#fff' }}>{totalContent}</strong> content items in your database.
+          <h3 style={{ color: '#0F1419', marginBottom: '0.75rem' }}>Welcome to Wanda CMS</h3>
+          <p style={{ color: '#64748b', marginBottom: '1rem' }}>
+            You have <strong style={{ color: '#0F1419' }}>{totalContent}</strong> content items in your database.
             Use the sidebar to manage listings, deals, sponsors, discovery POIs, quiz questions, and users.
           </p>
           <p style={{ fontSize: '0.75rem', color: '#64748b' }}>
@@ -737,10 +737,10 @@ function SettingsSection({ session }) {
     <>
       <div className="admin-table-wrap" style={{ padding: '1.5rem' }}>
         <div style={{ marginBottom: '1.5rem', padding: '1rem', background: 'rgba(14,165,233,0.06)', borderRadius: '0.75rem', border: '1px solid rgba(14,165,233,0.15)' }}>
- <h3 style={{ color: '#fff', fontSize: '0.95rem', marginBottom: '0.5rem' }}> Platform Settings</h3>
-          <p style={{ color: '#94a3b8', fontSize: '0.8rem', margin: 0, lineHeight: 1.6 }}>
+ <h3 style={{ color: '#0F1419', fontSize: '0.95rem', marginBottom: '0.5rem' }}> Platform Settings</h3>
+          <p style={{ color: '#64748b', fontSize: '0.8rem', margin: 0, lineHeight: 1.6 }}>
             Configure core platform settings below. Changes are saved directly to the database
-            and take effect immediately. Use the <strong style={{ color: '#fff' }}>features</strong> field
+            and take effect immediately. Use the <strong style={{ color: '#0F1419' }}>features</strong> field
             to enable or disable major sections of the app.
           </p>
         </div>
@@ -846,8 +846,8 @@ function HeroPageSection({ session }) {
     <>
       <div className="admin-table-wrap" style={{ padding: '1.5rem' }}>
         <div style={{ marginBottom: '1.5rem', padding: '1rem', background: 'rgba(200,150,62,0.08)', borderRadius: '0.75rem', border: '1px solid rgba(200,150,62,0.2)' }}>
- <h3 style={{ color: '#fff', fontSize: '0.95rem', marginBottom: '0.5rem' }}> Hero Carousel</h3>
-          <p style={{ color: '#94a3b8', fontSize: '0.8rem', margin: 0, lineHeight: 1.6 }}>
+ <h3 style={{ color: '#0F1419', fontSize: '0.95rem', marginBottom: '0.5rem' }}> Hero Carousel</h3>
+          <p style={{ color: '#64748b', fontSize: '0.8rem', margin: 0, lineHeight: 1.6 }}>
             Manage the homepage hero carousel slides. Each slide has a title, subtitle, CTA button, link, background image, and emoji.
             Changes take effect immediately on the homepage.
           </p>
@@ -857,15 +857,15 @@ function HeroPageSection({ session }) {
           <div key={i} style={cs}>
  {slide.img ? <img src={slide.img} alt="" style={is} /> : <div style={{ ...is, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem' }}>{slide.emoji || ''}</div>}
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontWeight: 600, color: '#fff', fontSize: '0.85rem' }}>{slide.emoji} {slide.title}</div>
-              <div style={{ color: '#94a3b8', fontSize: '0.75rem', marginTop: '0.2rem' }}>{slide.subtitle}</div>
+              <div style={{ fontWeight: 600, color: '#0F1419', fontSize: '0.85rem' }}>{slide.emoji} {slide.title}</div>
+              <div style={{ color: '#64748b', fontSize: '0.75rem', marginTop: '0.2rem' }}>{slide.subtitle}</div>
               <div style={{ color: '#64748b', fontSize: '0.7rem', marginTop: '0.2rem' }}>CTA: &quot;{slide.cta}&quot; → {slide.link}</div>
             </div>
             <div style={{ display: 'flex', gap: '0.3rem', flexShrink: 0 }}>
  <button onClick={() => moveSlide(i, -1)} disabled={i === 0} style={{ background: 'none', border: 'none', color: i === 0 ? '#334155' : '#94a3b8', cursor: 'pointer', fontSize: '1rem' }} title="Move up"></button>
  <button onClick={() => moveSlide(i, 1)} disabled={i === slides.length - 1} style={{ background: 'none', border: 'none', color: i === slides.length - 1 ? '#334155' : '#94a3b8', cursor: 'pointer', fontSize: '1rem' }} title="Move down"></button>
               <button onClick={() => openEdit(i)} style={{ background: 'rgba(14,165,233,0.1)', border: '1px solid rgba(14,165,233,0.3)', color: '#38bdf8', borderRadius: '0.4rem', padding: '0.3rem 0.6rem', cursor: 'pointer', fontSize: '0.7rem' }}>Edit</button>
-              <button onClick={() => handleDelete(i)} style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#f87171', borderRadius: '0.4rem', padding: '0.3rem 0.6rem', cursor: 'pointer', fontSize: '0.7rem' }}>Delete</button>
+              <button onClick={() => handleDelete(i)} style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#b91c1c', borderRadius: '0.4rem', padding: '0.3rem 0.6rem', cursor: 'pointer', fontSize: '0.7rem' }}>Delete</button>
             </div>
           </div>
         ))}
@@ -874,29 +874,29 @@ function HeroPageSection({ session }) {
 
         {editing !== null && (
           <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.7)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setEditing(null)}>
-            <div style={{ background: '#1e293b', borderRadius: '1rem', padding: '1.5rem', width: '90%', maxWidth: 480, maxHeight: '80vh', overflow: 'auto' }} onClick={e => e.stopPropagation()}>
- <h3 style={{ color: '#fff', marginBottom: '1rem' }}>{editing === 'new' ? 'New Slide' : 'Edit Slide'}</h3>
+            <div style={{ background: '#F1F3F5', borderRadius: '1rem', padding: '1.5rem', width: '90%', maxWidth: 480, maxHeight: '80vh', overflow: 'auto' }} onClick={e => e.stopPropagation()}>
+ <h3 style={{ color: '#0F1419', marginBottom: '1rem' }}>{editing === 'new' ? 'New Slide' : 'Edit Slide'}</h3>
               {['title', 'subtitle', 'cta', 'link', 'emoji'].map(field => (
                 <div key={field} style={{ marginBottom: '0.75rem' }}>
-                  <label style={{ display: 'block', color: '#94a3b8', fontSize: '0.75rem', marginBottom: '0.3rem', textTransform: 'capitalize' }}>{field === 'cta' ? 'CTA Button Text' : field}</label>
+                  <label style={{ display: 'block', color: '#64748b', fontSize: '0.75rem', marginBottom: '0.3rem', textTransform: 'capitalize' }}>{field === 'cta' ? 'CTA Button Text' : field}</label>
                   <input
                     type="text"
                     value={form[field] || ''}
                     onChange={e => setForm(prev => ({ ...prev, [field]: e.target.value }))}
-                    style={{ width: '100%', padding: '0.5rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '0.5rem', color: '#fff', fontSize: '0.85rem', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '0.5rem', background: 'rgba(15, 20, 25, 0.05)', border: '1px solid rgba(15, 20, 25, 0.10)', borderRadius: '0.5rem', color: '#0F1419', fontSize: '0.85rem', boxSizing: 'border-box' }}
                     placeholder={field === 'link' ? '/explore or https://...' : ''}
                   />
                 </div>
               ))}
               {/* Image field with upload */}
               <div style={{ marginBottom: '0.75rem' }}>
-                <label style={{ display: 'block', color: '#94a3b8', fontSize: '0.75rem', marginBottom: '0.3rem' }}>Image</label>
+                <label style={{ display: 'block', color: '#64748b', fontSize: '0.75rem', marginBottom: '0.3rem' }}>Image</label>
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
                   <input
                     type="text"
                     value={form.img || ''}
                     onChange={e => setForm(prev => ({ ...prev, img: e.target.value }))}
-                    style={{ flex: 1, padding: '0.5rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '0.5rem', color: '#fff', fontSize: '0.85rem', boxSizing: 'border-box' }}
+                    style={{ flex: 1, padding: '0.5rem', background: 'rgba(15, 20, 25, 0.05)', border: '1px solid rgba(15, 20, 25, 0.10)', borderRadius: '0.5rem', color: '#0F1419', fontSize: '0.85rem', boxSizing: 'border-box' }}
                     placeholder="/images/sites/my-image.jpg or paste URL"
                   />
                   <label style={{ padding: '0.5rem 0.75rem', background: 'rgba(200,150,62,0.15)', border: '1px solid rgba(200,150,62,0.3)', borderRadius: '0.5rem', color: '#C8963E', cursor: 'pointer', fontSize: '0.8rem', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
@@ -919,7 +919,7 @@ function HeroPageSection({ session }) {
               </div>
               {form.img && <img src={form.img} alt="Preview" style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: '0.5rem', marginBottom: '0.75rem' }} />}
               <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
-                <button onClick={() => setEditing(null)} style={{ padding: '0.5rem 1rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '0.5rem', color: '#94a3b8', cursor: 'pointer' }}>Cancel</button>
+                <button onClick={() => setEditing(null)} style={{ padding: '0.5rem 1rem', background: 'rgba(15, 20, 25, 0.05)', border: '1px solid rgba(15, 20, 25, 0.10)', borderRadius: '0.5rem', color: '#64748b', cursor: 'pointer' }}>Cancel</button>
                 <button onClick={handleSave} disabled={saving} className="admin-btn admin-btn-primary">{saving ? 'Saving...' : editing === 'new' ? 'Add Slide' : 'Save Changes'}</button>
               </div>
             </div>
@@ -1056,7 +1056,7 @@ function UsersSection({ session, profile }) {
       {/* Invite Staff Section, Only for Super Admins */}
       {isSuperAdmin && (
         <div className="admin-table-wrap" style={{ padding: '1.25rem', marginBottom: '1.5rem' }}>
-          <h3 style={{ color: '#fff', fontSize: '0.95rem', marginBottom: '0.25rem' }}>Invite Staff / Team Member</h3>
+          <h3 style={{ color: '#0F1419', fontSize: '0.95rem', marginBottom: '0.25rem' }}>Invite Staff / Team Member</h3>
           <p style={{ color: '#64748b', fontSize: '0.78rem', marginBottom: '1rem' }}>
             Enter the email address of a team member and select their role. Once they sign up using this email, they will automatically be granted staff access.
           </p>
@@ -1088,7 +1088,7 @@ function UsersSection({ session, profile }) {
 
       {/* Role descriptions */}
       <div className="admin-table-wrap" style={{ padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
-        <h3 style={{ color: '#fff', fontSize: '0.9rem', marginBottom: '0.75rem' }}>Role Permissions</h3>
+        <h3 style={{ color: '#0F1419', fontSize: '0.9rem', marginBottom: '0.75rem' }}>Role Permissions</h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem' }}>
           {ROLE_OPTIONS.map(role => {
             const rc = ROLE_CONFIG[role]
@@ -1104,7 +1104,7 @@ function UsersSection({ session, profile }) {
                   <span style={{ color: rc.color }}>{rc.icon}</span>
                   <strong style={{ color: rc.color, fontSize: '0.8rem' }}>{rc.label}</strong>
                 </div>
-                <p style={{ color: '#94a3b8', fontSize: '0.7rem', margin: 0, lineHeight: 1.4 }}>{descriptions[role]}</p>
+                <p style={{ color: '#64748b', fontSize: '0.7rem', margin: 0, lineHeight: 1.4 }}>{descriptions[role]}</p>
               </div>
             )
           })}
@@ -1114,8 +1114,8 @@ function UsersSection({ session, profile }) {
       {/* Pending Invitations List */}
       {isSuperAdmin && pendingInvites.length > 0 && (
         <div className="admin-table-wrap" style={{ marginBottom: '1.5rem' }}>
-          <div style={{ padding: '0.8rem 1.25rem', background: 'rgba(255,255,255,0.02)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-            <h3 style={{ color: '#fff', fontSize: '0.88rem', margin: 0 }}>Pending Invitations ({pendingInvites.length})</h3>
+          <div style={{ padding: '0.8rem 1.25rem', background: 'rgba(15, 20, 25, 0.05)', borderBottom: '1px solid rgba(15, 20, 25, 0.06)' }}>
+            <h3 style={{ color: '#0F1419', fontSize: '0.88rem', margin: 0 }}>Pending Invitations ({pendingInvites.length})</h3>
           </div>
           <table className="admin-table">
             <thead>
@@ -1132,7 +1132,7 @@ function UsersSection({ session, profile }) {
                 return (
                   <tr key={inv.email}>
                     <td>
-                      <strong style={{ color: '#fff' }}>{inv.email}</strong>
+                      <strong style={{ color: '#0F1419' }}>{inv.email}</strong>
                     </td>
                     <td>
                       <span style={{
@@ -1207,12 +1207,12 @@ function UsersSection({ session, profile }) {
                 const isSelf = u.id === session?.user?.id
                 return (
                   <tr key={u.id}>
- <td>{u.avatar_url && u.avatar_url.startsWith('http') ? <img src={img(u.avatar_url, 96)} alt="" style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.1)' }} onError={e => { e.target.style.display = 'none'; e.target.insertAdjacentText('afterend', '') }} /> : <span style={{ fontSize: '1.3rem' }}>{u.avatar_url || ''}</span>}</td>
+ <td>{u.avatar_url && u.avatar_url.startsWith('http') ? <img src={img(u.avatar_url, 96)} alt="" style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover', border: '1px solid rgba(15, 20, 25, 0.10)' }} onError={e => { e.target.style.display = 'none'; e.target.insertAdjacentText('afterend', '') }} /> : <span style={{ fontSize: '1.3rem' }}>{u.avatar_url || ''}</span>}</td>
                     <td>
                       <strong>{u.username || 'Unnamed'}</strong>
                       {u.full_name && <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{u.full_name}</div>}
                     </td>
-                    <td style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                    <td style={{ fontSize: '0.75rem', color: '#64748b' }}>
                       {u.email || <span style={{ color: '#475569' }}>{u.id.slice(0, 8)}…</span>}
                     </td>
                     <td>
@@ -1245,7 +1245,7 @@ function UsersSection({ session, profile }) {
                           disabled={isSelf}
                           title={isSelf ? "Can't change your own role" : 'Change user role'}
                           style={{
-                            background: 'rgba(255,255,255,0.06)',
+                            background: 'rgba(15, 20, 25, 0.06)',
                             color: rc.color,
                             border: `1px solid ${rc.border}`,
                             borderRadius: '0.4rem',
@@ -1525,10 +1525,10 @@ function SubmissionsSection({ session }) {
                 <tr key={sub.id}>
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      {sub.logo_url && <img src={img(sub.logo_url, 96)} alt="" style={{ width: 32, height: 32, borderRadius: '6px', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.1)' }} />}
+                      {sub.logo_url && <img src={img(sub.logo_url, 96)} alt="" style={{ width: 32, height: 32, borderRadius: '6px', objectFit: 'cover', border: '1px solid rgba(15, 20, 25, 0.10)' }} />}
                       <div>
                         <strong>{sub.name}</strong>
-                        {sub.price_range && <span style={{ marginLeft: '0.4rem', fontSize: '0.7rem', color: '#cbd5e1' }}>{sub.price_range}</span>}
+                        {sub.price_range && <span style={{ marginLeft: '0.4rem', fontSize: '0.7rem', color: '#334155' }}>{sub.price_range}</span>}
                         {sub.description && (
                           <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem', maxWidth: '280px', whiteSpace: 'normal' }}>
                             {sub.description}
@@ -1540,9 +1540,9 @@ function SubmissionsSection({ session }) {
                   <td>
                     {sub.listing_type === 'handyman' ? (
                       <>
- <span className="admin-badge" style={{ background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.3)' }}> Handyman</span>
+ <span className="admin-badge" style={{ background: 'rgba(34,197,94,0.15)', color: '#15803d', border: '1px solid rgba(34,197,94,0.3)' }}> Handyman</span>
                         {sub.trade && <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>{sub.trade}</div>}
-                        {sub.experience_years && <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{sub.experience_years}+ yrs</div>}
+                        {sub.experience_years && <div style={{ fontSize: '0.7rem', color: '#64748b' }}>{sub.experience_years}+ yrs</div>}
                       </>
                     ) : (
                       <>
@@ -1554,7 +1554,7 @@ function SubmissionsSection({ session }) {
                   <td>
  <div> <strong>{sub.area}</strong></div>
                     {sub.address && <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{sub.address}</div>}
- {sub.hours && <div style={{ fontSize: '0.75rem', color: '#cbd5e1' }}> {sub.hours}</div>}
+ {sub.hours && <div style={{ fontSize: '0.75rem', color: '#334155' }}> {sub.hours}</div>}
                   </td>
                   <td>
                     <div style={{ fontSize: '0.8rem', lineHeight: '1.4' }}>
@@ -1566,7 +1566,7 @@ function SubmissionsSection({ session }) {
                     {sub.photos && sub.photos.length > 0 && (
                       <div style={{ display: 'flex', gap: '0.3rem', marginTop: '0.4rem', flexWrap: 'wrap' }}>
                         {sub.photos.slice(0, 4).map((url, i) => (
-                          <img key={i} src={url} alt="" style={{ width: 40, height: 40, borderRadius: '4px', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.1)' }} />
+                          <img key={i} src={url} alt="" style={{ width: 40, height: 40, borderRadius: '4px', objectFit: 'cover', border: '1px solid rgba(15, 20, 25, 0.10)' }} />
                         ))}
                         {sub.photos.length > 4 && <span style={{ fontSize: '0.7rem', color: '#64748b', alignSelf: 'center' }}>+{sub.photos.length - 4}</span>}
                       </div>
@@ -1759,16 +1759,16 @@ function HandymenCMSSection() {
       {/* Status summary bar */}
       <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
         <div style={{ background: 'rgba(234,179,8,0.1)', border: '1px solid rgba(234,179,8,0.2)', borderRadius: '10px', padding: '0.75rem 1.25rem', flex: '1', minWidth: '120px', textAlign: 'center' }}>
-          <div style={{ fontSize: '1.5rem', fontWeight: 700, color: '#eab308' }}>{counts.pending}</div>
-          <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Pending Review</div>
+          <div style={{ fontSize: '1.5rem', fontWeight: 700, color: '#a16207' }}>{counts.pending}</div>
+          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Pending Review</div>
         </div>
         <div style={{ background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.2)', borderRadius: '10px', padding: '0.75rem 1.25rem', flex: '1', minWidth: '120px', textAlign: 'center' }}>
-          <div style={{ fontSize: '1.5rem', fontWeight: 700, color: '#22c55e' }}>{counts.approved}</div>
-          <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Approved</div>
+          <div style={{ fontSize: '1.5rem', fontWeight: 700, color: '#15803d' }}>{counts.approved}</div>
+          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Approved</div>
         </div>
         <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: '10px', padding: '0.75rem 1.25rem', flex: '1', minWidth: '120px', textAlign: 'center' }}>
-          <div style={{ fontSize: '1.5rem', fontWeight: 700, color: '#ef4444' }}>{counts.rejected}</div>
-          <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Rejected</div>
+          <div style={{ fontSize: '1.5rem', fontWeight: 700, color: '#b91c1c' }}>{counts.rejected}</div>
+          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Rejected</div>
         </div>
       </div>
 
@@ -1782,12 +1782,12 @@ function HandymenCMSSection() {
           style={{ flex: '1', minWidth: '180px' }}
         />
         <select value={filterTrade} onChange={e => setFilterTrade(e.target.value)}
-          style={{ background: 'rgba(255,255,255,0.06)', color: '#e2e8f0', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '0.5rem', padding: '0.5rem 0.75rem', fontSize: '0.8rem' }}>
+          style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#1f2937', border: '1px solid rgba(15, 20, 25, 0.10)', borderRadius: '0.5rem', padding: '0.5rem 0.75rem', fontSize: '0.8rem' }}>
           <option value="all">All Trades</option>
           {TRADE_OPTIONS.map(t => <option key={t} value={t}>{t.replace(/-/g, ' ')}</option>)}
         </select>
         <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
-          style={{ background: 'rgba(255,255,255,0.06)', color: '#e2e8f0', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '0.5rem', padding: '0.5rem 0.75rem', fontSize: '0.8rem' }}>
+          style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#1f2937', border: '1px solid rgba(15, 20, 25, 0.10)', borderRadius: '0.5rem', padding: '0.5rem 0.75rem', fontSize: '0.8rem' }}>
           <option value="all">All Status</option>
           <option value="pending">Pending</option>
           <option value="approved">Approved</option>
@@ -1826,7 +1826,7 @@ function HandymenCMSSection() {
                     <td>
                       {isEditing ? (
                         <input value={editData.name} onChange={e => editField('name', e.target.value)}
-                          style={{ background: 'rgba(255,255,255,0.06)', color: '#e2e8f0', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '4px', padding: '4px 6px', width: '100%', fontSize: '0.8rem' }} />
+                          style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#1f2937', border: '1px solid rgba(15, 20, 25, 0.15)', borderRadius: '4px', padding: '4px 6px', width: '100%', fontSize: '0.8rem' }} />
                       ) : (
                         <div>
                           <strong>{h.name}</strong>
@@ -1837,12 +1837,12 @@ function HandymenCMSSection() {
                     <td>
                       {isEditing ? (
                         <select value={editData.trade} onChange={e => editField('trade', e.target.value)}
-                          style={{ background: 'rgba(255,255,255,0.06)', color: '#e2e8f0', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '4px', padding: '4px', fontSize: '0.8rem' }}>
+                          style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#1f2937', border: '1px solid rgba(15, 20, 25, 0.15)', borderRadius: '4px', padding: '4px', fontSize: '0.8rem' }}>
                           <option value="">Select trade</option>
                           {TRADE_OPTIONS.map(t => <option key={t} value={t}>{t.replace(/-/g, ' ')}</option>)}
                         </select>
                       ) : (
-                        <span className="admin-badge" style={{ background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.3)' }}>
+                        <span className="admin-badge" style={{ background: 'rgba(34,197,94,0.15)', color: '#15803d', border: '1px solid rgba(34,197,94,0.3)' }}>
  {h.trade || 'N/A'}
                         </span>
                       )}
@@ -1851,9 +1851,9 @@ function HandymenCMSSection() {
                       {isEditing ? (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
                           <input placeholder="Area" value={editData.area} onChange={e => editField('area', e.target.value)}
-                            style={{ background: 'rgba(255,255,255,0.06)', color: '#e2e8f0', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '4px', padding: '4px 6px', fontSize: '0.8rem' }} />
+                            style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#1f2937', border: '1px solid rgba(15, 20, 25, 0.15)', borderRadius: '4px', padding: '4px 6px', fontSize: '0.8rem' }} />
                           <input placeholder="Address" value={editData.address} onChange={e => editField('address', e.target.value)}
-                            style={{ background: 'rgba(255,255,255,0.06)', color: '#e2e8f0', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '4px', padding: '4px 6px', fontSize: '0.8rem' }} />
+                            style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#1f2937', border: '1px solid rgba(15, 20, 25, 0.15)', borderRadius: '4px', padding: '4px 6px', fontSize: '0.8rem' }} />
                         </div>
                       ) : (
                         <div>
@@ -1866,11 +1866,11 @@ function HandymenCMSSection() {
                       {isEditing ? (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
                           <input placeholder="Phone" value={editData.phone} onChange={e => editField('phone', e.target.value)}
-                            style={{ background: 'rgba(255,255,255,0.06)', color: '#e2e8f0', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '4px', padding: '4px 6px', fontSize: '0.8rem' }} />
+                            style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#1f2937', border: '1px solid rgba(15, 20, 25, 0.15)', borderRadius: '4px', padding: '4px 6px', fontSize: '0.8rem' }} />
                           <input placeholder="WhatsApp" value={editData.whatsapp} onChange={e => editField('whatsapp', e.target.value)}
-                            style={{ background: 'rgba(255,255,255,0.06)', color: '#e2e8f0', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '4px', padding: '4px 6px', fontSize: '0.8rem' }} />
+                            style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#1f2937', border: '1px solid rgba(15, 20, 25, 0.15)', borderRadius: '4px', padding: '4px 6px', fontSize: '0.8rem' }} />
                           <input placeholder="Email" value={editData.email} onChange={e => editField('email', e.target.value)}
-                            style={{ background: 'rgba(255,255,255,0.06)', color: '#e2e8f0', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '4px', padding: '4px 6px', fontSize: '0.8rem' }} />
+                            style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#1f2937', border: '1px solid rgba(15, 20, 25, 0.15)', borderRadius: '4px', padding: '4px 6px', fontSize: '0.8rem' }} />
                         </div>
                       ) : (
                         <div style={{ fontSize: '0.8rem', lineHeight: '1.4' }}>
@@ -1883,7 +1883,7 @@ function HandymenCMSSection() {
                     <td>
                       {isEditing ? (
                         <input type="number" placeholder="Years" value={editData.experience_years} onChange={e => editField('experience_years', e.target.value)}
-                          style={{ background: 'rgba(255,255,255,0.06)', color: '#e2e8f0', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '4px', padding: '4px 6px', width: '60px', fontSize: '0.8rem' }} />
+                          style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#1f2937', border: '1px solid rgba(15, 20, 25, 0.15)', borderRadius: '4px', padding: '4px 6px', width: '60px', fontSize: '0.8rem' }} />
                       ) : (
                         h.experience_years ? `${h.experience_years}+ yrs` : '-'
                       )}
@@ -1891,7 +1891,7 @@ function HandymenCMSSection() {
                     <td>
                       {isEditing ? (
                         <select value={editData.status} onChange={e => editField('status', e.target.value)}
-                          style={{ background: 'rgba(255,255,255,0.06)', color: '#e2e8f0', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '4px', padding: '4px', fontSize: '0.8rem' }}>
+                          style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#1f2937', border: '1px solid rgba(15, 20, 25, 0.15)', borderRadius: '4px', padding: '4px', fontSize: '0.8rem' }}>
                           <option value="pending">Pending</option>
                           <option value="approved">Approved</option>
                           <option value="rejected">Rejected</option>
@@ -1904,7 +1904,7 @@ function HandymenCMSSection() {
                       {isEditing ? (
                         <div style={{ display: 'flex', gap: '0.4rem' }}>
                           <button className="admin-btn admin-btn-primary admin-btn-sm" onClick={saveEdit} disabled={actioning !== null}>Save</button>
-                          <button className="admin-btn admin-btn-sm" onClick={() => setEditing(null)} style={{ background: 'rgba(255,255,255,0.06)', color: '#94a3b8', border: '1px solid rgba(255,255,255,0.1)' }}>Cancel</button>
+                          <button className="admin-btn admin-btn-sm" onClick={() => setEditing(null)} style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#64748b', border: '1px solid rgba(15, 20, 25, 0.10)' }}>Cancel</button>
                         </div>
                       ) : (
                         <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
@@ -1928,7 +1928,7 @@ function HandymenCMSSection() {
                             </button>
                           )}
                           <button className="admin-btn admin-btn-danger admin-btn-sm" onClick={() => handleDelete(h.id, h.name)} disabled={actioning !== null}
-                            style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.2)' }}>
+                            style={{ background: 'rgba(239,68,68,0.1)', color: '#b91c1c', border: '1px solid rgba(239,68,68,0.2)' }}>
                             <DismissCircleRegular fontSize={12} />
                           </button>
                         </div>
@@ -2050,10 +2050,10 @@ function SEOSection({ session }) {
     <>
       <div className="admin-table-wrap" style={{ padding: '1.5rem' }}>
         <div style={{ marginBottom: '1.5rem', padding: '1rem', background: 'rgba(14,165,233,0.06)', borderRadius: '0.75rem', border: '1px solid rgba(14,165,233,0.15)' }}>
- <h3 style={{ color: '#fff', fontSize: '0.95rem', marginBottom: '0.5rem' }}> SEO / Open Graph Images</h3>
-          <p style={{ color: '#94a3b8', fontSize: '0.8rem', margin: 0, lineHeight: 1.6 }}>
+ <h3 style={{ color: '#0F1419', fontSize: '0.95rem', marginBottom: '0.5rem' }}> SEO / Open Graph Images</h3>
+          <p style={{ color: '#64748b', fontSize: '0.8rem', margin: 0, lineHeight: 1.6 }}>
             Manage the OG (Open Graph) images shown when links are shared on WhatsApp, Facebook, Twitter, and other social platforms.
-            Recommended size: <strong style={{ color: '#fff' }}>1200×630 pixels</strong>. Upload or paste a URL for each route.
+            Recommended size: <strong style={{ color: '#0F1419' }}>1200×630 pixels</strong>. Upload or paste a URL for each route.
             Changes are saved to the database. Re-deploy to apply to the edge middleware.
           </p>
         </div>
@@ -2076,7 +2076,7 @@ function SEOSection({ session }) {
               </div>
               {/* Info & Controls */}
               <div style={{ flex: 1, minWidth: 200 }}>
-                <div style={{ fontWeight: 600, color: '#fff', fontSize: '0.9rem', marginBottom: '0.25rem' }}>{route.label}</div>
+                <div style={{ fontWeight: 600, color: '#0F1419', fontSize: '0.9rem', marginBottom: '0.25rem' }}>{route.label}</div>
                 <div style={{ color: '#64748b', fontSize: '0.75rem', marginBottom: '0.75rem' }}>Route: {route.path}</div>
                 <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
                   <input
@@ -2084,13 +2084,13 @@ function SEOSection({ session }) {
                     value={images[route.key] || ''}
                     onChange={e => setImages(prev => ({ ...prev, [route.key]: e.target.value }))}
                     placeholder="/og/wanda-preview.jpg or paste full URL"
-                    style={{ flex: 1, minWidth: 180, padding: '0.45rem 0.6rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '0.5rem', color: '#fff', fontSize: '0.8rem', boxSizing: 'border-box' }}
+                    style={{ flex: 1, minWidth: 180, padding: '0.45rem 0.6rem', background: 'rgba(15, 20, 25, 0.05)', border: '1px solid rgba(15, 20, 25, 0.10)', borderRadius: '0.5rem', color: '#0F1419', fontSize: '0.8rem', boxSizing: 'border-box' }}
                   />
                   <label style={{ padding: '0.45rem 0.75rem', background: 'rgba(200,150,62,0.15)', border: '1px solid rgba(200,150,62,0.3)', borderRadius: '0.5rem', color: '#C8963E', cursor: 'pointer', fontSize: '0.8rem', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
  Upload
                     <input type="file" accept="image/*" hidden onChange={e => handleUpload(route.key, e)} />
                   </label>
-                  {uploading === route.key && <span style={{ color: '#94a3b8', fontSize: '0.75rem', alignSelf: 'center' }}>Uploading...</span>}
+                  {uploading === route.key && <span style={{ color: '#64748b', fontSize: '0.75rem', alignSelf: 'center' }}>Uploading...</span>}
                 </div>
                 <button
                   onClick={() => setImages(prev => ({ ...prev, [route.key]: DEFAULT_OG_IMAGES[route.key] || '' }))}
