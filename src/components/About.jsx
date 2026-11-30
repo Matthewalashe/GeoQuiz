@@ -71,6 +71,10 @@ export default function About() {
           <a className="ui-btn ui-btn--primary" href="https://wa.me/2348184495633" target="_blank" rel="noopener noreferrer">WhatsApp us</a>
           <a className="ui-btn" href="mailto:hello@visitnaija.online">hello@visitnaija.online</a>
         </div>
+        <div className="ab-btns">
+          <a className="ui-btn" href="https://www.instagram.com/wanda_official_ng/" target="_blank" rel="noopener noreferrer me">Instagram @wanda_official_ng</a>
+          <a className="ui-btn" href="https://www.tiktok.com/@wanda_official_ng" target="_blank" rel="noopener noreferrer me">TikTok @wanda_official_ng</a>
+        </div>
         <p className="ab-small"><Link to="/privacy">Privacy policy</Link></p>
       </section>
 
