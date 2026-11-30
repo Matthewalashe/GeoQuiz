@@ -43,3 +43,4 @@ scripts/cast-instagram.py
 scripts/ig-jobs.json
 scripts/ig-out.json
 scripts/ig-img/
+scripts/.claude/
