@@ -57,6 +57,18 @@ export const STATES = [
     intro: 'Oguta Lake and its boats and fishing canoes.' },
   { id: 'Katsina', label: 'Katsina', center: [12.99, 7.6], zoom: 10, slogan: 'Home of Hospitality', photo: '/images/places/kat-gobarau.jpg',
     intro: 'Old Katsina and the Gobarau Minaret.' },
+  { id: 'Delta', label: 'Delta', center: [5.8, 6.1], zoom: 8, slogan: 'The Big Heart', photo: '/images/places/dlt-mungo-park-house.jpg',
+    intro: 'Nana’s palace at Koko and the Mungo Park House in Asaba.' },
+  { id: 'Rivers', label: 'Rivers', center: [4.82, 7.0], zoom: 9, slogan: 'Treasure Base of the Nation', photo: '/images/places/riv-pleasure-park.jpg',
+    intro: 'Port Harcourt’s Pleasure Park and the beaches of Bonny Island.' },
+  { id: 'Bayelsa', label: 'Bayelsa', center: [4.93, 6.27], zoom: 9, slogan: 'Glory of All Lands', photo: '/images/places/bay-oxbow-lake.jpg',
+    intro: 'Oxbow Lake and the creeks of Yenagoa.' },
+  { id: 'Ebonyi', label: 'Ebonyi', center: [6.2, 7.95], zoom: 9, slogan: 'Salt of the Nation', photo: '/images/places/ebo-okposi-salt-lake.jpg',
+    intro: 'The Okposi and Uburu salt lakes, worked by hand for centuries.' },
+  { id: 'Sokoto', label: 'Sokoto', center: [13.06, 5.24], zoom: 8, slogan: 'Seat of the Caliphate', photo: '/images/places/sok-surame.jpg',
+    intro: 'The tomb of Usman dan Fodio and the walls of Surame.' },
+  { id: 'Gombe', label: 'Gombe', center: [9.95, 11.35], zoom: 9, slogan: 'Jewel in the Savannah', photo: '/images/places/gom-tula.jpg',
+    intro: 'The rocky hills of Tula and the Wure Titilo cave.' },
 ]
 
 const byId = Object.fromEntries(STATES.map((s) => [s.id.toLowerCase(), s]))
