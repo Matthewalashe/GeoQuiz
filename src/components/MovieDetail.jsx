@@ -14,6 +14,7 @@ import { EmptyState } from './ui/index.jsx'
 import PlaceTile from './PlaceTile.jsx'
 import SEO from './SEO.jsx'
 import SourceNote from './SourceNote.jsx'
+import TrailerPlayer from './TrailerPlayer.jsx'
 import './movies.css'
 
 const ago = (d) => {
@@ -97,7 +98,7 @@ function Trailer({ url, title, play, onPlay }) {
   return (
     <div className="mvd-trailer">
       {play
-        ? <iframe src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`} title={`${title}: trailer`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+        ? <TrailerPlayer id={id} title={title} />
         : (
           <button type="button" onClick={onPlay} aria-label={`Play the ${title} trailer`}>
             <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" />

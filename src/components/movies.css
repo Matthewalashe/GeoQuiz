@@ -271,11 +271,11 @@
 .mvd-credit dd a:hover { text-decoration: underline !important; }
 .mvd-credit dd i { font-style: normal; color: rgba(255, 255, 255, 0.45); }
 .mvd-trailer { position: relative; aspect-ratio: 16 / 9; max-width: 820px; border-radius: 20px; overflow: hidden; background: #0b0d10; }
-.mvd-trailer iframe, .mvd-trailer button { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-.mvd-trailer button { display: block; padding: 0; background: none; color: #fff; cursor: pointer; }
+.mvd-trailer > button { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.mvd-trailer > button { display: block; padding: 0; background: none; color: #fff; cursor: pointer; }
 .mvd-trailer img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease; }
-.mvd-trailer button:hover img { transform: scale(1.03); }
-.mvd-trailer button::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11, 13, 16, 0.1), rgba(11, 13, 16, 0.75)); }
+.mvd-trailer > button:hover img { transform: scale(1.03); }
+.mvd-trailer > button::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11, 13, 16, 0.1), rgba(11, 13, 16, 0.75)); }
 .mvd-trailer-play { position: absolute; z-index: 1; left: 50%; top: 50%; display: grid; place-items: center; width: 68px; height: 68px; margin: -34px 0 0 -34px; border-radius: 50%; background: #f5c518; color: #0f1419; font-size: 30px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45); }
 .mvd-trailer-cap { position: absolute; z-index: 1; left: 16px; right: 16px; bottom: 14px; display: grid; gap: 1px; text-align: left; }
 .mvd-trailer-cap b { font-size: 1.05rem; font-weight: 800; }
@@ -284,3 +284,24 @@
 .mvd-details > div { display: grid; gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--border); }
 .mvd-details dt { color: var(--text-secondary); font-size: 0.8rem; font-weight: 600; }
 .mvd-details dd { margin: 0; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+
+/* Wanda's trailer player: YouTube's controls off, ours on top */
+.tp { position: absolute; inset: 0; background: #101317; color: #fff; font-family: inherit; overflow: hidden; }
+.tp-video, .tp-video > div, .tp-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.tp-tap { position: absolute; inset: 0; z-index: 1; padding: 0; border: 0; background: none; cursor: pointer; }
+.tp-big { position: absolute; z-index: 2; left: 50%; top: 50%; display: grid; place-items: center; width: 68px; height: 68px; margin: -34px 0 0 -34px; border-radius: 50%; background: #f5c518; color: #0f1419; font-size: 30px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45); pointer-events: none; }
+.tp-load { position: absolute; z-index: 2; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.2); border-top-color: #f5c518; animation: tp-spin 0.8s linear infinite; }
+@keyframes tp-spin { to { transform: rotate(360deg); } }
+.tp-bar { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 10px; padding: 26px 12px 10px;
+  background: linear-gradient(180deg, rgba(16, 19, 23, 0), rgba(16, 19, 23, 0.88)); opacity: 0; transform: translateY(8px); transition: opacity 0.25s ease, transform 0.25s ease; pointer-events: none; }
+.tp--shown .tp-bar { opacity: 1; transform: none; pointer-events: auto; }
+.tp-btn { flex: none; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 20px; cursor: pointer; }
+.tp-btn:hover { background: rgba(255, 255, 255, 0.22); }
+.tp-btn--play { background: #f5c518; color: #0f1419; }
+.tp-btn--play:hover { background: #ffd43b; }
+.tp-track { position: relative; flex: 1; height: 22px; cursor: pointer; touch-action: none; }
+.tp-track::before { content: ''; position: absolute; left: 0; right: 0; top: 9px; height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.25); }
+.tp-fill { position: absolute; left: 0; top: 9px; height: 4px; border-radius: 99px; background: #f5c518; }
+.tp-knob { position: absolute; top: 4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #f5c518; box-shadow: 0 0 0 4px rgba(245, 197, 24, 0.25); }
+.tp-time { flex: none; font-size: 0.78rem; font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, 0.85); }
+@media (max-width: 480px) { .tp-time { display: none; } .tp-bar { gap: 8px; } }
