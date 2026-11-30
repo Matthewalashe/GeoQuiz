@@ -168,3 +168,4 @@
 .pl-desc .pl-why li::after {
   content: ''; position: absolute; left: 7px; top: 6px; width: 5px; height: 9px; border: solid #0F1419; border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
+@media (min-width: 769px) { .pl-actions { justify-content: center; gap: 28px; } }

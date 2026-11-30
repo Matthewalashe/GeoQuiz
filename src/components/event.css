@@ -424,7 +424,7 @@ body:has(.ed-bar) .ui-toast { bottom: calc(150px + env(safe-area-inset-bottom, 0
   .ed .ed-top-in { grid-template-columns: 320px minmax(0, 1fr); align-items: end; gap: 40px; padding: 72px 40px 40px; }
   .ed .ed-poster { width: 100%; }
   .ed .ed-poster-img { max-height: 480px; }
-  .ed .ed-body { max-width: 760px; padding-left: 40px; padding-right: 40px; }
+  .ed .ed-body { max-width: 760px; margin-left: auto; margin-right: auto; padding-left: 40px; padding-right: 40px; }
 }
 
 /* ── Event page as cards (Nov 2026): when, where, tickets and who's going as tiles; about and organiser in cards ── */

@@ -89,6 +89,8 @@ input, select, textarea, button { font-family: inherit; }
   .app-main { margin-left: 248px !important; }
   .app-footer { margin-left: 248px !important; }
   .fullscreen-game .app-main-full, .fullscreen-game .header { margin-left: 0 !important; }
+  /* bars pinned to the bottom of a page centre on the content, not the whole window (the sidebar takes 248px) */
+  .ed-bar, .ce-foot, .xd-bar, .xe-foot, .lb-form-page .lb-wizard-nav, .gq-go { left: 248px !important; }
 }
 /* every tab looks the same: Games is not singled out */
 
