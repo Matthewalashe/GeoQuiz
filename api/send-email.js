@@ -527,13 +527,16 @@ async function unsubscribe(req, res) {
   var ok = email && RESEND_API_KEY && req.query.t === unsubToken(email);
   if (ok) await serviceRest('email_optouts', { method: 'POST', body: { email: email } });
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.status(ok ? 200 : 400).send('<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wanda</title></head><body style="font-family:Arial,sans-serif;max-width:480px;margin:80px auto;padding:0 24px;color:#11161A"><h1 style="font-size:24px">' + (ok ? 'You’re unsubscribed' : 'That link isn’t valid') + '</h1><p>' + (ok ? 'We won’t send you any more newsletters. You’ll still get emails about your tickets and account.' : 'Please use the link in your latest email.') + '</p></body></html>');
+  res.status(ok ? 200 : 400).send('<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wanda</title></head><body style="font-family:Arial,sans-serif;max-width:480px;margin:80px auto;padding:0 24px;color:#11161A"><h1 style="font-size:24px">' + (ok ? 'You’re unsubscribed' : 'That link isn’t valid') + '</h1><p>' + (ok ? 'We won’t send you any more newsletters or emails about likes and comments. You’ll still get emails about your tickets and account.' : 'Please use the link in your latest email.') + '</p></body></html>');
 }
 
-// ─── A Wanda notification, also by email (billing and plan notices) ───
+// ─── A Wanda notification, also by email (billing and plan notices, and likes and comments on your updates) ───
 // Only the notification id is sent (by the database): the text and the address come from the
 // database, each notification is emailed once, and only these types can be emailed.
-var EMAIL_TYPES = ['billing', 'brand', 'plan'];
+var EMAIL_TYPES = ['billing', 'brand', 'plan', 'like', 'comment'];
+// likes and comments: people can turn these off, and a busy update emails at most once every half hour
+var SOCIAL_TYPES = { like: true, comment: true };
+var SOCIAL_GAP_MIN = 30;
 async function sendNotificationEmail(req, res, body) {
   if (!supabaseConfigured()) { res.status(500).json({ error: 'Server not configured' }); return; }
   var id = String(body.id || '');
@@ -543,7 +546,16 @@ async function sendNotificationEmail(req, res, body) {
   if (!n) { res.status(200).json({ sent: 0, reason: 'already_emailed_or_not_emailable' }); return; }
   var to = await serviceUserEmail(n.user_id);
   if (!to) { res.status(200).json({ sent: 0, reason: 'no_email' }); return; }
+  var social = !!SOCIAL_TYPES[n.type];
+  if (social) {
+    var since = new Date(Date.now() - SOCIAL_GAP_MIN * 60000).toISOString();
+    var recent = await serviceRest('notifications?user_id=eq.' + n.user_id + '&link=eq.' + encodeURIComponent(n.link || '') + '&type=in.(like,comment)&emailed_at=gt.' + since + '&id=neq.' + n.id + '&select=id&limit=1').catch(function() { return []; });
+    if (recent && recent.length) { res.status(200).json({ sent: 0, reason: 'emailed_recently' }); return; }
+    var out = await serviceRest('email_optouts?email=eq.' + encodeURIComponent(String(to).toLowerCase()) + '&select=email').catch(function() { return []; });
+    if (out && out.length) { res.status(200).json({ sent: 0, reason: 'opted_out' }); return; }
+  }
   var link = SITE_URL + (n.link && n.link.charAt(0) === '/' ? n.link : '/notifications');
+  var unsub = social ? SITE_URL + '/api/send-email?unsub=' + encodeURIComponent(String(to).toLowerCase()) + '&t=' + unsubToken(String(to).toLowerCase()) : '';
   var html = [
     '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="margin:0;padding:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif">',
     '<div style="max-width:520px;margin:0 auto;padding:24px 16px">',
@@ -551,9 +563,9 @@ async function sendNotificationEmail(req, res, body) {
     '<img src="' + SITE_URL + '/wanda-logo.png" alt="Wanda" style="height:32px;margin-bottom:18px">',
     '<h1 style="margin:0 0 10px;font-size:21px;line-height:1.3">' + esc(n.title || 'Wanda') + '</h1>',
     '<p style="margin:0 0 20px;color:#4b5563;font-size:15px;line-height:1.6">' + esc(n.body || '') + '</p>',
-    '<a href="' + esc(link) + '" style="display:inline-block;background:#0f1419;color:#ffffff;padding:13px 26px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px">Open Wanda</a>',
+    '<a href="' + esc(link) + '" style="display:inline-block;background:#0f1419;color:#ffffff;padding:13px 26px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px">' + (social ? 'See your update' : 'Open Wanda') + '</a>',
     '</div>',
-    '<p style="text-align:center;color:#9ca3af;font-size:12px;margin:18px 0 0">Wanda · Experience Nigeria · <a href="' + SITE_URL + '/notifications" style="color:#9ca3af">Your notifications</a></p>',
+    '<p style="text-align:center;color:#9ca3af;font-size:12px;margin:18px 0 0">Wanda · Experience Nigeria · <a href="' + SITE_URL + '/notifications" style="color:#9ca3af">Your notifications</a>' + (unsub ? ' · <a href="' + esc(unsub) + '" style="color:#9ca3af">Stop these emails</a>' : '') + '</p>',
     '</div></body></html>'
   ].join('\n');
   var result = await postResend({ from: FROM_EMAIL, to: [to], subject: n.title || 'Wanda', html: html });
