@@ -445,6 +445,11 @@ export default function EventDetail() {
               </span>
               {event.links?.website && <a className="ui-btn" href={event.links.website} target="_blank" rel="noopener noreferrer">Website</a>}
             </div>
+            {event.links?.tickets && !status.ended && (
+              <a className="ui-btn ui-btn--gold ed-official-tix" href={event.links.tickets} target="_blank" rel="noopener noreferrer">
+                <TicketDiagonalRegular /> Official tickets
+              </a>
+            )}
             <SourceNote label="About this listing"><p>Listed by Wanda from the organiser’s public announcements. We keep times, tickets and changes up to date here.{event.source_url && <> <a href={event.source_url} target="_blank" rel="noopener noreferrer">Source</a></>}</p></SourceNote>
           </section>
         ) : (

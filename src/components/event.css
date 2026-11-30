@@ -457,6 +457,7 @@ body:has(.ed-bar) .ui-toast { bottom: calc(150px + env(safe-area-inset-bottom, 0
 .ed-org--big .ed-org-who small { color: var(--text-secondary); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .ed-org--big .ed-org-who b { font-size: 1.08rem; }
 .ed-org--big .ed-av { border-radius: 16px; }
+.ed-official-tix { display: flex; width: 100%; justify-content: center; gap: 8px; margin-top: 10px; }
 .ed-good { margin-top: 22px; }
 .ed-good h2 { margin: 0 0 10px; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; }
 .ed-good-row { display: flex; flex-wrap: wrap; gap: 8px; }
