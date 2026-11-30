@@ -40,3 +40,6 @@ android/build/
 Wanda3D/
 scripts/.tilecache/
 scripts/cast-instagram.py
+scripts/ig-jobs.json
+scripts/ig-out.json
+scripts/ig-img/

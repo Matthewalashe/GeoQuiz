@@ -128,6 +128,57 @@ function ErrorReport({ days, refresh }) {
   )
 }
 
+const CHANNELS = { search: 'Search engines', social: 'Social media', referral: 'Other websites', campaign: 'Campaign links', direct: 'Direct or WhatsApp', app: 'Installed app', unknown: 'Unknown' }
+
+/** Where visits come from: search, social apps, other sites, campaign links, direct, the installed app. */
+function TrafficSources({ days, refresh }) {
+  const [rows, setRows] = useState(null)
+  const [problem, setProblem] = useState(null)
+  useEffect(() => {
+    let live = true
+    supabase.rpc('analytics_sources', { p_days: days }).then(({ data, error }) => {
+      if (!live) return
+      if (error) setProblem(/function|does not exist|PGRST202|42883/i.test(`${error.code} ${error.message}`)
+        ? 'Run supabase/update-2026-11-30-traffic-sources.sql in Supabase to see where visitors come from.' : error.message)
+      else { setProblem(null); setRows(data || []) }
+    })
+    return () => { live = false }
+  }, [days, refresh])
+  const total = (rows || []).reduce((n, r) => n + Number(r.visits), 0)
+  const guests = (rows || []).reduce((n, r) => n + Number(r.guest_visits), 0)
+  const byChannel = Object.entries((rows || []).reduce((m, r) => ({ ...m, [r.channel]: (m[r.channel] || 0) + Number(r.visits) }), {})).sort((a, b) => b[1] - a[1])
+  const top = byChannel[0]?.[1] || 1
+  return (
+    <section className="ua-card ua-wide" id="ua-sources">
+      <h3>Where visitors come from <span>last {days} days{total ? ` · ${fmt(total)} visits, ${fmt(guests)} by guests` : ''}</span></h3>
+      {problem ? <p className="ua-muted">{problem}</p> : !rows ? <p className="ua-muted">Loading…</p> : !rows.length ? <p className="ua-empty">No visits recorded yet. Sources are counted from 30 November 2026.</p> : (
+        <div className="ua-src">
+          <div className="ua-bars">
+            {byChannel.map(([ch, n]) => (
+              <div className="ua-bar" key={ch}>
+                <span className="ua-bar-label">{CHANNELS[ch] || ch}</span>
+                <span className="ua-bar-track"><i style={{ width: `${(n / top) * 100}%` }} /></span>
+                <b>{fmt(n)}</b>
+              </div>
+            ))}
+          </div>
+          <table className="ua-src-table">
+            <thead><tr><th>Source</th><th>Visits</th><th>Guests</th><th>Devices</th></tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={`${r.channel}-${r.source}`}>
+                  <td><b>{r.source}</b> <small>{CHANNELS[r.channel] || r.channel}</small></td>
+                  <td>{fmt(r.visits)}</td><td>{fmt(r.guest_visits)}</td><td>{fmt(r.devices)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  )
+}
+
 export default function UsageAnalytics() {
   const [days, setDays] = useState(30)
   const [data, setData] = useState(null)
@@ -186,6 +237,8 @@ export default function UsageAnalytics() {
             : <div className="ua-kpi" key={label}><small>{label}</small><b>{value}</b><span>{sub}</span></div>
         ))}
       </div>
+
+      <TrafficSources days={days} refresh={refresh} />
 
       <ErrorReport days={days} refresh={refresh} />
 

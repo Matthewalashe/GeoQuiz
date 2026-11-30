@@ -84,10 +84,43 @@ export function verticalFor(path = '/') {
   return 'other'
 }
 
+// Where a visit came from, worked out once when it starts: a campaign tag on the link, the app it opened in
+// (Instagram, TikTok and Facebook open links in their own browser), or the site that linked here. Only the
+// source's name is kept, never the full address.
+const SOCIAL_HOSTS = [
+  [/(^|\.)instagram\.com$/, 'instagram'], [/(^|\.)facebook\.com$|^fb\.me$/, 'facebook'], [/(^|\.)tiktok\.com$/, 'tiktok'],
+  [/^t\.co$|(^|\.)x\.com$|(^|\.)twitter\.com$/, 'x'], [/(^|\.)linkedin\.com$|^lnkd\.in$/, 'linkedin'], [/(^|\.)youtube\.com$|^youtu\.be$/, 'youtube'],
+  [/(^|\.)snapchat\.com$/, 'snapchat'], [/(^|\.)whatsapp\.com$|^wa\.me$/, 'whatsapp'], [/(^|\.)t\.me$|(^|\.)telegram\.org$/, 'telegram'],
+  [/(^|\.)threads\.net$/, 'threads'], [/(^|\.)pinterest\./, 'pinterest'], [/(^|\.)reddit\.com$/, 'reddit'],
+]
+const SEARCH_HOSTS = [[/(^|\.)google\./, 'google'], [/(^|\.)bing\.com$/, 'bing'], [/(^|\.)yahoo\./, 'yahoo'], [/(^|\.)duckduckgo\.com$/, 'duckduckgo'], [/(^|\.)yandex\./, 'yandex']]
+function trafficSource() {
+  try {
+    const q = new URLSearchParams(location.search)
+    const utm = (q.get('utm_source') || q.get('ref') || q.get('src') || '').toLowerCase().slice(0, 40)
+    const campaign = (q.get('utm_campaign') || '').slice(0, 60) || undefined
+    const ua = navigator.userAgent
+    const app = /Instagram/i.test(ua) ? 'instagram' : /FBAN|FBAV|FB_IAB/i.test(ua) ? 'facebook' : /BytedanceWebview|musical_ly|TikTok/i.test(ua) ? 'tiktok'
+      : /Twitter/i.test(ua) ? 'x' : /Snapchat/i.test(ua) ? 'snapchat' : /LinkedInApp/i.test(ua) ? 'linkedin' : /WhatsApp/i.test(ua) ? 'whatsapp' : null
+    let host = null
+    try { host = document.referrer ? new URL(document.referrer).hostname.replace(/^www\.|^m\.|^l\.|^lm\./, '') : null } catch { /* no referrer */ }
+    if (host && (host === location.hostname.replace(/^www\./, '') || /visitnaija\.online$/.test(host))) host = null
+    const social = host && SOCIAL_HOSTS.find(([re]) => re.test(host))?.[1]
+    const search = host && SEARCH_HOSTS.find(([re]) => re.test(host))?.[1]
+    if (utm) return { channel: SOCIAL_HOSTS.some(([, n]) => n === utm) ? 'social' : 'campaign', source: utm, campaign }
+    if (app) return { channel: 'social', source: app, campaign }
+    if (social) return { channel: 'social', source: social, campaign }
+    if (search) return { channel: 'search', source: search, campaign }
+    if (host) return { channel: 'referral', source: host.slice(0, 60), campaign }
+    if (standalone()) return { channel: 'app', source: 'installed app', campaign }
+    return { channel: 'direct', source: 'direct', campaign }
+  } catch { return { channel: 'direct', source: 'direct' } }
+}
+
 function push(event, extra = {}) {
   if (!enabled) { if (import.meta.env.DEV && event !== 'page_time') console.debug('[analytics]', event, extra); return }
   const s = session()
-  if (s.fresh && event !== 'session_start') push('session_start', { path: location.pathname, vertical: verticalFor(location.pathname) })
+  if (s.fresh && event !== 'session_start') push('session_start', { path: location.pathname, vertical: verticalFor(location.pathname), props: trafficSource() })
   queue.push({ t: Date.now(), device_id: deviceId, session_id: s.id, event, standalone: standalone(), platform: platform(), ...extra })
   if (queue.length >= 40) flush()
 }

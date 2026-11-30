@@ -112,3 +112,11 @@
 .ua-err-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--ua-muted); font-size: 0.75rem; }
 .ua-err-paths { display: flex; flex-wrap: wrap; gap: 6px; }
 .ua-err-paths em { font-style: normal; font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--ua-line); color: var(--ua-muted); }
+
+/* where visitors come from */
+.ua-src { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 24px; align-items: start; }
+@media (max-width: 860px) { .ua-src { grid-template-columns: minmax(0, 1fr); } }
+.ua-src-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+.ua-src-table th { text-align: left; color: var(--ua-muted); font-weight: 600; font-size: 0.75rem; padding: 0 8px 8px 0; }
+.ua-src-table td { padding: 8px 8px 8px 0; border-top: 1px solid var(--ua-line); font-variant-numeric: tabular-nums; }
+.ua-src-table td small { color: var(--ua-muted); margin-left: 6px; }
