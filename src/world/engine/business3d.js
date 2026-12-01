@@ -318,8 +318,9 @@ export class BusinessPins {
       const node = document.createElement('button')
       node.type = 'button'
       node.className = 'ww-bizchip'
-      const logo = b.logo ? `<img alt="" src="${encodeURI(b.logo)}" loading="lazy" referrerpolicy="no-referrer">` : `<span class="ww-bizchip__ini">${initials(b.name)}</span>`
+      const logo = b.logo ? `<img alt="" src="${encodeURI(b.logo)}" loading="lazy" referrerpolicy="no-referrer">` : '<span class="ww-bizchip__ini"></span>'
       node.innerHTML = `${logo}<span class="ww-bizchip__txt"><b></b><small></small></span>`
+      if (!b.logo) node.querySelector('.ww-bizchip__ini').textContent = initials(b.name)
       node.querySelector('b').textContent = b.name
       node.querySelector('small').textContent = b.approx ? `Around ${b.placeName}` : b.category || 'On Wanda'
       node.addEventListener('click', (e) => { e.stopPropagation(); this.onOpen?.(b) })

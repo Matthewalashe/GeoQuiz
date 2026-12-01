@@ -10,7 +10,7 @@ import {
 } from '@fluentui/react-icons'
 
 const INTERESTS = [
-  { id: 'explore', label: 'Explore Lagos', icon: <CompassNorthwestRegular />, color: '#00c853' },
+  { id: 'explore', label: 'Explore Nigeria', icon: <CompassNorthwestRegular />, color: '#00c853' },
   { id: 'play', label: 'Play Games', icon: <GamesRegular />, color: '#8b5cf6' },
   { id: 'discover', label: 'Discover Places', icon: <MapRegular />, color: '#0ea5e9' },
   { id: 'deals', label: 'Find Deals', icon: <GiftRegular />, color: '#f59e0b' },

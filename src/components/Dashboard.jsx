@@ -207,7 +207,7 @@ function SavedSection({ session }) {
       {loading ? (
         <div className="user-empty-state"><p>Loading...</p></div>
       ) : favorites.length === 0 ? (
-        <EmptyState icon={<HeartRegular />} title="No saved places yet" action={<Link to="/explore" className="ui-btn ui-btn--primary">Explore Lagos</Link>}>
+        <EmptyState icon={<HeartRegular />} title="No saved places yet" action={<Link to="/explore" className="ui-btn ui-btn--primary">Explore Nigeria</Link>}>
           Tap the heart on any place to keep it here.
         </EmptyState>
       ) : (

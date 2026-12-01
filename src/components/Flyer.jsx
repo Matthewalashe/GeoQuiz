@@ -33,7 +33,7 @@ function Fold({ id, icon, title, hint, open, onToggle, children }) {
   )
 }
 const FEATURES = [
-  [<CompassNorthwestRegular key="1" />, 'Explore Lagos', 'Restaurants, hotels, beaches and hidden gems, on a map and in lists.'],
+  [<CompassNorthwestRegular key="1" />, 'Explore Nigeria', 'Restaurants, hotels, beaches and hidden gems, on a map and in lists.'],
   [<GamesRegular key="2" />, 'Games that teach', 'GeoQuiz, PostCards, Pin Drop and Trivia about Nigeria and Africa. Earn Wanda Coins.'],
   [<GlobeRegular key="3" />, 'Wanda World', 'Real Lagos in 3D: drive a danfo, hunt landmarks, collect postcards.'],
   [<CalendarRegular key="4" />, 'Events', 'RSVP, buy tickets and keep a calendar of what’s on.'],

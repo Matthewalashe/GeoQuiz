@@ -106,7 +106,7 @@ export default function Notifications({ session }) {
       {!items ? (
         <div className="nt-list" aria-busy="true">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="nt-item nt-skel"><span className="nt-icon" /><span><i /><i /></span></div>)}</div>
       ) : items.length === 0 ? (
-        <EmptyState icon={<AlertRegular />} title="You're all caught up" action={<Link className="ui-btn ui-btn--primary" to="/explore">Explore Lagos</Link>}>
+        <EmptyState icon={<AlertRegular />} title="You're all caught up" action={<Link className="ui-btn ui-btn--primary" to="/explore">Explore Nigeria</Link>}>
           New orders, payments, messages and rewards will appear here.
         </EmptyState>
       ) : (

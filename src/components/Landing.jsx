@@ -363,7 +363,7 @@ export default function Landing({ session, profile }) {
   return (
     <div className="ho">
       {/* no greeting: Home opens on what's on. The heading is for screen readers and search engines. */}
-      <h1 className="sr-only">Wanda: places, events and Nigerian-made shops in Lagos</h1>
+      <h1 className="sr-only">Wanda: places, events and Nigerian-made shops across Nigeria</h1>
       {session?.user?.id && <BirthdayHome uid={session.user.id} name={name} />}
 
       <HomeHero slides={heroSlides} />

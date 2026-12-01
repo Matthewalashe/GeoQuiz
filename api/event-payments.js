@@ -89,9 +89,9 @@ export default async function handler(req, res) {
 
     if (action === 'checkout') {
       if (!UUID.test(String(body.event_id || ''))) return bad(res, 400, 'Event not found')
-      const [ev] = await serviceRest(`events?id=eq.${body.event_id}&select=id,slug,title,organizer_id,is_free,price,currency,pay_in_app,status`)
+      const [ev] = await serviceRest(`events?id=eq.${body.event_id}&select=id,slug,title,organizer_id,is_free,price,currency,pay_in_app,status,curated`)
       if (!ev || ev.status !== 'published') return bad(res, 404, 'Event not found')
-      if (!ev.pay_in_app || ev.is_free || ev.currency !== 'NGN') return bad(res, 400, 'This event does not sell tickets on Wanda')
+      if (!ev.pay_in_app || ev.is_free || ev.curated || ev.currency !== 'NGN') return bad(res, 400, 'This event does not sell tickets on Wanda')
       if (user && user.id === ev.organizer_id) return bad(res, 400, "You can't buy a ticket to your own event")
       const qty = Math.max(1, Math.min(10, Math.round(Number(body.qty) || 1)))
       const ticket = body.ticket ? String(body.ticket).slice(0, 40) : null

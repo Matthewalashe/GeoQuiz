@@ -23,7 +23,7 @@ export default function LoginDrop({ signedIn, paused = false }) {
   const card = useRef(null)
   const shown = useRef(null)
   const signed = useRef(signedIn)
-  signed.current = signedIn
+  useEffect(() => { signed.current = signedIn }, [signedIn])
 
   useEffect(() => {
     if (dropSeenToday()) return undefined

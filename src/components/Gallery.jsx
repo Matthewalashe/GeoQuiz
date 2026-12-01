@@ -252,7 +252,7 @@ export default function Gallery({ listingId, isOwner, session }) {
               )}
               
               {post.file_type === 'video' && (
-                <div style={{ width: '100%', height: '100%', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ width: '100%', height: '100%', background: '#101317', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <PlayRegular fontSize={40} color="#fff" />
                 </div>
               )}

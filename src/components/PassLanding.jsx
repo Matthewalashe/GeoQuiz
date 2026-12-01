@@ -236,7 +236,7 @@ export default function PassLanding() {
 
   return (
     <section className="ev">
-      <PageHeader title="Events" subtitle="Concerts, festivals, food fairs and meetups across Lagos."
+      <PageHeader title="Events" subtitle="Concerts, festivals, food fairs and meetups across Nigeria."
         actions={<>
           <Link to="/dashboard?tab=events" className="ui-btn"><DataBarVerticalRegular /> My events</Link>
           <Link to="/pass/create" className="ui-btn ui-btn--primary"><AddRegular /> Create event</Link>

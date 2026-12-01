@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import './privacy.css'
 
-const UPDATED = '10 November 2026'
+const UPDATED = '1 December 2026'
 const MAIL = 'hello@visitnaija.online'
 
 /** /privacy: what Wanda collects, why, who handles it, and how to get it changed or removed. */
@@ -23,7 +23,7 @@ export default function Privacy() {
           <div><dt>Events and bookings</dt><dd>When you RSVP, buy a ticket or book a time, the name, email, phone number and answers you give go to that event’s organiser or that host, so they can run it.</dd></div>
           <div><dt>Messages</dt><dd>Chats are stored so you and the person you’re talking to can read them. Other people on Wanda can’t.</dd></div>
           <div><dt>Payments</dt><dd>Payments are handled by Flutterwave. We never see or store your card number, PIN or bank password. We keep the amount, what it was for, the payment reference and whether it succeeded. If you receive payments, we keep the bank account you connect, so Flutterwave can pay you.</dd></div>
-          <div><dt>How Wanda is used</dt><dd>Which pages are opened, for how long, the kind of device, a random ID for the device, and the city and country your network reports. We do not store your IP address. We run this ourselves; it is not shared with advertisers.</dd></div>
+          <div><dt>How Wanda is used</dt><dd>Which pages are opened, for how long, the kind of device, a random ID for the device, the city and country your network reports, and where the visit came from (the name of the site or app that sent you, such as Google or Instagram, never the full address). We do not store your IP address. We run this ourselves; it is not shared with advertisers.</dd></div>
           <div><dt>Your location</dt><dd>If you tap “Near me”, your phone’s location is used on your device to sort places by distance. It is not saved to your account.</dd></div>
           <div><dt>Notifications</dt><dd>If you turn on phone notifications, we keep the address your browser gives us for sending them to that device.</dd></div>
           <div><dt>Games</dt><dd>Your scores, XP, coins and streak, which show on leaderboards with your name and photo.</dd></div>

@@ -257,7 +257,7 @@ body:has(.ed-bar) .ui-toast { bottom: calc(150px + env(safe-area-inset-bottom, 0
 .epo-ok { flex: none; font-size: 26px; color: #16a34a; }
 
 /* in-app door scanner (PassScanner.jsx) */
-.psc { position: fixed; inset: 0; z-index: 100000; background: #000; color: #fff; display: grid; }
+.psc { position: fixed; inset: 0; z-index: 100000; background: #101317; color: #fff; display: grid; }
 .psc-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .psc-frame { position: absolute; left: 50%; top: 46%; width: min(68vw, 300px); aspect-ratio: 1; transform: translate(-50%, -50%); box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45); border-radius: 22px; }
 .psc-frame i { position: absolute; width: 40px; height: 40px; border: 4px solid #F5C518; }

@@ -154,6 +154,8 @@ export default function EventDetail() {
       }
     })()
     return () => { live = false }
+    // only a new event reloads the page: the ?ticket= scan link and navigate don't
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, refresh])
 
   // an organiser scanning a pass at the door

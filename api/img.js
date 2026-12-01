@@ -10,10 +10,13 @@ const storageHost = (() => {
   try { return new URL(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').host } catch { return '' }
 })()
 
+// Wanda's own addresses: the Host header comes from the caller, so it isn't trusted on its own
+const SITE_HOSTS = new Set(['visitnaija.online', 'www.visitnaija.online', 'geoquiz-lagos.vercel.app', process.env.VERCEL_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL].filter(Boolean))
+
 function allowed(u, req) {
   if (u.protocol !== 'https:' && u.protocol !== 'http:') return false
   if (u.host === storageHost && u.pathname.startsWith('/storage/v1/object/public/')) return true
-  return u.host === req.headers.host && u.pathname.startsWith('/images/')
+  return SITE_HOSTS.has(u.host) && u.host === req.headers.host && u.pathname.startsWith('/images/')
 }
 
 export default async function handler(req, res) {
@@ -37,6 +40,7 @@ export default async function handler(req, res) {
       return
     }
     const input = Buffer.from(await r.arrayBuffer())
+    if (input.length > MAX_BYTES) throw new Error('too large')
     let pipe = sharp(input, { failOn: 'none', animated: false }).rotate().resize({ width: w, withoutEnlargement: true })
     pipe = jpeg ? pipe.flatten({ background: '#ffffff' }).jpeg({ quality: 80, mozjpeg: true }) : pipe.webp({ quality: w <= 160 ? 70 : 76 })
     const out = await pipe.toBuffer()
