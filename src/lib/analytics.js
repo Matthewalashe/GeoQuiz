@@ -195,7 +195,11 @@ if (enabled) {
     } catch { /* storage blocked */ }
   }
 
+  // noise that isn't Wanda's and can't be fixed here: other sites' scripts (the browser hides their details),
+  // the bridge Instagram's and Facebook's in-app browsers inject, and the sign-in library's harmless tab lock
+  const NOISE = /^Script error\.?$|Java object is gone|Lock was stolen by another request|Lock broken by another request/i
   const onError = (message) => {
+    if (NOISE.test(String(message || '').trim())) return
     if (errors++ >= MAX_ERRORS) return
     push('error', { path: location.pathname, props: { message: String(message).slice(0, 300), browser: browserName() } })
   }

@@ -22,7 +22,8 @@ class ErrorBoundary extends Component {
   componentDidCatch(error, info) {
     console.error('[ErrorBoundary]', error, info?.componentStack)
     // a page from an older deploy asks for a file that's gone: reload once and the new version loads
-    if (/dynamically imported module|Importing a module script failed|error loading dynamically|Failed to fetch|ChunkLoadError|Load failed/i.test(error?.message || '')) {
+    // ("Unable to preload CSS" is a stale stylesheet; "reading 'default'" is a lazy page whose file came back empty)
+    if (/dynamically imported module|Importing a module script failed|error loading dynamically|Failed to fetch|ChunkLoadError|Load failed|Unable to preload|reading 'default'/i.test(error?.message || '')) {
       try {
         if (!sessionStorage.getItem('wanda_chunk_reload')) { sessionStorage.setItem('wanda_chunk_reload', '1'); window.location.reload(); return }
       } catch { /* storage blocked */ }
