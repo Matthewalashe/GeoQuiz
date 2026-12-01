@@ -209,10 +209,5 @@ if (enabled) {
   setTimeout(() => { try { sessionStorage.removeItem('wanda_chunk_reload') } catch { /* storage blocked */ } }, 15000)
   // crashes the app's error screen caught, which never reach window.onerror
   window.addEventListener('wanda:crash', (e) => onError(`Crash: ${e.detail}`))
-  // a lazy page from an older deploy failed to load: reload once to pick up the new files
-  window.addEventListener('vite:preloadError', () => {
-    try {
-      if (!sessionStorage.getItem('wanda_chunk_reload')) { sessionStorage.setItem('wanda_chunk_reload', '1'); location.reload() }
-    } catch { /* storage blocked */ }
-  })
+  // (a lazy page from an older deploy that fails to load is reloaded by the handler in index.html)
 }

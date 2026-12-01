@@ -11,6 +11,9 @@ import { createNotification, broadcastToBusinessUsers } from './lib/push.js'
 // ─── ERROR BOUNDARY ───────────────────────────────────────
 // Catches ANY React rendering crash and shows a recovery UI
 // instead of a blank white page.
+// a code file from an older deploy that's gone, or a stylesheet that didn't load
+const STALE_FILE = /dynamically imported module|Importing a module script failed|error loading dynamically|Failed to fetch|ChunkLoadError|Load failed|Unable to preload|reading 'default'|_result\.default/i
+
 class ErrorBoundary extends Component {
   constructor(props) {
     super(props)
@@ -22,15 +25,29 @@ class ErrorBoundary extends Component {
   componentDidCatch(error, info) {
     console.error('[ErrorBoundary]', error, info?.componentStack)
     // a page from an older deploy asks for a file that's gone: reload once and the new version loads
-    // ("Unable to preload CSS" is a stale stylesheet; "reading 'default'" is a lazy page whose file came back empty)
-    if (/dynamically imported module|Importing a module script failed|error loading dynamically|Failed to fetch|ChunkLoadError|Load failed|Unable to preload|reading 'default'/i.test(error?.message || '')) {
+    // (index.html may already be reloading; then this is not a crash, just the update)
+    if (STALE_FILE.test(error?.message || '')) {
+      if (window.__wandaReloading) return
       try {
-        if (!sessionStorage.getItem('wanda_chunk_reload')) { sessionStorage.setItem('wanda_chunk_reload', '1'); window.location.reload(); return }
+        if (!sessionStorage.getItem('wanda_chunk_reload')) {
+          sessionStorage.setItem('wanda_chunk_reload', '1')
+          window.__wandaReloading = true
+          window.location.reload()
+          this.forceUpdate()
+          return
+        }
       } catch { /* storage blocked */ }
     }
     window.dispatchEvent(new CustomEvent('wanda:crash', { detail: `${error?.message || error} @ ${(info?.componentStack || '').trim().split('\n')[0] || ''}` }))
   }
   render() {
+    if (this.state.hasError && window.__wandaReloading && STALE_FILE.test(this.state.error?.message || '')) {
+      return (
+        <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#101317', color: '#E7E9EA', fontFamily: 'Public Sans, sans-serif' }}>
+          <p style={{ margin: 0, fontSize: '15px', opacity: 0.8 }}>Updating Wanda…</p>
+        </div>
+      )
+    }
     if (this.state.hasError) {
       const errMsg = this.state.error?.message || 'Unknown error'
       return (

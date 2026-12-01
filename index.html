@@ -297,12 +297,15 @@
       // picked up on the next visit without wiping cached code, photos or city data.
       // A tab left open across a deploy may ask for a code chunk that no longer exists:
       // reload once to move it to the new build.
-      window.addEventListener('vite:preloadError', function (e) {
+      // Never cancel the event: a cancelled preload error makes the page load as "nothing" and crash
+      // ("reading 'default'"). The error carries on to the app's error screen, which shows "Updating" while this reloads.
+      window.addEventListener('vite:preloadError', function () {
+        if (window.__wandaReloading) return;
         try {
           if (sessionStorage.getItem('wanda_chunk_reload')) return;
           sessionStorage.setItem('wanda_chunk_reload', '1');
         } catch (err) { /* storage blocked: still reload */ }
-        e.preventDefault();
+        window.__wandaReloading = true;
         location.reload();
       });
       setTimeout(function () { try { sessionStorage.removeItem('wanda_chunk_reload'); } catch (err) { /* ignore */ } }, 15000);
