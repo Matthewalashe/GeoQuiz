@@ -1,4 +1,5 @@
-// GET /api/read?path=/explore/abi-arochukwu  The full page, as plain HTML, for AI assistants and answer engines
+// GET /api/og?read=1&path=/explore/abi-arochukwu (served by og.js; a helper file, so it isn't a function of its own on
+// the Hobby plan's 12). The full page, as plain HTML, for AI assistants and answer engines
 // (ChatGPT, Perplexity, Claude, Apple, Amazon…) that read the web without running the app. middleware.js sends
 // them here; Google and Bing render the app itself, and link previews still come from /api/og.
 // Same facts as the app: what each place, event, film and guide says on Wanda, with links between them.
@@ -325,7 +326,7 @@ async function route(path, query) {
   return null
 }
 
-export default async function handler(req, res) {
+export async function readHandler(req, res) {
   const [rawPath, rawQuery = ''] = String(req.query.path || '/').split('?')
   const clean = /^\/[A-Za-z0-9\-._~%/]*$/.test(rawPath) && !rawPath.includes('//') ? rawPath : '/'
   const path = clean.replace(/\/+$/, '') || '/'

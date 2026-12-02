@@ -3,6 +3,7 @@
 // image set in the CMS (SEO / OG Images), falling back to the Wanda logo.
 
 import { GUIDES } from '../src/data/guides.js'
+import { readHandler } from './_read.js'
 
 const SITE_URL = 'https://visitnaija.online'
 const SITE_NAME = 'Wanda'
@@ -217,6 +218,8 @@ function page({ title, description, image, url, large }) {
 }
 
 export default async function handler(req, res) {
+  // AI assistants and answer engines get the whole page (see _read.js)
+  if (req.query.read === '1') return readHandler(req, res)
   const [rawPath, rawQuery = ''] = String(req.query.path || '/').split('?')
   // always a path on our own site: "@evil.com" or ".evil.com" here used to turn the page's links
   // into https://visitnaija.online@evil.com (someone else's site with our name in front)

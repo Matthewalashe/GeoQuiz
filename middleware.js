@@ -3,7 +3,7 @@
 // Messages…) can't run the app, so they get /api/og's page-specific title, description and image.
 // Search engines (Google, Bing…) are NOT intercepted: they render the real app and its content.
 // AI assistants and answer engines (ChatGPT, Perplexity, Claude, Apple, Amazon…) read without running the app, so they
-// get /api/read: the whole page as plain HTML, with its facts, structured data and links.
+// get /api/og?read=1 (_read.js): the whole page as plain HTML, with its facts, structured data and links.
 // Everyone else passes straight through to the app.
 export const config = {
   matcher: ['/', '/explore/:path*', '/business/:path*', '/brand/:path*', '/profile/:path*', '/pass/:path*', '/experiences/:path*', '/guide/:path*', '/movies/:path*', '/sports/:path*', '/e/:path*', '/i/:path*', '/invite',
@@ -38,7 +38,7 @@ export default async function middleware(request) {
   if (/\.[a-z0-9]{2,5}$/i.test(url.pathname)) return undefined
   if (reader) {
     try {
-      const page = await fetch(new URL(`/api/read?path=${encodeURIComponent(url.pathname + url.search)}`, url.origin))
+      const page = await fetch(new URL(`/api/og?read=1&path=${encodeURIComponent(url.pathname + url.search)}`, url.origin))
       if (page.ok) return new Response(request.method === 'HEAD' ? null : page.body, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=900', vary: 'User-Agent', 'x-wanda-reader': '1' } })
     } catch { /* fall back to the preview page below */ }
   }
