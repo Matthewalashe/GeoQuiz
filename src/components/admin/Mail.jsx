@@ -64,10 +64,10 @@ function Recipients({ label, value, onChange, autoFocus }) {
     setText(''); setHints([])
   }
   return (
-    <div className="ml-rcpt">
-      <span className="ml-rcpt-label">{label}</span>
-      <div className="ml-chips">
-        {value.map((e) => <span key={e} className={`ml-chip ${EMAIL.test(e) ? '' : 'bad'}`}>{e}<button type="button" onClick={() => onChange(value.filter((x) => x !== e))} aria-label={`Remove ${e}`}><DismissRegular /></button></span>)}
+    <div className="wm-rcpt">
+      <span className="wm-rcpt-label">{label}</span>
+      <div className="wm-chips">
+        {value.map((e) => <span key={e} className={`wm-chip ${EMAIL.test(e) ? '' : 'bad'}`}>{e}<button type="button" onClick={() => onChange(value.filter((x) => x !== e))} aria-label={`Remove ${e}`}><DismissRegular /></button></span>)}
         <input
           value={text} autoFocus={autoFocus} type="email" inputMode="email" autoComplete="off"
           onChange={(e) => { if (/[,;]$/.test(e.target.value)) add(e.target.value); else setText(e.target.value) }}
@@ -83,7 +83,7 @@ function Recipients({ label, value, onChange, autoFocus }) {
         />
       </div>
       {shown.length > 0 && (
-        <ul className="ml-hints" role="listbox">
+        <ul className="wm-hints" role="listbox">
           {shown.map((h, i) => (
             <li key={h.email} role="option" aria-selected={i === pick} className={i === pick ? 'on' : ''} onMouseDown={(e) => { e.preventDefault(); add(h.email) }}>
               <b>{h.name || h.email}</b><small>{h.email}{h.kind && h.kind !== 'contact' ? ` · ${h.kind === 'member' ? 'Wanda member' : h.kind}` : ''}</small>
@@ -185,53 +185,53 @@ function Compose({ draft, me, onClose, onSent, toast }) {
   }
 
   return (
-    <div className={`ml-compose ${min ? 'min' : ''} ${big ? 'big' : ''}`} role="dialog" aria-label="New message">
-      <header className="ml-compose-head" onClick={() => min && setMin(false)}>
-        <button type="button" className="ml-phone-only" onClick={(e) => { e.stopPropagation(); close() }} aria-label="Save and close"><ArrowLeftRegular /></button>
+    <div className={`wm-compose ${min ? 'min' : ''} ${big ? 'big' : ''}`} role="dialog" aria-label="New message">
+      <header className="wm-compose-head" onClick={() => min && setMin(false)}>
+        <button type="button" className="wm-phone-only" onClick={(e) => { e.stopPropagation(); close() }} aria-label="Save and close"><ArrowLeftRegular /></button>
         <b>{d.subject?.trim() || (d.in_reply_to ? 'Reply' : 'New message')}</b>
-        <span className="ml-compose-saved">{saving}</span>
-        <button type="button" className="ml-hide-phone" onClick={(e) => { e.stopPropagation(); setMin(!min) }} aria-label={min ? 'Open' : 'Minimise'}><SubtractRegular /></button>
-        <button type="button" className="ml-hide-phone" onClick={(e) => { e.stopPropagation(); setBig(!big); setMin(false) }} aria-label="Full screen"><ArrowMaximizeRegular /></button>
-        <button type="button" className="ml-phone-only" onClick={(e) => { e.stopPropagation(); fileIn.current?.click() }} aria-label="Attach files"><AttachRegular /></button>
-        <button type="button" className="ml-phone-only ml-head-send" onClick={(e) => { e.stopPropagation(); send() }} disabled={sending} aria-label="Send"><SendRegular /></button>
-        <button type="button" className="ml-hide-phone" onClick={(e) => { e.stopPropagation(); close() }} aria-label="Save and close"><DismissRegular /></button>
+        <span className="wm-compose-saved">{saving}</span>
+        <button type="button" className="wm-hide-phone" onClick={(e) => { e.stopPropagation(); setMin(!min) }} aria-label={min ? 'Open' : 'Minimise'}><SubtractRegular /></button>
+        <button type="button" className="wm-hide-phone" onClick={(e) => { e.stopPropagation(); setBig(!big); setMin(false) }} aria-label="Full screen"><ArrowMaximizeRegular /></button>
+        <button type="button" className="wm-phone-only" onClick={(e) => { e.stopPropagation(); fileIn.current?.click() }} aria-label="Attach files"><AttachRegular /></button>
+        <button type="button" className="wm-phone-only wm-head-send" onClick={(e) => { e.stopPropagation(); send() }} disabled={sending} aria-label="Send"><SendRegular /></button>
+        <button type="button" className="wm-hide-phone" onClick={(e) => { e.stopPropagation(); close() }} aria-label="Save and close"><DismissRegular /></button>
       </header>
       {!min && (
         <>
-          <div className="ml-compose-fields">
-            <div className="ml-from"><span>From</span>{ADDRESS}</div>
-            <div className="ml-to-row">
+          <div className="wm-compose-fields">
+            <div className="wm-from"><span>From</span>{ADDRESS}</div>
+            <div className="wm-to-row">
               <Recipients label="To" value={d.to_emails} onChange={(v) => change({ to_emails: v })} autoFocus={!d.to_emails.length} />
-              {!showCc && <button type="button" className="ml-ccbtn" onClick={() => setShowCc(true)}>Cc Bcc</button>}
+              {!showCc && <button type="button" className="wm-ccbtn" onClick={() => setShowCc(true)}>Cc Bcc</button>}
             </div>
             {showCc && <Recipients label="Cc" value={d.cc_emails} onChange={(v) => change({ cc_emails: v })} />}
             {showCc && <Recipients label="Bcc" value={d.bcc_emails} onChange={(v) => change({ bcc_emails: v })} />}
-            <input className="ml-subject" placeholder="Subject" value={d.subject} onChange={(e) => change({ subject: e.target.value })} aria-label="Subject" />
+            <input className="wm-subject" placeholder="Subject" value={d.subject} onChange={(e) => change({ subject: e.target.value })} aria-label="Subject" />
           </div>
-          <div className="ml-body" ref={body} data-placeholder="Compose email" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Message"
+          <div className="wm-body" ref={body} data-placeholder="Compose email" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Message"
             onInput={() => { dirty.current = true; setD((x) => ({ ...x })) }} />
           {(d.attachments?.length > 0 || uploading > 0) && (
-            <div className="ml-atts">
+            <div className="wm-atts">
               {(d.attachments || []).map((a) => (
-                <span key={a.path} className="ml-att"><AttachRegular /> {a.name} <small>{size(a.size || 0)}</small>
+                <span key={a.path} className="wm-att"><AttachRegular /> {a.name} <small>{size(a.size || 0)}</small>
                   <button type="button" aria-label={`Remove ${a.name}`} onClick={() => change({ attachments: d.attachments.filter((x) => x.path !== a.path) })}><DismissRegular /></button></span>
               ))}
-              {uploading > 0 && <span className="ml-att">Attaching…</span>}
+              {uploading > 0 && <span className="wm-att">Attaching…</span>}
             </div>
           )}
-          <footer className="ml-compose-foot">
-            <button type="button" className="ml-send ml-hide-phone" onClick={send} disabled={sending}>{sending ? 'Sending…' : 'Send'}</button>
-            <div className="ml-tools" role="toolbar" aria-label="Formatting">
+          <footer className="wm-compose-foot">
+            <button type="button" className="wm-send wm-hide-phone" onClick={send} disabled={sending}>{sending ? 'Sending…' : 'Send'}</button>
+            <div className="wm-tools" role="toolbar" aria-label="Formatting">
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => fmt('bold')} aria-label="Bold"><TextBoldRegular /></button>
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => fmt('italic')} aria-label="Italic"><TextItalicRegular /></button>
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => fmt('underline')} aria-label="Underline"><TextUnderlineRegular /></button>
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => fmt('insertUnorderedList')} aria-label="Bulleted list"><TextBulletListLtrRegular /></button>
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => fmt('insertOrderedList')} aria-label="Numbered list"><TextNumberListLtrRegular /></button>
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={link} aria-label="Insert link"><LinkRegular /></button>
-              <button type="button" className="ml-hide-phone" onClick={() => fileIn.current?.click()} aria-label="Attach files"><AttachRegular /></button>
+              <button type="button" className="wm-hide-phone" onClick={() => fileIn.current?.click()} aria-label="Attach files"><AttachRegular /></button>
               <input ref={fileIn} type="file" multiple hidden onChange={(e) => { attach(e.target.files); e.target.value = '' }} />
             </div>
-            <button type="button" className="ml-icon" onClick={discard} aria-label="Discard draft"><DeleteRegular /></button>
+            <button type="button" className="wm-icon" onClick={discard} aria-label="Discard draft"><DeleteRegular /></button>
           </footer>
         </>
       )}
@@ -249,7 +249,7 @@ function Body({ m, urls }) {
     return `<!DOCTYPE html><html><head><meta charset="utf-8"><base target="_blank"><style>body{margin:0;font:15px/1.6 'Public Sans',Arial,sans-serif;color:#11161A;word-wrap:break-word}img{max-width:100%;height:auto}blockquote{margin:0 0 0 .6em;padding-left:.8em;color:#4b5563}</style></head><body>${src}</body></html>`
   }, [m, urls])
   const fit = () => { try { setH(Math.min(4000, (frame.current?.contentDocument?.documentElement?.scrollHeight || 120) + 8)) } catch { /* cross-origin */ } }
-  return <iframe ref={frame} className="ml-frame" title={m.subject || 'Email'} sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcDoc={html} style={{ height: h }} onLoad={() => { fit(); setTimeout(fit, 600) }} />
+  return <iframe ref={frame} className="wm-frame" title={m.subject || 'Email'} sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcDoc={html} style={{ height: h }} onLoad={() => { fit(); setTimeout(fit, 600) }} />
 }
 
 /** A conversation: every message in the thread, the newest open. */
@@ -279,36 +279,36 @@ function Thread({ threadId, folder, onBack, onReply, onChanged, toast }) {
     else toast('Couldn’t open that file')
   }
   const update = async (patch, ids = msgs.map((m) => m.id)) => { await supabase.from('mail_messages').update(patch).in('id', ids); onChanged() }
-  if (!msgs) return <div className="ml-empty">Loading…</div>
-  if (!msgs.length) return <div className="ml-empty">This conversation is empty. <button type="button" className="ml-link" onClick={onBack}>Back</button></div>
+  if (!msgs) return <div className="wm-empty">Loading…</div>
+  if (!msgs.length) return <div className="wm-empty">This conversation is empty. <button type="button" className="wm-link" onClick={onBack}>Back</button></div>
   const last = msgs[msgs.length - 1]
   const inTrash = msgs.every((m) => m.folder === 'trash')
   const starred = msgs.some((m) => m.starred)
 
   return (
-    <div className="ml-thread">
-      <div className="ml-bar">
-        <button type="button" className="ml-icon ml-back" onClick={onBack} aria-label="Back"><ArrowLeftRegular /></button>
+    <div className="wm-thread">
+      <div className="wm-bar">
+        <button type="button" className="wm-icon wm-back" onClick={onBack} aria-label="Back"><ArrowLeftRegular /></button>
         {inTrash ? (
           <>
-            <button type="button" className="ml-icon" title="Move back" aria-label="Move back" onClick={async () => { for (const m of msgs) await supabase.from('mail_messages').update({ folder: m.status === 'received' ? 'inbox' : 'sent' }).eq('id', m.id); onChanged(); onBack() }}><ArrowUndoRegular /></button>
-            <button type="button" className="ml-icon" title="Delete forever" aria-label="Delete forever" onClick={async () => { if (!window.confirm('Delete this conversation forever?')) return; await supabase.from('mail_messages').delete().in('id', msgs.map((m) => m.id)); onChanged(); onBack() }}><DeleteRegular /></button>
+            <button type="button" className="wm-icon" title="Move back" aria-label="Move back" onClick={async () => { for (const m of msgs) await supabase.from('mail_messages').update({ folder: m.status === 'received' ? 'inbox' : 'sent' }).eq('id', m.id); onChanged(); onBack() }}><ArrowUndoRegular /></button>
+            <button type="button" className="wm-icon" title="Delete forever" aria-label="Delete forever" onClick={async () => { if (!window.confirm('Delete this conversation forever?')) return; await supabase.from('mail_messages').delete().in('id', msgs.map((m) => m.id)); onChanged(); onBack() }}><DeleteRegular /></button>
           </>
         ) : (
-          <button type="button" className="ml-icon" title="Delete" aria-label="Delete" onClick={async () => { await update({ folder: 'trash' }); toast('Moved to Trash'); onBack() }}><DeleteRegular /></button>
+          <button type="button" className="wm-icon" title="Delete" aria-label="Delete" onClick={async () => { await update({ folder: 'trash' }); toast('Moved to Trash'); onBack() }}><DeleteRegular /></button>
         )}
-        <button type="button" className="ml-icon" title="Mark as unread" aria-label="Mark as unread" onClick={async () => { await update({ is_read: false }, [last.id]); onBack() }}><MailUnreadRegular /></button>
-        <button type="button" className={`ml-icon ${starred ? 'star' : ''}`} title={starred ? 'Unstar' : 'Star'} aria-label={starred ? 'Unstar' : 'Star'} onClick={async () => { await update({ starred: !starred }, [last.id]); load() }}>{starred ? <StarFilled /> : <StarRegular />}</button>
+        <button type="button" className="wm-icon" title="Mark as unread" aria-label="Mark as unread" onClick={async () => { await update({ is_read: false }, [last.id]); onBack() }}><MailUnreadRegular /></button>
+        <button type="button" className={`wm-icon ${starred ? 'star' : ''}`} title={starred ? 'Unstar' : 'Star'} aria-label={starred ? 'Unstar' : 'Star'} onClick={async () => { await update({ starred: !starred }, [last.id]); load() }}>{starred ? <StarFilled /> : <StarRegular />}</button>
       </div>
-      <h2 className="ml-thread-subject">{baseSubject(last.subject) || '(no subject)'}</h2>
+      <h2 className="wm-thread-subject">{baseSubject(last.subject) || '(no subject)'}</h2>
       {msgs.map((m) => (
-        <article key={m.id} className={`ml-msg ${open[m.id] ? 'open' : ''}`}>
-          <header className="ml-msg-head" onClick={() => setOpen((o) => ({ ...o, [m.id]: !o[m.id] }))}>
-            <span className="ml-avatar" style={{ background: m.status === 'received' ? tone(m.from_email) : '#11161A' }} aria-hidden="true">{m.status === 'received' ? initial(m.from_name || m.from_email) : 'W'}</span>
-            <span className="ml-msg-who">
+        <article key={m.id} className={`wm-msg ${open[m.id] ? 'open' : ''}`}>
+          <header className="wm-msg-head" onClick={() => setOpen((o) => ({ ...o, [m.id]: !o[m.id] }))}>
+            <span className="wm-avatar" style={{ background: m.status === 'received' ? tone(m.from_email) : '#11161A' }} aria-hidden="true">{m.status === 'received' ? initial(m.from_name || m.from_email) : 'W'}</span>
+            <span className="wm-msg-who">
               <b>{m.status === 'received' ? (m.from_name || m.from_email) : (m.from_name || 'Wanda')}</b>
-              {m.status === 'received' && m.from_name && <small className="ml-msg-addr">&lt;{m.from_email}&gt;</small>}
-              {open[m.id] ? <small className="ml-msg-to">to {(m.to_emails || []).join(', ')}{m.cc_emails?.length ? `, cc ${m.cc_emails.join(', ')}` : ''}</small> : <small className="ml-msg-snip">{m.snippet}</small>}
+              {m.status === 'received' && m.from_name && <small className="wm-msg-addr">&lt;{m.from_email}&gt;</small>}
+              {open[m.id] ? <small className="wm-msg-to">to {(m.to_emails || []).join(', ')}{m.cc_emails?.length ? `, cc ${m.cc_emails.join(', ')}` : ''}</small> : <small className="wm-msg-snip">{m.snippet}</small>}
             </span>
             <time>{longDate(whenOf(m))}</time>
           </header>
@@ -316,16 +316,16 @@ function Thread({ threadId, folder, onBack, onReply, onChanged, toast }) {
             <>
               <Body m={m} urls={urls} />
               {(m.attachments || []).filter((a) => !a.inline).length > 0 && (
-                <div className="ml-atts">{m.attachments.filter((a) => !a.inline).map((a) => <button type="button" key={a.path} className="ml-att" onClick={() => download(a)}><AttachRegular /> {a.name} <small>{size(a.size || 0)}</small></button>)}</div>
+                <div className="wm-atts">{m.attachments.filter((a) => !a.inline).map((a) => <button type="button" key={a.path} className="wm-att" onClick={() => download(a)}><AttachRegular /> {a.name} <small>{size(a.size || 0)}</small></button>)}</div>
               )}
             </>
           )}
         </article>
       ))}
-      <div className="ml-replies">
-        <button type="button" className="ml-pill" onClick={() => onReply(last, 'reply')}><ArrowReplyRegular /> Reply</button>
-        {[...(last.to_emails || []), ...(last.cc_emails || [])].filter((e) => e !== ADDRESS).length + (last.status === 'received' ? 1 : 0) > 1 && <button type="button" className="ml-pill" onClick={() => onReply(last, 'all')}><ArrowReplyAllRegular /> Reply all</button>}
-        <button type="button" className="ml-pill" onClick={() => onReply(last, 'forward')}><ArrowForwardRegular /> Forward</button>
+      <div className="wm-replies">
+        <button type="button" className="wm-pill" onClick={() => onReply(last, 'reply')}><ArrowReplyRegular /> Reply</button>
+        {[...(last.to_emails || []), ...(last.cc_emails || [])].filter((e) => e !== ADDRESS).length + (last.status === 'received' ? 1 : 0) > 1 && <button type="button" className="wm-pill" onClick={() => onReply(last, 'all')}><ArrowReplyAllRegular /> Reply all</button>}
+        <button type="button" className="wm-pill" onClick={() => onReply(last, 'forward')}><ArrowForwardRegular /> Forward</button>
       </div>
     </div>
   )
@@ -342,13 +342,13 @@ function Signature({ me, onClose, toast }) {
     toast(error ? 'Couldn’t save' : 'Saved'); if (!error) onClose()
   }
   return (
-    <div className="ml-modal" role="dialog" aria-label="Your name and signature" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="ml-modal-card">
+    <div className="wm-modal" role="dialog" aria-label="Your name and signature" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="wm-modal-card">
         <h3>Your name and signature</h3>
         <label>Your name<input value={s.display_name} onChange={(e) => setS({ ...s, display_name: e.target.value })} placeholder="Tolu" maxLength={40} /></label>
         <small>Emails come from “{s.display_name.trim() || 'Your name'} from Wanda” &lt;{ADDRESS}&gt;.</small>
         <label>Signature<textarea rows={5} value={s.signature} onChange={(e) => setS({ ...s, signature: e.target.value })} placeholder={'Tolu Ade\nBusiness Development, Wanda\n+234 …\nvisitnaija.online'} maxLength={600} /></label>
-        <div className="ml-modal-foot"><button type="button" className="ml-pill" onClick={onClose}>Cancel</button><button type="button" className="ml-send" onClick={save}>Save</button></div>
+        <div className="wm-modal-foot"><button type="button" className="wm-pill" onClick={onClose}>Cancel</button><button type="button" className="wm-send" onClick={save}>Save</button></div>
       </div>
     </div>
   )
@@ -421,48 +421,49 @@ export default function Mail({ profile, session }) {
   }
   const star = async (e, m) => { e.stopPropagation(); await supabase.from('mail_messages').update({ starred: !m.starred }).eq('id', m.id); load() }
 
-  if (!MAIL_ROLES.includes(String(profile?.role || '').toLowerCase())) return <div className="ml-empty">Mail is for admins and business developers.</div>
+  if (!MAIL_ROLES.includes(String(profile?.role || '').toLowerCase())) return <div className="wm-empty">Mail is for admins and business developers.</div>
 
   return (
-    <div className="ml">
-      <aside className={`ml-rail ${rail ? 'open' : ''}`}>
-        <button type="button" className="ml-compose-btn" onClick={() => { openCompose(newDraft()); setRail(false) }}><ComposeRegular /> Compose</button>
+    <div className="wm">
+      <aside className={`wm-rail ${rail ? 'open' : ''}`}>
+        <button type="button" className="wm-compose-btn" onClick={() => { openCompose(newDraft()); setRail(false) }}><ComposeRegular /> Compose</button>
         <nav>
           {FOLDERS.map((f) => (
-            <button type="button" key={f.id} className={`ml-folder ${folder === f.id ? 'on' : ''}`} onClick={() => { setFolder(f.id); setThread(null); setRail(false) }}>
+            <button type="button" key={f.id} className={`wm-folder ${folder === f.id ? 'on' : ''}`} onClick={() => { setFolder(f.id); setThread(null); setRail(false) }}>
               {f.icon}<span>{f.label}</span>{f.id === 'inbox' && counts.inbox > 0 && <b>{counts.inbox}</b>}{f.id === 'draft' && counts.draft > 0 && <small>{counts.draft}</small>}
             </button>
           ))}
         </nav>
-        <button type="button" className="ml-folder ml-sig" onClick={() => setSig(true)}><SettingsRegular /><span>Name and signature</span></button>
-        <p className="ml-addr">{ADDRESS}</p>
+        <button type="button" className="wm-folder wm-sig" onClick={() => setSig(true)}><SettingsRegular /><span>Name and signature</span></button>
+        <p className="wm-addr">{ADDRESS}</p>
+        <a className="wm-home" href="/">Back to Wanda</a>
       </aside>
 
-      <section className="ml-main">
-        <div className="ml-top">
-          <div className="ml-search">
-            <button type="button" className="ml-icon ml-railbtn" onClick={() => setRail(true)} aria-label="Folders"><LineHorizontal3Regular /></button>
-            <SearchRegular className="ml-search-ic" />
+      <section className="wm-main">
+        <div className="wm-top">
+          <div className="wm-search">
+            <button type="button" className="wm-icon wm-railbtn" onClick={() => setRail(true)} aria-label="Folders"><LineHorizontal3Regular /></button>
+            <SearchRegular className="wm-search-ic" />
             <input type="search" placeholder="Search mail" value={q} onChange={(e) => { setQ(e.target.value); setThread(null) }} aria-label="Search mail" />
-            <button type="button" className="ml-icon" onClick={refresh} aria-label="Refresh"><ArrowClockwiseRegular /></button>
+            <button type="button" className="wm-icon" onClick={refresh} aria-label="Refresh"><ArrowClockwiseRegular /></button>
           </div>
         </div>
-        {!thread && <p className="ml-folder-name">{FOLDERS.find((f) => f.id === folder)?.label}</p>}
+        {!thread && <p className="wm-folder-name">{FOLDERS.find((f) => f.id === folder)?.label}</p>}
 
         {thread ? (
           <Thread threadId={thread} folder={folder} onBack={() => { setThread(null); refresh() }} onReply={reply} onChanged={loadCounts} toast={toast} />
-        ) : problem ? <div className="ml-empty">{problem}</div>
-          : !rows ? <div className="ml-empty">Loading…</div>
-            : !rows.length ? <div className="ml-empty">{q ? 'No messages match your search.' : { inbox: 'Your inbox is empty.', starred: 'No starred messages. Star the ones you want to find again.', sent: 'No sent messages yet.', draft: 'No drafts.', trash: 'Trash is empty.' }[folder]}</div>
+        ) : problem ? <div className="wm-empty">{problem}</div>
+          : !rows ? <div className="wm-empty">Loading…</div>
+            : !rows.length ? <div className="wm-empty">{q ? 'No messages match your search.' : { inbox: 'Your inbox is empty.', starred: 'No starred messages. Star the ones you want to find again.', sent: 'No sent messages yet.', draft: 'No drafts.', trash: 'Trash is empty.' }[folder]}</div>
               : (
-                <ul className="ml-list">
+                <ul className="wm-list">
                   {rows.map((m) => (
-                    <li key={m.id} className={`ml-row ${!m.is_read && m.folder === 'inbox' ? 'unread' : ''}`} onClick={() => openRow(m)}>
-                      <span className="ml-row-avatar" style={{ background: tone(m.status === 'received' ? m.from_email : (m.to_emails || [])[0]) }} aria-hidden="true">{initial(m.status === 'received' ? (m.from_name || m.from_email) : (m.to_emails || [])[0])}</span>
-                      <button type="button" className={`ml-star ${m.starred ? 'on' : ''}`} onClick={(e) => star(e, m)} aria-label={m.starred ? 'Unstar' : 'Star'}>{m.starred ? <StarFilled /> : <StarRegular />}</button>
-                      <span className="ml-row-who">{m.folder === 'draft' ? <em>Draft</em> : null}{m.folder === 'draft' ? ` ${(m.to_emails || []).join(', ')}` : who(m)}</span>
-                      <span className="ml-row-text"><b>{m.subject || '(no subject)'}{m.status === 'failed' && <i className="ml-failed"> · Not sent</i>}</b><span className="ml-row-snip"><span className="ml-dash"> – </span>{m.snippet}</span></span>
-                      {(m.attachments || []).some((a) => !a.inline) && <AttachRegular className="ml-row-att" aria-label="Has attachments" />}
+                    <li key={m.id} className={`wm-row ${!m.is_read && m.folder === 'inbox' ? 'unread' : ''}`} onClick={() => openRow(m)}>
+                      <span className="wm-row-avatar" style={{ background: tone(m.status === 'received' ? m.from_email : (m.to_emails || [])[0]) }} aria-hidden="true">{initial(m.status === 'received' ? (m.from_name || m.from_email) : (m.to_emails || [])[0])}</span>
+                      <button type="button" className={`wm-star ${m.starred ? 'on' : ''}`} onClick={(e) => star(e, m)} aria-label={m.starred ? 'Unstar' : 'Star'}>{m.starred ? <StarFilled /> : <StarRegular />}</button>
+                      <span className="wm-row-who">{m.folder === 'draft' ? <em>Draft</em> : null}{m.folder === 'draft' ? ` ${(m.to_emails || []).join(', ')}` : who(m)}</span>
+                      <span className="wm-row-text"><b>{m.subject || '(no subject)'}{m.status === 'failed' && <i className="wm-failed"> · Not sent</i>}</b><span className="wm-row-snip"><span className="wm-dash"> – </span>{m.snippet}</span></span>
+                      {(m.attachments || []).some((a) => !a.inline) && <AttachRegular className="wm-row-att" aria-label="Has attachments" />}
                       <time>{shortDate(whenOf(m))}</time>
                     </li>
                   ))}
@@ -470,11 +471,11 @@ export default function Mail({ profile, session }) {
               )}
       </section>
 
-      {!compose && !thread && <button type="button" className="ml-fab" onClick={() => openCompose(newDraft())}><ComposeRegular /> Compose</button>}
+      {!compose && !thread && <button type="button" className="wm-fab" onClick={() => openCompose(newDraft())}><ComposeRegular /> Compose</button>}
       {compose && <Compose key={compose.id} draft={compose} me={me} toast={toast} onClose={() => { setCompose(null); refresh() }} onSent={() => { setCompose(null); refresh() }} />}
       {sig && <Signature me={me} onClose={() => setSig(false)} toast={toast} />}
-      {rail && <div className="ml-scrim" onClick={() => setRail(false)} />}
-      {note && <div className="ml-toast" role="status">{note}</div>}
+      {rail && <div className="wm-scrim" onClick={() => setRail(false)} />}
+      {note && <div className="wm-toast" role="status">{note}</div>}
     </div>
   )
 }

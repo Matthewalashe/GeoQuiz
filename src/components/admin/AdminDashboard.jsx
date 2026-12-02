@@ -2286,7 +2286,7 @@ export default function AdminDashboard({ session, profile }) {
 
   return (
     <AdminGuard session={session} profile={profile}>
-      <div className="admin-layout">
+      <div className={`admin-layout ${userRole === 'sales' ? 'admin-layout--mail' : ''}`}>
         {/* phones: a slim bar with the sections button, where you are, and the way back to the app */}
         <header className="admin-mtop">
           <button type="button" className="admin-mtop-btn" onClick={() => setPicker(true)} aria-label="All sections" aria-expanded={picker}><span aria-hidden="true">☰</span></button>
