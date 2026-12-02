@@ -83,3 +83,22 @@ export async function serviceUserEmail(id) {
   const u = await r.json().catch(() => null)
   return u?.email || null
 }
+
+/** Upload a file to a storage bucket with the service role (server only). Returns the object path. */
+export async function serviceUpload(bucket, path, data, contentType = 'application/octet-stream') {
+  const r = await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}/${path.split('/').map(encodeURIComponent).join('/')}`, {
+    method: 'POST', headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, 'Content-Type': contentType, 'x-upsert': 'true' }, body: data,
+  })
+  if (!r.ok) throw new Error(`upload failed (${r.status})`)
+  return path
+}
+
+/** A short-lived link to a private file (server only). */
+export async function serviceSignedUrl(bucket, path, seconds = 3600) {
+  const r = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/${bucket}/${path.split('/').map(encodeURIComponent).join('/')}`, {
+    method: 'POST', headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: seconds }),
+  })
+  const j = await r.json().catch(() => null)
+  if (!r.ok || !j?.signedURL) throw new Error(`sign failed (${r.status})`)
+  return `${SUPABASE_URL}/storage/v1${j.signedURL}`
+}

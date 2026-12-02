@@ -19,7 +19,8 @@ export default function AdminGuard({ session, profile, children }) {
     )
   }
 
-  if (!isAdmin(profile)) {
+  // business developers (sales) come in for Mail only
+  if (!isAdmin(profile) && String(profile?.role || '').toLowerCase() !== 'sales') {
     return (
       <div className="admin-denied">
         <div className="admin-denied-icon"><ProhibitedRegular fontSize={48} color="var(--red)" /></div>

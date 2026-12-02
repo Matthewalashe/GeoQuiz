@@ -4,6 +4,7 @@ import qrcode from 'qrcode-generator';
 import { userFromToken, serviceRest, serviceRpc, serviceUserEmail, serviceAllEmails, supabaseConfigured } from './_supabase.js';
 import { birthdayEmail } from './_birthday.js';
 import { NEWSLETTER, newsletterHtml, newsletterText } from './_newsletter.js';
+import { sendMail, inboundMail } from './_mail.js';
 
 var RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 var FROM_EMAIL = 'Wanda <hello@visitnaija.online>';
@@ -613,7 +614,7 @@ export default function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', SITE_URL);
   res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-wanda-mail-secret');
 
   if (req.method === 'OPTIONS') { res.status(200).end(); return; }
 
@@ -635,6 +636,15 @@ export default function handler(req, res) {
   var to = body.to;
   var data = body.data || {};
 
+  // Mail in the CMS (hello@visitnaija.online): staff send their drafts; the Cloudflare Email Worker delivers incoming mail
+  if (type === 'mail_send') {
+    sendMail(req, res, body).catch(function(err) { console.error('[send-email] mail_send: ' + err.message); res.status(500).json({ error: 'Not sent. Try again.' }); });
+    return;
+  }
+  if (type === 'mail_inbound') {
+    inboundMail(req, res, body).catch(function(err) { console.error('[send-email] mail_inbound: ' + err.message); res.status(500).json({ error: 'failed' }); });
+    return;
+  }
   if (type === 'shop_nudge') {
     sendShopNudge(req, res, body).catch(function(err) { console.error('[send-email] shop_nudge: ' + err.message); res.status(500).json({ error: 'Failed' }); });
     return;

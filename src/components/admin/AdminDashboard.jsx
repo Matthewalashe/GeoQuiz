@@ -11,6 +11,9 @@ import AdminGuard from './AdminGuard.jsx'
 import LocationPicker from '../LocationPicker.jsx'
 import WandaLogo from '../WandaLogo.jsx'
 const UsageAnalytics = lazy(() => import('./UsageAnalytics.jsx'))
+const Mail = lazy(() => import('./Mail.jsx'))
+// who can use Mail (hello@visitnaija.online): admins and business developers (the database checks the same)
+const MAIL_ROLES = ['admin', 'super_admin', 'sales']
 const BrandReview = lazy(() => import('./BrandReview.jsx'))
 const ExperienceReview = lazy(() => import('./ExperienceReview.jsx'))
 const ClaimsReview = lazy(() => import('./ClaimsReview.jsx'))
@@ -22,7 +25,7 @@ const EventInbox = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.E
 const ShopCheckups = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.ShopCheckups })))
 const Prices = lazy(() => import('./Prices.jsx'))
 import {
-  DataBarVerticalRegular, LocationRegular, DiamondRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular, DismissCircleRegular, MailInboxRegular, WrenchRegular, PeopleRegular, PersonRegular, ShieldCheckmarkRegular, EditRegular, MegaphoneRegular, BookQuestionMarkRegular, ImageRegular, GlobeRegular, ChatRegular, PulseRegular, DismissRegular, ReceiptRegular, MoneyRegular,
+  DataBarVerticalRegular, LocationRegular, DiamondRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular, DismissCircleRegular, MailInboxRegular, WrenchRegular, PeopleRegular, PersonRegular, ShieldCheckmarkRegular, EditRegular, MegaphoneRegular, BookQuestionMarkRegular, ImageRegular, GlobeRegular, ChatRegular, PulseRegular, DismissRegular, ReceiptRegular, MoneyRegular, MailRegular, BriefcaseRegular,
 } from '@fluentui/react-icons'
 import { sendEmail } from '../../lib/email.js'
 
@@ -31,6 +34,7 @@ const SECTIONS = [
   { id: 'overview', label: 'Overview', icon: <DataBarVerticalRegular /> },
   { id: 'activity', label: 'Activity', icon: <ReceiptRegular /> },
   { id: 'usage', label: 'Usage', icon: <PulseRegular /> },
+  { id: 'mail', label: 'Mail', icon: <MailRegular /> },
   { id: 'listings', label: 'Listings', icon: <LocationRegular />, table: 'cms_listings' },
   { id: 'sponsors', label: 'Sponsors', icon: <DiamondRegular />, table: 'cms_sponsors' },
   { id: 'questions', label: 'Questions', icon: <QuestionRegular />, table: 'cms_questions' },
@@ -935,10 +939,11 @@ const ROLE_CONFIG = {
   admin:     { color: '#F5C518', bg: 'rgba(245,197,24,0.15)', border: '#F5C51866', icon: <ShieldCheckmarkRegular fontSize={12} />, label: 'Admin' },
   moderator: { color: '#60a5fa', bg: 'rgba(96,165,250,0.15)',  border: '#60a5fa44', icon: <CheckmarkCircleRegular fontSize={12} />, label: 'Moderator' },
   editor:    { color: '#2dd4bf', bg: 'rgba(45,212,191,0.15)',   border: '#2dd4bf44', icon: <EditRegular fontSize={12} />, label: 'Editor' },
+  sales:     { color: '#c2410c', bg: 'rgba(194,65,12,0.12)',   border: '#c2410c44', icon: <BriefcaseRegular fontSize={12} />, label: 'Business developer' },
   user:      { color: '#64748b', bg: 'rgba(255,255,255,0.05)',  border: 'transparent', icon: <PersonRegular fontSize={12} />, label: 'User' },
 }
 
-const ROLE_OPTIONS = ['admin', 'moderator', 'editor', 'user']
+const ROLE_OPTIONS = ['admin', 'moderator', 'editor', 'sales', 'user']
 
 function UsersSection({ session, profile }) {
   const [users, setUsers] = useState([])
@@ -1096,6 +1101,7 @@ function UsersSection({ session, profile }) {
               admin: 'Full access: manage all content, users, invitations, and settings',
               moderator: 'Can approve/reject submissions, edit existing content',
               editor: 'Can create and edit content, upload images',
+              sales: 'Mail only: sends and receives email as hello@visitnaija.online',
               user: 'Regular user, no admin access',
             }
             return (
@@ -2214,7 +2220,12 @@ function ReferralsSection() {
 }
 
 export default function AdminDashboard({ session, profile }) {
-  const [active, setActive] = useState('overview')
+  // business developers open straight to Mail; a link can ask for a section (/admin?tab=mail)
+  const [active, setActive] = useState(() => {
+    const asked = new URLSearchParams(window.location.search).get('tab')
+    if (String(profile?.role || '').toLowerCase() === 'sales') return 'mail'
+    return asked && SECTIONS.some((x) => x.id === asked && !x.divider) ? asked : 'overview'
+  })
   const [picker, setPicker] = useState(false) // phones: the list of sections, full screen
   const [mainEl, setMainEl] = useState(null) // the page, once it's drawn (after the admin check)
   // phones: tables turn into cards, each value labelled with its column's name (every section's tables)
@@ -2239,6 +2250,18 @@ export default function AdminDashboard({ session, profile }) {
   const pick = (id) => { setActive(id); setPicker(false); window.scrollTo(0, 0) }
   const [refCount, setRefCount] = useState(0)
   const userRole = profile?.role || 'user'
+  const [mailUnread, setMailUnread] = useState(0)
+
+  // business developers only have Mail (the profile can arrive after the page opens)
+  useEffect(() => { if (userRole === 'sales' && active !== 'mail') setActive('mail') }, [userRole, active]) // eslint-disable-line react-hooks/set-state-in-effect -- moves them to the one section they have
+  // unread mail, next to Mail in the menu
+  useEffect(() => {
+    if (!MAIL_ROLES.includes(userRole)) return undefined
+    const count = () => supabase.from('mail_messages').select('id', { count: 'exact', head: true }).eq('folder', 'inbox').eq('is_read', false).then(({ count: n, error }) => { if (!error) setMailUnread(n || 0) })
+    count()
+    const t = setInterval(count, 60000)
+    return () => clearInterval(t)
+  }, [userRole, active])
 
   useEffect(() => {
     if (userRole === 'admin' || userRole === 'editor' || userRole === 'moderator') {
@@ -2251,6 +2274,8 @@ export default function AdminDashboard({ session, profile }) {
 
   // Filter sidebar tabs by role
   const visibleSections = SECTIONS.filter(s => {
+    if (s.id === 'mail' && !MAIL_ROLES.includes(userRole)) return false
+    if (userRole === 'sales') return s.id === 'mail'
     if (userRole === 'admin') return true
     if (userRole === 'moderator') return s.id !== 'settings'
     if (userRole === 'editor') return s.id !== 'settings' && s.id !== 'users'
@@ -2290,6 +2315,7 @@ export default function AdminDashboard({ session, profile }) {
                 >
                   <span className="nav-icon">{s.icon}</span>
                   {s.label}
+                  {s.id === 'mail' && mailUnread > 0 && <span style={{ marginLeft: 'auto', background: '#11161A', color: '#fff', borderRadius: '10px', padding: '2px 7px', fontSize: '0.7rem', fontWeight: 700 }}>{mailUnread}</span>}
                   {s.id === 'referrals' && refCount > 0 && <span style={{ marginLeft: 'auto', background: '#C8963E', color: '#fff', borderRadius: '10px', padding: '2px 6px', fontSize: '0.7rem' }}>{refCount}</span>}
                 </button>
                 )}
@@ -2306,6 +2332,7 @@ export default function AdminDashboard({ session, profile }) {
           </div>
           {active === 'overview' && <Overview />}
           {active === 'usage' && <Suspense fallback={null}><UsageAnalytics /></Suspense>}
+          {section?.id === 'mail' && <Suspense fallback={null}><Mail profile={profile} session={session} /></Suspense>}
           {active === 'bank' && <Suspense fallback={null}><QuestionBank /></Suspense>}
           {active === 'verify' && <Suspense fallback={null}><Verifications /></Suspense>}
           {active === 'promos' && <Suspense fallback={null}><Promos /></Suspense>}
