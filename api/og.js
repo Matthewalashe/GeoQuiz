@@ -2,6 +2,8 @@
 // middleware.js sends bots here; people get the app. Pages without their own picture use the
 // image set in the CMS (SEO / OG Images), falling back to the Wanda logo.
 
+import { GUIDES } from '../src/data/guides.js'
+
 const SITE_URL = 'https://visitnaija.online'
 const SITE_NAME = 'Wanda'
 const PREVIEW = `${SITE_URL}/og/wanda-preview.jpg` // 1200×630 card showing the app (public/og)
@@ -16,7 +18,7 @@ const STATIC_ROUTES = {
   '/getaways': { key: 'explore', title: 'Getaways in Nigeria: festivals, seasons and trips | Wanda', description: 'Plan a family trip, a getaway with friends or a private tour, around festivals like Osun-Osogbo, Ojude Oba, Argungu and the Calabar Carnival. Wanda works out the cost and each person’s share.' },
   '/play': { key: 'play', title: 'Play on Wanda | Games and Wanda World', description: 'Quizzes, word games, trivia and Wanda World: real Lagos in 3D. Earn Wanda Coins as you play.' },
   '/world': { key: 'play', title: 'Wanda World | Real Lagos in 3D', description: 'Walk, drive a danfo or fly over 170,000 real buildings. Quiz stations, postcards and real businesses on every street.' },
-  '/guide': { key: 'pass', title: 'Lagos guides | Wanda', description: 'Detty December, what’s on this weekend, beaches, culture and free things to do in Lagos.' },
+  '/guide': { key: 'pass', title: 'Guides to Nigeria | Wanda', description: 'Things to do and places to visit across Nigeria: Lagos, Abuja, Ibadan, waterfalls, beaches, history, concerts, Nollywood and Detty December.' },
   '/guide/detty-december-lagos': { key: 'pass', title: 'Detty December in Lagos | Wanda', description: 'Concerts, festivals, films and things to do in Lagos this December, with dates and where to get tickets.' },
   '/guide/things-to-do-in-lagos-this-weekend': { key: 'pass', title: 'Things to do in Lagos this weekend | Wanda', description: 'What’s on in Lagos this weekend, plus beaches, galleries, nature and live music.' },
   '/guide/beaches-and-the-water-in-lagos': { key: 'pass', title: 'Beaches and the water in Lagos | Wanda', description: 'Lagos beaches and things to do on the water: how to get there and what it costs.' },
@@ -33,6 +35,9 @@ const STATIC_ROUTES = {
   '/updates': { key: 'home', title: 'Updates | Wanda', description: 'New stock, promos and news from shops and people around Lagos.' },
   '/leaderboard': { key: 'leaderboard', title: 'Leaderboard | Wanda', description: 'Top explorers on Wanda this week and all time.' },
 }
+
+// every guide gets its own preview: its title and description
+for (const g of GUIDES) STATIC_ROUTES[`/guide/${g.slug}`] = { key: 'pass', title: `${g.title} | Wanda`, description: g.description }
 
 const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&#39;')
 const clip = (s, n = 160) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t }

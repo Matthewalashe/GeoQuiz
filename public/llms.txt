@@ -1,0 +1,85 @@
+# Wanda (VisitNaija)
+
+> Wanda (visitnaija.online) is the free app for things to do across Nigeria: places to visit in all 36 states and the FCT, festivals and getaways, events with official ticket links, new Nollywood films, Nigerian-made shops, artisans and games. Made in Lagos by WhiteArts Technologies and Services Limited.
+
+Every place, event and film page says what it offers, when it is open or on, what it costs where known, and how to get there. Places carry researched stories and sources; events link to the organiser’s official tickets.
+
+## Main sections
+
+- [Places to visit in Nigeria](https://visitnaija.online/explore): sights, museums, waterfalls, parks, beaches, hotels, restaurants and nightlife in every state
+- [Getaways and festivals](https://visitnaija.online/getaways): Osun-Osogbo, Ojude Oba, Argungu, the Calabar Carnival and more, with this year’s dates
+- [Events](https://visitnaija.online/pass): concerts, festivals and exhibitions with dates, venues, prices and official ticket links
+- [Experiences in Lagos](https://visitnaija.online/experiences): beach days, boat trips, tours, galleries and live music, with costs and opening times
+- [Nollywood movies](https://visitnaija.online/movies): films in cinemas and on streaming, with cast, release dates, trailers and reviews
+- [Nigerian football](https://visitnaija.online/sports): NPFL fixtures, results and the table
+- [Nigerian-made shops](https://visitnaija.online/market) and [artisans](https://visitnaija.online/handymen)
+- [Play](https://visitnaija.online/play): games about Nigeria, and Wanda World, real Lagos in 3D
+
+## Guides
+
+- [Detty December in Lagos](https://visitnaija.online/guide/detty-december-lagos): Concerts, festivals, films in cinemas and things to do in Lagos this December, with dates, prices and where to get tickets.
+- [Things to do in Lagos this weekend](https://visitnaija.online/guide/things-to-do-in-lagos-this-weekend): What’s on in Lagos this weekend, plus beaches, galleries, nature and live music you can do any weekend.
+- [Beaches and the water in Lagos](https://visitnaija.online/guide/beaches-and-the-water-in-lagos): Lagos beaches and things to do on the water: how to get there, what it costs and what to bring.
+- [Art, culture and history in Lagos](https://visitnaija.online/guide/culture-and-history-in-lagos): Museums, galleries, theatre and history in Lagos: Nike Art Gallery, the National Museum, the John Randle Centre, Kalakuta, Badagry and more.
+- [Free and cheap things to do in Lagos](https://visitnaija.online/guide/free-and-cheap-things-to-do-in-lagos): Free events and low-cost places to visit in Lagos: galleries, markets, parks and more.
+- [Tourist attractions in Nigeria](https://visitnaija.online/guide/tourist-attractions-in-nigeria): The best places to visit in Nigeria: waterfalls, palaces, museums, national parks, beaches and old cities, from Lagos and Abuja to Calabar, Kano and Jos.
+- [Things to do in Lagos](https://visitnaija.online/guide/things-to-do-in-lagos): The best things to do in Lagos: beaches, galleries, museums, nature parks, live music and what’s on this month, with prices and how to get there.
+- [Things to do in Abuja](https://visitnaija.online/guide/things-to-do-in-abuja): Places to visit in Abuja: parks, landmarks, museums and day trips from the FCT, with what each offers and how to go.
+- [Things to do in Ibadan and Oyo State](https://visitnaija.online/guide/things-to-do-in-ibadan): Places to visit in Ibadan and Oyo State: Cocoa House, Bower’s Tower, the University of Ibadan zoo, Agodi Gardens, Old Oyo National Park and more.
+- [Things to do in Abeokuta and Ogun State](https://visitnaija.online/guide/things-to-do-in-ogun-state): Places to visit in Abeokuta and Ogun State: Olumo Rock, the Ake Palace, Ijebu-Ode, Bilikisu Sungbo and more, an easy trip from Lagos.
+- [Waterfalls in Nigeria](https://visitnaija.online/guide/waterfalls-in-nigeria): The best waterfalls in Nigeria, from Gurara and Farin Ruwa to Kwa Falls and Assop, with how to get there and when they are fullest.
+- [Beaches in Nigeria](https://visitnaija.online/guide/beaches-in-nigeria): The best beaches in Nigeria, from Tarkwa Bay, Elegushi and Eleko in Lagos to Ibeno in Akwa Ibom, with how to get there and what to bring.
+- [Museums, palaces and history in Nigeria](https://visitnaija.online/guide/museums-and-history-in-nigeria): Historic places to visit in Nigeria: museums, royal palaces, ancient city walls, sacred groves, rock paintings and slave route sites.
+- [Nature and national parks in Nigeria](https://visitnaija.online/guide/nature-and-national-parks-in-nigeria): Nature in Nigeria: national parks, forest reserves, hills, lakes and highlands, from Yankari and Gashaka-Gumti to the Obudu and Mambilla plateaus.
+- [Where to stay in Lagos](https://visitnaija.online/guide/where-to-stay-in-lagos): Hotels in Lagos by area: Victoria Island, Ikoyi, Lekki and Ikeja near the airport, with what each offers.
+- [Restaurants and nightlife in Lagos](https://visitnaija.online/guide/restaurants-in-lagos): Where to eat and go out in Lagos: suya spots, fine dining, cafés, waterfront bars and live music, with addresses and what to order.
+- [Nollywood movies in cinemas](https://visitnaija.online/guide/nollywood-movies-in-cinemas): New Nigerian films in cinemas now and coming soon, with release dates, cast, trailers and where to watch.
+- [Concerts in Lagos](https://visitnaija.online/guide/concerts-in-lagos): Upcoming concerts and music festivals in Lagos, with dates, venues, prices and where to buy official tickets.
+
+## Places by state
+
+- [Lagos State](https://visitnaija.online/explore?state=lagos)
+- [Abuja (FCT)](https://visitnaija.online/explore?state=fct)
+- [Ogun State](https://visitnaija.online/explore?state=ogun)
+- [Oyo State](https://visitnaija.online/explore?state=oyo)
+- [Taraba State](https://visitnaija.online/explore?state=taraba)
+- [Osun State](https://visitnaija.online/explore?state=osun)
+- [Niger State](https://visitnaija.online/explore?state=niger)
+- [Cross River State](https://visitnaija.online/explore?state=cross%20river)
+- [Benue State](https://visitnaija.online/explore?state=benue)
+- [Kano State](https://visitnaija.online/explore?state=kano)
+- [Edo State](https://visitnaija.online/explore?state=edo)
+- [Plateau State](https://visitnaija.online/explore?state=plateau)
+- [Kwara State](https://visitnaija.online/explore?state=kwara)
+- [Anambra State](https://visitnaija.online/explore?state=anambra)
+- [Adamawa State](https://visitnaija.online/explore?state=adamawa)
+- [Abia State](https://visitnaija.online/explore?state=abia)
+- [Akwa Ibom State](https://visitnaija.online/explore?state=akwa%20ibom)
+- [Ondo State](https://visitnaija.online/explore?state=ondo)
+- [Kaduna State](https://visitnaija.online/explore?state=kaduna)
+- [Kogi State](https://visitnaija.online/explore?state=kogi)
+- [Bauchi State](https://visitnaija.online/explore?state=bauchi)
+- [Ekiti State](https://visitnaija.online/explore?state=ekiti)
+- [Enugu State](https://visitnaija.online/explore?state=enugu)
+- [Kebbi State](https://visitnaija.online/explore?state=kebbi)
+- [Nasarawa State](https://visitnaija.online/explore?state=nasarawa)
+- [Imo State](https://visitnaija.online/explore?state=imo)
+- [Katsina State](https://visitnaija.online/explore?state=katsina)
+- [Delta State](https://visitnaija.online/explore?state=delta)
+- [Rivers State](https://visitnaija.online/explore?state=rivers)
+- [Bayelsa State](https://visitnaija.online/explore?state=bayelsa)
+- [Ebonyi State](https://visitnaija.online/explore?state=ebonyi)
+- [Sokoto State](https://visitnaija.online/explore?state=sokoto)
+- [Gombe State](https://visitnaija.online/explore?state=gombe)
+- [Borno State](https://visitnaija.online/explore?state=borno)
+- [Yobe State](https://visitnaija.online/explore?state=yobe)
+- [Jigawa State](https://visitnaija.online/explore?state=jigawa)
+- [Zamfara State](https://visitnaija.online/explore?state=zamfara)
+
+## About
+
+- [About Wanda](https://visitnaija.online/about)
+- [Privacy](https://visitnaija.online/privacy)
+- Instagram: https://www.instagram.com/wanda_official_ng/
+- TikTok: https://www.tiktok.com/@wanda_official_ng
+- [Sitemap](https://visitnaija.online/sitemap.xml)

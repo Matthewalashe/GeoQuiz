@@ -178,6 +178,7 @@ export default function Explore() {
           ? `${stateInfo(state).intro} Places to visit in ${stateInfo(state).label}, with photos, prices, opening hours, stories and how to get there, on Wanda.`
           : 'Places to visit across Nigeria: sights, museums, waterfalls, parks, beaches, hotels, food and nightlife, from Lagos and Abuja to Calabar and Kano, with photos, prices and stories.'}
         image={state ? stateInfo(state).photo || undefined : undefined}
+        jsonLd={!search && filtered.length ? { '@context': 'https://schema.org', '@type': 'ItemList', name: `Places to visit in ${state ? stateInfo(state).label : 'Nigeria'}`, numberOfItems: filtered.length, itemListElement: filtered.slice(0, 30).map((l, i) => ({ '@type': 'ListItem', position: i + 1, name: l.name, url: `https://visitnaija.online${l.path}` })) } : undefined}
       />
       <h1 className="sr-only">{state ? `Things to do in ${stateInfo(state).label}` : 'Things to do in Nigeria'}</h1>
       <div className="xp-bar">

@@ -355,3 +355,14 @@ html.kb-open .xe-foot, html.kb-open .xd-bar { position: static; margin-top: 24px
 .xq-grid .xq-card:hover .xq-card-cta { background: var(--wanda-gold, #F5C518); }
 .xq-grid .xq-card { aspect-ratio: 3 / 4.4; }
 .xq-grid .xq-card-img em { padding: 6px 9px; border-radius: 10px; background: #fff; color: #0f1419; font-weight: 800; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); }
+
+/* guides: questions people ask, as quiet cards that open */
+.gd-faq { display: grid; gap: 10px; }
+.gd-faq h2 { margin-bottom: 4px; }
+.gd-faq details { border-radius: 14px; background: var(--surface-container); padding: 0 16px; }
+.gd-faq summary { display: flex; align-items: center; min-height: 52px; font-weight: 600; line-height: 1.35; cursor: pointer; list-style: none; }
+.gd-faq summary::-webkit-details-marker { display: none; }
+.gd-faq summary::after { content: '+'; margin-left: auto; padding-left: 12px; color: var(--text-secondary); font-weight: 400; font-size: 1.2rem; }
+.gd-faq details[open] summary::after { content: '–'; }
+.gd-faq details p { margin: 0 0 16px; color: var(--text-secondary); line-height: 1.55; }
+.gd .xp-grid { margin-top: 0; }

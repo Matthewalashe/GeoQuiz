@@ -1,11 +1,13 @@
 // GET /sitemap.xml (rewritten here in vercel.json): every public page search engines should
 // know about, built live from the database so new shops, events and updates are found quickly.
+import { GUIDES } from '../src/data/guides.js'
+
 const SITE = 'https://visitnaija.online'
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || ''
 const KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || ''
 
 const STATIC = [
-  ['/', 'daily', '1.0'], ['/explore', 'daily', '0.9'], ['/pass', 'daily', '0.9'], ['/experiences', 'daily', '0.9'], ['/movies', 'daily', '0.8'], ['/sports', 'daily', '0.8'],['/guide', 'weekly', '0.8'], ...['detty-december-lagos', 'things-to-do-in-lagos-this-weekend', 'beaches-and-the-water-in-lagos', 'culture-and-history-in-lagos', 'free-and-cheap-things-to-do-in-lagos'].map((g) => [`/guide/${g}`, 'daily', '0.9']), ['/pass/calendar', 'weekly', '0.7'],
+  ['/', 'daily', '1.0'], ['/explore', 'daily', '0.9'], ['/pass', 'daily', '0.9'], ['/experiences', 'daily', '0.9'], ['/movies', 'daily', '0.8'], ['/sports', 'daily', '0.8'],['/guide', 'weekly', '0.8'], ...GUIDES.map((g) => [`/guide/${g.slug}`, 'daily', '0.9']), ['/pass/calendar', 'weekly', '0.7'],
   ['/play', 'weekly', '0.8'], ['/world', 'monthly', '0.8'], ['/updates', 'hourly', '0.8'], ['/handymen', 'weekly', '0.7'],
   ['/list-your-business', 'monthly', '0.6'], ['/leaderboard', 'daily', '0.5'], ['/about', 'monthly', '0.5'], ['/privacy', 'yearly', '0.3'],
   ['/postcards', 'monthly', '0.5'], ['/trivia', 'monthly', '0.5'], ['/pindrop', 'monthly', '0.5'],
