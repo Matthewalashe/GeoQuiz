@@ -9,7 +9,7 @@ import {
   ComposeRegular, MailInboxRegular, SendRegular, DocumentRegular, DeleteRegular, StarRegular, StarFilled, ArrowLeftRegular,
   ArrowReplyRegular, ArrowReplyAllRegular, ArrowForwardRegular, AttachRegular, DismissRegular, TextBoldRegular, TextItalicRegular,
   TextUnderlineRegular, TextBulletListLtrRegular, TextNumberListLtrRegular, LinkRegular, SearchRegular, ArrowClockwiseRegular,
-  MailUnreadRegular, ArrowUndoRegular, SettingsRegular, SubtractRegular, ArrowMaximizeRegular,
+  MailUnreadRegular, ArrowUndoRegular, SettingsRegular, SubtractRegular, ArrowMaximizeRegular, LineHorizontal3Regular,
 } from '@fluentui/react-icons'
 import { supabase } from '../../lib/supabase.js'
 import { sendEmail } from '../../lib/email.js'
@@ -37,6 +37,10 @@ const shortDate = (d) => {
 const longDate = (d) => new Date(d).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
 const who = (m) => (m.folder === 'inbox' || m.status === 'received' ? (m.from_name || m.from_email) : `To: ${(m.to_emails || []).join(', ') || '(no recipients)'}`)
 const baseSubject = (s) => String(s || '').replace(/^\s*((re|fwd?)\s*:\s*)+/i, '').trim()
+// a calm colour per sender, like Gmail's letter avatars
+const TONES = ['#11161A', '#7a5c00', '#475569', '#0f766e', '#9a3412', '#4d5b2a', '#6b2f5b']
+const tone = (s) => TONES[[...String(s || '')].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % TONES.length]
+const initial = (s) => (String(s || '?').trim().charAt(0) || '?').toUpperCase()
 const size = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`)
 
 /** A recipient box: addresses become chips; typing suggests Wanda members, shops, places and past contacts. */
@@ -183,15 +187,19 @@ function Compose({ draft, me, onClose, onSent, toast }) {
   return (
     <div className={`ml-compose ${min ? 'min' : ''} ${big ? 'big' : ''}`} role="dialog" aria-label="New message">
       <header className="ml-compose-head" onClick={() => min && setMin(false)}>
+        <button type="button" className="ml-phone-only" onClick={(e) => { e.stopPropagation(); close() }} aria-label="Save and close"><ArrowLeftRegular /></button>
         <b>{d.subject?.trim() || (d.in_reply_to ? 'Reply' : 'New message')}</b>
         <span className="ml-compose-saved">{saving}</span>
-        <button type="button" onClick={(e) => { e.stopPropagation(); setMin(!min) }} aria-label={min ? 'Open' : 'Minimise'}><SubtractRegular /></button>
+        <button type="button" className="ml-hide-phone" onClick={(e) => { e.stopPropagation(); setMin(!min) }} aria-label={min ? 'Open' : 'Minimise'}><SubtractRegular /></button>
         <button type="button" className="ml-hide-phone" onClick={(e) => { e.stopPropagation(); setBig(!big); setMin(false) }} aria-label="Full screen"><ArrowMaximizeRegular /></button>
-        <button type="button" onClick={(e) => { e.stopPropagation(); close() }} aria-label="Save and close"><DismissRegular /></button>
+        <button type="button" className="ml-phone-only" onClick={(e) => { e.stopPropagation(); fileIn.current?.click() }} aria-label="Attach files"><AttachRegular /></button>
+        <button type="button" className="ml-phone-only ml-head-send" onClick={(e) => { e.stopPropagation(); send() }} disabled={sending} aria-label="Send"><SendRegular /></button>
+        <button type="button" className="ml-hide-phone" onClick={(e) => { e.stopPropagation(); close() }} aria-label="Save and close"><DismissRegular /></button>
       </header>
       {!min && (
         <>
           <div className="ml-compose-fields">
+            <div className="ml-from"><span>From</span>{ADDRESS}</div>
             <div className="ml-to-row">
               <Recipients label="To" value={d.to_emails} onChange={(v) => change({ to_emails: v })} autoFocus={!d.to_emails.length} />
               {!showCc && <button type="button" className="ml-ccbtn" onClick={() => setShowCc(true)}>Cc Bcc</button>}
@@ -200,7 +208,7 @@ function Compose({ draft, me, onClose, onSent, toast }) {
             {showCc && <Recipients label="Bcc" value={d.bcc_emails} onChange={(v) => change({ bcc_emails: v })} />}
             <input className="ml-subject" placeholder="Subject" value={d.subject} onChange={(e) => change({ subject: e.target.value })} aria-label="Subject" />
           </div>
-          <div className="ml-body" ref={body} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Message"
+          <div className="ml-body" ref={body} data-placeholder="Compose email" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Message"
             onInput={() => { dirty.current = true; setD((x) => ({ ...x })) }} />
           {(d.attachments?.length > 0 || uploading > 0) && (
             <div className="ml-atts">
@@ -212,7 +220,7 @@ function Compose({ draft, me, onClose, onSent, toast }) {
             </div>
           )}
           <footer className="ml-compose-foot">
-            <button type="button" className="ml-send" onClick={send} disabled={sending}>{sending ? 'Sending…' : 'Send'}</button>
+            <button type="button" className="ml-send ml-hide-phone" onClick={send} disabled={sending}>{sending ? 'Sending…' : 'Send'}</button>
             <div className="ml-tools" role="toolbar" aria-label="Formatting">
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => fmt('bold')} aria-label="Bold"><TextBoldRegular /></button>
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => fmt('italic')} aria-label="Italic"><TextItalicRegular /></button>
@@ -220,7 +228,7 @@ function Compose({ draft, me, onClose, onSent, toast }) {
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => fmt('insertUnorderedList')} aria-label="Bulleted list"><TextBulletListLtrRegular /></button>
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => fmt('insertOrderedList')} aria-label="Numbered list"><TextNumberListLtrRegular /></button>
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={link} aria-label="Insert link"><LinkRegular /></button>
-              <button type="button" onClick={() => fileIn.current?.click()} aria-label="Attach files"><AttachRegular /></button>
+              <button type="button" className="ml-hide-phone" onClick={() => fileIn.current?.click()} aria-label="Attach files"><AttachRegular /></button>
               <input ref={fileIn} type="file" multiple hidden onChange={(e) => { attach(e.target.files); e.target.value = '' }} />
             </div>
             <button type="button" className="ml-icon" onClick={discard} aria-label="Discard draft"><DeleteRegular /></button>
@@ -280,7 +288,7 @@ function Thread({ threadId, folder, onBack, onReply, onChanged, toast }) {
   return (
     <div className="ml-thread">
       <div className="ml-bar">
-        <button type="button" className="ml-icon" onClick={onBack} aria-label="Back"><ArrowLeftRegular /></button>
+        <button type="button" className="ml-icon ml-back" onClick={onBack} aria-label="Back"><ArrowLeftRegular /></button>
         {inTrash ? (
           <>
             <button type="button" className="ml-icon" title="Move back" aria-label="Move back" onClick={async () => { for (const m of msgs) await supabase.from('mail_messages').update({ folder: m.status === 'received' ? 'inbox' : 'sent' }).eq('id', m.id); onChanged(); onBack() }}><ArrowUndoRegular /></button>
@@ -296,10 +304,10 @@ function Thread({ threadId, folder, onBack, onReply, onChanged, toast }) {
       {msgs.map((m) => (
         <article key={m.id} className={`ml-msg ${open[m.id] ? 'open' : ''}`}>
           <header className="ml-msg-head" onClick={() => setOpen((o) => ({ ...o, [m.id]: !o[m.id] }))}>
-            <span className="ml-avatar" aria-hidden="true">{(m.status === 'received' ? (m.from_name || m.from_email) : 'W').trim().charAt(0).toUpperCase()}</span>
+            <span className="ml-avatar" style={{ background: m.status === 'received' ? tone(m.from_email) : '#11161A' }} aria-hidden="true">{m.status === 'received' ? initial(m.from_name || m.from_email) : 'W'}</span>
             <span className="ml-msg-who">
               <b>{m.status === 'received' ? (m.from_name || m.from_email) : (m.from_name || 'Wanda')}</b>
-              {m.status === 'received' && m.from_name && <small>&lt;{m.from_email}&gt;</small>}
+              {m.status === 'received' && m.from_name && <small className="ml-msg-addr">&lt;{m.from_email}&gt;</small>}
               {open[m.id] ? <small className="ml-msg-to">to {(m.to_emails || []).join(', ')}{m.cc_emails?.length ? `, cc ${m.cc_emails.join(', ')}` : ''}</small> : <small className="ml-msg-snip">{m.snippet}</small>}
             </span>
             <time>{longDate(whenOf(m))}</time>
@@ -432,10 +440,14 @@ export default function Mail({ profile, session }) {
 
       <section className="ml-main">
         <div className="ml-top">
-          <button type="button" className="ml-icon ml-railbtn" onClick={() => setRail(true)} aria-label="Folders">☰</button>
-          <label className="ml-search"><SearchRegular /><input type="search" placeholder="Search mail" value={q} onChange={(e) => { setQ(e.target.value); setThread(null) }} aria-label="Search mail" /></label>
-          <button type="button" className="ml-icon" onClick={refresh} aria-label="Refresh"><ArrowClockwiseRegular /></button>
+          <div className="ml-search">
+            <button type="button" className="ml-icon ml-railbtn" onClick={() => setRail(true)} aria-label="Folders"><LineHorizontal3Regular /></button>
+            <SearchRegular className="ml-search-ic" />
+            <input type="search" placeholder="Search mail" value={q} onChange={(e) => { setQ(e.target.value); setThread(null) }} aria-label="Search mail" />
+            <button type="button" className="ml-icon" onClick={refresh} aria-label="Refresh"><ArrowClockwiseRegular /></button>
+          </div>
         </div>
+        {!thread && <p className="ml-folder-name">{FOLDERS.find((f) => f.id === folder)?.label}</p>}
 
         {thread ? (
           <Thread threadId={thread} folder={folder} onBack={() => { setThread(null); refresh() }} onReply={reply} onChanged={loadCounts} toast={toast} />
@@ -446,9 +458,10 @@ export default function Mail({ profile, session }) {
                 <ul className="ml-list">
                   {rows.map((m) => (
                     <li key={m.id} className={`ml-row ${!m.is_read && m.folder === 'inbox' ? 'unread' : ''}`} onClick={() => openRow(m)}>
+                      <span className="ml-row-avatar" style={{ background: tone(m.status === 'received' ? m.from_email : (m.to_emails || [])[0]) }} aria-hidden="true">{initial(m.status === 'received' ? (m.from_name || m.from_email) : (m.to_emails || [])[0])}</span>
                       <button type="button" className={`ml-star ${m.starred ? 'on' : ''}`} onClick={(e) => star(e, m)} aria-label={m.starred ? 'Unstar' : 'Star'}>{m.starred ? <StarFilled /> : <StarRegular />}</button>
                       <span className="ml-row-who">{m.folder === 'draft' ? <em>Draft</em> : null}{m.folder === 'draft' ? ` ${(m.to_emails || []).join(', ')}` : who(m)}</span>
-                      <span className="ml-row-text"><b>{m.subject || '(no subject)'}</b><span> – {m.snippet}</span>{m.status === 'failed' && <i className="ml-failed"> Not sent</i>}</span>
+                      <span className="ml-row-text"><b>{m.subject || '(no subject)'}{m.status === 'failed' && <i className="ml-failed"> · Not sent</i>}</b><span className="ml-row-snip"><span className="ml-dash"> – </span>{m.snippet}</span></span>
                       {(m.attachments || []).some((a) => !a.inline) && <AttachRegular className="ml-row-att" aria-label="Has attachments" />}
                       <time>{shortDate(whenOf(m))}</time>
                     </li>
@@ -457,6 +470,7 @@ export default function Mail({ profile, session }) {
               )}
       </section>
 
+      {!compose && !thread && <button type="button" className="ml-fab" onClick={() => openCompose(newDraft())}><ComposeRegular /> Compose</button>}
       {compose && <Compose key={compose.id} draft={compose} me={me} toast={toast} onClose={() => { setCompose(null); refresh() }} onSent={() => { setCompose(null); refresh() }} />}
       {sig && <Signature me={me} onClose={() => setSig(false)} toast={toast} />}
       {rail && <div className="ml-scrim" onClick={() => setRail(false)} />}

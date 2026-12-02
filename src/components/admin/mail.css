@@ -125,6 +125,18 @@
 .ml-toast { position: fixed; left: 24px; bottom: 24px; z-index: 80; padding: 12px 18px; border-radius: 10px; background: #11161A; color: #fff; font-size: 0.9rem; box-shadow: 0 6px 20px rgba(15, 20, 25, 0.25); }
 .ml-scrim { display: none; }
 
+/* parts only phones show */
+.ml-row-avatar, .ml-folder-name, .ml-fab, .ml-phone-only { display: none; }
+.ml-search .ml-icon { width: 34px; height: 34px; font-size: 18px; }
+.ml-search-ic { flex: none; }
+.ml-row-snip { color: var(--ml-muted); }
+.ml-from { display: flex; gap: 10px; align-items: center; min-height: 40px; color: var(--ml-ink); font-size: 0.9rem; border-bottom: 1px solid var(--ml-line); }
+.ml-from span { color: var(--ml-muted); }
+.ml-to-row { border-bottom: 1px solid var(--ml-line); }
+.ml-to-row .ml-rcpt { border-bottom: 0; }
+.ml-body p { margin: 0 0 0.7em; }
+.ml-body:empty::before { content: attr(data-placeholder); color: #9aa3ad; pointer-events: none; }
+
 /* phones and small tablets: folders slide in; compose fills the screen */
 @media (max-width: 900px) {
   .ml { grid-template-columns: 1fr; min-height: calc(100vh - 120px); }
@@ -134,11 +146,6 @@
   .ml-scrim { display: block; position: fixed; inset: 0; z-index: 64; background: rgba(15, 20, 25, 0.35); }
   .ml-railbtn { display: inline-grid; }
   .ml-main { border-radius: 12px; }
-  .ml-row { flex-wrap: wrap; align-items: flex-start; gap: 2px 8px; padding: 10px 14px 10px 4px; }
-  .ml-row-who { width: auto; flex: 1; }
-  .ml-row-text { order: 5; flex-basis: 100%; padding-left: 42px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .ml-row-text span { display: block; }
-  .ml-row time { width: auto; }
   .ml-thread-subject { margin-left: 12px; }
   .ml-frame, .ml-msg .ml-atts { padding-left: 0; }
   .ml-replies { padding-left: 8px; }
@@ -146,4 +153,58 @@
   .ml-compose.min { inset: auto 12px 12px auto; width: 260px; height: auto; border-radius: 12px; }
   .ml-hide-phone { display: none !important; }
   .ml-toast { left: 16px; right: 16px; bottom: 16px; }
+
+  /* Gmail on a phone: a white page, the search pill with the menu inside, letter avatars, a floating Compose */
+  .ml { margin: -14px -12px 0; gap: 0; background: #fff; min-height: calc(100dvh - 60px); }
+  .ml-main { border-radius: 0; background: #fff; overflow: visible; }
+  .ml-top { padding: 8px 12px 4px; border: 0; }
+  .ml-search { height: 48px; padding: 0 4px; border-radius: 24px; background: #EEF1F4; gap: 4px; }
+  .ml-search-ic { display: none; }
+  .ml-search input { padding-left: 4px; font-size: 16px; }
+  .ml-railbtn { display: inline-grid; width: 40px; height: 40px; font-size: 22px; color: var(--ml-ink); }
+  .ml-folder-name { display: block; margin: 10px 16px 2px; color: var(--ml-muted); font-size: 0.78rem; font-weight: 600; }
+  .ml-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: 'av who time' 'av subj star' 'av snip star';
+    column-gap: 14px; row-gap: 1px; align-items: center; padding: 10px 14px 10px 16px; border: 0; background: #fff; font-size: 0.92rem; }
+  .ml-row:hover { box-shadow: none; background: #fff; }
+  .ml-row:active { background: var(--ml-soft); }
+  .ml-row-avatar { grid-area: av; align-self: start; margin-top: 2px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: #fff; font-weight: 600; font-size: 1.05rem; }
+  .ml-row-who { grid-area: who; width: auto; font-size: 0.98rem; color: #3c4043; }
+  .ml-row time { grid-area: time; width: auto; font-size: 0.75rem; }
+  .ml-row-text { display: contents; }
+  .ml-row-text b { grid-area: subj; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 400; color: #3c4043; }
+  .ml-row-snip { grid-area: snip; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.88rem; }
+  .ml-row .ml-dash { display: none; }
+  .ml-row .ml-row-att { display: none; }
+  .ml-star { grid-area: star; justify-self: end; width: 36px; height: 36px; margin-right: -6px; font-size: 20px; }
+  .ml-row.unread .ml-row-who, .ml-row.unread .ml-row-text b { color: var(--ml-ink); font-weight: 700; }
+  .ml-row.unread time { color: var(--ml-ink); }
+  .ml-fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 55; display: inline-flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px 0 18px;
+    border: 0; border-radius: 16px; background: #F5C518; color: #11161A; font: 600 0.95rem 'Public Sans', sans-serif; box-shadow: 0 4px 14px rgba(15, 20, 25, 0.22); }
+  .ml-fab svg { font-size: 22px; }
+  .ml-empty { padding-top: 64px; }
+
+  /* a conversation */
+  .ml-thread { padding: 0 0 40px; }
+  .ml-bar { padding: 4px 8px; }
+  .ml-back { margin-right: auto; color: var(--ml-ink); }
+  .ml-thread-subject { margin: 8px 16px 14px; font-size: 1.3rem; font-weight: 400; }
+  .ml-msg { margin: 0; padding: 4px 16px 14px; }
+  .ml-msg-addr { display: none; }
+  .ml-msg-head { gap: 12px; }
+  .ml-msg time { font-size: 0.75rem; }
+  .ml-replies { padding: 18px 16px 0; gap: 8px; }
+  .ml-replies .ml-pill { flex: 1; justify-content: center; padding: 0 12px; }
+
+  /* compose: a white full screen with back, attach and send at the top */
+  .ml-compose-head { height: 56px; padding: 0 6px; gap: 2px; background: #fff; color: var(--ml-ink); border-bottom: 1px solid var(--ml-line); }
+  .ml-compose-head b { font-size: 1.05rem; font-weight: 600; padding-left: 4px; }
+  .ml-compose-head button { width: 44px; height: 44px; color: var(--ml-ink); font-size: 22px; border-radius: 50%; }
+  .ml-compose-head button:hover { background: var(--ml-soft); }
+  .ml-compose-head .ml-head-send { background: #F5C518; width: 42px; height: 42px; margin-left: 4px; font-size: 20px; }
+  .ml-compose-saved { display: none; }
+  .ml-phone-only { display: grid !important; place-items: center; }
+  .ml-compose-foot { gap: 2px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--ml-line); }
+  .ml-tools { flex-wrap: nowrap; overflow-x: auto; margin-left: 0; }
+  .ml-tools button { flex: none; width: 42px; height: 42px; }
+  .ml-body { font-size: 16px; }
 }
