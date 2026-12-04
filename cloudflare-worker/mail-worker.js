@@ -1,10 +1,10 @@
 // Wanda Mail: Cloudflare Email Worker for hello@visitnaija.online.
-// Every email to hello@ is forwarded to your current inbox (FORWARD_TO) as before, and a copy goes to Wanda's
-// CMS Mail inbox. Paste this into a new Worker in the Cloudflare dashboard (no packages needed), then:
-//   Settings > Variables:  MAIL_SECRET (Secret, same value as MAIL_INBOUND_SECRET in Vercel)
-//                          FORWARD_TO  (Text, optional: the address hello@ forwards to today; it must be a
-//                                       verified destination in Email Routing)
+// Every email to hello@ goes to Wanda's CMS Mail inbox, and (if FORWARD_TO is set) is also forwarded to that
+// address as before. Paste this into the Worker in the Cloudflare dashboard (no packages needed), Deploy, then:
+//   Settings > Variables and Secrets:  MAIL_SECRET (type Secret, the same value as MAIL_INBOUND_SECRET in Vercel)
+//                                      FORWARD_TO  (type Text, optional: an address verified in Email Routing)
 //   Email > Email Routing > Routing rules: hello@visitnaija.online > Send to a Worker > this Worker.
+// Every step is logged: Workers & Pages > this Worker > Logs shows what happened to each email.
 
 const WANDA = 'https://visitnaija.online/api/send-email'
 const LIMIT = 3 * 1024 * 1024 // bigger emails send just the headers; the full copy is in FORWARD_TO
@@ -16,26 +16,36 @@ function base64(bytes) {
 }
 
 export default {
-  async email(message, env, ctx) {
-    // keep the old forwarding first, so no email is ever lost
+  async email(message, env) {
+    console.log('mail from', message.from, 'to', message.to, 'size', message.rawSize)
+    if (!env.MAIL_SECRET) console.log('MAIL_SECRET is not set on this Worker: Wanda will refuse the email')
+
+    // 1. read the email first: its contents can only be read once
+    let bytes = null
+    try { bytes = new Uint8Array(await new Response(message.raw).arrayBuffer()) } catch (e) { console.log('could not read the email:', e && e.message) }
+
+    // 2. send Wanda its copy, and wait for the answer so it shows in the log
+    const small = bytes && bytes.length <= LIMIT
+    try {
+      const r = await fetch(WANDA, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-wanda-mail-secret': env.MAIL_SECRET || '' },
+        body: JSON.stringify({
+          type: 'mail_inbound', from: message.from, to: message.to, size: bytes ? bytes.length : message.rawSize,
+          raw: small ? base64(bytes) : null,
+          subject: small ? undefined : message.headers.get('subject'),
+          messageId: small ? undefined : message.headers.get('message-id'),
+        }),
+      })
+      const text = await r.text()
+      console.log('Wanda said', r.status, text.slice(0, 200))
+    } catch (e) {
+      console.log('Wanda unreachable:', e && e.message)
+    }
+
+    // 3. keep the old forwarding, if set
     if (env.FORWARD_TO) {
-      try { await message.forward(env.FORWARD_TO) } catch (e) { console.log('forward failed', e && e.message) }
+      try { await message.forward(env.FORWARD_TO); console.log('forwarded to', env.FORWARD_TO) } catch (e) { console.log('forward failed:', e && e.message) }
     }
-    const bytes = new Uint8Array(await new Response(message.raw).arrayBuffer())
-    const small = bytes.length <= LIMIT
-    const body = {
-      type: 'mail_inbound',
-      from: message.from,
-      to: message.to,
-      size: bytes.length,
-      raw: small ? base64(bytes) : null,
-      subject: small ? undefined : message.headers.get('subject'),
-      messageId: small ? undefined : message.headers.get('message-id'),
-    }
-    ctx.waitUntil(fetch(WANDA, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-wanda-mail-secret': env.MAIL_SECRET || '' },
-      body: JSON.stringify(body),
-    }).then((r) => { if (!r.ok) console.log('Wanda said', r.status) }).catch((e) => console.log('Wanda unreachable', e && e.message)))
   },
 }
