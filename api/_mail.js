@@ -50,7 +50,8 @@ export async function sendMail(req, res, body) {
   }
   const to = cleanList(m.to_emails), cc = cleanList(m.cc_emails), bcc = cleanList(m.bcc_emails)
   if (!to.length) return fail('Add at least one recipient')
-  if (to.length + cc.length + bcc.length > MAX_RECIPIENTS) return fail(`Up to ${MAX_RECIPIENTS} recipients per email`)
+  if (m.send_mode === 'separate') return sendSeparately(req, res, me, m, fail)
+  if (to.length + cc.length + bcc.length > MAX_RECIPIENTS) return fail(`Up to ${MAX_RECIPIENTS} people in one email. For more, turn on “Send to each person separately”.`)
   const [settings] = await serviceRest(`mail_settings?user_id=eq.${me.id}&select=display_name,signature`).catch(() => [])
   const name = String(settings?.display_name || me.profile.full_name || me.profile.username || '').trim().replace(/[<>"]/g, '')
   const fromName = name ? `${name} from Wanda` : 'Wanda'
@@ -76,6 +77,63 @@ export async function sendMail(req, res, body) {
     to_emails: to, cc_emails: cc, bcc_emails: bcc, snippet: snippetOf(plainText(m.html)), text, is_read: true, created_by: m.created_by || me.id,
   } })
   res.status(200).json({ ok: true })
+}
+
+const MAX_SEPARATE = 500
+const unsubLink = (email) => `https://visitnaija.online/api/send-email?unsub=${encodeURIComponent(email)}&t=${crypto.createHmac('sha256', process.env.RESEND_API_KEY || '').update(email).digest('hex').slice(0, 32)}`
+const personal = (s, first, html) => String(s || '').replace(/\{\s*(first_name|name)\s*\}/gi, first ? (html ? esc(first) : first) : 'there')
+
+/** "Send to each person separately": everyone gets their own copy (no one sees the others), with their first name for
+ *  {first_name} and an unsubscribe link. People who unsubscribed from Wanda emails are skipped. */
+async function sendSeparately(req, res, me, m, fail) {
+  const people = cleanList([...(m.to_emails || []), ...(m.cc_emails || []), ...(m.bcc_emails || [])])
+  if (people.length > MAX_SEPARATE) return fail(`Up to ${MAX_SEPARATE} people at a time. Send the rest in another message.`)
+  const files = (Array.isArray(m.attachments) ? m.attachments : []).filter((f) => f?.path)
+  if (files.length && people.length > 50) return fail('With attachments, send to up to 50 people at a time. For more, put a link to the file in the message.')
+  const optouts = new Set(((await serviceRest('email_optouts?select=email').catch(() => [])) || []).map((o) => String(o.email || '').toLowerCase()))
+  const send = people.filter((e) => !optouts.has(e))
+  const skipped = people.length - send.length
+  if (!send.length) return fail('Everyone on this list has unsubscribed from Wanda emails.')
+  const names = await serviceRest('rpc/mail_names', { method: 'POST', body: { p_emails: send } }).catch(() => ({})) || {}
+  const [settings] = await serviceRest(`mail_settings?user_id=eq.${me.id}&select=display_name,signature`).catch(() => [])
+  const name = String(settings?.display_name || me.profile.full_name || me.profile.username || '').trim().replace(/[<>"]/g, '')
+  const from = `${name ? `${name} from Wanda` : 'Wanda'} <${ADDRESS}>`
+  let attachments = []
+  try {
+    attachments = await Promise.all(files.map(async (f) => ({ filename: safeName(f.name), path: await serviceSignedUrl('mail', f.path, 1800) })))
+  } catch { return fail('An attachment could not be read. Remove it and attach it again.') }
+  const one = (email) => {
+    const first = String(names?.[email] || '').trim()
+    const foot = `<p style="margin:26px 0 0;color:#9ca3af;font-size:12px">You’re getting this because you’re on Wanda’s email list. <a href="${unsubLink(email)}" style="color:#9ca3af">Unsubscribe</a></p>`
+    return {
+      from, to: [email], reply_to: ADDRESS, subject: personal(m.subject || '(no subject)', first, false),
+      html: emailHtml(personal(m.html, first, true) + foot, settings?.signature),
+      text: `${personal(plainText(m.html), first, false)}${settings?.signature ? `\n\n${settings.signature}` : ''}\n\nUnsubscribe: ${unsubLink(email)}`,
+      headers: { 'List-Unsubscribe': `<${unsubLink(email)}>` },
+      ...(attachments.length ? { attachments } : {}),
+    }
+  }
+  const post = (url, payload) => fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+    .then(async (r) => ({ ok: r.ok, j: await r.json().catch(() => ({})) })).catch((e) => ({ ok: false, j: { message: e.message } }))
+  let sent = 0, lastError = ''
+  if (attachments.length) {
+    // the batch endpoint can't carry attachments: one at a time
+    for (const email of send) { const r = await post('https://api.resend.com/emails', one(email)); if (r.ok) sent++; else lastError = r.j?.message || lastError }
+  } else {
+    for (let i = 0; i < send.length; i += 100) {
+      const part = send.slice(i, i + 100)
+      const r = await post('https://api.resend.com/emails/batch', part.map(one))
+      if (r.ok) sent += part.length; else lastError = r.j?.message || lastError
+    }
+  }
+  if (!sent) return fail(lastError ? `Not sent: ${lastError}` : 'Not sent. Try again.', 502)
+  const now = new Date().toISOString()
+  const note = [sent < send.length ? `Sent to ${sent} of ${send.length}${lastError ? ` (${lastError})` : ''}` : '', skipped ? `${skipped} unsubscribed, skipped` : ''].filter(Boolean).join('. ')
+  await serviceRest(`mail_messages?id=eq.${m.id}`, { method: 'PATCH', body: {
+    folder: 'sent', status: 'sent', sent_at: now, updated_at: now, from_email: ADDRESS, from_name: from.replace(/ <.*$/, ''), sent_count: sent, error: note || null,
+    to_emails: send, cc_emails: [], bcc_emails: [], snippet: snippetOf(plainText(m.html)), text: plainText(m.html), is_read: true, created_by: m.created_by || me.id,
+  } })
+  res.status(200).json({ ok: true, sent, skipped, failed: send.length - sent })
 }
 
 /** Which conversation an incoming email belongs to: the one it replies to, else the last one with this person on this subject. */

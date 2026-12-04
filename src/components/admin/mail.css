@@ -139,6 +139,80 @@
 .wm-body p { margin: 0 0 0.7em; }
 .wm-body:empty::before { content: attr(data-placeholder); color: #9aa3ad; pointer-events: none; }
 
+/* ticking conversations, like Gmail: a box on each row, actions above the list */
+.wm-check { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; }
+.wm-check:hover { background: var(--wm-hover); }
+.wm-check input { width: 17px; height: 17px; margin: 0; accent-color: #11161A; cursor: pointer; }
+.wm-row.picked, .wm-row.picked.unread { background: #FFF6D6; }
+button.wm-row-avatar { border: 0; padding: 0; font: inherit; cursor: pointer; }
+.wm-row-avatar svg { font-size: 20px; }
+.wm-selbar { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 10px 0 8px; border-bottom: 1px solid var(--wm-line); background: #fff; position: sticky; top: 0; z-index: 2; }
+.wm-selbar b { font-size: 0.9rem; }
+.wm-selbar-actions { margin-left: auto; display: flex; gap: 2px; }
+.wm-top-title { flex: 1; padding: 0 10px; font-size: 1rem; font-weight: 600; }
+.wm-folder-list { margin-top: 10px; }
+.wm-note { margin: 6px 0 0 52px; padding: 8px 12px; border-radius: 10px; background: var(--wm-soft); color: var(--wm-muted); font-size: 0.82rem; }
+
+/* attachments: pictures show themselves; other files show their type */
+.wm-files { display: flex; flex-wrap: wrap; gap: 10px; padding: 8px 16px 10px; }
+.wm-msg .wm-files { padding: 12px 0 0 52px; }
+.wm-file { position: relative; display: inline-flex; max-width: 100%; }
+.wm-file-main { display: flex; align-items: center; gap: 10px; width: 236px; max-width: 100%; min-height: 56px; padding: 8px 12px 8px 8px; border: 1px solid #dde2e7; border-radius: 12px;
+  background: #fff; color: var(--wm-ink); font: inherit; text-align: left; cursor: pointer; }
+.wm-file-main:disabled { cursor: default; opacity: 1 !important; }
+.wm-file-main:not(:disabled):hover { border-color: #c4cad1; box-shadow: 0 1px 4px rgba(15, 20, 25, 0.08); }
+.wm-file-ic { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 9px; background: var(--wm-soft); color: #9a3412; font-size: 20px; }
+.wm-file-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.wm-file-text b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.85rem; font-weight: 600; }
+.wm-file-text small { color: var(--wm-muted); font-size: 0.75rem; }
+.wm-file-dl { flex: none; color: var(--wm-muted); font-size: 18px; }
+.wm-file.pic .wm-file-main { flex-direction: column; align-items: stretch; gap: 0; width: 160px; padding: 0; overflow: hidden; }
+.wm-file.pic img { display: block; width: 100%; height: 108px; object-fit: cover; background: var(--wm-soft); }
+.wm-file.pic .wm-file-text { padding: 7px 10px 8px; }
+.wm-file.pic .wm-file-dl { position: absolute; right: 8px; top: 8px; padding: 5px; box-sizing: content-box; border-radius: 50%; background: rgba(255, 255, 255, 0.92); }
+.wm-file-x { position: absolute; top: -8px; right: -8px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: #11161A; color: #fff; font-size: 12px; cursor: pointer; box-shadow: 0 1px 4px rgba(15, 20, 25, 0.25); }
+.wm-file-busy { align-items: center; min-height: 56px; padding: 0 14px; border: 1px dashed #c9ced4; border-radius: 12px; color: var(--wm-muted); }
+.wm-drop { position: absolute; inset: 42px 0 0; z-index: 5; display: grid; place-items: center; margin: 8px; border: 2px dashed #c79c00; border-radius: 12px; background: rgba(255, 246, 214, 0.92); color: #11161A; font-weight: 700; pointer-events: none; }
+.wm-chip-more { border: 0; padding: 0 12px; color: var(--wm-ink); font-weight: 600; cursor: pointer; }
+.wm-sep { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--wm-line); cursor: pointer; }
+.wm-sep input { margin: 3px 0 0; width: 17px; height: 17px; accent-color: #11161A; flex: none; }
+.wm-sep span { display: grid; gap: 2px; }
+.wm-sep b { font-size: 0.88rem; font-weight: 600; }
+.wm-sep small { color: var(--wm-muted); font-size: 0.78rem; line-height: 1.4; }
+
+/* the email list */
+.wm-aud { display: flex; flex-direction: column; min-height: 0; }
+.wm-aud-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px 8px; }
+.wm-segs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.wm-segs::-webkit-scrollbar { display: none; }
+.wm-seg { flex: none; height: 34px; padding: 0 14px; border: 1px solid #d5dae0; border-radius: 17px; background: #fff; color: var(--wm-ink); font: 500 0.84rem 'Public Sans', sans-serif; cursor: pointer; }
+.wm-seg.on { border-color: #11161A; background: #11161A; color: #fff; }
+.wm-aud-search { flex: 1; min-width: 220px; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border-radius: 19px; background: var(--wm-soft); color: var(--wm-muted); }
+.wm-aud-search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font: 0.9rem 'Public Sans', sans-serif; color: var(--wm-ink); }
+.wm-aud-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px 10px 16px; border-bottom: 1px solid var(--wm-line); }
+.wm-aud-count { color: var(--wm-muted); font-size: 0.88rem; }
+.wm-aud-count b { color: var(--wm-ink); }
+.wm-aud-actions { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.wm-aud-actions .wm-send { display: inline-flex; align-items: center; gap: 8px; margin-left: 4px; white-space: nowrap; }
+.wm-aud-actions .wm-pill { white-space: nowrap; }
+.wm-aud-row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 16px 6px 8px; border-bottom: 1px solid var(--wm-line); cursor: pointer; font-size: 0.9rem; }
+.wm-aud-row:hover { background: var(--wm-soft); }
+.wm-aud-row.on { background: #FFF6D6; }
+.wm-aud-row.off { cursor: default; opacity: 0.55; }
+.wm-aud-all { min-height: 44px; color: var(--wm-muted); font-size: 0.84rem; cursor: default; }
+.wm-aud-all:hover { background: none; }
+.wm-aud .wm-aud-avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; color: #fff; font-weight: 600; }
+.wm-aud-who { flex: 1; min-width: 0; display: grid; }
+.wm-aud-who b, .wm-aud-who small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.wm-aud-who b { font-weight: 600; }
+.wm-aud-who small { color: var(--wm-muted); font-size: 0.8rem; }
+.wm-aud-tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.wm-aud-tags i { padding: 3px 9px; border-radius: 10px; background: #FFF1C2; color: #6b5200; font-size: 0.72rem; font-style: normal; font-weight: 600; white-space: nowrap; }
+.wm-aud-tags i.plain { background: var(--wm-soft); color: var(--wm-muted); }
+.wm-aud-tags i.off { background: #fde8e8; color: #b91c1c; }
+.wm-aud-row time { flex: none; width: 104px; text-align: right; color: var(--wm-muted); font-size: 0.78rem; }
+.wm-more { display: flex; justify-content: center; padding: 16px; }
+
 /* phones and small tablets: folders slide in; compose fills the screen */
 @media (max-width: 900px) {
   .wm { grid-template-columns: 1fr; min-height: calc(100vh - 120px); }
@@ -209,6 +283,28 @@
   .wm-tools { flex-wrap: nowrap; overflow-x: auto; margin-left: 0; }
   .wm-tools button { flex: none; width: 42px; height: 42px; }
   .wm-body { font-size: 16px; }
+
+  /* ticking on phones: tap the letter, like Gmail */
+  .wm-row-check { display: none; }
+  .wm-selbar { padding-left: 12px; }
+  .wm-note { margin-left: 0; }
+  .wm-msg .wm-files { padding-left: 0; }
+  .wm-file.pic .wm-file-main { width: 140px; }
+  .wm-file-main { width: 100%; }
+  .wm-file:not(.pic) { width: 100%; }
+  .wm-top-title { padding-left: 4px; }
+
+  /* the email list on phones */
+  .wm-aud-head { padding: 10px 12px 6px; }
+  .wm-aud-search { min-width: 0; flex-basis: 100%; height: 42px; }
+  .wm-aud-search input { font-size: 16px; }
+  .wm-aud-bar { padding: 4px 12px 10px; }
+  .wm-aud-actions { width: 100%; margin-left: 0; }
+  .wm-aud-actions .wm-send { margin-left: auto; padding: 0 16px; }
+  .wm-aud-actions .wm-pill { height: 36px; padding: 0 14px; }
+  .wm-aud-row { padding: 8px 12px 8px 4px; gap: 10px; }
+  .wm-aud-row time { display: none; }
+  .wm-aud-tags { max-width: 40%; }
 
   /* business developers only have Mail: no CMS bar above it on phones */
   .admin-layout--mail .admin-mtop { display: none; }

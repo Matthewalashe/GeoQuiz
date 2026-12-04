@@ -1,6 +1,7 @@
 /**
  * Mail: hello@visitnaija.online inside the CMS, laid out like Gmail. Folders on the left, the list in the
  * middle, a conversation when you open one, and a compose window in the corner. Drafts save as you type.
+ * The Email list shows registered members' emails (staff only) to write to, one by one or all at once.
  * Who can use it: admin, super_admin and sales (business developers); the database checks the same.
  * Sending goes through /api/send-email (mail_send); incoming mail arrives from the Cloudflare Email Worker.
  */
@@ -9,7 +10,8 @@ import {
   ComposeRegular, MailInboxRegular, SendRegular, DocumentRegular, DeleteRegular, StarRegular, StarFilled, ArrowLeftRegular,
   ArrowReplyRegular, ArrowReplyAllRegular, ArrowForwardRegular, AttachRegular, DismissRegular, TextBoldRegular, TextItalicRegular,
   TextUnderlineRegular, TextBulletListLtrRegular, TextNumberListLtrRegular, LinkRegular, SearchRegular, ArrowClockwiseRegular,
-  MailUnreadRegular, ArrowUndoRegular, SettingsRegular, SubtractRegular, ArrowMaximizeRegular, LineHorizontal3Regular,
+  MailUnreadRegular, MailReadRegular, ArrowUndoRegular, SettingsRegular, SubtractRegular, ArrowMaximizeRegular, LineHorizontal3Regular,
+  PeopleRegular, ArrowDownloadRegular, CopyRegular, CheckmarkRegular, DocumentPdfRegular, ImageRegular, DocumentTextRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../../lib/supabase.js'
 import { sendEmail } from '../../lib/email.js'
@@ -18,6 +20,8 @@ import './mail.css'
 const MAIL_ROLES = ['admin', 'super_admin', 'sales']
 const ADDRESS = 'hello@visitnaija.online'
 const EMAIL = /^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/
+const MAX_FILE = 20 * 1024 * 1024
+const MAX_TOTAL = 25 * 1024 * 1024
 const FOLDERS = [
   { id: 'inbox', label: 'Inbox', icon: <MailInboxRegular /> },
   { id: 'starred', label: 'Starred', icon: <StarRegular /> },
@@ -25,6 +29,15 @@ const FOLDERS = [
   { id: 'draft', label: 'Drafts', icon: <DocumentRegular /> },
   { id: 'trash', label: 'Trash', icon: <DeleteRegular /> },
 ]
+const STAFF_TYPES = { admin: 'Admin', super_admin: 'Admin', moderator: 'Moderator', editor: 'Editor', sales: 'Business developer' }
+/** What kind of user someone is on Wanda. */
+const userType = (r) => STAFF_TYPES[r.role] || (r.shop && r.organiser ? 'Shop owner · Organiser' : r.shop ? 'Shop owner' : r.organiser ? 'Event organiser' : 'Member')
+const joinedOn = (d) => {
+  if (!d) return ''
+  const x = new Date(d), today = new Date()
+  return x.toDateString() === today.toDateString() ? 'Joined today' : `Joined ${x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(x.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}) })}`
+}
+const SEGMENTS = [['all', 'All members'], ['new', 'Joined in the last 30 days'], ['shops', 'Shop owners'], ['organisers', 'Event organisers']]
 const COLS = 'id,thread_id,folder,status,from_email,from_name,to_emails,cc_emails,bcc_emails,subject,snippet,is_read,starred,attachments,error,created_at,updated_at,sent_at,received_at'
 
 const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -35,19 +48,42 @@ const shortDate = (d) => {
   return x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(x.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) })
 }
 const longDate = (d) => new Date(d).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
-const who = (m) => (m.folder === 'inbox' || m.status === 'received' ? (m.from_name || m.from_email) : `To: ${(m.to_emails || []).join(', ') || '(no recipients)'}`)
+const who = (m) => {
+  if (m.folder === 'inbox' || m.status === 'received') return m.from_name || m.from_email
+  const to = m.to_emails || []
+  return to.length ? `To: ${to.slice(0, 3).join(', ')}${to.length > 3 ? ` and ${to.length - 3} more` : ''}` : '(no recipients)'
+}
 const baseSubject = (s) => String(s || '').replace(/^\s*((re|fwd?)\s*:\s*)+/i, '').trim()
 // a calm colour per sender, like Gmail's letter avatars
 const TONES = ['#11161A', '#7a5c00', '#475569', '#0f766e', '#9a3412', '#4d5b2a', '#6b2f5b']
 const tone = (s) => TONES[[...String(s || '')].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % TONES.length]
 const initial = (s) => (String(s || '?').trim().charAt(0) || '?').toUpperCase()
 const size = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`)
+const isImage = (a) => /^image\//.test(a?.type || '') || /\.(png|jpe?g|gif|webp|heic)$/i.test(a?.name || '')
+const kindOf = (a) => (isImage(a) ? 'Image' : /pdf$/i.test(a?.type || a?.name || '') ? 'PDF' : (String(a?.name || '').split('.').pop() || 'File').toUpperCase().slice(0, 4))
+const FileIcon = ({ a }) => (isImage(a) ? <ImageRegular /> : /pdf$/i.test(a?.type || a?.name || '') ? <DocumentPdfRegular /> : <DocumentTextRegular />)
 
-/** A recipient box: addresses become chips; typing suggests Wanda members, shops, places and past contacts. */
+/** Short-lived links to files in the private mail bucket (pictures for thumbnails). */
+function useSigned(paths) {
+  const [urls, setUrls] = useState({})
+  const key = paths.join('|')
+  useEffect(() => {
+    if (!key) return undefined
+    let live = true
+    supabase.storage.from('mail').createSignedUrls(key.split('|'), 3600).then(({ data }) => {
+      if (live) setUrls(Object.fromEntries((data || []).filter((s) => s.signedUrl).map((s) => [s.path, s.signedUrl])))
+    })
+    return () => { live = false }
+  }, [key])
+  return urls
+}
+
+/** A recipient box: addresses become chips; typing suggests Wanda members, shops, places and past contacts. Long lists fold. */
 function Recipients({ label, value, onChange, autoFocus }) {
   const [text, setText] = useState('')
   const [hints, setHints] = useState([])
   const [pick, setPick] = useState(0)
+  const [all, setAll] = useState(false)
   useEffect(() => {
     const q = text.trim()
     if (q.length < 2) return undefined
@@ -63,11 +99,14 @@ function Recipients({ label, value, onChange, autoFocus }) {
     if (found.length) onChange([...new Set([...value, ...found])])
     setText(''); setHints([])
   }
+  const folded = !all && value.length > 10
   return (
     <div className="wm-rcpt">
       <span className="wm-rcpt-label">{label}</span>
       <div className="wm-chips">
-        {value.map((e) => <span key={e} className={`wm-chip ${EMAIL.test(e) ? '' : 'bad'}`}>{e}<button type="button" onClick={() => onChange(value.filter((x) => x !== e))} aria-label={`Remove ${e}`}><DismissRegular /></button></span>)}
+        {(folded ? value.slice(0, 6) : value).map((e) => <span key={e} className={`wm-chip ${EMAIL.test(e) ? '' : 'bad'}`}>{e}<button type="button" onClick={() => onChange(value.filter((x) => x !== e))} aria-label={`Remove ${e}`}><DismissRegular /></button></span>)}
+        {folded && <button type="button" className="wm-chip wm-chip-more" onClick={() => setAll(true)}>and {value.length - 6} more</button>}
+        {value.length > 10 && all && <button type="button" className="wm-chip wm-chip-more" onClick={() => setAll(false)}>Show fewer</button>}
         <input
           value={text} autoFocus={autoFocus} type="email" inputMode="email" autoComplete="off"
           onChange={(e) => { if (/[,;]$/.test(e.target.value)) add(e.target.value); else setText(e.target.value) }}
@@ -95,7 +134,22 @@ function Recipients({ label, value, onChange, autoFocus }) {
   )
 }
 
-/** The compose window: a draft row that saves itself as you type. */
+/** A file on an email: a picture shows itself; other files show their type. */
+function Attachment({ a, url, onOpen, onRemove }) {
+  const pic = isImage(a) && url
+  return (
+    <span className={`wm-file ${pic ? 'pic' : ''}`}>
+      <button type="button" className="wm-file-main" onClick={onOpen} title={onOpen ? `Open ${a.name}` : a.name} disabled={!onOpen}>
+        {pic ? <img src={url} alt="" loading="lazy" /> : <span className="wm-file-ic"><FileIcon a={a} /></span>}
+        <span className="wm-file-text"><b>{a.name}</b><small>{kindOf(a)} · {size(a.size || 0)}</small></span>
+        {onOpen && <ArrowDownloadRegular className="wm-file-dl" aria-hidden="true" />}
+      </button>
+      {onRemove && <button type="button" className="wm-file-x" onClick={onRemove} aria-label={`Remove ${a.name}`}><DismissRegular /></button>}
+    </span>
+  )
+}
+
+/** The compose window: a draft row that saves itself as you type. Files attach by button, drag and drop, or paste. */
 function Compose({ draft, me, onClose, onSent, toast }) {
   const [d, setD] = useState(draft)
   const [showCc, setShowCc] = useState(!!(draft.cc_emails?.length || draft.bcc_emails?.length))
@@ -104,10 +158,12 @@ function Compose({ draft, me, onClose, onSent, toast }) {
   const [saving, setSaving] = useState('')
   const [sending, setSending] = useState(false)
   const [uploading, setUploading] = useState(0)
+  const [drag, setDrag] = useState(false)
+  const [local, setLocal] = useState({}) // pictures just attached: shown from the device straight away
   const body = useRef(null)
   const dirty = useRef(false)
   const fileIn = useRef(null)
-  const saved = useRef(draft)
+  const signed = useSigned((d.attachments || []).filter((a) => isImage(a) && !local[a.path]).map((a) => a.path))
 
   useEffect(() => { if (body.current) body.current.innerHTML = draft.html || '' }, [draft.id]) // eslint-disable-line react-hooks/exhaustive-deps -- only when a different draft opens
 
@@ -120,9 +176,10 @@ function Compose({ draft, me, onClose, onSent, toast }) {
       id: row.id, thread_id: row.thread_id, folder: 'draft', status: 'draft', to_emails: row.to_emails, cc_emails: row.cc_emails, bcc_emails: row.bcc_emails,
       subject: row.subject, html: row.html, text: row.text, snippet: row.snippet, in_reply_to: row.in_reply_to || null, refs: row.refs || null,
       attachments: row.attachments, created_by: row.created_by || me.id, updated_at: row.updated_at, from_email: ADDRESS,
+      ...(row.send_mode ? { send_mode: row.send_mode } : {}),
     })
     setSaving(error ? 'Not saved' : 'Saved')
-    if (!error) { saved.current = row; dirty.current = false }
+    if (!error) dirty.current = false
     return !error
   }, [me.id])
 
@@ -141,40 +198,51 @@ function Compose({ draft, me, onClose, onSent, toast }) {
   }
 
   async function attach(files) {
-    const list = [...files]
-    setUploading((n) => n + list.length)
+    const list = [...(files || [])].filter((f) => f && f.size >= 0)
+    if (!list.length) return
+    let total = (d.attachments || []).reduce((n, a) => n + (a.size || 0), 0)
     for (const f of list) {
-      if (f.size > 20 * 1024 * 1024) { toast(`${f.name} is over 20 MB`); setUploading((n) => n - 1); continue }
-      const path = `drafts/${d.id}/${Date.now()}-${f.name.replace(/[^\w.\- ]+/g, '_')}`
+      if (f.size > MAX_FILE) { toast(`${f.name} is over 20 MB. Share a link to it instead.`); continue }
+      if (total + f.size > MAX_TOTAL) { toast('Attachments can add up to 25 MB per email'); break }
+      total += f.size
+      setUploading((n) => n + 1)
+      const name = f.name || `pasted-${Date.now()}.png`
+      const path = `drafts/${d.id}/${Date.now()}-${name.replace(/[^\w.\- ]+/g, '_')}`
       const { error } = await supabase.storage.from('mail').upload(path, f, { contentType: f.type || 'application/octet-stream' })
       setUploading((n) => n - 1)
-      if (error) { toast(`Couldn’t attach ${f.name}`); continue }
+      if (error) { toast(`Couldn’t attach ${name}`); continue }
+      if (/^image\//.test(f.type)) setLocal((l) => ({ ...l, [path]: URL.createObjectURL(f) }))
       // added one at a time from the latest list, so several files in one go all stay
       dirty.current = true
-      setD((x) => ({ ...x, attachments: [...(x.attachments || []), { name: f.name, size: f.size, type: f.type, path }] }))
+      setD((x) => ({ ...x, attachments: [...(x.attachments || []), { name, size: f.size, type: f.type, path }] }))
     }
   }
 
+  const recipients = [...new Set([...(d.to_emails || []), ...(d.cc_emails || []), ...(d.bcc_emails || [])])]
+  const separate = d.send_mode === 'separate'
+
   async function send() {
-    const all = [...d.to_emails, ...d.cc_emails, ...d.bcc_emails]
     if (!d.to_emails.length) { toast('Add at least one recipient'); return }
-    if (all.some((e) => !EMAIL.test(e))) { toast('One of the addresses isn’t valid'); return }
+    if (recipients.some((e) => !EMAIL.test(e))) { toast('One of the addresses isn’t valid'); return }
+    if (!separate && recipients.length > 50) { toast('Over 50 people: turn on “Send to each person separately”'); return }
     if (!d.subject.trim() && !window.confirm('Send without a subject?')) return
     if (uploading) { toast('Wait for the attachments to finish'); return }
+    if (separate && recipients.length > 1 && !window.confirm(`Send a separate copy to each of ${recipients.length} people?`)) return
     setSending(true)
     if (!(await save(d))) { setSending(false); toast('Couldn’t save the draft. Check your connection.'); return }
     const r = await sendEmail({ type: 'mail_send', id: d.id }).catch(() => null)
     const j = r ? await r.json().catch(() => ({})) : {}
     setSending(false)
     if (!r || !r.ok) { toast(j.error || 'Not sent. Try again.'); return }
-    toast('Message sent')
+    toast(separate ? `Sent to ${j.sent} ${j.sent === 1 ? 'person' : 'people'}${j.skipped ? ` (${j.skipped} unsubscribed, skipped)` : ''}` : 'Message sent')
     onSent()
   }
 
   async function discard() {
     if (!window.confirm('Discard this draft?')) return
     await supabase.from('mail_messages').delete().eq('id', d.id)
-    const paths = (d.attachments || []).map((a) => a.path).filter((p) => p.startsWith('drafts/'))
+    // only this draft's own uploads: a forward points at the original email's files, which must stay
+    const paths = (d.attachments || []).map((a) => a.path).filter((p) => p.startsWith(`drafts/${d.id}/`))
     if (paths.length) supabase.storage.from('mail').remove(paths)
     onClose(true)
   }
@@ -185,7 +253,10 @@ function Compose({ draft, me, onClose, onSent, toast }) {
   }
 
   return (
-    <div className={`wm-compose ${min ? 'min' : ''} ${big ? 'big' : ''}`} role="dialog" aria-label="New message">
+    <div className={`wm-compose ${min ? 'min' : ''} ${big ? 'big' : ''}`} role="dialog" aria-label="New message"
+      onDragOver={(e) => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); setDrag(true) } }}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDrag(false) }}
+      onDrop={(e) => { if (e.dataTransfer?.files?.length) { e.preventDefault(); setDrag(false); setMin(false); attach(e.dataTransfer.files) } }}>
       <header className="wm-compose-head" onClick={() => min && setMin(false)}>
         <button type="button" className="wm-phone-only" onClick={(e) => { e.stopPropagation(); close() }} aria-label="Save and close"><ArrowLeftRegular /></button>
         <b>{d.subject?.trim() || (d.in_reply_to ? 'Reply' : 'New message')}</b>
@@ -206,32 +277,39 @@ function Compose({ draft, me, onClose, onSent, toast }) {
             </div>
             {showCc && <Recipients label="Cc" value={d.cc_emails} onChange={(v) => change({ cc_emails: v })} />}
             {showCc && <Recipients label="Bcc" value={d.bcc_emails} onChange={(v) => change({ bcc_emails: v })} />}
+            {recipients.length > 1 && (
+              <label className="wm-sep">
+                <input type="checkbox" checked={separate} onChange={(e) => change({ send_mode: e.target.checked ? 'separate' : 'together' })} />
+                <span><b>Send to each person separately</b><small>{separate ? `${recipients.length} separate emails. No one sees the others; write {first_name} to greet each by name. Anyone who unsubscribed is skipped.` : 'Everyone gets one shared email and can see who else it went to.'}</small></span>
+              </label>
+            )}
             <input className="wm-subject" placeholder="Subject" value={d.subject} onChange={(e) => change({ subject: e.target.value })} aria-label="Subject" />
           </div>
           <div className="wm-body" ref={body} data-placeholder="Compose email" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Message"
-            onInput={() => { dirty.current = true; setD((x) => ({ ...x })) }} />
+            onInput={() => { dirty.current = true; setD((x) => ({ ...x })) }}
+            onPaste={(e) => { const files = [...(e.clipboardData?.files || [])]; if (files.length) { e.preventDefault(); attach(files) } }} />
           {(d.attachments?.length > 0 || uploading > 0) && (
-            <div className="wm-atts">
+            <div className="wm-files">
               {(d.attachments || []).map((a) => (
-                <span key={a.path} className="wm-att"><AttachRegular /> {a.name} <small>{size(a.size || 0)}</small>
-                  <button type="button" aria-label={`Remove ${a.name}`} onClick={() => change({ attachments: d.attachments.filter((x) => x.path !== a.path) })}><DismissRegular /></button></span>
+                <Attachment key={a.path} a={a} url={local[a.path] || signed[a.path]} onRemove={() => change({ attachments: d.attachments.filter((x) => x.path !== a.path) })} />
               ))}
-              {uploading > 0 && <span className="wm-att">Attaching…</span>}
+              {uploading > 0 && <span className="wm-file wm-file-busy"><span className="wm-file-text"><b>Attaching {uploading === 1 ? 'a file' : `${uploading} files`}…</b></span></span>}
             </div>
           )}
+          {drag && <div className="wm-drop">Drop files to attach</div>}
           <footer className="wm-compose-foot">
-            <button type="button" className="wm-send wm-hide-phone" onClick={send} disabled={sending}>{sending ? 'Sending…' : 'Send'}</button>
+            <button type="button" className="wm-send wm-hide-phone" onClick={send} disabled={sending}>{sending ? 'Sending…' : separate && recipients.length > 1 ? `Send ${recipients.length}` : 'Send'}</button>
             <div className="wm-tools" role="toolbar" aria-label="Formatting">
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => fmt('bold')} aria-label="Bold"><TextBoldRegular /></button>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => fmt('italic')} aria-label="Italic"><TextItalicRegular /></button>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => fmt('underline')} aria-label="Underline"><TextUnderlineRegular /></button>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => fmt('insertUnorderedList')} aria-label="Bulleted list"><TextBulletListLtrRegular /></button>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => fmt('insertOrderedList')} aria-label="Numbered list"><TextNumberListLtrRegular /></button>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={link} aria-label="Insert link"><LinkRegular /></button>
-              <button type="button" className="wm-hide-phone" onClick={() => fileIn.current?.click()} aria-label="Attach files"><AttachRegular /></button>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => fmt('bold')} aria-label="Bold" title="Bold"><TextBoldRegular /></button>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => fmt('italic')} aria-label="Italic" title="Italic"><TextItalicRegular /></button>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => fmt('underline')} aria-label="Underline" title="Underline"><TextUnderlineRegular /></button>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => fmt('insertUnorderedList')} aria-label="Bulleted list" title="Bulleted list"><TextBulletListLtrRegular /></button>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => fmt('insertOrderedList')} aria-label="Numbered list" title="Numbered list"><TextNumberListLtrRegular /></button>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={link} aria-label="Insert link" title="Insert link"><LinkRegular /></button>
+              <button type="button" className="wm-hide-phone" onClick={() => fileIn.current?.click()} aria-label="Attach files" title="Attach files (or drop them here)"><AttachRegular /></button>
               <input ref={fileIn} type="file" multiple hidden onChange={(e) => { attach(e.target.files); e.target.value = '' }} />
             </div>
-            <button type="button" className="wm-icon" onClick={discard} aria-label="Discard draft"><DeleteRegular /></button>
+            <button type="button" className="wm-icon" onClick={discard} aria-label="Discard draft" title="Discard draft"><DeleteRegular /></button>
           </footer>
         </>
       )}
@@ -248,15 +326,20 @@ function Body({ m, urls }) {
     for (const a of m.attachments || []) if (a.cid && urls[a.path]) src = src.split(`cid:${a.cid}`).join(urls[a.path])
     return `<!DOCTYPE html><html><head><meta charset="utf-8"><base target="_blank"><style>body{margin:0;font:15px/1.6 'Public Sans',Arial,sans-serif;color:#11161A;word-wrap:break-word}img{max-width:100%;height:auto}blockquote{margin:0 0 0 .6em;padding-left:.8em;color:#4b5563}</style></head><body>${src}</body></html>`
   }, [m, urls])
-  const fit = () => { try { setH(Math.min(4000, (frame.current?.contentDocument?.documentElement?.scrollHeight || 120) + 8)) } catch { /* cross-origin */ } }
-  return <iframe ref={frame} className="wm-frame" title={m.subject || 'Email'} sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcDoc={html} style={{ height: h }} onLoad={() => { fit(); setTimeout(fit, 600) }} />
+  const fit = () => { try { setH(Math.min(6000, (frame.current?.contentDocument?.documentElement?.scrollHeight || 120) + 8)) } catch { /* cross-origin */ } }
+  const onLoad = () => {
+    fit()
+    // pictures load after the text: grow with them
+    try { for (const im of frame.current?.contentDocument?.images || []) if (!im.complete) im.addEventListener('load', fit, { once: true }) } catch { /* cross-origin */ }
+    setTimeout(fit, 800)
+  }
+  return <iframe ref={frame} className="wm-frame" title={m.subject || 'Email'} sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcDoc={html} style={{ height: h }} onLoad={onLoad} />
 }
 
 /** A conversation: every message in the thread, the newest open. */
 function Thread({ threadId, folder, onBack, onReply, onChanged, toast }) {
   const [msgs, setMsgs] = useState(null)
   const [open, setOpen] = useState({})
-  const [urls, setUrls] = useState({})
   const load = useCallback(async () => {
     const { data } = await supabase.from('mail_messages').select('*').eq('thread_id', threadId).neq('folder', 'draft').order('created_at')
     const rows = (data || []).filter((m) => folder === 'trash' ? true : m.folder !== 'trash').sort((a, b) => new Date(whenOf(a)) - new Date(whenOf(b)))
@@ -264,14 +347,10 @@ function Thread({ threadId, folder, onBack, onReply, onChanged, toast }) {
     if (rows.length) setOpen({ [rows[rows.length - 1].id]: true, ...Object.fromEntries(rows.filter((m) => !m.is_read).map((m) => [m.id, true])) })
     const unread = rows.filter((m) => !m.is_read).map((m) => m.id)
     if (unread.length) { await supabase.from('mail_messages').update({ is_read: true }).in('id', unread); onChanged() }
-    // pictures inside the emails (cid:) need a short-lived link
-    const inline = rows.flatMap((m) => (m.attachments || []).filter((a) => a.cid))
-    if (inline.length) {
-      const { data: signed } = await supabase.storage.from('mail').createSignedUrls(inline.map((a) => a.path), 3600)
-      setUrls(Object.fromEntries((signed || []).filter((s) => s.signedUrl).map((s) => [s.path, s.signedUrl])))
-    }
   }, [threadId, folder, onChanged])
   useEffect(() => { load() }, [load]) // eslint-disable-line react-hooks/set-state-in-effect -- state is set after the request resolves
+  // pictures: inside the emails (cid:) and as attachments
+  const urls = useSigned((msgs || []).flatMap((m) => (m.attachments || []).filter((a) => a.cid || isImage(a)).map((a) => a.path)))
 
   const download = async (a) => {
     const { data } = await supabase.storage.from('mail').createSignedUrl(a.path, 300, { download: a.name })
@@ -282,13 +361,14 @@ function Thread({ threadId, folder, onBack, onReply, onChanged, toast }) {
   if (!msgs) return <div className="wm-empty">Loading…</div>
   if (!msgs.length) return <div className="wm-empty">This conversation is empty. <button type="button" className="wm-link" onClick={onBack}>Back</button></div>
   const last = msgs[msgs.length - 1]
+  const lastIn = [...msgs].reverse().find((m) => m.status === 'received')
   const inTrash = msgs.every((m) => m.folder === 'trash')
   const starred = msgs.some((m) => m.starred)
 
   return (
     <div className="wm-thread">
       <div className="wm-bar">
-        <button type="button" className="wm-icon wm-back" onClick={onBack} aria-label="Back"><ArrowLeftRegular /></button>
+        <button type="button" className="wm-icon wm-back" onClick={onBack} aria-label="Back" title="Back"><ArrowLeftRegular /></button>
         {inTrash ? (
           <>
             <button type="button" className="wm-icon" title="Move back" aria-label="Move back" onClick={async () => { for (const m of msgs) await supabase.from('mail_messages').update({ folder: m.status === 'received' ? 'inbox' : 'sent' }).eq('id', m.id); onChanged(); onBack() }}><ArrowUndoRegular /></button>
@@ -297,8 +377,8 @@ function Thread({ threadId, folder, onBack, onReply, onChanged, toast }) {
         ) : (
           <button type="button" className="wm-icon" title="Delete" aria-label="Delete" onClick={async () => { await update({ folder: 'trash' }); toast('Moved to Trash'); onBack() }}><DeleteRegular /></button>
         )}
-        <button type="button" className="wm-icon" title="Mark as unread" aria-label="Mark as unread" onClick={async () => { await update({ is_read: false }, [last.id]); onBack() }}><MailUnreadRegular /></button>
-        <button type="button" className={`wm-icon ${starred ? 'star' : ''}`} title={starred ? 'Unstar' : 'Star'} aria-label={starred ? 'Unstar' : 'Star'} onClick={async () => { await update({ starred: !starred }, [last.id]); load() }}>{starred ? <StarFilled /> : <StarRegular />}</button>
+        {lastIn && <button type="button" className="wm-icon" title="Mark as unread" aria-label="Mark as unread" onClick={async () => { await update({ is_read: false }, [lastIn.id]); onBack() }}><MailUnreadRegular /></button>}
+        <button type="button" className={`wm-icon ${starred ? 'star' : ''}`} title={starred ? 'Unstar' : 'Star'} aria-label={starred ? 'Unstar' : 'Star'} onClick={async () => { await update({ starred: !starred }, starred ? msgs.map((m) => m.id) : [last.id]); load() }}>{starred ? <StarFilled /> : <StarRegular />}</button>
       </div>
       <h2 className="wm-thread-subject">{baseSubject(last.subject) || '(no subject)'}</h2>
       {msgs.map((m) => (
@@ -308,15 +388,20 @@ function Thread({ threadId, folder, onBack, onReply, onChanged, toast }) {
             <span className="wm-msg-who">
               <b>{m.status === 'received' ? (m.from_name || m.from_email) : (m.from_name || 'Wanda')}</b>
               {m.status === 'received' && m.from_name && <small className="wm-msg-addr">&lt;{m.from_email}&gt;</small>}
-              {open[m.id] ? <small className="wm-msg-to">to {(m.to_emails || []).join(', ')}{m.cc_emails?.length ? `, cc ${m.cc_emails.join(', ')}` : ''}</small> : <small className="wm-msg-snip">{m.snippet}</small>}
+              {open[m.id]
+                ? <small className="wm-msg-to">to {m.sent_count > 1 ? `${m.sent_count} people, each separately` : (m.to_emails || []).join(', ')}{m.cc_emails?.length ? `, cc ${m.cc_emails.join(', ')}` : ''}</small>
+                : <small className="wm-msg-snip">{m.snippet}</small>}
             </span>
             <time>{longDate(whenOf(m))}</time>
           </header>
           {open[m.id] && (
             <>
+              {m.error && m.status === 'sent' && <p className="wm-note">{m.error}</p>}
               <Body m={m} urls={urls} />
               {(m.attachments || []).filter((a) => !a.inline).length > 0 && (
-                <div className="wm-atts">{m.attachments.filter((a) => !a.inline).map((a) => <button type="button" key={a.path} className="wm-att" onClick={() => download(a)}><AttachRegular /> {a.name} <small>{size(a.size || 0)}</small></button>)}</div>
+                <div className="wm-files wm-files-read">
+                  {m.attachments.filter((a) => !a.inline).map((a) => <Attachment key={a.path} a={a} url={urls[a.path]} onOpen={() => download(a)} />)}
+                </div>
               )}
             </>
           )}
@@ -324,9 +409,128 @@ function Thread({ threadId, folder, onBack, onReply, onChanged, toast }) {
       ))}
       <div className="wm-replies">
         <button type="button" className="wm-pill" onClick={() => onReply(last, 'reply')}><ArrowReplyRegular /> Reply</button>
-        {[...(last.to_emails || []), ...(last.cc_emails || [])].filter((e) => e !== ADDRESS).length + (last.status === 'received' ? 1 : 0) > 1 && <button type="button" className="wm-pill" onClick={() => onReply(last, 'all')}><ArrowReplyAllRegular /> Reply all</button>}
+        {[...(last.to_emails || []), ...(last.cc_emails || [])].filter((e) => e !== ADDRESS).length + (last.status === 'received' ? 1 : 0) > 1 && !(last.sent_count > 1) && <button type="button" className="wm-pill" onClick={() => onReply(last, 'all')}><ArrowReplyAllRegular /> Reply all</button>}
         <button type="button" className="wm-pill" onClick={() => onReply(last, 'forward')}><ArrowForwardRegular /> Forward</button>
       </div>
+    </div>
+  )
+}
+
+/** The email list: registered members to write to, filtered, searched, picked one by one or all at once. */
+function Audience({ onWrite, toast }) {
+  const [segment, setSegment] = useState('all')
+  const [q, setQ] = useState('')
+  const [data, setData] = useState(null)
+  const [problem, setProblem] = useState(null)
+  const [picked, setPicked] = useState(() => new Set())
+  const [more, setMore] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  const fetchPage = useCallback(async (offset, limit = 100) => {
+    const { data: out, error } = await supabase.rpc('mail_audience', { p_segment: segment, p_q: q.trim() || null, p_limit: limit, p_offset: offset })
+    if (error) throw error
+    return out || { total: 0, reachable: 0, rows: [] }
+  }, [segment, q])
+  useEffect(() => {
+    let live = true
+    const t = setTimeout(() => {
+      fetchPage(0).then((out) => { if (live) { setData(out); setProblem(null) } }).catch((e) => {
+        if (live) { setProblem(/mail_audience|schema cache|does not exist|PGRST202/i.test(`${e.code} ${e.message}`) ? 'Run supabase/update-2026-12-04-mail-lists.sql in Supabase to turn on the email list.' : e.message); setData({ total: 0, reachable: 0, rows: [] }) }
+      })
+    }, q ? 250 : 0)
+    return () => { live = false; clearTimeout(t) }
+  }, [fetchPage, q])
+
+  const loadMore = async () => {
+    setMore(true)
+    try { const out = await fetchPage(data.rows.length); setData((d) => ({ ...d, rows: [...d.rows, ...out.rows] })) } catch (e) { toast(e.message) }
+    setMore(false)
+  }
+  /** Everyone matching the filter who can be emailed (up to 5,000), for Select all, Copy and Download. */
+  const everyone = async () => (await fetchPage(0, 5000)).rows
+  const toggle = (email) => setPicked((s) => { const n = new Set(s); if (n.has(email)) n.delete(email); else n.add(email); return n })
+  const reachableRows = (data?.rows || []).filter((r) => !r.opted_out)
+  const allShownPicked = reachableRows.length > 0 && reachableRows.every((r) => picked.has(r.email))
+
+  const selectAll = async () => {
+    setBusy(true)
+    try { const rows = await everyone(); setPicked(new Set(rows.filter((r) => !r.opted_out).map((r) => r.email))) } catch (e) { toast(e.message) }
+    setBusy(false)
+  }
+  const chosen = async () => (picked.size ? [...picked] : (await everyone()).filter((r) => !r.opted_out).map((r) => r.email))
+  const copy = async () => {
+    setBusy(true)
+    try { const list = await chosen(); await navigator.clipboard.writeText(list.join(', ')); toast(`Copied ${list.length} ${list.length === 1 ? 'email' : 'emails'}`) } catch { toast('Couldn’t copy. Try Download instead.') }
+    setBusy(false)
+  }
+  const download = async () => {
+    setBusy(true)
+    try {
+      const rows = (await everyone()).filter((r) => !r.opted_out && (!picked.size || picked.has(r.email)))
+      const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
+      const csv = ['full_name,username,email,user_type,joined', ...rows.map((r) => [r.full_name || '', r.username || '', r.email, userType(r), String(r.joined || '').slice(0, 10)].map(cell).join(','))].join('\n')
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
+      a.download = `wanda-email-list-${segment}-${new Date().toISOString().slice(0, 10)}.csv`
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+    } catch (e) { toast(e.message) }
+    setBusy(false)
+  }
+  const write = async () => {
+    setBusy(true)
+    try {
+      const list = await chosen()
+      if (!list.length) { toast('No one to write to'); setBusy(false); return }
+      if (list.length > 500) { toast(`That’s ${list.length} people. Send to up to 500 at a time: narrow the list or pick people.`); setBusy(false); return }
+      onWrite(list)
+    } catch (e) { toast(e.message) }
+    setBusy(false)
+  }
+
+  const count = picked.size
+  return (
+    <div className="wm-aud">
+      <div className="wm-aud-head">
+        <div className="wm-segs" role="tablist" aria-label="Who">
+          {SEGMENTS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={segment === id} className={`wm-seg ${segment === id ? 'on' : ''}`} onClick={() => { setSegment(id); setPicked(new Set()); setData(null) }}>{label}</button>)}
+        </div>
+        <label className="wm-aud-search"><SearchRegular /><input type="search" placeholder="Search names, usernames and emails" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the email list" /></label>
+      </div>
+      {problem ? <div className="wm-empty">{problem}</div> : !data ? <div className="wm-empty">Loading…</div> : (
+        <>
+          <div className="wm-aud-bar">
+            <span className="wm-aud-count">
+              {count ? <><b>{count.toLocaleString()}</b> selected</> : <><b>{data.total.toLocaleString()}</b> {data.total === 1 ? 'member' : 'members'}{data.total !== data.reachable ? ` · ${(data.total - data.reachable).toLocaleString()} unsubscribed` : ''}</>}
+            </span>
+            <span className="wm-aud-actions">
+              {count ? <button type="button" className="wm-pill" onClick={() => setPicked(new Set())}>Clear</button> : data.reachable > 0 && <button type="button" className="wm-pill" onClick={selectAll} disabled={busy}>Select all {data.reachable.toLocaleString()}</button>}
+              <button type="button" className="wm-icon" onClick={copy} disabled={busy || !data.reachable} title={count ? 'Copy the selected emails' : 'Copy every email in this list'} aria-label="Copy emails"><CopyRegular /></button>
+              <button type="button" className="wm-icon" onClick={download} disabled={busy || !data.reachable} title={count ? 'Download the selected people (CSV)' : 'Download this list (CSV)'} aria-label="Download the list"><ArrowDownloadRegular /></button>
+              <button type="button" className="wm-send" onClick={write} disabled={busy || !data.reachable}><ComposeRegular /> {count ? `Email ${count.toLocaleString()}` : 'Email all'}</button>
+            </span>
+          </div>
+          {!data.rows.length ? <div className="wm-empty">{q ? 'No one matches your search.' : 'No members here yet.'}</div> : (
+            <ul className="wm-list wm-aud-list">
+              <li className="wm-aud-row wm-aud-all">
+                <label className="wm-check"><input type="checkbox" checked={allShownPicked} onChange={() => setPicked((s) => { const n = new Set(s); reachableRows.forEach((r) => (allShownPicked ? n.delete(r.email) : n.add(r.email))); return n })} aria-label="Select everyone shown" /></label>
+                <span>Select everyone shown</span>
+              </li>
+              {data.rows.map((r) => (
+                <li key={r.id} className={`wm-aud-row ${r.opted_out ? 'off' : ''} ${picked.has(r.email) ? 'on' : ''}`} onClick={() => !r.opted_out && toggle(r.email)}>
+                  <label className="wm-check" onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={picked.has(r.email)} disabled={r.opted_out} onChange={() => toggle(r.email)} aria-label={`Select ${r.name}`} /></label>
+                  <span className="wm-row-avatar wm-aud-avatar" style={{ background: tone(r.email) }} aria-hidden="true">{picked.has(r.email) ? <CheckmarkRegular /> : initial(r.name)}</span>
+                  <span className="wm-aud-who"><b>{r.full_name || r.username || r.name}</b><small>{r.username ? `@${r.username} · ` : ''}{r.email}</small></span>
+                  <span className="wm-aud-tags">
+                    <i className={userType(r) === 'Member' ? 'plain' : ''}>{userType(r)}</i>{r.opted_out && <i className="off">Unsubscribed</i>}
+                  </span>
+                  <time title={r.joined ? new Date(r.joined).toLocaleString('en-GB') : ''}>{joinedOn(r.joined)}</time>
+                </li>
+              ))}
+            </ul>
+          )}
+          {data.rows.length < data.total && <div className="wm-more"><button type="button" className="wm-pill" onClick={loadMore} disabled={more}>{more ? 'Loading…' : `Show more (${(data.total - data.rows.length).toLocaleString()} left)`}</button></div>}
+        </>
+      )}
     </div>
   )
 }
@@ -366,9 +570,12 @@ export default function Mail({ profile, session }) {
   const [sig, setSig] = useState(false)
   const [note, setNote] = useState(null)
   const [rail, setRail] = useState(false)
-  const toast = useCallback((msg) => { setNote(msg); setTimeout(() => setNote((n) => (n === msg ? null : n)), 3200) }, [])
+  const [sel, setSel] = useState(() => new Set()) // conversations ticked in the list (thread ids; draft ids in Drafts)
+  const toast = useCallback((msg) => { setNote(msg); setTimeout(() => setNote((n) => (n === msg ? null : n)), 3600) }, [])
+  const isList = folder === 'list'
 
   const load = useCallback(async () => {
+    if (folder === 'list') return
     let query = supabase.from('mail_messages').select(COLS)
     query = folder === 'starred' ? query.eq('starred', true).neq('folder', 'trash') : query.eq('folder', folder)
     const term = q.trim().replace(/[%,()]/g, ' ')
@@ -391,10 +598,11 @@ export default function Mail({ profile, session }) {
   const refresh = useCallback(() => { load(); loadCounts() }, [load, loadCounts])
 
   useEffect(() => { const t = setTimeout(load, q ? 250 : 0); return () => clearTimeout(t) }, [load, q])
-  useEffect(() => { loadCounts(); const t = setInterval(() => { loadCounts(); if (!thread) load() }, 30000); return () => clearInterval(t) }, [loadCounts, load, thread]) // eslint-disable-line react-hooks/set-state-in-effect -- new mail every 30 seconds; state is set when each request resolves
+  useEffect(() => { loadCounts(); const t = setInterval(() => { loadCounts(); if (!thread && !sel.size) load() }, 30000); return () => clearInterval(t) }, [loadCounts, load, thread, sel.size]) // eslint-disable-line react-hooks/set-state-in-effect -- new mail every 30 seconds; state is set when each request resolves
 
   const newDraft = (patch = {}) => ({ id: crypto.randomUUID(), thread_id: crypto.randomUUID(), to_emails: [], cc_emails: [], bcc_emails: [], subject: '', html: '', attachments: [], created_by: me.id, ...patch })
   const openCompose = (draft) => setCompose((c) => (c && c.id === draft.id ? c : draft))
+  const goFolder = (id) => { setFolder(id); setThread(null); setRail(false); setSel(new Set()); setRows(null) }
 
   const reply = (m, kind) => {
     const name = m.status === 'received' ? (m.from_name || m.from_email) : 'Wanda'
@@ -420,19 +628,49 @@ export default function Mail({ profile, session }) {
     setThread(m.thread_id)
   }
   const star = async (e, m) => { e.stopPropagation(); await supabase.from('mail_messages').update({ starred: !m.starred }).eq('id', m.id); load() }
+  const keyOf = (m) => (folder === 'draft' ? m.id : m.thread_id)
+  const tick = (e, m) => { e.stopPropagation(); setSel((s) => { const n = new Set(s); const k = keyOf(m); if (n.has(k)) n.delete(k); else n.add(k); return n }) }
+
+  /** Bulk actions on the ticked conversations. */
+  const bulk = async (action) => {
+    const keys = [...sel]
+    if (!keys.length) return
+    let r
+    if (folder === 'draft') {
+      if (action !== 'delete' || !window.confirm(`Discard ${keys.length} ${keys.length === 1 ? 'draft' : 'drafts'}?`)) return
+      r = await supabase.from('mail_messages').delete().in('id', keys)
+    } else if (action === 'trash') r = await supabase.from('mail_messages').update({ folder: 'trash' }).in('thread_id', keys).neq('folder', 'draft')
+    else if (action === 'restore') {
+      await supabase.from('mail_messages').update({ folder: 'inbox' }).in('thread_id', keys).eq('folder', 'trash').eq('status', 'received')
+      r = await supabase.from('mail_messages').update({ folder: 'sent' }).in('thread_id', keys).eq('folder', 'trash').neq('status', 'received')
+    } else if (action === 'delete') {
+      if (!window.confirm(`Delete ${keys.length} ${keys.length === 1 ? 'conversation' : 'conversations'} forever?`)) return
+      r = await supabase.from('mail_messages').delete().in('thread_id', keys).eq('folder', 'trash')
+    } else if (action === 'read' || action === 'unread') r = await supabase.from('mail_messages').update({ is_read: action === 'read' }).in('thread_id', keys).eq('folder', 'inbox')
+    else if (action === 'star') r = await supabase.from('mail_messages').update({ starred: true }).in('id', (rows || []).filter((m) => keys.includes(m.thread_id)).map((m) => m.id))
+    if (r?.error) { toast('That didn’t work. Try again.'); return }
+    toast({ trash: 'Moved to Trash', restore: 'Moved back', delete: 'Deleted', read: 'Marked as read', unread: 'Marked as unread', star: 'Starred' }[action])
+    setSel(new Set()); refresh()
+  }
+
+  const writeTo = (emails) => {
+    openCompose(newDraft({ to_emails: emails, send_mode: emails.length > 1 ? 'separate' : 'together', html: emails.length > 1 ? 'Hi {first_name},<br><br>' : '' }))
+  }
 
   if (!MAIL_ROLES.includes(String(profile?.role || '').toLowerCase())) return <div className="wm-empty">Mail is for admins and business developers.</div>
 
+  const allTicked = !!rows?.length && rows.every((m) => sel.has(keyOf(m)))
   return (
     <div className="wm">
       <aside className={`wm-rail ${rail ? 'open' : ''}`}>
         <button type="button" className="wm-compose-btn" onClick={() => { openCompose(newDraft()); setRail(false) }}><ComposeRegular /> Compose</button>
         <nav>
           {FOLDERS.map((f) => (
-            <button type="button" key={f.id} className={`wm-folder ${folder === f.id ? 'on' : ''}`} onClick={() => { setFolder(f.id); setThread(null); setRail(false) }}>
+            <button type="button" key={f.id} className={`wm-folder ${folder === f.id ? 'on' : ''}`} onClick={() => goFolder(f.id)}>
               {f.icon}<span>{f.label}</span>{f.id === 'inbox' && counts.inbox > 0 && <b>{counts.inbox}</b>}{f.id === 'draft' && counts.draft > 0 && <small>{counts.draft}</small>}
             </button>
           ))}
+          <button type="button" className={`wm-folder wm-folder-list ${isList ? 'on' : ''}`} onClick={() => goFolder('list')}><PeopleRegular /><span>Email list</span></button>
         </nav>
         <button type="button" className="wm-folder wm-sig" onClick={() => setSig(true)}><SettingsRegular /><span>Name and signature</span></button>
         <p className="wm-addr">{ADDRESS}</p>
@@ -443,35 +681,71 @@ export default function Mail({ profile, session }) {
         <div className="wm-top">
           <div className="wm-search">
             <button type="button" className="wm-icon wm-railbtn" onClick={() => setRail(true)} aria-label="Folders"><LineHorizontal3Regular /></button>
-            <SearchRegular className="wm-search-ic" />
-            <input type="search" placeholder="Search mail" value={q} onChange={(e) => { setQ(e.target.value); setThread(null) }} aria-label="Search mail" />
-            <button type="button" className="wm-icon" onClick={refresh} aria-label="Refresh"><ArrowClockwiseRegular /></button>
+            {isList ? <b className="wm-top-title">Email list</b> : (
+              <>
+                <SearchRegular className="wm-search-ic" />
+                <input type="search" placeholder="Search mail" value={q} onChange={(e) => { setQ(e.target.value); setThread(null) }} aria-label="Search mail" />
+                <button type="button" className="wm-icon" onClick={refresh} aria-label="Refresh" title="Refresh"><ArrowClockwiseRegular /></button>
+              </>
+            )}
           </div>
         </div>
-        {!thread && <p className="wm-folder-name">{FOLDERS.find((f) => f.id === folder)?.label}</p>}
 
-        {thread ? (
-          <Thread threadId={thread} folder={folder} onBack={() => { setThread(null); refresh() }} onReply={reply} onChanged={loadCounts} toast={toast} />
-        ) : problem ? <div className="wm-empty">{problem}</div>
-          : !rows ? <div className="wm-empty">Loading…</div>
-            : !rows.length ? <div className="wm-empty">{q ? 'No messages match your search.' : { inbox: 'Your inbox is empty.', starred: 'No starred messages. Star the ones you want to find again.', sent: 'No sent messages yet.', draft: 'No drafts.', trash: 'Trash is empty.' }[folder]}</div>
-              : (
-                <ul className="wm-list">
-                  {rows.map((m) => (
-                    <li key={m.id} className={`wm-row ${!m.is_read && m.folder === 'inbox' ? 'unread' : ''}`} onClick={() => openRow(m)}>
-                      <span className="wm-row-avatar" style={{ background: tone(m.status === 'received' ? m.from_email : (m.to_emails || [])[0]) }} aria-hidden="true">{initial(m.status === 'received' ? (m.from_name || m.from_email) : (m.to_emails || [])[0])}</span>
-                      <button type="button" className={`wm-star ${m.starred ? 'on' : ''}`} onClick={(e) => star(e, m)} aria-label={m.starred ? 'Unstar' : 'Star'}>{m.starred ? <StarFilled /> : <StarRegular />}</button>
-                      <span className="wm-row-who">{m.folder === 'draft' ? <em>Draft</em> : null}{m.folder === 'draft' ? ` ${(m.to_emails || []).join(', ')}` : who(m)}</span>
-                      <span className="wm-row-text"><b>{m.subject || '(no subject)'}{m.status === 'failed' && <i className="wm-failed"> · Not sent</i>}</b><span className="wm-row-snip"><span className="wm-dash"> – </span>{m.snippet}</span></span>
-                      {(m.attachments || []).some((a) => !a.inline) && <AttachRegular className="wm-row-att" aria-label="Has attachments" />}
-                      <time>{shortDate(whenOf(m))}</time>
-                    </li>
-                  ))}
-                </ul>
-              )}
+        {isList ? <Audience toast={toast} onWrite={writeTo} /> : (
+          <>
+            {!thread && (sel.size > 0 ? (
+              <div className="wm-selbar">
+                <label className="wm-check"><input type="checkbox" checked={allTicked} onChange={() => setSel(allTicked ? new Set() : new Set((rows || []).map(keyOf)))} aria-label="Select all" /></label>
+                <b>{sel.size} selected</b>
+                <span className="wm-selbar-actions">
+                  {folder === 'trash' ? (
+                    <>
+                      <button type="button" className="wm-icon" onClick={() => bulk('restore')} title="Move back" aria-label="Move back"><ArrowUndoRegular /></button>
+                      <button type="button" className="wm-icon" onClick={() => bulk('delete')} title="Delete forever" aria-label="Delete forever"><DeleteRegular /></button>
+                    </>
+                  ) : folder === 'draft' ? (
+                    <button type="button" className="wm-icon" onClick={() => bulk('delete')} title="Discard drafts" aria-label="Discard drafts"><DeleteRegular /></button>
+                  ) : (
+                    <>
+                      <button type="button" className="wm-icon" onClick={() => bulk('trash')} title="Delete" aria-label="Delete"><DeleteRegular /></button>
+                      {folder !== 'sent' && <button type="button" className="wm-icon" onClick={() => bulk('read')} title="Mark as read" aria-label="Mark as read"><MailReadRegular /></button>}
+                      {folder !== 'sent' && <button type="button" className="wm-icon" onClick={() => bulk('unread')} title="Mark as unread" aria-label="Mark as unread"><MailUnreadRegular /></button>}
+                      <button type="button" className="wm-icon" onClick={() => bulk('star')} title="Star" aria-label="Star"><StarRegular /></button>
+                    </>
+                  )}
+                  <button type="button" className="wm-icon" onClick={() => setSel(new Set())} title="Clear selection" aria-label="Clear selection"><DismissRegular /></button>
+                </span>
+              </div>
+            ) : <p className="wm-folder-name">{FOLDERS.find((f) => f.id === folder)?.label}</p>)}
+
+            {thread ? (
+              <Thread threadId={thread} folder={folder} onBack={() => { setThread(null); refresh() }} onReply={reply} onChanged={loadCounts} toast={toast} />
+            ) : problem ? <div className="wm-empty">{problem}</div>
+              : !rows ? <div className="wm-empty">Loading…</div>
+                : !rows.length ? <div className="wm-empty">{q ? 'No messages match your search.' : { inbox: 'Your inbox is empty.', starred: 'No starred messages. Star the ones you want to find again.', sent: 'No sent messages yet.', draft: 'No drafts.', trash: 'Trash is empty.' }[folder]}</div>
+                  : (
+                    <ul className="wm-list">
+                      {rows.map((m) => {
+                        const on = sel.has(keyOf(m))
+                        return (
+                          <li key={m.id} className={`wm-row ${!m.is_read && m.folder === 'inbox' ? 'unread' : ''} ${on ? 'picked' : ''}`} onClick={() => (sel.size ? tick({ stopPropagation() {} }, m) : openRow(m))}>
+                            <label className="wm-check wm-row-check" onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={on} onChange={(e) => tick(e, m)} aria-label="Select" /></label>
+                            <button type="button" className="wm-row-avatar" style={{ background: on ? '#11161A' : tone(m.status === 'received' ? m.from_email : (m.to_emails || [])[0]) }} onClick={(e) => tick(e, m)} aria-label={on ? 'Unselect' : 'Select'}>{on ? <CheckmarkRegular /> : initial(m.status === 'received' ? (m.from_name || m.from_email) : (m.to_emails || [])[0])}</button>
+                            <button type="button" className={`wm-star ${m.starred ? 'on' : ''}`} onClick={(e) => star(e, m)} aria-label={m.starred ? 'Unstar' : 'Star'}>{m.starred ? <StarFilled /> : <StarRegular />}</button>
+                            <span className="wm-row-who">{m.folder === 'draft' ? <em>Draft</em> : null}{m.folder === 'draft' ? ` ${(m.to_emails || []).slice(0, 3).join(', ')}${(m.to_emails || []).length > 3 ? ` +${m.to_emails.length - 3}` : ''}` : m.sent_count > 1 ? `To: ${m.sent_count} people` : who(m)}</span>
+                            <span className="wm-row-text"><b>{m.subject || '(no subject)'}{m.status === 'failed' && <i className="wm-failed"> · Not sent</i>}</b><span className="wm-row-snip"><span className="wm-dash"> – </span>{m.snippet}</span></span>
+                            {(m.attachments || []).some((a) => !a.inline) && <AttachRegular className="wm-row-att" aria-label="Has attachments" />}
+                            <time>{shortDate(whenOf(m))}</time>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+          </>
+        )}
       </section>
 
-      {!compose && !thread && <button type="button" className="wm-fab" onClick={() => openCompose(newDraft())}><ComposeRegular /> Compose</button>}
+      {!compose && !thread && !isList && !sel.size && <button type="button" className="wm-fab" onClick={() => openCompose(newDraft())}><ComposeRegular /> Compose</button>}
       {compose && <Compose key={compose.id} draft={compose} me={me} toast={toast} onClose={() => { setCompose(null); refresh() }} onSent={() => { setCompose(null); refresh() }} />}
       {sig && <Signature me={me} onClose={() => setSig(false)} toast={toast} />}
       {rail && <div className="wm-scrim" onClick={() => setRail(false)} />}
