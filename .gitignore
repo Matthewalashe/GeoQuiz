@@ -44,3 +44,7 @@ scripts/ig-jobs.json
 scripts/ig-out.json
 scripts/ig-img/
 scripts/.claude/
+
+# working files for ads and social posts (kept locally, not in git)
+public/ads/wanda-december/
+public/ads/wanda-inspo/
