@@ -1,5 +1,7 @@
 /* Mail (CMS); every class starts wm- (ml- belongs to the mascot loader): a Gmail-style layout in the CMS's light palette; gold only on Compose and Send */
 .wm { --wm-ink: #11161A; --wm-muted: #5f6872; --wm-line: rgba(15, 20, 25, 0.08); --wm-soft: #F2F4F7; --wm-hover: #EEF1F4;
+  /* Wanda draws under the phone's status bar (viewport-fit=cover): full-screen parts keep clear of it and the home bar */
+  --wm-sat: env(safe-area-inset-top, 0px); --wm-sab: env(safe-area-inset-bottom, 0px);
   position: relative; display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 16px; min-height: calc(100vh - 140px); color: var(--wm-ink); font-family: 'Public Sans', system-ui, sans-serif; }
 
 /* folders */
@@ -91,7 +93,7 @@
 .wm-rcpt { position: relative; display: flex; align-items: flex-start; gap: 8px; min-height: 40px; border-bottom: 1px solid var(--wm-line); }
 .wm-rcpt-label { flex: none; padding-top: 11px; color: var(--wm-muted); font-size: 0.88rem; }
 .wm-chips { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 5px 0; min-width: 0; }
-.wm-chips input { flex: 1; min-width: 140px; height: 28px; border: 0; outline: none; font: 0.92rem 'Public Sans', sans-serif; color: var(--wm-ink); background: none; }
+.wm-chips input { flex: 1; min-width: 72px; height: 28px; border: 0; outline: none; font: 0.92rem 'Public Sans', sans-serif; color: var(--wm-ink); background: none; }
 .wm-chip { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 4px 0 10px; border-radius: 13px; background: var(--wm-soft); font-size: 0.85rem; }
 .wm-chip.bad { background: #fde8e8; color: #b91c1c; }
 .wm-chip button { display: grid; place-items: center; width: 20px; height: 20px; border: 0; border-radius: 50%; background: none; color: var(--wm-muted); cursor: pointer; font-size: 12px; }
@@ -213,6 +215,28 @@ button.wm-row-avatar { border: 0; padding: 0; font: inherit; cursor: pointer; }
 .wm-aud-row time { flex: none; width: 104px; text-align: right; color: var(--wm-muted); font-size: 0.78rem; }
 .wm-more { display: flex; justify-content: center; padding: 16px; }
 
+/* Wanda's own dialogs (not the browser's): confirm, and a link */
+.wm-ask { position: fixed; inset: 0; z-index: 10085; display: grid; place-items: center; padding: calc(16px + var(--wm-sat)) 16px calc(16px + var(--wm-sab)); background: rgba(15, 20, 25, 0.42); }
+.wm-ask-card { width: min(420px, 100%); display: grid; gap: 14px; padding: 22px 22px 18px; border-radius: 18px; background: #fff; box-shadow: 0 18px 48px rgba(15, 20, 25, 0.28); }
+.wm-ask-card h3 { margin: 0; font-size: 1.05rem; font-weight: 700; line-height: 1.35; }
+.wm-ask-card p { margin: -6px 0 0; color: var(--wm-muted); font-size: 0.9rem; line-height: 1.5; }
+.wm-ask-card input { height: 44px; padding: 0 12px; border: 1px solid #d5dae0; border-radius: 10px; font: 16px 'Public Sans', sans-serif; color: var(--wm-ink); outline: none; }
+.wm-ask-card input:focus { border-color: #11161A; }
+.wm-ask-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
+.wm-ask-foot .wm-send.danger { background: #b91c1c; color: #fff; }
+
+/* the toast can carry an action (Undo) */
+.wm-toast { display: flex; align-items: center; gap: 16px; }
+.wm-toast button { margin: -6px -8px -6px auto; padding: 6px 10px; border: 0; border-radius: 8px; background: none; color: #F5C518; font: 700 0.88rem 'Public Sans', sans-serif; cursor: pointer; }
+.wm-toast button:hover { background: rgba(255, 255, 255, 0.08); }
+
+/* loading: grey rows where the mail will be */
+.wm-skel { display: flex; align-items: center; gap: 14px; height: 44px; padding: 0 16px; border-bottom: 1px solid var(--wm-line); }
+.wm-skel i { display: block; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #eef0f3 0%, #f6f7f9 50%, #eef0f3 100%); background-size: 200% 100%; animation: wm-shine 1.2s linear infinite; }
+.wm-skel i:nth-child(1) { width: 18%; } .wm-skel i:nth-child(2) { flex: 1; } .wm-skel i:nth-child(3) { width: 48px; }
+@keyframes wm-shine { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .wm-skel i { animation: none; } }
+
 /* phones and small tablets: folders slide in; compose fills the screen */
 @media (max-width: 900px) {
   .wm { grid-template-columns: 1fr; min-height: calc(100vh - 120px); }
@@ -254,7 +278,7 @@ button.wm-row-avatar { border: 0; padding: 0; font: inherit; cursor: pointer; }
   .wm-star { grid-area: star; justify-self: end; width: 36px; height: 36px; margin-right: -6px; font-size: 20px; }
   .wm-row.unread .wm-row-who, .wm-row.unread .wm-row-text b { color: var(--wm-ink); font-weight: 700; }
   .wm-row.unread time { color: var(--wm-ink); }
-  .wm-fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 130; display: inline-flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px 0 18px;
+  .wm-fab { position: fixed; right: 16px; bottom: calc(16px + var(--wm-sab)); z-index: 130; display: inline-flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px 0 18px;
     border: 0; border-radius: 16px; background: #F5C518; color: #11161A; font: 600 0.95rem 'Public Sans', sans-serif; box-shadow: 0 4px 14px rgba(15, 20, 25, 0.22); }
   .wm-fab svg { font-size: 22px; }
   .wm-empty { padding-top: 64px; }
@@ -279,7 +303,7 @@ button.wm-row-avatar { border: 0; padding: 0; font: inherit; cursor: pointer; }
   .wm-compose-head .wm-head-send { background: #F5C518; width: 42px; height: 42px; margin-left: 4px; font-size: 20px; }
   .wm-compose-saved { display: none; }
   .wm-phone-only { display: grid !important; place-items: center; }
-  .wm-compose-foot { gap: 2px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--wm-line); }
+  .wm-compose-foot { gap: 2px; padding: 6px 8px calc(6px + var(--wm-sab)); border-top: 1px solid var(--wm-line); }
   .wm-tools { flex-wrap: nowrap; overflow-x: auto; margin-left: 0; }
   .wm-tools button { flex: none; width: 42px; height: 42px; }
   .wm-body { font-size: 16px; }
@@ -306,8 +330,25 @@ button.wm-row-avatar { border: 0; padding: 0; font: inherit; cursor: pointer; }
   .wm-aud-row time { display: none; }
   .wm-aud-tags { max-width: 40%; }
 
-  /* business developers only have Mail: no CMS bar above it on phones */
+  /* keep clear of the status bar and the home bar */
+  .wm-rail { padding-top: calc(16px + var(--wm-sat)); padding-bottom: calc(16px + var(--wm-sab)); overflow-y: auto; }
+  .wm-compose, .wm-compose.big { height: var(--wm-vvh, 100dvh); }
+  .wm-compose-head { height: calc(56px + var(--wm-sat)); padding-top: var(--wm-sat); flex: none; }
+  .wm-compose-foot { flex: none; }
+  .wm-compose.min .wm-compose-head { height: 56px; padding-top: 0; }
+  .wm-modal { padding: calc(16px + var(--wm-sat)) 16px calc(16px + var(--wm-sab)); align-items: end; }
+  .wm-modal-card { border-radius: 20px; }
+  .wm-list, .wm-aud-list { padding-bottom: calc(96px + var(--wm-sab)); }
+  .wm-selbar { position: static; }
+  .wm-toast { bottom: calc(88px + var(--wm-sab)); }
+  .wm-toast.low { bottom: calc(16px + var(--wm-sab)); }
+  .wm-skel { height: 76px; padding: 0 16px; }
+  .wm-skel::before { content: ''; flex: none; width: 40px; height: 40px; border-radius: 50%; background: #eef0f3; }
+
+  /* business developers only have Mail: no CMS bar above it on phones; the search bar stays at the top as you scroll */
   .admin-layout--mail .admin-mtop { display: none; }
   .admin-layout--mail .wm { margin-top: 0; }
-  .admin-layout--mail .admin-main { padding-top: env(safe-area-inset-top) !important; }
+  .admin-layout--mail .admin-main { padding-top: 0 !important; }
+  .admin-layout--mail .wm-top { position: sticky; top: 0; z-index: 20; padding-top: calc(8px + var(--wm-sat)); background: #fff; }
+  .admin-layout--mail .wm-thread .wm-bar, .admin-layout--mail .wm-selbar { position: sticky; top: calc(64px + var(--wm-sat)); z-index: 19; background: #fff; }
 }

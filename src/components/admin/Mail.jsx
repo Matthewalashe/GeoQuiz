@@ -134,6 +134,35 @@ function Recipients({ label, value, onChange, autoFocus }) {
   )
 }
 
+/** Wanda's own dialog in place of the browser's confirm and prompt: a question, an optional text box, and two buttons. */
+function Ask({ ask, onDone }) {
+  const [value, setValue] = useState(ask.value || '')
+  const input = useRef(null)
+  useEffect(() => {
+    const t = setTimeout(() => (ask.input ? input.current?.focus() : null), 50)
+    const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onDone(null) } }
+    window.addEventListener('keydown', key, true)
+    return () => { clearTimeout(t); window.removeEventListener('keydown', key, true) }
+  }, [ask, onDone])
+  const ok = () => onDone(ask.input ? value.trim() || null : true)
+  return (
+    <div className="wm-ask" role="dialog" aria-modal="true" aria-label={ask.title} onClick={(e) => e.target === e.currentTarget && onDone(null)}>
+      <form className="wm-ask-card" onSubmit={(e) => { e.preventDefault(); ok() }}>
+        <h3>{ask.title}</h3>
+        {ask.body && <p>{ask.body}</p>}
+        {ask.input && <input ref={input} value={value} onChange={(e) => setValue(e.target.value)} placeholder={ask.placeholder} inputMode={ask.inputMode} aria-label={ask.title} />}
+        <div className="wm-ask-foot">
+          <button type="button" className="wm-pill" onClick={() => onDone(null)}>{ask.cancel || 'Cancel'}</button>
+          <button type="submit" className={`wm-send ${ask.danger ? 'danger' : ''}`}>{ask.ok || 'OK'}</button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+/** Grey rows while the list loads. */
+const Skeleton = ({ n = 6 }) => <div aria-busy="true" aria-label="Loading">{Array.from({ length: n }, (_, i) => <div key={i} className="wm-skel"><i /><i /><i /></div>)}</div>
+
 /** A file on an email: a picture shows itself; other files show their type. */
 function Attachment({ a, url, onOpen, onRemove }) {
   const pic = isImage(a) && url
@@ -150,7 +179,7 @@ function Attachment({ a, url, onOpen, onRemove }) {
 }
 
 /** The compose window: a draft row that saves itself as you type. Files attach by button, drag and drop, or paste. */
-function Compose({ draft, me, onClose, onSent, toast }) {
+function Compose({ draft, me, onClose, onSent, toast, ask }) {
   const [d, setD] = useState(draft)
   const [showCc, setShowCc] = useState(!!(draft.cc_emails?.length || draft.bcc_emails?.length))
   const [min, setMin] = useState(false)
@@ -163,7 +192,24 @@ function Compose({ draft, me, onClose, onSent, toast }) {
   const body = useRef(null)
   const dirty = useRef(false)
   const fileIn = useRef(null)
+  const box = useRef(null)
   const signed = useSigned((d.attachments || []).filter((a) => isImage(a) && !local[a.path]).map((a) => a.path))
+
+  // phones: the window fits the space above the keyboard, so the toolbar and what you type stay in view
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv || !window.matchMedia('(max-width: 900px)').matches) return undefined
+    const fit = () => {
+      const el = box.current
+      if (!el) return
+      el.style.setProperty('--wm-vvh', `${Math.round(vv.height)}px`)
+      el.style.top = `${Math.round(vv.offsetTop)}px`
+    }
+    fit()
+    vv.addEventListener('resize', fit)
+    vv.addEventListener('scroll', fit)
+    return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit) }
+  }, [])
 
   useEffect(() => { if (body.current) body.current.innerHTML = draft.html || '' }, [draft.id]) // eslint-disable-line react-hooks/exhaustive-deps -- only when a different draft opens
 
@@ -192,9 +238,17 @@ function Compose({ draft, me, onClose, onSent, toast }) {
   const change = (patch) => { dirty.current = true; setD((x) => ({ ...x, ...patch })) }
 
   const fmt = (cmd, arg) => { body.current?.focus(); document.execCommand(cmd, false, arg); dirty.current = true; setD((x) => ({ ...x })) }
-  const link = () => {
-    const url = window.prompt('Link address (https://…)')
-    if (url && /^(https?:\/\/|mailto:)/i.test(url.trim())) fmt('createLink', url.trim())
+  const link = async () => {
+    // keep the selection: the dialog takes focus away from the message
+    const sel = window.getSelection()
+    const range = sel && sel.rangeCount && body.current?.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : null
+    const raw = await ask({ title: 'Add a link', input: true, placeholder: 'https://…', inputMode: 'url', ok: 'Add link' })
+    if (!raw) return
+    const url = /^(https?:\/\/|mailto:)/i.test(raw) ? raw : /^[\w.-]+@[\w.-]+\.\w+$/.test(raw) ? `mailto:${raw}` : `https://${raw.replace(/^\/+/, '')}`
+    body.current?.focus()
+    if (range) { const s = window.getSelection(); s.removeAllRanges(); s.addRange(range) }
+    if (range && !range.collapsed) fmt('createLink', url)
+    else fmt('insertHTML', `<a href="${esc(url)}">${esc(raw)}</a>&nbsp;`)
   }
 
   async function attach(files) {
@@ -225,9 +279,9 @@ function Compose({ draft, me, onClose, onSent, toast }) {
     if (!d.to_emails.length) { toast('Add at least one recipient'); return }
     if (recipients.some((e) => !EMAIL.test(e))) { toast('One of the addresses isn’t valid'); return }
     if (!separate && recipients.length > 50) { toast('Over 50 people: turn on “Send to each person separately”'); return }
-    if (!d.subject.trim() && !window.confirm('Send without a subject?')) return
     if (uploading) { toast('Wait for the attachments to finish'); return }
-    if (separate && recipients.length > 1 && !window.confirm(`Send a separate copy to each of ${recipients.length} people?`)) return
+    if (!d.subject.trim() && !(await ask({ title: 'Send without a subject?', body: 'People are more likely to open an email with a subject.', ok: 'Send anyway', cancel: 'Add one' }))) return
+    if (separate && recipients.length > 1 && !(await ask({ title: `Send to ${recipients.length} people?`, body: 'Each person gets their own copy. Anyone who unsubscribed is skipped.', ok: `Send ${recipients.length}` }))) return
     setSending(true)
     if (!(await save(d))) { setSending(false); toast('Couldn’t save the draft. Check your connection.'); return }
     const r = await sendEmail({ type: 'mail_send', id: d.id }).catch(() => null)
@@ -239,7 +293,7 @@ function Compose({ draft, me, onClose, onSent, toast }) {
   }
 
   async function discard() {
-    if (!window.confirm('Discard this draft?')) return
+    if (!(await ask({ title: 'Discard this draft?', body: 'The message and its attachments will be deleted.', ok: 'Discard', danger: true }))) return
     await supabase.from('mail_messages').delete().eq('id', d.id)
     // only this draft's own uploads: a forward points at the original email's files, which must stay
     const paths = (d.attachments || []).map((a) => a.path).filter((p) => p.startsWith(`drafts/${d.id}/`))
@@ -252,8 +306,17 @@ function Compose({ draft, me, onClose, onSent, toast }) {
     onClose(false)
   }
 
+  // Escape closes the window (the draft is saved), unless a dialog is open
+  const closeRef = useRef(null)
+  useEffect(() => { closeRef.current = close })
+  useEffect(() => {
+    const key = (e) => { if (e.key === 'Escape' && !document.querySelector('.wm-ask')) closeRef.current() }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [])
+
   return (
-    <div className={`wm-compose ${min ? 'min' : ''} ${big ? 'big' : ''}`} role="dialog" aria-label="New message"
+    <div ref={box} className={`wm-compose ${min ? 'min' : ''} ${big ? 'big' : ''}`} role="dialog" aria-label="New message"
       onDragOver={(e) => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); setDrag(true) } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDrag(false) }}
       onDrop={(e) => { if (e.dataTransfer?.files?.length) { e.preventDefault(); setDrag(false); setMin(false); attach(e.dataTransfer.files) } }}>
@@ -337,7 +400,7 @@ function Body({ m, urls }) {
 }
 
 /** A conversation: every message in the thread, the newest open. */
-function Thread({ threadId, folder, onBack, onReply, onChanged, toast }) {
+function Thread({ threadId, folder, onBack, onReply, onChanged, toast, ask, trash }) {
   const [msgs, setMsgs] = useState(null)
   const [open, setOpen] = useState({})
   const load = useCallback(async () => {
@@ -358,7 +421,7 @@ function Thread({ threadId, folder, onBack, onReply, onChanged, toast }) {
     else toast('Couldn’t open that file')
   }
   const update = async (patch, ids = msgs.map((m) => m.id)) => { await supabase.from('mail_messages').update(patch).in('id', ids); onChanged() }
-  if (!msgs) return <div className="wm-empty">Loading…</div>
+  if (!msgs) return <Skeleton n={3} />
   if (!msgs.length) return <div className="wm-empty">This conversation is empty. <button type="button" className="wm-link" onClick={onBack}>Back</button></div>
   const last = msgs[msgs.length - 1]
   const lastIn = [...msgs].reverse().find((m) => m.status === 'received')
@@ -372,10 +435,10 @@ function Thread({ threadId, folder, onBack, onReply, onChanged, toast }) {
         {inTrash ? (
           <>
             <button type="button" className="wm-icon" title="Move back" aria-label="Move back" onClick={async () => { for (const m of msgs) await supabase.from('mail_messages').update({ folder: m.status === 'received' ? 'inbox' : 'sent' }).eq('id', m.id); onChanged(); onBack() }}><ArrowUndoRegular /></button>
-            <button type="button" className="wm-icon" title="Delete forever" aria-label="Delete forever" onClick={async () => { if (!window.confirm('Delete this conversation forever?')) return; await supabase.from('mail_messages').delete().in('id', msgs.map((m) => m.id)); onChanged(); onBack() }}><DeleteRegular /></button>
+            <button type="button" className="wm-icon" title="Delete forever" aria-label="Delete forever" onClick={async () => { if (!(await ask({ title: 'Delete this conversation forever?', body: 'It can’t be brought back.', ok: 'Delete forever', danger: true }))) return; await supabase.from('mail_messages').delete().in('id', msgs.map((m) => m.id)); onChanged(); onBack() }}><DeleteRegular /></button>
           </>
         ) : (
-          <button type="button" className="wm-icon" title="Delete" aria-label="Delete" onClick={async () => { await update({ folder: 'trash' }); toast('Moved to Trash'); onBack() }}><DeleteRegular /></button>
+          <button type="button" className="wm-icon" title="Delete" aria-label="Delete" onClick={async () => { await trash(msgs); onBack() }}><DeleteRegular /></button>
         )}
         {lastIn && <button type="button" className="wm-icon" title="Mark as unread" aria-label="Mark as unread" onClick={async () => { await update({ is_read: false }, [lastIn.id]); onBack() }}><MailUnreadRegular /></button>}
         <button type="button" className={`wm-icon ${starred ? 'star' : ''}`} title={starred ? 'Unstar' : 'Star'} aria-label={starred ? 'Unstar' : 'Star'} onClick={async () => { await update({ starred: !starred }, starred ? msgs.map((m) => m.id) : [last.id]); load() }}>{starred ? <StarFilled /> : <StarRegular />}</button>
@@ -496,7 +559,7 @@ function Audience({ onWrite, toast }) {
         </div>
         <label className="wm-aud-search"><SearchRegular /><input type="search" placeholder="Search names, usernames and emails" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the email list" /></label>
       </div>
-      {problem ? <div className="wm-empty">{problem}</div> : !data ? <div className="wm-empty">Loading…</div> : (
+      {problem ? <div className="wm-empty">{problem}</div> : !data ? <Skeleton /> : (
         <>
           <div className="wm-aud-bar">
             <span className="wm-aud-count">
@@ -571,7 +634,14 @@ export default function Mail({ profile, session }) {
   const [note, setNote] = useState(null)
   const [rail, setRail] = useState(false)
   const [sel, setSel] = useState(() => new Set()) // conversations ticked in the list (thread ids; draft ids in Drafts)
-  const toast = useCallback((msg) => { setNote(msg); setTimeout(() => setNote((n) => (n === msg ? null : n)), 3600) }, [])
+  const [asking, setAsking] = useState(null) // Wanda's own confirm / prompt dialog
+  const toast = useCallback((msg, action) => {
+    const n = { msg, action, at: Date.now() }
+    setNote(n)
+    setTimeout(() => setNote((x) => (x === n ? null : x)), action ? 6000 : 3600)
+  }, [])
+  /** Ask a question in Wanda's own dialog; resolves to true / the typed text, or null if cancelled. */
+  const ask = useCallback((opts) => new Promise((resolve) => setAsking({ ...opts, resolve })), [])
   const isList = folder === 'list'
 
   const load = useCallback(async () => {
@@ -631,25 +701,45 @@ export default function Mail({ profile, session }) {
   const keyOf = (m) => (folder === 'draft' ? m.id : m.thread_id)
   const tick = (e, m) => { e.stopPropagation(); setSel((s) => { const n = new Set(s); const k = keyOf(m); if (n.has(k)) n.delete(k); else n.add(k); return n }) }
 
+  /** Move messages to Trash, with Undo (each goes back to the folder it came from). */
+  const trash = useCallback(async (msgs) => {
+    const before = (msgs || []).filter((m) => m.folder !== 'trash' && m.folder !== 'draft').map((m) => ({ id: m.id, folder: m.folder }))
+    if (!before.length) return
+    const { error } = await supabase.from('mail_messages').update({ folder: 'trash' }).in('id', before.map((m) => m.id))
+    if (error) { toast('That didn’t work. Try again.'); return }
+    loadCounts()
+    toast(before.length === 1 ? 'Moved to Trash' : 'Conversation moved to Trash', {
+      label: 'Undo',
+      run: async () => {
+        for (const f of [...new Set(before.map((m) => m.folder))]) await supabase.from('mail_messages').update({ folder: f }).in('id', before.filter((m) => m.folder === f).map((m) => m.id))
+        refresh()
+      },
+    })
+  }, [toast, loadCounts, refresh])
+
   /** Bulk actions on the ticked conversations. */
   const bulk = async (action) => {
     const keys = [...sel]
     if (!keys.length) return
     let r
     if (folder === 'draft') {
-      if (action !== 'delete' || !window.confirm(`Discard ${keys.length} ${keys.length === 1 ? 'draft' : 'drafts'}?`)) return
+      if (action !== 'delete' || !(await ask({ title: `Discard ${keys.length} ${keys.length === 1 ? 'draft' : 'drafts'}?`, ok: 'Discard', danger: true }))) return
       r = await supabase.from('mail_messages').delete().in('id', keys)
-    } else if (action === 'trash') r = await supabase.from('mail_messages').update({ folder: 'trash' }).in('thread_id', keys).neq('folder', 'draft')
-    else if (action === 'restore') {
+    } else if (action === 'trash') {
+      const { data } = await supabase.from('mail_messages').select('id,folder').in('thread_id', keys).neq('folder', 'draft').neq('folder', 'trash')
+      await trash(data || [])
+      setSel(new Set()); refresh()
+      return
+    } else if (action === 'restore') {
       await supabase.from('mail_messages').update({ folder: 'inbox' }).in('thread_id', keys).eq('folder', 'trash').eq('status', 'received')
       r = await supabase.from('mail_messages').update({ folder: 'sent' }).in('thread_id', keys).eq('folder', 'trash').neq('status', 'received')
     } else if (action === 'delete') {
-      if (!window.confirm(`Delete ${keys.length} ${keys.length === 1 ? 'conversation' : 'conversations'} forever?`)) return
+      if (!(await ask({ title: `Delete ${keys.length} ${keys.length === 1 ? 'conversation' : 'conversations'} forever?`, body: 'They can’t be brought back.', ok: 'Delete forever', danger: true }))) return
       r = await supabase.from('mail_messages').delete().in('thread_id', keys).eq('folder', 'trash')
     } else if (action === 'read' || action === 'unread') r = await supabase.from('mail_messages').update({ is_read: action === 'read' }).in('thread_id', keys).eq('folder', 'inbox')
     else if (action === 'star') r = await supabase.from('mail_messages').update({ starred: true }).in('id', (rows || []).filter((m) => keys.includes(m.thread_id)).map((m) => m.id))
     if (r?.error) { toast('That didn’t work. Try again.'); return }
-    toast({ trash: 'Moved to Trash', restore: 'Moved back', delete: 'Deleted', read: 'Marked as read', unread: 'Marked as unread', star: 'Starred' }[action])
+    toast({ restore: 'Moved back', delete: 'Deleted', read: 'Marked as read', unread: 'Marked as unread', star: 'Starred' }[action])
     setSel(new Set()); refresh()
   }
 
@@ -672,7 +762,7 @@ export default function Mail({ profile, session }) {
           ))}
           <button type="button" className={`wm-folder wm-folder-list ${isList ? 'on' : ''}`} onClick={() => goFolder('list')}><PeopleRegular /><span>Email list</span></button>
         </nav>
-        <button type="button" className="wm-folder wm-sig" onClick={() => setSig(true)}><SettingsRegular /><span>Name and signature</span></button>
+        <button type="button" className="wm-folder wm-sig" onClick={() => { setSig(true); setRail(false) }}><SettingsRegular /><span>Name and signature</span></button>
         <p className="wm-addr">{ADDRESS}</p>
         <a className="wm-home" href="/">Back to Wanda</a>
       </aside>
@@ -719,9 +809,9 @@ export default function Mail({ profile, session }) {
             ) : <p className="wm-folder-name">{FOLDERS.find((f) => f.id === folder)?.label}</p>)}
 
             {thread ? (
-              <Thread threadId={thread} folder={folder} onBack={() => { setThread(null); refresh() }} onReply={reply} onChanged={loadCounts} toast={toast} />
+              <Thread threadId={thread} folder={folder} onBack={() => { setThread(null); refresh() }} onReply={reply} onChanged={loadCounts} toast={toast} ask={ask} trash={trash} />
             ) : problem ? <div className="wm-empty">{problem}</div>
-              : !rows ? <div className="wm-empty">Loading…</div>
+              : !rows ? <Skeleton />
                 : !rows.length ? <div className="wm-empty">{q ? 'No messages match your search.' : { inbox: 'Your inbox is empty.', starred: 'No starred messages. Star the ones you want to find again.', sent: 'No sent messages yet.', draft: 'No drafts.', trash: 'Trash is empty.' }[folder]}</div>
                   : (
                     <ul className="wm-list">
@@ -746,10 +836,16 @@ export default function Mail({ profile, session }) {
       </section>
 
       {!compose && !thread && !isList && !sel.size && <button type="button" className="wm-fab" onClick={() => openCompose(newDraft())}><ComposeRegular /> Compose</button>}
-      {compose && <Compose key={compose.id} draft={compose} me={me} toast={toast} onClose={() => { setCompose(null); refresh() }} onSent={() => { setCompose(null); refresh() }} />}
+      {compose && <Compose key={compose.id} draft={compose} me={me} toast={toast} ask={ask} onClose={() => { setCompose(null); refresh() }} onSent={() => { setCompose(null); refresh() }} />}
       {sig && <Signature me={me} onClose={() => setSig(false)} toast={toast} />}
       {rail && <div className="wm-scrim" onClick={() => setRail(false)} />}
-      {note && <div className="wm-toast" role="status">{note}</div>}
+      {asking && <Ask ask={asking} onDone={(v) => { asking.resolve(v); setAsking(null) }} />}
+      {note && (
+        <div className={`wm-toast ${compose || thread || isList || sel.size ? 'low' : ''}`} role="status">
+          <span>{note.msg}</span>
+          {note.action && <button type="button" onClick={() => { note.action.run(); setNote(null) }}>{note.action.label}</button>}
+        </div>
+      )}
     </div>
   )
 }
