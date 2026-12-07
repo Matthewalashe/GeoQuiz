@@ -191,12 +191,19 @@ export default function ChatView({ conversationId, session, embedded = false }) 
   }
 
   // voice notes: tap the mic, talk, then send or bin it
+  const starting = useRef(false)
   async function startVoice() {
+    if (starting.current || recorder.current) return // a second tap while the microphone opens
+    starting.current = true
+    try { await recordVoice() } finally { starting.current = false }
+  }
+  async function recordVoice() {
     const type = voiceFormat()
     if (type === null || !navigator.mediaDevices?.getUserMedia) { toast('This browser can’t record voice notes.'); return }
     let stream
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) } catch { toast('Allow the microphone to record a voice note.'); return }
-    const r = new MediaRecorder(stream, type ? { mimeType: type } : undefined)
+    let r
+    try { r = new MediaRecorder(stream, type ? { mimeType: type } : undefined) } catch { stream.getTracks().forEach((tr) => tr.stop()); toast('This browser can’t record voice notes.'); return }
     const chunks = []
     r.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data) }
     r.onstop = () => {
@@ -205,7 +212,7 @@ export default function ChatView({ conversationId, session, embedded = false }) 
       if (r._send && secs >= 1) sendFile(new Blob(chunks, { type: r.mimeType || type || 'audio/webm' }), 'audio', { duration: secs })
     }
     r._started = Date.now()
-    r.start()
+    try { r.start() } catch { stream.getTracks().forEach((tr) => tr.stop()); toast('The microphone didn’t start. Try again.'); return }
     recorder.current = r
     setRecSecs(0)
     setRec({ started: r._started })

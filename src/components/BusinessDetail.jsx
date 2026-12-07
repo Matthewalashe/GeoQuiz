@@ -22,12 +22,11 @@ import { isLive, isVerified, naira } from '../lib/plans.js'
 import { shareLink } from '../lib/share.js'
 import { EmptyState, Segmented } from './ui/index.jsx'
 import {
-  ArrowLeftRegular, CallRegular, ShareRegular, CheckmarkCircleFilled, CheckmarkStarburstFilled,
+  ArrowLeftRegular, ShareRegular, CheckmarkCircleFilled, CheckmarkStarburstFilled,
   ChevronRightRegular, EditRegular, ChatRegular,
   LocationRegular, StarFilled, ClockRegular, PaymentRegular, DirectionsRegular, GlobeRegular, CameraRegular,
 } from '@fluentui/react-icons'
-import { PlaceActions, InfoRow, MiniMap, OpenNow, WhatsAppIcon } from './PlaceParts.jsx'
-import { waNumber } from '../lib/place.js'
+import { PlaceActions, InfoRow, MiniMap, OpenNow } from './PlaceParts.jsx'
 import { openStatus } from '../lib/hours.js'
 import ShopCard from './ShopCard.jsx'
 import MarketNudge from './MarketNudge.jsx'
@@ -163,8 +162,6 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
   const canMessage = !!listing.submitted_by
   // a business shows its website quietly in its details, like a profile link, never as a big button:
   // customers buy and talk on Wanda. Only shops Wanda's team listed keep a Website button.
-  // and customers reach a business through Wanda's messages, not its phone or WhatsApp. Shops Wanda's team
-  // listed (seeded) keep their Call, WhatsApp and Website buttons for now.
   const seeded = ['admin', 'moderator'].includes(ownerProfile?.role)
   const websiteButton = seeded ? listing.website : null
   const hasPin = Number.isFinite(+listing.lat) && +listing.lat !== 0
@@ -237,8 +234,6 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
             </div>
             <PlaceActions items={[
               mapsUrl && { icon: <DirectionsRegular />, label: 'Directions', href: mapsUrl, onClick: () => trackFeature('business.directions', { id: listing.id }) },
-              seeded && listing.phone && { icon: <CallRegular />, label: 'Call', href: `tel:${listing.phone}`, onClick: () => trackFeature('business.call', { id: listing.id }) },
-              seeded && listing.whatsapp && { icon: <WhatsAppIcon />, label: 'WhatsApp', href: `https://wa.me/${waNumber(listing.whatsapp)}`, onClick: () => trackFeature('business.whatsapp', { id: listing.id }) },
               websiteButton && { icon: <GlobeRegular />, label: 'Website', href: websiteButton },
               { icon: <ShareRegular />, label: 'Share', onClick: handleShare },
             ]} />
@@ -282,8 +277,6 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
             <div className="pl-info">
               {fullAddress && <InfoRow icon={<LocationRegular />} copy={fullAddress}>{fullAddress}</InfoRow>}
               {listing.hours && <InfoRow icon={<ClockRegular />} sub={listing.hours}><OpenNow hours={listing.hours} />{!openStatus(listing.hours) && listing.hours}</InfoRow>}
-              {seeded && listing.phone && <InfoRow icon={<CallRegular />} href={`tel:${listing.phone}`} copy={listing.phone}>{listing.phone}</InfoRow>}
-              {seeded && listing.whatsapp && <InfoRow icon={<WhatsAppIcon />} href={`https://wa.me/${waNumber(listing.whatsapp)}`}>WhatsApp {listing.whatsapp}</InfoRow>}
               {listing.website && <InfoRow icon={<GlobeRegular />} href={listing.website}>{listing.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}</InfoRow>}
               {listing.instagram && <InfoRow icon={<CameraRegular />} href={`https://instagram.com/${listing.instagram.replace('@', '')}`}>@{listing.instagram.replace('@', '')}</InfoRow>}
             </div>

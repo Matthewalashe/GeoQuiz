@@ -203,6 +203,7 @@ export function FormFill({ form, onSend, onClose }) {
       if (!empty && f.type === 'phone' && String(v).replace(/\D/g, '').length < 7) return setErr(`“${f.label}” needs a phone number`)
     }
     const answers = (form.fields || []).map((f) => ({ label: f.label, value: Array.isArray(a[f.id]) ? a[f.id].join(', ') : String(a[f.id] ?? '').trim().slice(0, 1000) }))
+    if (!answers.some((x) => x.value)) return setErr('Answer at least one question')
     onSend({ type: 'form_reply', form: form.id, title: form.title, answers })
   }
   return (
