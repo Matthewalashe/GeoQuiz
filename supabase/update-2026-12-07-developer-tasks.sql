@@ -96,7 +96,7 @@ language sql stable security definer set search_path = public as $$
     'avg_days', (select round(avg(extract(epoch from completed_at - created_at) / 86400)::numeric, 1) from done),
     'updates', (select count(*) from acts),
     'active_days', (select count(distinct created_at::date) from acts),
-    'last_active', (select max(created_at) from developer_task_updates u join developer_tasks t on t.id = u.task_id where t.developer_id = p_dev and u.author_id = p_dev),
+    'last_active', (select max(u.created_at) from developer_task_updates u join developer_tasks t on t.id = u.task_id where t.developer_id = p_dev and u.author_id = p_dev),
     'shops', (select count(*) from shops),
     'events', (select count(*) from evs),
     'wanda_made', (select wanda from made),
