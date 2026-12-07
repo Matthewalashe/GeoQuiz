@@ -11,6 +11,7 @@ import { EmptyState } from './ui/index.jsx'
 import EventRegister from './EventRegister.jsx'
 import RegisterSheet from './RegisterSheet.jsx'
 import { registerTarget } from '../lib/registerTarget.js'
+import { splitDescription } from '../lib/eventText.js'
 import { hasDraft } from '../lib/drafts.js'
 import { OrganiserLinks, SponsorsStrip } from './EventExtras.jsx'
 import { eventLinkItems } from '../lib/eventExtras.js'
@@ -19,8 +20,9 @@ import {
   CalendarRegular, LocationRegular, ShareRegular, CheckmarkCircleFilled, ArrowLeftRegular,
   VideoRegular, MoneyRegular, ChatRegular, CalendarAddRegular, DirectionsRegular,
   TicketDiagonalRegular, DismissRegular, PersonAvailableRegular, ImageRegular, ChevronRightRegular,
-  CheckmarkStarburstFilled,
+  CheckmarkStarburstFilled, CallRegular,
 } from '@fluentui/react-icons'
+import { WhatsAppIcon } from './PlaceParts.jsx'
 import {
   eventWindow, eventStatus, money, naira, paysInApp, downloadIcs, shortLink, passPath, answerText,
   rsvpEvent, eventStats, getTicket, checkInGuest, savedPass, ticketSales,
@@ -215,8 +217,9 @@ export default function EventDetail() {
   // events Wanda listed from public announcements show their real organiser, never the Wanda account that posted them
   const orgName = event.curated ? (event.organizer_name || 'To be announced') : (event.organizer_name || organizer?.full_name || organizer?.username || 'The organiser')
   // photo credits written into seeded descriptions stay in the CMS, not on the page
-  const about = [event.description, event.about].filter(Boolean).join('\n\n').split(/\n\s*\n/)
-    .filter((b) => !/^(Poster photo|Background photo|Photo|Photos):/i.test(b.trim())).join('\n\n')
+  // listed events: the "Tickets" paragraph goes once the ticket list shows the prices; phone numbers move to Reservations
+  const { about, contacts } = splitDescription([event.description, event.about].filter(Boolean).join('\n\n').split(/\n\s*\n/)
+    .filter((b) => !/^(Poster photo|Background photo|Photo|Photos):/i.test(b.trim())).join('\n\n'), { dropTickets: event.curated && ticketTypes(event).length > 0 })
   const longText = about.length > 420
   const waiting = mine?.status === 'interested' && mine?.approval_status === 'pending'
   const turnedDown = mine?.status === 'interested' && mine?.approval_status === 'declined'
@@ -424,9 +427,9 @@ export default function EventDetail() {
             online && [<VideoRegular key="i" />, 'Watch online'],
           ].filter(Boolean)
           return facts.length > 1 && (
-            <section className="ed-good">
+            <section className="ed-sec ed-sec--card ed-good">
               <h2>Good to know</h2>
-              <div className="ed-good-row">{facts.map(([icon, label]) => <span key={label}>{icon}{label}</span>)}</div>
+              <div className="ed-good-row">{facts.map(([icon, label]) => <span key={label}><i aria-hidden="true">{icon}</i>{label}</span>)}</div>
             </section>
           )
         })()}
@@ -464,6 +467,22 @@ export default function EventDetail() {
           </section>
         )}
 
+        {/* tables and enquiries by phone: call or WhatsApp straight from here */}
+        {contacts.length > 0 && !status.ended && (
+          <section className="ed-sec ed-sec--card ed-resv">
+            <h2>{contacts.some((c) => /table|reserv|book|section|box/i.test(c.label)) ? 'Reservations' : 'Enquiries'}</h2>
+            <ul>
+              {contacts.map((c) => (
+                <li key={c.tel}>
+                  <span className="ed-resv-who"><small>{c.label}</small><b>{c.show}</b></span>
+                  <a className="ed-resv-btn" href={c.tel} aria-label={`Call ${c.show}`} onClick={() => trackFeature('event.reserve_call')}><CallRegular /> Call</a>
+                  {c.wa && <a className="ed-resv-btn ed-resv-btn--wa" href={c.wa} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${c.show}`} onClick={() => trackFeature('event.reserve_whatsapp')}><WhatsAppIcon /> WhatsApp</a>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {event.premium && !status.ended && !isOrganizer && (
           <Link className="ed-dp" to={`/pass/${slug}/dp`}>
             <ImageRegular />
@@ -495,11 +514,6 @@ export default function EventDetail() {
                 <span className="ed-host-who"><small>Organised by</small><b>{orgName}</b></span>
               </div>
               <OrganiserLinks links={event.links} />
-              {officialUrl && !status.ended && (
-                <button type="button" className="ui-btn ui-btn--gold ed-official-tix" onClick={() => openOfficial()}>
-                  <TicketDiagonalRegular /> {officialTickets ? 'Official tickets' : 'Register'}
-                </button>
-              )}
             </div>
             <SourceNote label="About this listing"><p>Listed by Wanda from the organiser’s public announcements. We keep times, tickets and changes up to date here.{event.source_url && <> <a href={event.source_url} target="_blank" rel="noopener noreferrer">Source</a></>}</p></SourceNote>
           </section>
