@@ -155,7 +155,7 @@ async function threadFor(mail, from) {
 
 export async function inboundMail(req, res, body) {
   // a pasted secret can carry an invisible byte-order mark (sent as UTF-8) or spaces: compare without them
-  const clean = (s) => String(s || '').replace(/^(﻿|ï»¿)/, '').trim()
+  const clean = (s) => String(s || '').replace(/^(\uFEFF|\u00EF\u00BB\u00BF)/, '').trim()
   const secret = clean(process.env.MAIL_INBOUND_SECRET)
   const given = clean(req.headers['x-wanda-mail-secret'])
   if (!secret || given.length !== secret.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(secret))) { res.status(401).json({ error: 'not allowed' }); return }

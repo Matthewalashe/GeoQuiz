@@ -19,7 +19,7 @@ export default {
   async email(message, env) {
     console.log('mail from', message.from, 'to', message.to, 'size', message.rawSize)
     // a pasted secret can carry an invisible byte-order mark or spaces: strip them
-    const secret = String(env.MAIL_SECRET || '').replace(/^﻿/, '').trim()
+    const secret = String(env.MAIL_SECRET || '').replace(/^\uFEFF/, '').trim()
     if (!secret) console.log('MAIL_SECRET is not set on this Worker: Wanda will refuse the email')
 
     // 1. read the email first: its contents can only be read once
