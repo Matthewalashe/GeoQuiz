@@ -2,7 +2,7 @@ import UserPicker from './UserPicker.jsx'
 import { useEffect, useRef, useState } from 'react'
 import {
   GlobeRegular, AddRegular, DismissRegular, ImageAddRegular, CheckmarkCircleFilled,
-  DeleteRegular, ArrowUploadRegular, QrCodeRegular,
+  DeleteRegular, ArrowUploadRegular, QrCodeRegular, OpenRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { uploadFile } from '../lib/cms.js'
@@ -10,7 +10,7 @@ import { img } from '../lib/imageOptimizer.js'
 import { editImage } from '../lib/editImage.jsx'
 import { toast } from '../lib/share.js'
 import { PASS_THEMES, normalizePassStyle } from '../lib/passThemes.js'
-import { linkHref } from '../lib/eventExtras.js'
+import { eventLinkItems } from '../lib/eventExtras.js'
 import { WhatsAppIcon } from './PlaceParts.jsx'
 import './create.css' // shared field styles (ce-in, ce-hint…): the team panel also shows on the event page
 import './eventExtras.css'
@@ -52,9 +52,37 @@ export function LinksEditor({ value, onChange }) {
   )
 }
 
+/** What a link shows under its name: the site's address or the @handle. */
+function linkShown(k, href) {
+  try {
+    const u = new URL(href)
+    if (k === 'website') return u.hostname.replace(/^www\./, '')
+    if (k === 'whatsapp') return 'Chat with the organiser'
+    const handle = u.pathname.split('/').filter(Boolean)[0]
+    return handle ? `@${handle.replace(/^@/, '')}` : u.hostname.replace(/^www\./, '')
+  } catch { return '' }
+}
+
+/** The organiser's website and socials as rows inside their card: each says where it goes. */
+export function OrganiserLinks({ links }) {
+  const items = eventLinkItems(links)
+  if (!items.length) return null
+  return (
+    <div className="ex-orgln">
+      {items.map((x) => (
+        <a key={x.k} href={x.href} target="_blank" rel="noopener noreferrer">
+          <span className="ex-orgln-ico"><SocialIcon k={x.k} /></span>
+          <span className="ex-orgln-txt"><b>{x.label}</b><small>{linkShown(x.k, x.href)}</small></span>
+          <OpenRegular className="ex-orgln-go" aria-hidden="true" />
+        </a>
+      ))}
+    </div>
+  )
+}
+
 /** Round buttons for the event's links (event page). */
 export function EventLinks({ links }) {
-  const items = LINKS.map(([k, label]) => ({ k, label, href: linkHref(k, links?.[k]) })).filter((x) => x.href)
+  const items = eventLinkItems(links)
   if (!items.length) return null
   return (
     <div className="ex-linkrow">

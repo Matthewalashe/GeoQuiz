@@ -7,6 +7,20 @@
 .ex-linkrow a { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--border); color: var(--text); font-size: 18px; transition: background 0.15s; }
 .ex-linkrow a:hover { background: var(--surface-container); }
 
+/* the organiser's website and socials, inside their card */
+.ex-orgln { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.ex-orgln a {
+  display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px 12px; border-radius: 14px; background: var(--bg);
+  color: var(--text); text-decoration: none; transition: background 0.15s, transform 0.15s;
+}
+.ex-orgln a:hover { background: var(--surface-container); }
+.ex-orgln a:active { transform: scale(0.98); }
+.ex-orgln-ico { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--surface-container); font-size: 18px; }
+.ex-orgln-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ex-orgln-txt b { font-size: 0.9rem; font-weight: 700; }
+.ex-orgln-txt small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); font-size: 0.8rem; }
+.ex-orgln-go { flex: none; color: var(--text-secondary); font-size: 16px; }
+
 .ex-sponsors { display: grid; gap: 10px; }
 .ex-sponsor { display: flex; align-items: center; gap: 10px; }
 .ex-sp-logo { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 14px; border: 2px dashed var(--border-strong, var(--border)); color: var(--text-secondary); font-size: 22px; cursor: pointer; overflow: hidden; background: var(--bg); }

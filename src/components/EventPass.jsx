@@ -12,6 +12,7 @@ import { drawQR } from '../lib/qr.js'
 import { eventWindow, checkLink, shortLink, getTicket, savedPass, downloadIcs, naira, money } from '../lib/events.js'
 import { normalizePassStyle, themeOf, themeVars } from '../lib/passThemes.js'
 import { EventLinks } from './EventExtras.jsx'
+import { eventLinkItems } from '../lib/eventExtras.js'
 import './pass.css'
 
 const fmtDate = (d) => d.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
@@ -328,7 +329,7 @@ export default function EventPass() {
       </article>
       )}
 
-      {(event.links && Object.values(event.links).some(Boolean)) && (
+      {eventLinkItems(event.links).length > 0 && (
         <div className="ps-org">
           <span><small>Organised by</small><b>{event.organizer_name || 'the organiser'}</b></span>
           <EventLinks links={event.links} />

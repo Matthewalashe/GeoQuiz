@@ -11,7 +11,8 @@ import { EmptyState } from './ui/index.jsx'
 import EventRegister from './EventRegister.jsx'
 import RegisterSheet from './RegisterSheet.jsx'
 import { hasDraft } from '../lib/drafts.js'
-import { EventLinks, SponsorsStrip } from './EventExtras.jsx'
+import { OrganiserLinks, SponsorsStrip } from './EventExtras.jsx'
+import { eventLinkItems } from '../lib/eventExtras.js'
 import ManualPay from './ManualPay.jsx'
 import {
   CalendarRegular, LocationRegular, ShareRegular, CheckmarkCircleFilled, ArrowLeftRegular,
@@ -65,6 +66,14 @@ function Avatar({ src, name, size = 36 }) {
       {src && /^(https?:)?\//.test(src) ? <img src={img(src, 96)} alt="" loading="lazy" /> : (name || '?').charAt(0).toUpperCase()}
     </span>
   )
+}
+
+/** The organiser's logo; without one, their monogram in gold on charcoal (never a random colour). */
+function OrgLogo({ src, name }) {
+  const has = src && /^(https?:)?\//.test(src)
+  const words = String(name || '').replace(/\(.*?\)/g, '').split(/\s+/).filter((w) => w && !/^(the|with|and|of|by|a|&)$/i.test(w))
+  const mono = (words.length > 1 ? [...words[0]][0] + [...words[1]][0] : [...(words[0] || '?')][0]).toUpperCase()
+  return <span className={`ed-logo ${has ? '' : 'ed-logo--mono'}`} aria-hidden="true">{has ? <img src={img(src, 160)} alt="" loading="lazy" /> : mono}</span>
 }
 
 export default function EventDetail() {
@@ -460,37 +469,41 @@ export default function EventDetail() {
         {event.curated ? (event.organizer_name && event.organizer_name !== 'Wanda') && (
           <section className="ed-sec">
             <h2>Organiser</h2>
-            <div className="ed-card ed-org ed-org--big">
-              <span className="ed-org-who">
-                <Avatar src={event.organizer_logo_url} name={orgName} size={56} />
-                <span><small>Organised by</small><b>{orgName}</b></span>
-              </span>
-              {event.links?.website && <a className="ui-btn" href={event.links.website} target="_blank" rel="noopener noreferrer">Website</a>}
+            <div className="ed-host">
+              <div className="ed-host-top">
+                <OrgLogo src={event.organizer_logo_url} name={orgName} />
+                <span className="ed-host-who"><small>Organised by</small><b>{orgName}</b></span>
+              </div>
+              <OrganiserLinks links={event.links} />
+              {officialUrl && !status.ended && (
+                <button type="button" className="ui-btn ui-btn--gold ed-official-tix" onClick={openOfficial}>
+                  <TicketDiagonalRegular /> {officialTickets ? 'Official tickets' : 'Register'}
+                </button>
+              )}
             </div>
-            {officialUrl && !status.ended && (
-              <button type="button" className="ui-btn ui-btn--gold ed-official-tix" onClick={openOfficial}>
-                <TicketDiagonalRegular /> {officialTickets ? 'Official tickets' : 'Register'}
-              </button>
-            )}
             <SourceNote label="About this listing"><p>Listed by Wanda from the organiser’s public announcements. We keep times, tickets and changes up to date here.{event.source_url && <> <a href={event.source_url} target="_blank" rel="noopener noreferrer">Source</a></>}</p></SourceNote>
           </section>
         ) : (
         <section className="ed-sec">
           <h2>Organiser</h2>
-          <div className="ed-card ed-org">
-            <Link to={event.organizer_id ? `/profile/${event.organizer_id}` : '#'} className="ed-org-who">
-              <Avatar src={event.organizer_logo_url || organizer?.avatar_url} name={orgName} size={44} />
-              <span><b>{orgName}</b>{organizer?.username && <small>@{organizer.username}</small>}</span>
-            </Link>
-            {event.organizer_id && !isOrganizer && <button className="ui-btn" onClick={message}><ChatRegular /> Message</button>}
+          <div className="ed-host">
+            <div className="ed-host-top">
+              <Link to={event.organizer_id ? `/profile/${event.organizer_id}` : '#'} className="ed-host-me">
+                <OrgLogo src={event.organizer_logo_url || organizer?.avatar_url} name={orgName} />
+                <span className="ed-host-who"><small>Organised by</small><b>{orgName}</b>{organizer?.username && <em>@{organizer.username}</em>}</span>
+              </Link>
+              {event.organizer_id && !isOrganizer && <button className="ui-btn" onClick={message}><ChatRegular /> Message</button>}
+            </div>
+            <OrganiserLinks links={event.links} />
           </div>
         </section>
         )}
 
-        {event.links && Object.values(event.links).some(Boolean) && (
+        {/* Wanda's own listings have no organiser card: their links (if any) stand alone, and only when there are some */}
+        {event.curated && !(event.organizer_name && event.organizer_name !== 'Wanda') && eventLinkItems(event.links).length > 0 && (
           <section className="ed-sec">
-            <h2>Organiser’s website and socials</h2>
-            <EventLinks links={event.links} />
+            <h2>Website and socials</h2>
+            <div className="ed-host"><OrganiserLinks links={event.links} /></div>
           </section>
         )}
 
