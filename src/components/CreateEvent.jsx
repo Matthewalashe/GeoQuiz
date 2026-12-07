@@ -746,7 +746,7 @@ export default function CreateEvent() {
             <label className="ce-logo">{logoUrl ? <img src={logoUrl} alt="Logo preview" /> : <ImageRegular />}<input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; const ed = f && await editImage(f, { title: 'Organiser logo', ratios: ['1:1'], ratio: '1:1', fit: true, round: true, maxSize: 640 }); if (ed) setLogo(ed) }} /></label>
             <input className="ce-in" placeholder="Brand or organiser name" maxLength={80} value={form.organizerName} onChange={(e) => update('organizerName', e.target.value)} />
           </div>
-          <div className="ce-subhead">Organiser’s socials (optional)</div>
+          <div className="ce-subhead">Organiser’s website and socials (optional)</div>
           <LinksEditor value={form.links} onChange={(v) => update('links', v)} />
           <div className="ce-subhead">Sponsors (optional)</div>
           <SponsorsEditor value={form.sponsors} onChange={(v) => update('sponsors', v)} />

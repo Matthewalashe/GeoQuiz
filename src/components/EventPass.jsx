@@ -32,7 +32,7 @@ function loadImage(src) {
 // "jollof.ng · @jollofest" for the saved pass
 function orgLine(e) {
   const l = e.links || {}
-  return [e.curated && l.website && String(l.website).replace(/^https?:\/\//, '').replace(/\/$/, ''), l.instagram && `@${String(l.instagram).replace(/^@/, '').replace(/^.*instagram\.com\//, '')}`, l.x && !l.instagram && `@${String(l.x).replace(/^@/, '')}`].filter(Boolean).join(' · ').slice(0, 60)
+  return [l.website && String(l.website).replace(/^https?:\/\//, '').replace(/\/$/, ''), l.instagram && `@${String(l.instagram).replace(/^@/, '').replace(/^.*instagram\.com\//, '')}`, l.x && !l.instagram && `@${String(l.x).replace(/^@/, '')}`].filter(Boolean).join(' · ').slice(0, 60)
 }
 
 async function customPassImage(event, pass, style) {

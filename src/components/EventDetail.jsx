@@ -513,7 +513,7 @@ export default function EventDetail() {
                 <OrgLogo src={event.organizer_logo_url} name={orgName} />
                 <span className="ed-host-who"><small>Organised by</small><b>{orgName}</b></span>
               </div>
-              <OrganiserLinks links={event.links} website={!!event.curated} />
+              <OrganiserLinks links={event.links} />
             </div>
             <SourceNote label="About this listing"><p>Listed by Wanda from the organiser’s public announcements. We keep times, tickets and changes up to date here.{event.source_url && <> <a href={event.source_url} target="_blank" rel="noopener noreferrer">Source</a></>}</p></SourceNote>
           </section>
@@ -528,7 +528,7 @@ export default function EventDetail() {
               </Link>
               {event.organizer_id && !isOrganizer && <button className="ui-btn" onClick={message}><ChatRegular /> Message</button>}
             </div>
-            <OrganiserLinks links={event.links} website={!!event.curated} />
+            <OrganiserLinks links={event.links} />
           </div>
         </section>
         )}
@@ -537,7 +537,7 @@ export default function EventDetail() {
         {event.curated && !(event.organizer_name && event.organizer_name !== 'Wanda') && eventLinkItems(event.links).length > 0 && (
           <section className="ed-sec">
             <h2>Website and socials</h2>
-            <div className="ed-host"><OrganiserLinks links={event.links} website={!!event.curated} /></div>
+            <div className="ed-host"><OrganiserLinks links={event.links} /></div>
           </section>
         )}
 
