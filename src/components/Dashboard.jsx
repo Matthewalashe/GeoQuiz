@@ -7,11 +7,12 @@ import MyEvents from './dashboard/MyEvents.jsx'
 import { signOut, getProfile, getFavorites, toggleFavorite, supabase } from '../lib/supabase.js'
 import ListBusiness from './ListBusiness.jsx'
 import { ProfileImg } from './Header.jsx'
-import { PersonRegular, EditRegular, CheckmarkCircleRegular, CompassNorthwestRegular, SettingsRegular, HeartRegular, StoreMicrosoftRegular, SignOutRegular, ChevronRightRegular, ArrowLeftRegular, DeleteRegular, CalendarRegular, ShareRegular, WalletRegular, ReceiptRegular, ArrowTrendingRegular } from '@fluentui/react-icons'
+import { PersonRegular, EditRegular, CheckmarkCircleRegular, CompassNorthwestRegular, SettingsRegular, HeartRegular, StoreMicrosoftRegular, SignOutRegular, ChevronRightRegular, ArrowLeftRegular, DeleteRegular, CalendarRegular, ShareRegular, WalletRegular, ReceiptRegular, ArrowTrendingRegular, TaskListLtrRegular } from '@fluentui/react-icons'
 
 import { UpdatesFeed } from './SellerPosts.jsx'
 import Settings from './Settings.jsx'
 import DeveloperEarnings from './DeveloperEarnings.jsx'
+import DeveloperTasks from './DeveloperTasks.jsx'
 import { isDeveloper } from '../lib/developers.js'
 import SEO from './SEO.jsx'
 import { EmptyState } from './ui/index.jsx'
@@ -30,6 +31,7 @@ const SIDEBAR_SECTIONS = [
 ]
 // shown to Wanda's business developers only
 const EARNINGS = { id: 'earnings', label: 'Earnings', icon: <ArrowTrendingRegular /> }
+const TASKS = { id: 'tasks', label: 'Tasks', icon: <TaskListLtrRegular /> }
 
 
 
@@ -41,7 +43,7 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
   const wide = typeof window !== 'undefined' && window.matchMedia?.('(min-width: 900px)').matches
   // phones open on the list of sections (like X's settings); wide screens show the wallet beside it
   // earnings: a link from a notification opens it; developers also see it in the list
-  const active = [...SIDEBAR_SECTIONS.map((s) => s.id), 'seller', 'earnings'].includes(tab) ? tab : (wide ? 'wallet' : null)
+  const active = [...SIDEBAR_SECTIONS.map((s) => s.id), 'seller', 'earnings', 'tasks'].includes(tab) ? tab : (wide ? 'wallet' : null)
   const [developer, setDeveloper] = useState(false)
   // The app passes session and profile; if it hasn't yet (straight after OAuth), look them up here.
   const [ownSession, setSession] = useState(null)
@@ -98,7 +100,7 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
 
   const userId = session?.user?.id
   useEffect(() => { if (userId) isDeveloper(userId).then(setDeveloper) }, [userId])
-  const sections = developer ? [...SIDEBAR_SECTIONS.slice(0, 5), EARNINGS, ...SIDEBAR_SECTIONS.slice(5)] : SIDEBAR_SECTIONS
+  const sections = developer ? [...SIDEBAR_SECTIONS.slice(0, 5), TASKS, EARNINGS, ...SIDEBAR_SECTIONS.slice(5)] : SIDEBAR_SECTIONS
 
   // Redirect to auth if loading is done and no session
   useEffect(() => {
@@ -138,7 +140,7 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
 
   return (
     <div className="user-layout">
-      <SEO title={[...SIDEBAR_SECTIONS, EARNINGS].find((s) => s.id === active)?.label || 'Account'} noIndex />
+      <SEO title={[...SIDEBAR_SECTIONS, EARNINGS, TASKS].find((s) => s.id === active)?.label || 'Account'} noIndex />
       {/* sections: a sidebar on wide screens, the start page on phones */}
       <aside className={`user-sidebar ${active ? '' : 'user-sidebar--home'}`}>
         <Link to={`/profile/${session.user.id}`} className="user-sidebar-profile">
@@ -168,7 +170,7 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
       <main className="user-main">
         <div className="user-mobile-header">
           <button className="user-menu-btn" aria-label="Back" onClick={() => goBack(navigate, '/dashboard')}><ArrowLeftRegular fontSize={22} /></button>
-          <h2>{[...SIDEBAR_SECTIONS, EARNINGS].find((s) => s.id === active)?.label || 'Account'}</h2>
+          <h2>{[...SIDEBAR_SECTIONS, EARNINGS, TASKS].find((s) => s.id === active)?.label || 'Account'}</h2>
         </div>
 
         <div className="user-content">
@@ -183,6 +185,7 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
           {active === 'seller' && <SellerSection session={session} />}
           {active === 'account' && <Settings session={session} profile={profile} />}
           {active === 'earnings' && <DeveloperEarnings />}
+          {active === 'tasks' && <DeveloperTasks />}
         </div>
       </main>
       )}

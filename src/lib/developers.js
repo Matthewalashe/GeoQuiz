@@ -80,3 +80,34 @@ export const adminAddDeveloper = (who, code, rate = 5, note = null) => supabase.
 export const adminSetDeveloper = (kind, ref, code) => supabase.rpc('admin_set_developer', { p_kind: kind, p_ref: ref, p_code: code ? cleanCode(code) : null }).then(result)
 export const adminDeveloperPayout = (dev, amount, note) => supabase.rpc('admin_developer_payout', { p_dev: dev, p_amount: Number(amount), p_note: note || null }).then(result)
 export const adminSetDeveloperActive = (dev, active) => supabase.rpc('admin_set_developer_active', { p_dev: dev, p_active: active }).then(({ error }) => { if (error) throw new Error(error.message) })
+
+// ── Tasks and performance (update-2026-12-07-developer-tasks.sql) ──
+const TASK_ERRORS = {
+  not_developer: 'Only business developers have tasks.', not_found: 'That task isn’t there any more.', cannot_cancel: 'Only Wanda can cancel a task it gave you.',
+  nothing: 'Write an update first.', not_admin: 'Only admins can do that.', bad_status: 'That didn’t work.',
+}
+const taskResult = ({ data, error }) => {
+  if (error) throw new Error(/function|schema cache/i.test(error.message) ? 'Tasks are being switched on. Try again shortly.' : error.message)
+  if (data && data.success === false) throw new Error(TASK_ERRORS[data.error] || 'That didn’t work.')
+  return data
+}
+export const TASK_KINDS = [['shop', 'Bring a shop'], ['event', 'Bring an event'], ['visit', 'Visit'], ['call', 'Call or meeting'], ['follow_up', 'Follow up'], ['content', 'Content or promotion'], ['other', 'Other']]
+export const kindLabel = (k) => TASK_KINDS.find(([v]) => v === k)?.[1] || 'Other'
+export const myDeveloperTasks = () => supabase.rpc('my_developer_tasks').then(taskResult)
+export const addMyTask = ({ title, details, kind, due, done }) => supabase.rpc('developer_add_task', { p_title: title, p_details: details || null, p_kind: kind || 'other', p_due: due || null, p_done: !!done }).then(taskResult)
+export const updateTask = (task, { status = null, progress = null, note = null } = {}) => supabase.rpc('developer_update_task', { p_task: task, p_status: status, p_progress: progress == null || progress === '' ? null : Number(progress), p_note: note || null }).then(taskResult)
+export const adminAssignTask = (dev, { title, details, kind, priority, due, target }) => supabase.rpc('admin_assign_task', { p_dev: dev, p_title: title, p_details: details || null, p_kind: kind || 'other', p_priority: priority || 'normal', p_due: due || null, p_target: target ? Number(target) : null }).then(taskResult)
+export const adminSetTargets = (dev, { shops, events, revenue }) => supabase.rpc('admin_set_developer_targets', { p_dev: dev, p_shops: Number(shops) || 0, p_events: Number(events) || 0, p_revenue: Number(revenue) || 0 }).then(taskResult)
+export const adminPerformance = (from, to) => supabase.rpc('admin_developer_performance', { p_from: from, p_to: to }).then(taskResult)
+
+/** Simple KPI maths shared by both sides. */
+export function kpiSummary(k = {}) {
+  const pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) : null)
+  return {
+    completion: pct(k.tasks_done || 0, Math.max(k.tasks_due || 0, k.tasks_done || 0)),
+    onTime: pct(k.done_on_time || 0, k.tasks_done || 0),
+    shopsVsTarget: k.target_shops > 0 ? pct(k.shops || 0, k.target_shops) : null,
+    eventsVsTarget: k.target_events > 0 ? pct(k.events || 0, k.target_events) : null,
+    revenueVsTarget: Number(k.target_revenue) > 0 ? pct(Number(k.wanda_made || 0), Number(k.target_revenue)) : null,
+  }
+}

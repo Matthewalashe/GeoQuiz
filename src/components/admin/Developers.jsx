@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { adminDevelopers, adminAddDeveloper, adminSetDeveloper, adminDeveloperPayout, adminSetDeveloperActive, cleanCode } from '../../lib/developers.js'
 import { toast } from '../../lib/share.js'
+import DeveloperPerformance from './DeveloperPerformance.jsx'
 import '../developer.css'
 
 const money = (n) => `₦${Number(n || 0).toLocaleString('en-NG', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`
@@ -41,6 +42,8 @@ export default function Developers() {
           <div><span>Due to them</span><b>{money(totals.owed)}</b></div>
         </div>
       </section>
+
+      <DeveloperPerformance />
 
       <section className="dv-card">
         <h3>Add a business developer</h3>

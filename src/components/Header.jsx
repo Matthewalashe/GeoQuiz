@@ -66,6 +66,7 @@ const MENU_GROUPS = [
     { to: '/list-your-business', label: 'Open a shop' },
     { to: '/experiences/new', label: 'List an experience' },
     { to: '/dashboard?tab=listings', label: 'My shop', signedIn: true },
+    { to: '/dashboard?tab=tasks', label: 'My tasks', signedIn: true, developer: true },
     { to: '/dashboard?tab=earnings', label: 'My earnings', signedIn: true, developer: true },
   ] },
 ]

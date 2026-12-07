@@ -64,3 +64,55 @@
 .dva-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 0.86rem; }
 .dva-list li { display: flex; justify-content: space-between; gap: 10px; }
 .dva-list li span { color: var(--text-secondary); }
+
+/* ── Tasks and performance ── */
+.dvt { display: flex; flex-direction: column; gap: 16px; }
+.dvt-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.dvt-head h3, .dvt-head h4 { margin: 0; }
+.dvt-head select, .dvt-add input, .dvt-add textarea, .dvt-add select, .dvt-update textarea, .dvt-update input {
+  font: inherit; color: var(--text); background: var(--surface-container); border: 1px solid transparent; border-radius: 12px; padding: 10px 12px; box-sizing: border-box;
+}
+.dvt-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 6px 0 14px; }
+.dvt-kpis > div { padding: 12px 14px; border-radius: 16px; background: var(--surface-container); display: flex; flex-direction: column; gap: 2px; }
+.dvt-kpis span { font-size: 0.8rem; color: var(--text-secondary); }
+.dvt-kpis b { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
+.dvt-kpis small { font-size: 0.76rem; color: var(--text-secondary); }
+.dvt-kpis > div.warn b { color: #c2410c; }
+.dvt-task { padding: 14px 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.dvt-task:first-of-type { border-top: 0; }
+.dvt-task-top { display: flex; gap: 12px; align-items: flex-start; }
+.dvt-dot { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--border-strong); flex: none; margin-top: 2px; display: grid; place-items: center; color: var(--wanda-gold); font-size: 22px; }
+.dvt-task--doing .dvt-dot { box-shadow: inset 0 0 0 2px var(--wanda-gold); background: radial-gradient(circle, var(--wanda-gold) 0 4px, transparent 5px); }
+.dvt-task--done .dvt-dot { box-shadow: none; }
+.dvt-task--done .dvt-task-main > b, .dvt-task--cancelled .dvt-task-main > b { color: var(--text-secondary); }
+.dvt-task--cancelled .dvt-task-main > b { text-decoration: line-through; }
+.dvt-task-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.dvt-task-main > b { font-weight: 600; }
+.dvt-task-main small { color: var(--text-secondary); font-size: 0.82rem; }
+.dvt-task-main p { margin: 4px 0 0; white-space: pre-wrap; }
+.dvt-high { font-style: normal; font-weight: 700; color: var(--text); }
+.dvt-late { font-style: normal; font-weight: 600; color: #c2410c; }
+.dvt-bar { height: 6px; border-radius: 999px; background: var(--surface-container); overflow: hidden; margin-top: 4px; max-width: 280px; }
+.dvt-bar i { display: block; height: 100%; background: var(--wanda-gold); border-radius: 999px; }
+.dvt-actions { display: flex; gap: 8px; flex-wrap: wrap; padding-left: 32px; }
+.dvt-head .dvt-actions, .dvt-add .dvt-actions, .dvt-update .dvt-actions { padding-left: 0; }
+.dvt-update, .dvt-add { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: var(--bg); box-shadow: 0 0 0 1px var(--border); margin: 4px 0 12px; }
+.dvt-update { margin-left: 32px; }
+.dvt-update label, .dvt-add label { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+.dvt-update input { width: 90px; }
+.dvt-add-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.dvt-add-row input[type="number"] { width: 140px; }
+.dvt-check { display: inline-flex; align-items: center; gap: 6px; }
+.dvt-link { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; margin-left: 32px; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 0.85rem; cursor: pointer; padding: 2px 0; }
+.dvt-link:hover { color: var(--text); }
+.dvt-log { list-style: none; margin: 0 0 0 32px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dvt-log li { padding: 8px 12px; border-radius: 12px; background: var(--surface-container); }
+.dvt-log small { color: var(--text-secondary); font-size: 0.78rem; }
+.dvt-log p { margin: 2px 0 0; white-space: pre-wrap; }
+.dvt-table-wrap { overflow-x: auto; margin: 4px 0 18px; }
+.dvt-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.dvt-table th { text-align: left; font-weight: 600; font-size: 0.78rem; color: var(--text-secondary); padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.dvt-table td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: top; white-space: nowrap; }
+.dvt-table td small { display: block; color: var(--text-secondary); font-size: 0.75rem; }
+.dvt-table td.warn { color: #c2410c; font-weight: 700; }
+.dvt-dev { padding: 18px 0 6px; border-top: 1px solid var(--border); }
