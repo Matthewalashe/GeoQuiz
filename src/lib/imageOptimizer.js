@@ -20,8 +20,8 @@ export async function compressImage(file, opts = {}) {
   // Skip non-image files or SVGs
   if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') return file
 
-  // If file is already under 200KB, skip compression
-  if (file.size < 200 * 1024) return file
+  // If file is already under 200KB, skip compression (force: re-encode anyway, e.g. an iPhone HEIC)
+  if (file.size < 200 * 1024 && !opts.force) return file
 
   try {
     const bitmap = await createImageBitmap(file)
@@ -29,11 +29,14 @@ export async function compressImage(file, opts = {}) {
 
     let newW = width
     let newH = height
-    if (width > maxW || height > maxH) {
-      const ratio = Math.min(maxW / width, maxH / height)
+    // keep any shape: about maxW × maxH pixels in all, the long side at most twice the limit
+    // (so a tall flyer or a wide banner stays sharp instead of shrinking to a thin strip)
+    const longest = 2 * Math.max(maxW, maxH)
+    if (width * height > maxW * maxH || Math.max(width, height) > longest) {
+      const ratio = Math.min(Math.sqrt((maxW * maxH) / (width * height)), longest / Math.max(width, height))
       newW = Math.round(width * ratio)
       newH = Math.round(height * ratio)
-    } else if (file.size < 500 * 1024) {
+    } else if (file.size < 500 * 1024 && !opts.force) {
       bitmap.close()
       return file
     }
@@ -52,7 +55,7 @@ export async function compressImage(file, opts = {}) {
     let blob = await toBlob('image/webp').catch(() => null)
     if (!blob || blob.type !== 'image/webp') blob = await toBlob('image/jpeg')
 
-    if (!blob || blob.size >= file.size) return file
+    if (!blob || (blob.size >= file.size && !opts.force)) return file
     const ext = blob.type === 'image/webp' ? '.webp' : '.jpg'
     const baseName = file.name.replace(/\.[^.]+$/, '')
     return new File([blob], baseName + ext, { type: blob.type })
@@ -61,6 +64,49 @@ export async function compressImage(file, opts = {}) {
     return file
   }
 }
+
+/** The real picture type from a file's first bytes (some phones and Drive send no type, or a wrong one). */
+export async function sniffImageType(file) {
+  try {
+    const b = new Uint8Array(await file.slice(0, 16).arrayBuffer())
+    const s = (i, str) => [...str].every((ch, k) => b[i + k] === ch.charCodeAt(0))
+    if (b[0] === 0xff && b[1] === 0xd8) return 'image/jpeg'
+    if (b[0] === 0x89 && s(1, 'PNG')) return 'image/png'
+    if (s(0, 'GIF8')) return 'image/gif'
+    if (s(0, 'RIFF') && s(8, 'WEBP')) return 'image/webp'
+    if (s(4, 'ftyp') && (s(8, 'heic') || s(8, 'heix') || s(8, 'mif1') || s(8, 'msf1') || s(8, 'hevc'))) return 'image/heic'
+    if (s(4, 'ftyp') && s(8, 'avif')) return 'image/avif'
+    if (s(0, '<svg') || s(0, '<?xml')) return 'image/svg+xml'
+  } catch { /* unreadable */ }
+  return ''
+}
+
+const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif', 'image/svg+xml': 'svg' }
+export const HEIC_ERROR = 'This iPhone photo (HEIC) can’t be opened here. Share it as a JPG, or on the iPhone set Settings > Camera > Formats > Most Compatible.'
+export const PHOTO_ERROR = 'That photo couldn’t be opened. Save it as a JPG or PNG and try again.'
+
+/**
+ * Any photo a person picks, ready to upload: its real type, shrunk to fit (default 1600px on the long side,
+ * any shape kept), iPhone HEIC turned into WebP or JPG where the browser can read it, and a file name that
+ * matches its type. Throws a plain-language error when the photo can't be used.
+ */
+export async function preparePhoto(file, opts = {}) {
+  if (!file) throw new Error('Choose a photo.')
+  if (file.size > 40 * 1024 * 1024) throw new Error('That photo is over 40MB. Choose a smaller one.')
+  let type = String(file.type || '').toLowerCase()
+  if (!type.startsWith('image/')) type = (await sniffImageType(file)) || type
+  else if (type === 'image/jpg') type = 'image/jpeg'
+  const heic = /hei[cf]/.test(type) || /\.(heic|heif)$/i.test(file.name || '')
+  if (!type.startsWith('image/') && !heic) throw new Error(PHOTO_ERROR)
+  const typed = type !== file.type ? new File([file], file.name || 'photo', { type: heic ? 'image/heic' : type }) : file
+  const out = await compressImage(typed, { maxWidth: opts.maxWidth || 1600, maxHeight: opts.maxHeight || 1600, force: heic || !EXT[type] })
+  if (!EXT[out.type]) throw new Error(heic ? HEIC_ERROR : PHOTO_ERROR)
+  const base = String(out.name || 'photo').replace(/\.[^.]*$/, '').replace(/[^\w-]+/g, '-').slice(0, 40) || 'photo'
+  return out.name === `${base}.${EXT[out.type]}` ? out : new File([out], `${base}.${EXT[out.type]}`, { type: out.type })
+}
+
+/** The file extension for an uploaded photo. */
+export const photoExt = (file) => EXT[file?.type] || 'jpg'
 
 const STORAGE = '/storage/v1/object/public/'
 

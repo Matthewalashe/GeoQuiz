@@ -19,6 +19,6 @@ export function editImage(file, opts = {}) {
       root.unmount(); host.remove(); URL.revokeObjectURL(src)
       resolve(out)
     }
-    root.render(<Editor src={src} opts={{ name: file.name, ...opts }} onDone={done} />)
+    root.render(<Editor src={src} opts={{ name: file.name, type: file.type, ...opts }} onDone={done} />)
   })
 }

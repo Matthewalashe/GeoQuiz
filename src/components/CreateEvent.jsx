@@ -10,6 +10,9 @@ import {
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { uploadFile } from '../lib/cms.js'
+import { saveError } from '../lib/upload.js'
+import { savedDeveloperCode, claimDeveloper } from '../lib/developers.js'
+import DeveloperCodeField from './DeveloperCodeField.jsx'
 import { shareLink, copyText, toast } from '../lib/share.js'
 import { trackFeature } from '../lib/analytics.js'
 import { FIELD_TYPES, OPTION_TYPES, NUMERIC_TYPES, MAX_FIELDS, typeDefaults, newField, cleanFields, shortLink, ticketSales, myEventPayout, naira, getPayoutBanks, TICKET_TAGS, tagColours } from '../lib/events.js'
@@ -85,7 +88,7 @@ function formFromEvent(ev) {
 }
 
 function slugify(title) {
-  return `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)}-${Math.random().toString(36).slice(2, 8)}`
+  return `${title.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)}-${Math.random().toString(36).slice(2, 8)}`
 }
 const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
@@ -364,7 +367,7 @@ export default function CreateEvent() {
     let draft = null
     try { draft = JSON.parse(localStorage.getItem(DRAFT) || 'null') } catch { /* storage blocked */ }
     const date = params.get('date')
-    return { ...BLANK, ...(draft || {}), ...(date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? { startDate: date } : {}) }
+    return { ...BLANK, ...(draft || {}), ...(date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? { startDate: date } : {}), developerCode: savedDeveloperCode() || draft?.developerCode || '' }
   })
 
   useEffect(() => {
@@ -452,6 +455,9 @@ export default function CreateEvent() {
     setSubmitting(true)
     setError(null)
     try {
+      // a long form can outlast the sign-in: check it (the draft is kept on this device) before uploading anything
+      const { data: live } = await supabase.auth.getSession()
+      if (!live?.session) throw new Error('JWT expired')
       const imageUrlUp = image ? await uploadFile(image, 'events') : null
       const logoUrlUp = logo ? await uploadFile(logo, 'events') : null
       const cat = form.category === '_custom' ? form.customCategory.trim() : form.category
@@ -531,11 +537,13 @@ export default function CreateEvent() {
       try { localStorage.removeItem(DRAFT) } catch { /* storage blocked */ }
       trackFeature('event.created', { questions: questions.length, paid: !form.isFree, in_app: sellOnWanda })
       const d = new Date(`${form.startDate}T${form.startTime || '00:00'}`)
-      const { data: made } = await supabase.from('events').select('short_code').eq('slug', slug).maybeSingle()
+      const { data: made } = await supabase.from('events').select('id, short_code').eq('slug', slug).maybeSingle()
+      // brought by a business developer: link the event to them (never stops the publish)
+      if (made?.id && form.developerCode) await claimDeveloper('event', made.id, form.developerCode)
       setDone({ slug, short_code: made?.short_code, title: row.title, when: d.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' }) + (form.startTime ? `, ${d.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}` : '') })
       window.scrollTo(0, 0)
     } catch (e) {
-      setError(e.message || 'The event didn’t publish. Try again.')
+      setError(saveError(e, 'Your event'))
     }
     setSubmitting(false)
   }
@@ -591,7 +599,7 @@ export default function CreateEvent() {
           <label className="ce-f"><span>About (optional)</span><textarea className="ce-in" rows={4} maxLength={2000} placeholder="What should guests expect? Dress code, line-up, what to bring…" value={form.description} onChange={(e) => update('description', e.target.value)} /></label>
           <label className={`ce-poster ${imageUrl ? 'has' : ''}`}>
             {imageUrl ? <img src={imageUrl} alt="Event poster preview" /> : <span><ImageRegular /><b>Add a poster or photo</b><small>Events with a poster get far more RSVPs</small></span>}
-            <input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; const ed = f && await editImage(f, { title: 'Event image', ratios: ['4:5', '1:1', '16:9'], ratio: '4:5' }); if (ed) setImage(ed) }} />
+            <input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; const ed = f && await editImage(f, { title: 'Event image', ratios: ['original', '4:5', '1:1', '16:9'], ratio: 'original' }); if (ed) setImage(ed) }} />
           </label>
         </section>
       )}
@@ -807,6 +815,7 @@ export default function CreateEvent() {
             <div><dt>Guests</dt><dd>{form.requireApproval && !sellOnWanda ? 'You approve each one' : 'Anyone who RSVPs'}</dd></div>
             <div><dt>Access card</dt><dd>{form.passStyle?.mode === 'custom' ? 'Your own design' : `${(form.passStyle?.theme || 'wanda').replace(/^./, (c) => c.toUpperCase())} design`}</dd></div>
           </dl>
+          {!editing && <DeveloperCodeField value={form.developerCode} onChange={(v) => update('developerCode', v)} inputClass="ce-in" />}
           {error && <p className="ce-err" role="alert">{error}</p>}
         </section>
       )}

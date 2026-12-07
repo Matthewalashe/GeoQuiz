@@ -1,5 +1,5 @@
 import { supabase } from './supabase.js'
-import { compressImage } from './imageOptimizer.js'
+import { preparePhoto, photoExt, HEIC_ERROR } from './imageOptimizer.js'
 import { mimeOf } from './gallery.js'
 import { uploadError } from './upload.js'
 
@@ -181,7 +181,10 @@ export async function normalizePhoto(file) {
 export async function checkPostImage(file) {
   const { type } = await normalizePhoto(file)
   if (/heic|heif/i.test(type) || /\.(heic|heif)$/i.test(file?.name || '')) {
-    return 'iPhone HEIC photos are not supported yet. Share the photo as JPG, or set Camera > Formats > Most Compatible.'
+    // Safari reads iPhone photos (and they're turned into JPG on upload); other browsers can't
+    const readable = await createImageBitmap(file).then((b) => { b.close(); return true }, () => false)
+    if (!readable) return HEIC_ERROR
+    return null
   }
   if (!type.startsWith('image/')) return 'Choose a photo (JPG, PNG or WebP).'
   if (file.size > 25 * 1024 * 1024) return 'That photo is over 25MB. Choose a smaller one.'
@@ -191,9 +194,8 @@ export async function checkPostImage(file) {
 /** Shrink and upload a photo for an update; resolves its public URL. */
 export async function uploadPostImage(userId, file) {
   if (!supabase || !userId || !file) throw new Error('Sign in to add a photo.')
-  const { file: photo } = await normalizePhoto(file)
-  const small = await compressImage(photo)
-  const ext = (small.name.split('.').pop() || 'jpg').toLowerCase()
+  const small = await preparePhoto(file)
+  const ext = photoExt(small)
   const path = `posts/${userId}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`
   const put = () => supabase.storage.from('media').upload(path, small, { cacheControl: '31536000', upsert: false, contentType: mimeOf(small) || 'image/jpeg' })
   let { error } = await put()

@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase, uploadBusinessFile } from '../lib/supabase.js'
-import { uploadError, uploadPrivateDoc } from '../lib/upload.js'
+import { uploadError, uploadPrivateDoc, saveError } from '../lib/upload.js'
+import { savedDeveloperCode, claimDeveloper } from '../lib/developers.js'
+import DeveloperCodeField from './DeveloperCodeField.jsx'
 import { reverseGeocode, searchAddress } from '../lib/geocode.js'
 import { editImage } from '../lib/editImage.jsx'
 import { ArrowLeftRegular, StoreMicrosoftRegular, ImageAddRegular, AddRegular, DismissRegular, CheckmarkCircleFilled, WrenchRegular, EditRegular, CallRegular, GlobeRegular, CameraRegular, ClockRegular, LocationRegular,
@@ -147,6 +149,7 @@ export default function ListBusiness({ embedded = false }) {
   const [brandStatus, setBrandStatus] = useState('none')
   // Wanda only sells and promotes things made in Nigeria or by Nigerians: every shop confirms it
   const [madeInNigeria, setMadeInNigeria] = useState(false)
+  const [developerCode, setDeveloperCode] = useState(() => savedDeveloperCode())
 
   // Custom category/trade input for when user picks "Other"
   const [customCategory, setCustomCategory] = useState('')
@@ -608,19 +611,24 @@ export default function ListBusiness({ embedded = false }) {
           .update(row)
           .eq('id', editId)
           .eq('submitted_by', session?.user?.id) // ownership guard
-        let { error: updateError } = await save(rowData)
-        if (withoutLocation(updateError)) { delete rowData.lat; delete rowData.lng; ({ error: updateError } = await save(rowData)) }
-        if (withoutBrand(updateError)) { dropBrand(); ({ error: updateError } = await save(rowData)) }
+          .select('id')
+        let { data: saved, error: updateError } = await save(rowData)
+        if (withoutLocation(updateError)) { delete rowData.lat; delete rowData.lng; ({ data: saved, error: updateError } = await save(rowData)) }
+        if (withoutBrand(updateError)) { dropBrand(); ({ data: saved, error: updateError } = await save(rowData)) }
         if (updateError) throw new Error(updateError.message || 'Failed to update.')
+        // nothing changed: the listing isn't this account's
+        if (!saved?.length) throw new Error('Only the account that listed this business can change it. Sign in with that account and try again.')
       } else {
         // Insert new listing
         rowData.status = 'pending'
         rowData.submitted_by = session?.user?.id || null
         const save = (row) => supabase.from('business_listings').insert([row]).select('id').single()
-        let { error: insertError } = await save(rowData)
-        if (withoutLocation(insertError)) { delete rowData.lat; delete rowData.lng; ({ error: insertError } = await save(rowData)) }
-        if (withoutBrand(insertError)) { dropBrand(); ({ error: insertError } = await save(rowData)) }
+        let { data: made, error: insertError } = await save(rowData)
+        if (withoutLocation(insertError)) { delete rowData.lat; delete rowData.lng; ({ data: made, error: insertError } = await save(rowData)) }
+        if (withoutBrand(insertError)) { dropBrand(); ({ data: made, error: insertError } = await save(rowData)) }
         if (insertError) throw new Error(insertError.message || 'Failed to submit.')
+        // brought by a business developer: link the shop to them (never stops the listing)
+        if (made?.id && developerCode) await claimDeveloper('listing', made.id, developerCode)
       }
 
       // If user added a custom category, save it so it appears for others
@@ -635,7 +643,7 @@ export default function ListBusiness({ embedded = false }) {
       try { localStorage.removeItem(draftKey(uid, editId)) } catch { /* blocked */ }
       setDone(true)
     } catch (err) {
-      setError(err.message || 'Something went wrong.')
+      setError(saveError(err, isEditMode ? 'Your changes' : 'Your listing'))
     }
     setSubmitting(false)
     setUploadProgress('')
@@ -1125,6 +1133,7 @@ export default function ListBusiness({ embedded = false }) {
           <span><b>Everything I sell is made in Nigeria or by Nigerians</b><small>Wanda promotes Nigerian-made products, services and crafts. Listings that sell imported goods are removed.</small></span>
         </label>
       )}
+      {step === STEPS.length - 1 && !isEditMode && <DeveloperCodeField value={developerCode} onChange={setDeveloperCode} />}
 
       {/* ─── Navigation ─── */}
       <div className="lb-wizard-nav">

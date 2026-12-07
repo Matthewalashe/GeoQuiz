@@ -138,7 +138,7 @@ export default function ExperienceEdit() {
   async function addPhotos(files) {
     const room = MAX_PHOTOS - form.photos.length
     for (const picked of [...files].slice(0, room)) {
-      const file = await editImage(picked, { title: 'Photo', ratios: ['4:3', '1:1', '16:9'], ratio: '4:3' })
+      const file = await editImage(picked, { title: 'Photo', ratios: ['original', '4:3', '1:1', '16:9'], ratio: 'original' })
       if (!file) continue
       setUploading((n) => n + 1)
       try { const url = await uploadFile(file, 'events'); setForm((f) => ({ ...f, photos: [...f.photos, url].slice(0, MAX_PHOTOS) })) } catch { toast('A photo didn’t upload. Try again.') }

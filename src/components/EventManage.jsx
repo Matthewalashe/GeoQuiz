@@ -146,7 +146,7 @@ function Overview({ event, setEvent, rsvps, canAdmin, isOwner, payout, setPayout
     document.body.appendChild(a); a.click(); a.remove()
   }
   async function changeImage(picked) {
-    const file = picked && await editImage(picked, { title: 'Event image', ratios: ['4:5', '1:1', '16:9'], ratio: '4:5' })
+    const file = picked && await editImage(picked, { title: 'Event image', ratios: ['original', '4:5', '1:1', '16:9'], ratio: 'original' })
     if (!file) return
     toast('Uploading…')
     try {

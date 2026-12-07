@@ -24,6 +24,7 @@ const Promos = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.Promo
 const EventInbox = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.EventInbox })))
 const ShopCheckups = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.ShopCheckups })))
 const Prices = lazy(() => import('./Prices.jsx'))
+const Developers = lazy(() => import('./Developers.jsx'))
 import {
   DataBarVerticalRegular, LocationRegular, DiamondRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular, DismissCircleRegular, MailInboxRegular, WrenchRegular, PeopleRegular, PersonRegular, ShieldCheckmarkRegular, EditRegular, MegaphoneRegular, BookQuestionMarkRegular, ImageRegular, GlobeRegular, ChatRegular, PulseRegular, DismissRegular, ReceiptRegular, MoneyRegular, MailRegular, BriefcaseRegular,
 } from '@fluentui/react-icons'
@@ -60,6 +61,7 @@ const SECTIONS = [
   { id: 'seo_og', label: 'SEO / OG Images', icon: <GlobeRegular /> },
   { id: 'users', label: 'Users', icon: <PeopleRegular /> },
   { id: 'referrals', label: 'Referrals', icon: <PeopleRegular /> },
+  { id: 'developers', label: 'Business developers', icon: <BriefcaseRegular /> },
   { id: 'admin_messages', label: 'Messages', icon: <ChatRegular /> },
   { id: 'settings', label: 'Settings', icon: <SettingsRegular /> },
   // ─── Game Engine Config ───
@@ -2276,6 +2278,7 @@ export default function AdminDashboard({ session, profile }) {
   const visibleSections = SECTIONS.filter(s => {
     if (s.id === 'mail' && !MAIL_ROLES.includes(userRole)) return false
     if (userRole === 'sales') return s.id === 'mail'
+    if (s.id === 'developers') return userRole === 'admin' // money: admins only
     if (userRole === 'admin') return true
     if (userRole === 'moderator') return s.id !== 'settings'
     if (userRole === 'editor') return s.id !== 'settings' && s.id !== 'users'
@@ -2332,6 +2335,7 @@ export default function AdminDashboard({ session, profile }) {
           </div>
           {active === 'overview' && <Overview />}
           {active === 'usage' && <Suspense fallback={null}><UsageAnalytics /></Suspense>}
+          {section?.id === 'developers' && <Suspense fallback={null}><Developers /></Suspense>}
           {section?.id === 'mail' && <Suspense fallback={null}><Mail profile={profile} session={session} /></Suspense>}
           {active === 'bank' && <Suspense fallback={null}><QuestionBank /></Suspense>}
           {active === 'verify' && <Suspense fallback={null}><Verifications /></Suspense>}

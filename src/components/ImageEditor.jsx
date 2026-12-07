@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRotateClockwiseRegular, DismissRegular, CheckmarkRegular, ArrowMaximizeRegular, ArrowMinimizeRegular } from '@fluentui/react-icons'
+import { toast } from '../lib/share.js'
+import { HEIC_ERROR, PHOTO_ERROR } from '../lib/imageOptimizer.js'
 import './imageEditor.css'
 
 const RATIOS = { original: null, '1:1': 1, '4:5': 4 / 5, '4:3': 4 / 3, '16:9': 16 / 9, '3:1': 3 }
@@ -26,6 +28,8 @@ export default function ImageEditor({ src, opts, onDone }) {
   useEffect(() => {
     const im = new Image()
     im.onload = () => { setImg(im); if (opts.fit) setZoom(fitZoom(im, 0, frameRatio(opts.ratio || ratios[0], im), opts.round)) }
+    // a format this browser can't show (an iPhone HEIC outside Safari, a damaged file): say so, don't hang
+    im.onerror = () => { toast(/\.(heic|heif)$/i.test(opts.name || '') || /hei[cf]/i.test(opts.type || '') ? HEIC_ERROR : PHOTO_ERROR); onDone(null) }
     im.src = src
     const onResize = () => setStageW(Math.min(window.innerWidth - 32, 440))
     window.addEventListener('resize', onResize)
@@ -81,7 +85,9 @@ export default function ImageEditor({ src, opts, onDone }) {
     if (!img) return
     setBusy(true)
     const max = opts.maxSize || 1600
-    const k = Math.min(max / W, max / H, Math.max(1 / scale, 1)) // never upscale past the original's pixels
+    // about max × max pixels whatever the shape (a tall flyer stays readable), the long side at most 2 × max,
+    // and never upscaled past the original's pixels
+    const k = Math.min(max / Math.sqrt(W * H), (2 * max) / Math.max(W, H), Math.max(1 / scale, 1))
     const out = document.createElement('canvas')
     out.width = Math.round(W * k); out.height = Math.round(H * k)
     const ctx = out.getContext('2d')

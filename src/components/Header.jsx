@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { isDeveloper } from '../lib/developers.js'
 import { signOut, isAdmin } from '../lib/supabase.js'
 import { img } from '../lib/imageOptimizer.js'
 import { getUnreadCount, subscribeToNotifications } from '../lib/push.js'
@@ -65,6 +66,7 @@ const MENU_GROUPS = [
     { to: '/list-your-business', label: 'Open a shop' },
     { to: '/experiences/new', label: 'List an experience' },
     { to: '/dashboard?tab=listings', label: 'My shop', signedIn: true },
+    { to: '/dashboard?tab=earnings', label: 'My earnings', signedIn: true, developer: true },
   ] },
 ]
 const groupOf = (path) => MENU_GROUPS.find((g) => g.items.some((i) => i.to === path || (!i.to.includes('?') && i.to !== '/pass' && path.startsWith(`${i.to}/`))))?.id || null
@@ -84,6 +86,9 @@ function scrollsSideways(x, y) {
 }
 
 export default function Header({ theme, toggleTheme, session, profile, unreadNotifs = 0, unreadMsgs = 0 }) {
+  const [dev, setDev] = useState({ id: null, value: false })
+  useEffect(() => { const id = session?.user?.id; if (id) isDeveloper(id).then((value) => setDev({ id, value })) }, [session?.user?.id])
+  const developer = !!session?.user?.id && dev.id === session.user.id && dev.value
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -340,7 +345,7 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
                 </button>
                 <div className="mx-kids" id={`mx-${g.id}`} role="region" aria-label={g.label}>
                   <div>
-                    {g.items.filter((i) => !i.signedIn || session).map((item) => (
+                    {g.items.filter((i) => (!i.signedIn || session) && (!i.developer || developer)).map((item) => (
                       <button key={item.to} type="button" tabIndex={open ? 0 : -1} className={`mx-kid ${here(item.to) ? 'active' : ''}`}
                         onClick={() => handleMenuNav(item)} aria-current={here(item.to) ? 'page' : undefined}>{item.label}</button>
                     ))}

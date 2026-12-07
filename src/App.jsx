@@ -1,5 +1,6 @@
 import './auth.css'
 import { Routes, Route, useLocation, useParams, Link, Navigate } from 'react-router-dom'
+import { rememberDeveloperCode } from './lib/developers.js'
 import { useState, useEffect, Component } from 'react'
 import {
   HomeRegular, HomeFilled, CompassNorthwestRegular, CompassNorthwestFilled, PlayCircleRegular, PlayCircleFilled,
@@ -182,6 +183,8 @@ function useTheme() {
 export default function App() {
   const location = useLocation()
   useEffect(() => { trackPage(location.pathname) }, [location.pathname])
+  // a business developer's link (?bd=CODE): keep the code for the shop and event forms
+  useEffect(() => { rememberDeveloperCode(location.search) }, [location.search])
   // while the phone keyboard is up the bottom bar steps aside (it used to ride up on the keyboard)
   useEffect(() => {
     if (!navigator.maxTouchPoints) return undefined

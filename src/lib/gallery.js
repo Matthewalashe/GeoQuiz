@@ -1,5 +1,5 @@
 import { supabase } from './supabase.js'
-import { compressImage } from './imageOptimizer.js'
+import { preparePhoto, photoExt } from './imageOptimizer.js'
 
 // ═══════════════════════════════════════════════════════════════════
 // GALLERY SERVICE LAYER
@@ -13,7 +13,7 @@ const LIMITS = {
 }
 
 const ACCEPTED_TYPES = {
-  image: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+  image: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif', 'image/avif'],
   video: ['video/mp4', 'video/webm', 'video/quicktime'],
   pdf:   ['application/pdf'],
 }
@@ -21,7 +21,7 @@ const ACCEPTED_TYPES = {
 /**
  * Detect file type category from MIME type.
  */
-const EXT_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', pdf: 'application/pdf' }
+const EXT_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', heic: 'image/heic', heif: 'image/heif', avif: 'image/avif', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', pdf: 'application/pdf' }
 
 /** Some phones hand over files with an empty MIME type; fall back to the extension. */
 export function mimeOf(file) {
@@ -89,10 +89,10 @@ export async function uploadGalleryFile(listingId, userId, file, caption = '') {
 
   const category = getFileCategory(mimeOf(file))
   if (!category) throw new Error('Please choose a photo, a short video or a PDF.')
-  if (category === 'image') file = await compressImage(file, { maxWidth: 1600, maxHeight: 1600 })
+  if (category === 'image') file = await preparePhoto(file, { maxWidth: 1600, maxHeight: 1600 })
 
   // Upload to Supabase storage
-  const ext = file.name.split('.').pop()?.toLowerCase() || 'bin'
+  const ext = category === 'image' ? photoExt(file) : (file.name.split('.').pop()?.toLowerCase() || 'bin')
   const path = `gallery/${listingId}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`
 
   const { error: uploadErr } = await supabase.storage

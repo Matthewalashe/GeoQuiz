@@ -12,6 +12,18 @@ export function uploadError(err) {
   return m ? `Upload failed: ${m}` : 'Upload failed. Try again.'
 }
 
+/** Turn a failed save (an event, a listing) into something a person can act on. Friendly messages pass through. */
+export function saveError(err, what = 'That') {
+  const m = String(err?.message || err || '')
+  if (/failed to fetch|network|load failed|timed? ?out/i.test(m)) return `${what} didn’t save. Check your connection and try again. Nothing you typed is lost.`
+  if (/jwt|token|unauthori[sz]ed|row-level|permission|policy/i.test(m)) return 'Your session has ended. Sign in again, then try once more. What you typed is kept on this device.'
+  if (/duplicate key|already exists|unique constraint/i.test(m)) return 'One like this already exists. Change the name slightly and try again.'
+  if (/value too long/i.test(m)) return 'One of the fields is too long. Shorten it and try again.'
+  if (/invalid input syntax|out of range|date\/time/i.test(m)) return 'A date, time or number couldn’t be read. Check them and try again.'
+  if (/violates check constraint|not-null/i.test(m)) return 'Something required is missing or not allowed. Check each step and try again.'
+  return m || `${what} didn’t save. Try again.`
+}
+
 /** Private business documents are stored as "documents/<path>"; this opens one for 10 minutes. */
 export const isPrivateDoc = (v) => typeof v === 'string' && v.startsWith('documents/')
 
