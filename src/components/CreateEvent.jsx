@@ -15,7 +15,7 @@ import { savedDeveloperCode, claimDeveloper } from '../lib/developers.js'
 import DeveloperCodeField from './DeveloperCodeField.jsx'
 import { shareLink, copyText, toast } from '../lib/share.js'
 import { trackFeature } from '../lib/analytics.js'
-import { FIELD_TYPES, OPTION_TYPES, NUMERIC_TYPES, MAX_FIELDS, typeDefaults, newField, cleanFields, shortLink, ticketSales, myEventPayout, naira, getPayoutBanks, TICKET_TAGS, tagColours } from '../lib/events.js'
+import { FIELD_TYPES, OPTION_TYPES, NUMERIC_TYPES, MAX_FIELDS, typeDefaults, newField, cleanFields, shortLink, ticketSales, myEventPayout, naira, TICKET_TAGS, tagColours } from '../lib/events.js'
 import { LinksEditor, SponsorsEditor, PassDesigner } from './EventExtras.jsx'
 import { cleanSponsors } from '../lib/eventExtras.js'
 import { normalizePassStyle } from '../lib/passThemes.js'
@@ -38,7 +38,6 @@ const PRESETS = [
   { label: 'Company or school', type: 'text' },
 ]
 const DRAFT = 'wanda_event_draft'
-const COMMON_BANKS = ['Access Bank', 'GTBank', 'First Bank', 'Zenith Bank', 'UBA', 'Fidelity Bank', 'Union Bank', 'Stanbic IBTC', 'Sterling Bank', 'Wema Bank', 'FCMB', 'Ecobank', 'Polaris Bank', 'Keystone Bank', 'Opay', 'Moniepoint', 'Kuda', 'PalmPay']
 const BLANK = {
   category: '', customCategory: '', title: '', description: '',
   venueType: 'physical', venueName: '', venueAddress: '', meetingLink: '',
@@ -71,7 +70,7 @@ function formFromEvent(ev) {
     category: ev.category || '', title: ev.title || '', description: ev.description || '',
     venueType: ev.venue_type === 'hybrid' ? 'both' : ev.venue_type || 'physical', venueName: ev.venue_name || '', venueAddress: ev.venue_address || '', meetingLink: ev.meeting_link || '',
     startDate: localDate(ev.start_date), endDate: localDate(ev.end_date), startTime: ev.start_time || '', endTime: ev.end_time || '',
-    isFree: !!ev.is_free, price: ev.price ? String(ev.price) : '', currency: ev.currency || 'NGN', payMode: ev.pay_in_app ? 'wanda' : 'self', paymentLink: ev.payment_link || '',
+    isFree: !!ev.is_free, price: ev.price ? String(ev.price) : '', currency: ev.currency || 'NGN', payMode: 'wanda', paymentLink: ev.payment_link || '',
     maxCapacity: ev.max_capacity ? String(ev.max_capacity) : '',
     fields: (Array.isArray(ev.registration_fields) ? ev.registration_fields : []).map((f) => ({ ...f, options: f.options ? [...f.options] : undefined })),
     visibility: ev.visibility || 'public', requireApproval: !!ev.require_approval,
@@ -358,7 +357,6 @@ export default function CreateEvent() {
   const [sales, setSales] = useState({ enabled: false, commission: 5 })
   const [payout, setPayout] = useState(undefined)
   const [done, setDone] = useState(null)
-  const [banks, setBanks] = useState(COMMON_BANKS)
   const editId = params.get('edit')
   const [editing, setEditing] = useState(editId ? undefined : null) // the event being edited
   const [soldTickets, setSoldTickets] = useState(0)
@@ -377,7 +375,6 @@ export default function CreateEvent() {
     })
     supabase?.from('event_categories').select('name').order('name').then(({ data }) => setCategories((data || []).map((c) => c.name)))
     ticketSales().then(setSales)
-    getPayoutBanks().then((b) => setBanks([...new Set([...COMMON_BANKS, ...(b || []).map((x) => x.name)])])).catch(() => {})
     myEventPayout().then(setPayout).catch(() => setPayout(null))
   }, [navigate])
 
@@ -404,7 +401,8 @@ export default function CreateEvent() {
   }, [form, done, editId])
 
   const update = (k, v) => setForm((p) => ({ ...p, [k]: v }))
-  const sellOnWanda = !form.isFree && form.payMode === 'wanda' && sales.enabled
+  // paid tickets are always sold on Wanda (card, transfer or USSD through Wanda's checkout)
+  const sellOnWanda = !form.isFree && sales.enabled
   const fields = form.fields
   const setFields = (f) => update('fields', f)
   const newImageUrl = useMemo(() => (image ? URL.createObjectURL(image) : null), [image])
@@ -426,6 +424,7 @@ export default function CreateEvent() {
       if (form.venueType !== 'virtual' && !form.venueName.trim()) return 'Add the venue'
       if (form.venueType !== 'physical' && !/^https?:\/\/\S+\.\S+/.test(form.meetingLink.trim())) return 'Add the meeting link (starting with https://)'
     }
+    if (step === 2 && !form.isFree && !sales.enabled) return 'Paid tickets are being switched on. Try again shortly, or make it free for now.'
     if (step === 2 && !form.isFree) {
       const p = Number(form.price)
       const tiered = sellOnWanda && form.tiersOn
@@ -433,11 +432,6 @@ export default function CreateEvent() {
       if (!tiered && !(p > 0)) return 'Set the ticket price'
       if (!tiered && sellOnWanda && p < 100) return 'Tickets sold on Wanda start at ₦100'
       if (sellOnWanda && !payout) return 'Connect the bank account for ticket sales'
-      if (!sellOnWanda) {
-        if (!form.bankName.trim()) return 'Pick your bank'
-        if (!/^\d{10}$/.test(form.accountNumber.replace(/\s/g, ''))) return 'Enter your 10-digit account number'
-        if (form.accountName.trim().length < 3) return 'Enter the account name'
-      }
       if (form.maxCapacity && !(Number(form.maxCapacity) >= 1)) return 'Capacity must be 1 or more'
       if (!tiered && form.priceChangeOn && (!(Number(form.priceChange) > 0) || !form.priceChangeFrom)) return 'Set the new price and the date it starts'
     }
@@ -511,7 +505,7 @@ export default function CreateEvent() {
         collect: { ...(form.collectEmail ? { email: true } : {}), ...(form.collectPhone ? { phone: true } : {}) },
         ...(editing ? { updated_at: new Date().toISOString() } : {}),
       }
-      if (editing && form.isFree) { row.pay_details = null }
+      if (editing && (form.isFree || sellOnWanda)) { row.pay_details = null }
       const write = (x) => (editing ? supabase.from('events').update(x).eq('id', editing.id) : supabase.from('events').insert(x))
       let { error: e } = await write(row)
       // older databases: save without the newer options
@@ -641,23 +635,7 @@ export default function CreateEvent() {
           </div>
           {!form.isFree && (
             <>
-              <div className="ce-subhead">How will guests pay?</div>
-              <div className="ce-cards">
-                <button type="button" className={`ce-card ${form.payMode === 'wanda' ? 'on' : ''}`} disabled={!sales.enabled} onClick={() => update('payMode', 'wanda')}>
-                  <b>On Wanda</b>
-                  <small>{sales.enabled ? `Card, transfer or USSD, paid straight into your bank; Wanda keeps ${sales.commission}%.` : 'Coming soon: card and transfer payments.'}</small>
-                  {sales.enabled && <em>Recommended</em>}
-                </button>
-                <button type="button" className={`ce-card ${form.payMode === 'self' || !sales.enabled ? 'on' : ''}`} onClick={() => update('payMode', 'self')}>
-                  <b>To my bank account</b><small>Guests transfer to you and send their receipt in the app. You confirm each one.</small>
-                </button>
-              </div>
-              {sales.enabled && form.payMode === 'self' && (
-                <p className="ce-pay-why"><b>Selling on Wanda is easier for you and your guests</b>
-                  <span>Guests pay in seconds without leaving the app, get their pass straight away, and you never have to check receipts. Money goes to your bank.</span>
-                  <button type="button" className="ce-text-btn" onClick={() => update('payMode', 'wanda')}>Switch to selling on Wanda</button>
-                </p>
-              )}
+              <p className="ce-hint">{sales.enabled ? `Guests pay on Wanda by card, transfer or USSD and get their pass straight away. The money goes to your bank; Wanda keeps ${sales.commission}%.` : 'Paid tickets are being switched on. Check back shortly.'}</p>
               {sellOnWanda && (
                 <label className="ce-toggle"><input type="checkbox" checked={form.tiersOn} onChange={(e) => { const on = e.target.checked; setForm((p) => ({ ...p, tiersOn: on, tiers: p.tiers.length ? p.tiers : [newTier('Regular', p.price, 'black'), newTier('VIP', '', 'gold')] })) }} />
                   <span><b>Different ticket types</b><small>Regular, VIP, Table for 4, Early bird… each with its own price and limit. The pass shows which one they bought.</small></span></label>
@@ -681,20 +659,6 @@ export default function CreateEvent() {
                 <p className="ce-hint">You receive about <b>{naira(Number(form.price) * (1 - sales.commission / 100))}</b> per ticket after Wanda’s {sales.commission}%. Guests cover the small processing fee at checkout.</p>
               )}
               {sellOnWanda && payout !== undefined && <EventPayoutSetup payout={payout} commission={sales.commission} onConnected={setPayout} />}
-              {!sellOnWanda && (
-                <div className="ce-bank">
-                  <label className="ce-f"><span>Bank</span>
-                    <input className="ce-in" list="ce-banks" maxLength={60} placeholder="e.g. GTBank, Opay, Moniepoint" value={form.bankName} onChange={(e) => update('bankName', e.target.value)} />
-                    <datalist id="ce-banks">{banks.map((b) => <option key={b} value={b} />)}</datalist>
-                  </label>
-                  <div className="ce-two">
-                    <label className="ce-f"><span>Account number</span><input className="ce-in" inputMode="numeric" maxLength={10} placeholder="0123456789" value={form.accountNumber} onChange={(e) => update('accountNumber', e.target.value.replace(/\D/g, '').slice(0, 10))} /></label>
-                    <label className="ce-f"><span>Account name</span><input className="ce-in" maxLength={80} value={form.accountName} onChange={(e) => update('accountName', e.target.value)} /></label>
-                  </div>
-                  <label className="ce-f"><span>Note for guests (optional)</span><input className="ce-in" maxLength={160} placeholder="e.g. Use your full name as the narration" value={form.payNote} onChange={(e) => update('payNote', e.target.value)} /></label>
-                  <small className="ce-hint">Guests see these in the app with copy buttons, send their receipt, and you confirm each payment from your guest list.</small>
-                </div>
-              )}
             </>
           )}
           {form.isFree && (
@@ -782,7 +746,7 @@ export default function CreateEvent() {
             <label className="ce-logo">{logoUrl ? <img src={logoUrl} alt="Logo preview" /> : <ImageRegular />}<input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; const ed = f && await editImage(f, { title: 'Organiser logo', ratios: ['1:1'], ratio: '1:1', fit: true, round: true, maxSize: 640 }); if (ed) setLogo(ed) }} /></label>
             <input className="ce-in" placeholder="Brand or organiser name" maxLength={80} value={form.organizerName} onChange={(e) => update('organizerName', e.target.value)} />
           </div>
-          <div className="ce-subhead">Organiser’s website and socials (optional)</div>
+          <div className="ce-subhead">Organiser’s socials (optional)</div>
           <LinksEditor value={form.links} onChange={(v) => update('links', v)} />
           <div className="ce-subhead">Sponsors (optional)</div>
           <SponsorsEditor value={form.sponsors} onChange={(v) => update('sponsors', v)} />

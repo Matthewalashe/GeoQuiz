@@ -81,7 +81,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
         setListing(data)
         setError(null)
         if (data.submitted_by) {
-          supabase.from('profiles').select('username, full_name, avatar_url, level, total_xp').eq('id', data.submitted_by).single()
+          supabase.from('profiles').select('username, full_name, avatar_url, level, total_xp, role').eq('id', data.submitted_by).single()
             .then(({ data: prof }) => { if (live && prof) setOwnerProfile(prof) })
         }
       } catch (err) {
@@ -161,6 +161,9 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
   const openPay = () => { trackFeature('business.pay_open', { id: listing.id }); setPaying(true) }
   const isOwner = !!currentUserId && currentUserId === listing.submitted_by
   const canMessage = !!listing.submitted_by
+  // businesses people list on Wanda sell through Wanda (message, call, pay), so no website link;
+  // ones Wanda's team listed keep theirs
+  const website = ['admin', 'moderator'].includes(ownerProfile?.role) ? listing.website : null
   const hasPin = Number.isFinite(+listing.lat) && +listing.lat !== 0
   const mapsUrl = hasPin
     ? `https://www.google.com/maps/dir/?api=1&destination=${listing.lat},${listing.lng}`
@@ -232,7 +235,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
               mapsUrl && { icon: <DirectionsRegular />, label: 'Directions', href: mapsUrl, onClick: () => trackFeature('business.directions', { id: listing.id }) },
               listing.phone && { icon: <CallRegular />, label: 'Call', href: `tel:${listing.phone}`, onClick: () => trackFeature('business.call', { id: listing.id }) },
               listing.whatsapp && { icon: <WhatsAppIcon />, label: 'WhatsApp', href: `https://wa.me/${waNumber(listing.whatsapp)}`, onClick: () => trackFeature('business.whatsapp', { id: listing.id }) },
-              listing.website && { icon: <GlobeRegular />, label: 'Website', href: listing.website },
+              website && { icon: <GlobeRegular />, label: 'Website', href: website },
               { icon: <ShareRegular />, label: 'Share', onClick: handleShare },
             ]} />
           </>
@@ -277,7 +280,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
               {listing.hours && <InfoRow icon={<ClockRegular />} sub={listing.hours}><OpenNow hours={listing.hours} />{!openStatus(listing.hours) && listing.hours}</InfoRow>}
               {listing.phone && <InfoRow icon={<CallRegular />} href={`tel:${listing.phone}`} copy={listing.phone}>{listing.phone}</InfoRow>}
               {listing.whatsapp && <InfoRow icon={<WhatsAppIcon />} href={`https://wa.me/${waNumber(listing.whatsapp)}`}>WhatsApp {listing.whatsapp}</InfoRow>}
-              {listing.website && <InfoRow icon={<GlobeRegular />} href={listing.website}>{listing.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}</InfoRow>}
+              {website && <InfoRow icon={<GlobeRegular />} href={website}>{website.replace(/^https?:\/\//, '').replace(/\/$/, '')}</InfoRow>}
               {listing.instagram && <InfoRow icon={<CameraRegular />} href={`https://instagram.com/${listing.instagram.replace('@', '')}`}>@{listing.instagram.replace('@', '')}</InfoRow>}
             </div>
 

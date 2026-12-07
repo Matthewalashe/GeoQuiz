@@ -37,11 +37,11 @@ const SocialIcon = ({ k }) => {
 }
 
 
-export function LinksEditor({ value, onChange }) {
+export function LinksEditor({ value, onChange, website = false }) {
   const v = value || {}
   return (
     <div className="ex-links">
-      {LINKS.map(([k, label, ph]) => (
+      {LINKS.filter(([k]) => website || k !== 'website').map(([k, label, ph]) => (
         <label key={k} className="ex-link-in">
           <span className="ex-ico"><SocialIcon k={k} /></span>
           <input value={v[k] || ''} placeholder={`${label}: ${ph}`} maxLength={200} aria-label={label}
@@ -64,8 +64,8 @@ function linkShown(k, href) {
 }
 
 /** The organiser's website and socials as rows inside their card: each says where it goes. */
-export function OrganiserLinks({ links }) {
-  const items = eventLinkItems(links)
+export function OrganiserLinks({ links, website = false }) {
+  const items = eventLinkItems(links, { website })
   if (!items.length) return null
   return (
     <div className="ex-orgln">
@@ -81,8 +81,8 @@ export function OrganiserLinks({ links }) {
 }
 
 /** Round buttons for the event's links (event page). */
-export function EventLinks({ links }) {
-  const items = eventLinkItems(links)
+export function EventLinks({ links, website = false }) {
+  const items = eventLinkItems(links, { website })
   if (!items.length) return null
   return (
     <div className="ex-linkrow">

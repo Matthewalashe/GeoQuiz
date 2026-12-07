@@ -17,8 +17,9 @@ export function linkHref(k, v) {
 
 const LINK_NAMES = [['website', 'Website'], ['instagram', 'Instagram'], ['x', 'X (Twitter)'], ['tiktok', 'TikTok'], ['facebook', 'Facebook'], ['whatsapp', 'WhatsApp']]
 
-/** The website and socials that can actually be opened (tickets and registration pages aren't among them). */
-export const eventLinkItems = (links) => LINK_NAMES.map(([k, label]) => ({ k, label, href: linkHref(k, links?.[k]) })).filter((x) => x.href)
+/** The website and socials that can actually be opened (tickets and registration pages aren't among them).
+ *  Events made on Wanda show socials only: no website, so buying stays on Wanda. Events Wanda listed keep theirs. */
+export const eventLinkItems = (links, { website = false } = {}) => LINK_NAMES.filter(([k]) => website || k !== 'website').map(([k, label]) => ({ k, label, href: linkHref(k, links?.[k]) })).filter((x) => x.href)
 
 /** Sponsors ready to save: named or with a logo. */
 export const cleanSponsors = (list) => (list || []).filter((s) => (s.name || '').trim() || s.logo).map((s) => ({ name: (s.name || '').trim(), logo: s.logo || null }))

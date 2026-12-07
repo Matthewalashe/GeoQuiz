@@ -11,7 +11,7 @@ select 'RLG', 'business', 'shopping', 'Gadgets and electronics', 'Nigeria',
  where not exists (select 1 from public.business_listings where name = 'RLG' and submitted_by = admin.id);
 
 -- the shop's photos (the column is text[] or jsonb depending on when the table was made)
-do $
+do $$
 declare v_type text; v_photos text[] := array['/images/shops/rlg/rlg-nst1.jpg','/images/shops/rlg/rlg-e2.jpg','/images/shops/rlg/rlg-pb4.jpg','/images/shops/rlg/rlg-s1.jpg','/images/shops/rlg/rlg-nst3.jpg'];
 begin
   select data_type into v_type from information_schema.columns where table_schema = 'public' and table_name = 'business_listings' and column_name = 'photos';
@@ -20,7 +20,7 @@ begin
   elsif v_type = 'jsonb' then
     update public.business_listings set photos = to_jsonb(v_photos) where name = 'RLG' and submitted_by in (select id from public.profiles where role = 'admin');
   end if;
-end $;
+end $$;
 
 update public.business_listings set catalog = '[
   {"id":"rlg-e1","name":"RLG E1 wireless earbuds","image":"/images/shops/rlg/rlg-e1.jpg","in_stock":true,
@@ -54,6 +54,18 @@ update public.business_listings set catalog = '[
   {"id":"rlg-nst5","name":"RLG NST5 phone","image":"/images/shops/rlg/rlg-nst5.jpg","in_stock":true,
    "description":"A compact smartphone from RLG. Full specifications: To be announced. Check back here soon."}
 ]'::jsonb
+ where name = 'RLG' and submitted_by in (select id from public.profiles where role = 'admin');
+
+
+-- who RLG is and how to reach them (from rlg.ng and RLG). Customers reach them through Wanda: call, WhatsApp or message.
+update public.business_listings set
+  description = 'RLG (RLG Adulawo Ltd) designs and makes electronics in Nigeria, at its factory on the Bolonduro Expressway in Ilesa, Osun State, which has made phones, laptops and set-top boxes since 2014. The range here is everyday tech: wireless earbuds, smart audio sunglasses, power banks (including solar and magnetic wireless ones), a laptop, tablets and a phone. ISO and NITDA certified. Buying in bulk for a business, school or office? Send RLG a message here.',
+  area = 'Maryland, Lagos',
+  address = '2B Mobolaji Bank Anthony Way, Maryland, Lagos',
+  phone = '09067914250',
+  whatsapp = '09067914250',
+  instagram = 'rlgadulawo',
+  hours = 'Monday to Saturday, 9am to 5pm'
  where name = 'RLG' and submitted_by in (select id from public.profiles where role = 'admin');
 
 notify pgrst, 'reload schema';

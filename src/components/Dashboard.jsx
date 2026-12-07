@@ -436,10 +436,6 @@ function MyListingsSection({ session }) {
                     </div>
                     <div className="user-edit-row">
                       <div className="user-edit-field">
-                        <label>Website</label>
-                        <input value={editForm.website} onChange={e => setEditForm(p => ({ ...p, website: e.target.value }))} />
-                      </div>
-                      <div className="user-edit-field">
                         <label>Instagram</label>
                         <input value={editForm.instagram} onChange={e => setEditForm(p => ({ ...p, instagram: e.target.value }))} placeholder="@handle" />
                       </div>
