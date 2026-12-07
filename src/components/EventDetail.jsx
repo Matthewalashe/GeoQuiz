@@ -26,7 +26,6 @@ import {
   rsvpEvent, eventStats, getTicket, checkInGuest, savedPass, ticketSales,
   reviewRsvp, currentPrice, priceNote, ticketTypes, typesLeft,
 } from '../lib/events.js'
-import TicketTag from './ui/TicketTag.jsx'
 import { LinkUpPanel } from './LinkUp.jsx'
 import { faceColour, faceInk } from '../lib/faceColour.js'
 import './event.css'
@@ -68,6 +67,9 @@ function Avatar({ src, name, size = 36 }) {
     </span>
   )
 }
+
+const TIX_TONES = ['sand', 'sage', 'sky', 'blush', 'lilac']
+const DARK_TONES = ['dark', 'night', 'wine'] // tables and boxes: charcoal, midnight, wine in turn
 
 /** The organiser's logo; without one, their monogram in gold on charcoal (never a random colour). */
 function OrgLogo({ src, name }) {
@@ -433,24 +435,31 @@ export default function EventDetail() {
           <section className="ed-sec ed-tickets" id="tickets">
             <h2>Tickets</h2>
             <div className="ed-tix">
-              {ticketTypes(event).map((t) => {
+              {(() => { let darkN = 0; return ticketTypes(event).map((t, i) => {
                 const l = tiersLeft[t.id]
                 const out = l === 0 || !!t.sold_out // sold_out: copied from the seller's page, for events Wanda lists
                 const buyable = inApp && sales.enabled && !isOrganizer && !isGoing && !status.ended && !full && !out
-                const body = (
-                  <>
-                    <span className="ed-tix-top">{ticketTypes(event).some((x) => x.name.length > 18) ? <span className="ed-tix-title">{t.name}</span> : <TicketTag name={t.name} tag={t.tag} />}{t.price != null && <b>{Number(t.price) ? `${t.from ? 'From ' : ''}${naira(t.price)}` : 'Free'}</b>}</span>
-                    {t.about && <small>{t.about}</small>}
-                    {(out || (l != null && l <= 20)) && <small className="ed-tix-left">{out ? 'Sold out' : `${l} left`}</small>}
-                  </>
-                )
                 // events Wanda lists: each ticket type goes straight to its own checkout (or the event's), never a homepage
                 const buyAt = event.curated && !status.ended && !out ? (t.url || event.links?.tickets || null) : null
-                if (buyAt) return <button key={t.id} type="button" className="ed-tix-card" onClick={() => openOfficial(buyAt)}>{body}<ChevronRightRegular className="ed-tix-go" aria-hidden="true" /></button>
+                const action = buyAt || buyable ? (Number(t.price) || t.price == null ? 'Get tickets' : 'Register') : null
+                // every card its own colour: tables and boxes charcoal, VIP-type gold, the rest a rotation of soft tints
+                const tone = t.tag === 'black' || /\b(table|box|section|suite)\b/i.test(t.name) ? DARK_TONES[darkN++ % DARK_TONES.length] : t.tag === 'gold' ? 'gold' : TIX_TONES[i % TIX_TONES.length]
+                const body = (
+                  <>
+                    <span className="ed-tix-name">{t.name}</span>
+                    {t.price != null && <b className="ed-tix-price">{Number(t.price) ? <>{t.from && <em>From</em>}{naira(t.price)}</> : 'Free'}</b>}
+                    {t.about && <small>{t.about}</small>}
+                    {(out || (l != null && l <= 20)) && <small className="ed-tix-left">{out ? 'Sold out' : `${l} left`}</small>}
+                    {action && <span className="ed-tix-gap" />}
+                    {action && <span className="ed-tix-stub">{action}<ChevronRightRegular aria-hidden="true" /></span>}
+                  </>
+                )
+                const cls = `ed-tix-card ed-tix--${tone} ${out ? 'out' : ''}`
+                if (buyAt) return <button key={t.id} type="button" className={cls} onClick={() => openOfficial(buyAt)}>{body}</button>
                 return buyable
-                  ? <button key={t.id} type="button" className="ed-tix-card" onClick={() => { setPickTicket(t.id); setRegister(true); trackFeature('event.rsvp_open', { from: 'ticket_type' }) }}>{body}<ChevronRightRegular className="ed-tix-go" aria-hidden="true" /></button>
-                  : <div key={t.id} className={`ed-tix-card ${out ? 'out' : ''}`}>{body}</div>
-              })}
+                  ? <button key={t.id} type="button" className={cls} onClick={() => { setPickTicket(t.id); setRegister(true); trackFeature('event.rsvp_open', { from: 'ticket_type' }) }}>{body}</button>
+                  : <div key={t.id} className={cls}>{body}</div>
+              }) })()}
             </div>
           </section>
         )}

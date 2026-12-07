@@ -505,15 +505,51 @@ body:has(.ed-bar) .ui-toast { bottom: calc(150px + env(safe-area-inset-bottom, 0
 
 /* the event page's ticket types (Nov 2026) */
 .ed-tix { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 10px; }
-.ed-tix-card { position: relative; display: grid; gap: 6px; align-content: start; padding: 16px 16px 16px; border: 0; border-radius: 20px; background: color-mix(in srgb, var(--text) 4%, var(--bg)); color: var(--text); font: inherit; text-align: left; }
-button.ed-tix-card { padding-right: 40px; cursor: pointer; transition: transform 0.15s ease; }
-button.ed-tix-card:hover { transform: translateY(-1px); }
-.ed-tix-card.out { opacity: 0.55; }
-.ed-tix-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
-.ed-tix-top b { flex: none; font-size: 1.05rem; font-weight: 800; }
-/* a long name (a night and its line-up) wraps as a title instead of being cut off in a pill */
-.ed-tix-title { min-width: 0; font-size: 0.98rem; font-weight: 700; line-height: 1.35; }
-.ed-tix-top:has(.ed-tix-title) { align-items: flex-start; }
-.ed-tix-card small { color: var(--text-secondary); font-size: 0.88rem; line-height: 1.45; }
+/* phones: two stubs a row, so a long list doesn't become a long scroll */
+@media (max-width: 560px) { .ed-tix { grid-template-columns: 1fr 1fr; gap: 8px; } .ed-tix-card { padding: 14px 14px 0; border-radius: 18px; } .ed-tix-stub { margin: 0 -14px; padding: 11px 14px 13px; font-size: 0.84rem; } .ed-tix-price { font-size: 1.2rem; } .ed-tix-name { font-size: 0.9rem; } .ed-tix-card small { font-size: 0.8rem; } .ed-tix-card:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+/* each ticket type is a ticket stub in its own colour: name, price, what's in it, then a perforated tear line and the action */
+.ed-tix-card {
+  --tix-bg: color-mix(in srgb, var(--text) 4%, var(--bg)); --tix-ink: var(--text); --tix-soft: var(--text-secondary); --tix-accent: var(--text);
+  position: relative; display: flex; flex-direction: column; gap: 4px; min-height: 100%; padding: 18px 18px 0; overflow: hidden;
+  border: 0; border-radius: 22px; background: var(--tix-bg); color: var(--tix-ink); font: inherit; text-align: left;
+}
+/* a soft circle in the corner, so the colour has some shape */
+.ed-tix-card::before {
+  content: ''; position: absolute; right: -38px; top: -38px; width: 120px; height: 120px; border-radius: 50%;
+  background: var(--tix-accent); opacity: 0.1; pointer-events: none;
+}
+.ed-tix--sand  { --tix-bg: color-mix(in srgb, #e9a23b 22%, var(--bg)); --tix-accent: #c47a12; }
+.ed-tix--sage  { --tix-bg: color-mix(in srgb, #3f9a6b 20%, var(--bg)); --tix-accent: #2c7a52; }
+.ed-tix--sky   { --tix-bg: color-mix(in srgb, #3b7fd9 18%, var(--bg)); --tix-accent: #2a63b3; }
+.ed-tix--blush { --tix-bg: color-mix(in srgb, #e0607e 19%, var(--bg)); --tix-accent: #b83d5c; }
+.ed-tix--lilac { --tix-bg: color-mix(in srgb, #8a63d2 19%, var(--bg)); --tix-accent: #6a44b3; }
+.ed-tix--gold  { --tix-bg: linear-gradient(140deg, #f7d354 0%, #F5C518 55%, #e6b10a 100%); --tix-ink: #101317; --tix-soft: rgba(16, 19, 23, 0.72); --tix-accent: #fff; }
+.ed-tix--dark  { --tix-bg: linear-gradient(150deg, #22272e 0%, #101317 100%); --tix-ink: #fff; --tix-soft: rgba(255, 255, 255, 0.68); --tix-accent: #F5C518; }
+.ed-tix--dark .ed-tix-price, .ed-tix--night .ed-tix-price, .ed-tix--wine .ed-tix-price { color: #F5C518; }
+.ed-tix--night { --tix-bg: linear-gradient(150deg, #1d2b45 0%, #0f1726 100%); --tix-ink: #fff; --tix-soft: rgba(255, 255, 255, 0.7); --tix-accent: #7fa8ff; }
+.ed-tix--wine  { --tix-bg: linear-gradient(150deg, #4a1d2c 0%, #24101a 100%); --tix-ink: #fff; --tix-soft: rgba(255, 255, 255, 0.7); --tix-accent: #ff8fb0; }
+
+.ed-tix-name { position: relative; font-size: 0.98rem; font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; }
+.ed-tix-price { position: relative; display: flex; align-items: baseline; gap: 6px; margin-top: 2px; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.03em; }
+.ed-tix-price em { font-style: normal; font-size: 0.8rem; font-weight: 600; letter-spacing: 0; color: var(--tix-soft); }
+.ed-tix-card small { position: relative; color: var(--tix-soft); font-size: 0.86rem; line-height: 1.45; }
 .ed-tix-card .ed-tix-left { color: #b45309; font-weight: 700; }
-.ed-tix-go { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); font-size: 18px; }
+.ed-tix--dark .ed-tix-left, .ed-tix--night .ed-tix-left, .ed-tix--wine .ed-tix-left, .ed-tix--gold .ed-tix-left { color: inherit; }
+
+/* the tear line: notches cut from both sides and a dotted perforation, then the action */
+.ed-tix-stub {
+  position: relative; display: flex; align-items: center; justify-content: space-between; margin: 0 -18px; padding: 13px 18px 15px;
+  background: radial-gradient(circle at 0 0, var(--bg) 9px, transparent 9.5px) left top / 50% 100% no-repeat,
+              radial-gradient(circle at 100% 0, var(--bg) 9px, transparent 9.5px) right top / 50% 100% no-repeat;
+  font-size: 0.9rem; font-weight: 700; color: var(--tix-ink);
+}
+.ed-tix-stub::before { content: ''; position: absolute; left: 16px; right: 16px; top: 0; border-top: 2px dotted color-mix(in srgb, var(--tix-ink) 22%, transparent); }
+.ed-tix-gap { flex: 1; min-height: 12px; }
+.ed-tix-stub svg { font-size: 18px; transition: transform 0.15s ease; }
+button.ed-tix-card { cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+button.ed-tix-card:hover { transform: translateY(-2px); box-shadow: 0 12px 24px -16px rgba(16, 19, 23, 0.45); }
+button.ed-tix-card:hover .ed-tix-gap { flex: 1; min-height: 12px; }
+.ed-tix-stub svg { transform: translateX(3px); }
+button.ed-tix-card:active { transform: scale(0.985); }
+div.ed-tix-card { padding-bottom: 18px; }
+.ed-tix-card.out { opacity: 0.5; filter: grayscale(0.6); }
