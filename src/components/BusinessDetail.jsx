@@ -173,7 +173,8 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
     : listing.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${listing.address} ${listing.area || ''}`)}` : null
   const level = ownerProfile ? (ownerProfile.level || getLevel(ownerProfile.total_xp || 0)) : null
   const kind = isHandyman ? (listing.trade || 'Artisan') : (listing.subcategory || listing.category || 'Business')
-  const fullAddress = [listing.address, listing.area].filter(Boolean).join(', ')
+  // the area once, even when the street address already ends with it
+  const fullAddress = listing.address && listing.area && listing.address.toLowerCase().includes(listing.area.toLowerCase()) ? listing.address : [listing.address, listing.area].filter(Boolean).join(', ')
   const price = /[0-9A-Za-z]/.test(listing.price_range || '') ? listing.price_range : null
 
   return (

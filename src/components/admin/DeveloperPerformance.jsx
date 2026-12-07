@@ -65,7 +65,7 @@ function TargetsForm({ d, onDone }) {
 }
 
 /** Admin: each developer's tasks and numbers for a period; give tasks and set targets. */
-export default function DeveloperPerformance() {
+export default function DeveloperPerformance({ extra }) {
   const [key, setKey] = useState('month')
   const [list, setList] = useState(null)
   const [err, setErr] = useState('')
@@ -76,7 +76,7 @@ export default function DeveloperPerformance() {
   return (
     <section className="dv-card dvt-perf">
       <div className="dvt-head">
-        <h3>Performance and tasks</h3>
+        <h3>Your business developers</h3>
         <select value={key} onChange={(e) => setKey(e.target.value)} aria-label="Period">{PERIODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
       </div>
       {err && <p className="dv-muted" role="alert">{err}</p>}
@@ -117,6 +117,7 @@ export default function DeveloperPerformance() {
               {open[d.user_id] === 'targets' && <TargetsForm d={d} onDone={(saved) => { setOpen({ ...open, [d.user_id]: null }); if (saved) load() }} />}
               <KpiStrip k={d.kpis} />
               {d.tasks.length ? d.tasks.map((t) => <TaskCard key={t.id} task={t} onChanged={load} admin />) : <p className="dv-muted">No tasks yet.</p>}
+              {extra?.(d.user_id)}
             </div>
           ))}
         </>

@@ -79,6 +79,8 @@ export default function ChatView({ conversationId, session, embedded = false }) 
   const keepPinned = () => { const el = listRef.current; if (el && pinned.current) el.scrollTop = el.scrollHeight }
   const onListScroll = () => { const el = listRef.current; if (el) pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80 }
   useLayoutEffect(() => { if (loaded) keepPinned() }, [loaded, messages.length])
+  // opening the emoji or attach panel shortens the list: stay on the latest message
+  useLayoutEffect(() => { keepPinned() }, [attach, showEmoji])
 
   // load the conversation
   useEffect(() => {
@@ -324,7 +326,7 @@ export default function ChatView({ conversationId, session, embedded = false }) 
       )}
       {attach && (
         <div className="cv-attach" role="menu">
-          <button role="menuitem" onClick={() => galleryRef.current?.click()}><span className="cv-attach-ico"><ImageRegular /></span>Photos and videos</button>
+          <button role="menuitem" onClick={() => galleryRef.current?.click()}><span className="cv-attach-ico"><ImageRegular /></span>Gallery</button>
           <button role="menuitem" onClick={() => cameraRef.current?.click()}><span className="cv-attach-ico"><CameraRegular /></span>Camera</button>
           <button role="menuitem" onClick={() => docRef.current?.click()}><span className="cv-attach-ico"><DocumentRegular /></span>Document</button>
           <button role="menuitem" onClick={() => { setAttach(false); setBuilding(true) }}><span className="cv-attach-ico"><FormRegular /></span>Form</button>

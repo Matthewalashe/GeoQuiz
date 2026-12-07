@@ -635,7 +635,7 @@ export default function CreateEvent() {
           </div>
           {!form.isFree && (
             <>
-              <p className="ce-hint">{sales.enabled ? `Guests pay on Wanda by card, transfer or USSD and get their pass straight away. The money goes to your bank; Wanda keeps ${sales.commission}%.` : 'Paid tickets are being switched on. Check back shortly.'}</p>
+              <p className="ce-lead">{sales.enabled ? 'Guests pay on Wanda by card, transfer or USSD and get their pass straight away. The money goes to your bank.' : 'Paid tickets are being switched on. Check back shortly.'}</p>
               {sellOnWanda && (
                 <label className="ce-toggle"><input type="checkbox" checked={form.tiersOn} onChange={(e) => { const on = e.target.checked; setForm((p) => ({ ...p, tiersOn: on, tiers: p.tiers.length ? p.tiers : [newTier('Regular', p.price, 'black'), newTier('VIP', '', 'gold')] })) }} />
                   <span><b>Different ticket types</b><small>Regular, VIP, Table for 4, Early bird… each with its own price and limit. The pass shows which one they bought.</small></span></label>

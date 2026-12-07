@@ -206,3 +206,7 @@
 .cva-opts label.on { box-shadow: 0 0 0 1.5px var(--text); background: var(--bg); }
 .cva-note { margin: 0; color: var(--text-secondary); }
 .cva-err { margin: 0; color: #c2410c; font-size: 0.9rem; }
+/* photos and videos stand on their own, like WhatsApp, without a dark frame */
+.cv-bubble.cv-bubble--image, .cv-bubble.cv-bubble--video { padding: 0; background: transparent; box-shadow: none; }
+.cva-doc-ico em { white-space: nowrap; letter-spacing: 0.02em; }
+.cv-bubble--video .cv-meta { bottom: auto; top: 8px; }

@@ -72,7 +72,7 @@
 .dvt-head select, .dvt-add input, .dvt-add textarea, .dvt-add select, .dvt-update textarea, .dvt-update input {
   font: inherit; color: var(--text); background: var(--surface-container); border: 1px solid transparent; border-radius: 12px; padding: 10px 12px; box-sizing: border-box;
 }
-.dvt-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 6px 0 14px; }
+.dvt-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 6px 0 14px; }
 .dvt-kpis > div { padding: 12px 14px; border-radius: 16px; background: var(--surface-container); display: flex; flex-direction: column; gap: 2px; }
 .dvt-kpis span { font-size: 0.8rem; color: var(--text-secondary); }
 .dvt-kpis b { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
@@ -116,3 +116,20 @@
 .dvt-table td small { display: block; color: var(--text-secondary); font-size: 0.75rem; }
 .dvt-table td.warn { color: #c2410c; font-weight: 700; }
 .dvt-dev { padding: 18px 0 6px; border-top: 1px solid var(--border); }
+.dvt-actions .ui-btn, .dvt-head .ui-btn { min-height: 0; height: 38px; padding: 0 14px; font-size: 0.9rem; gap: 6px; }
+.dvt-actions .ui-btn svg, .dvt-head .ui-btn svg { font-size: 16px; }
+@media (max-width: 640px) {
+  .dvt-kpis { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .dvt-kpis > div { padding: 10px 12px; border-radius: 14px; }
+  .dvt-kpis b { font-size: 1.2rem; }
+  .dvt-kpis > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  /* Start, Update and Complete share one row under the task */
+  .dvt-task .dvt-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding-left: 0; }
+  .dvt-task .dvt-actions .ui-btn { justify-content: center; padding: 0 8px; }
+  .dvt-update, .dvt-link, .dvt-log { margin-left: 0; }
+  .dvt-head .ui-btn { height: 36px; padding: 0 12px; }
+}
+.dva-form label { min-width: 0; }
+.dva-form input, .dva-form select { width: 100%; min-width: 0; box-sizing: border-box; }
+.dvt-dev .dva-dev { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border); }
+@media (max-width: 640px) { .dva-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .dva-list li { flex-direction: column; gap: 0; } }
