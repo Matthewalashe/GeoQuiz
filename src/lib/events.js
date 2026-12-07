@@ -84,10 +84,13 @@ export const TICKET_TAGS = {
 export const tagColours = (tag) => TICKET_TAGS[tag] || TICKET_TAGS.black
 /** "₦5,000 to ₦50,000" or "Free to ₦20,000" for an event with ticket types. */
 export function tiersLabel(e) {
-  const prices = ticketTypes(e).map((t) => Number(t.price) || 0)
+  const all = ticketTypes(e).filter((t) => t.price != null) // a listed event's tier can be priced only at the seller's checkout
+  const open = all.filter((t) => !t.sold_out) // a sold-out early bird isn't the price anyone pays now
+  const prices = (open.length ? open : all).map((t) => Number(t.price) || 0)
   if (!prices.length) return null
   const lo = Math.min(...prices), hi = Math.max(...prices)
   const f = (n) => (n === 0 ? 'Free' : naira(n))
+  if (open.some((t) => t.from)) return `From ${f(lo)}` // tiers that are themselves ranges (a night with seats from ₦80,000)
   return lo === hi ? f(lo) : `${f(lo)} to ${naira(hi)}`
 }
 /** The total for a ticket type, how many and a promo code, worked out by the server (the app never sets the price). */

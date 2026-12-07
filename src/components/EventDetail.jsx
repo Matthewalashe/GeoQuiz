@@ -10,6 +10,7 @@ import { FullscreenViewer } from './PhotoGallery.jsx'
 import { EmptyState } from './ui/index.jsx'
 import EventRegister from './EventRegister.jsx'
 import RegisterSheet from './RegisterSheet.jsx'
+import { registerTarget } from '../lib/registerTarget.js'
 import { hasDraft } from '../lib/drafts.js'
 import { OrganiserLinks, SponsorsStrip } from './EventExtras.jsx'
 import { eventLinkItems } from '../lib/eventExtras.js'
@@ -91,7 +92,7 @@ export default function EventDetail() {
   const [busy, setBusy] = useState(false)
   // ?register=1 (from "Continue" on the dashboard) opens the form straight away
   const [register, setRegister] = useState(() => params.get('register') === '1')
-  const [official, setOfficial] = useState(false) // the organiser's registration or checkout, inside Wanda
+  const [official, setOfficial] = useState(null) // the organiser's registration or checkout link being opened inside Wanda
   const [pickTicket, setPickTicket] = useState(null)
   const [tiersLeft, setTiersLeft] = useState({})
   const [draft, setDraft] = useState(false)
@@ -222,9 +223,16 @@ export default function EventDetail() {
   const officialUrl = event.curated ? (event.links?.register || event.links?.tickets || null) : null
   const officialTickets = !!officialUrl && !event.links?.register && !event.is_free
   const officialLabel = officialTickets ? 'Get tickets' : 'Register'
-  const openOfficial = () => {
-    trackFeature('event.official_open', { provider: (() => { try { return new URL(officialUrl).hostname } catch { return '' } })() })
-    setOfficial(true)
+  // a listed event sold night by night (a checkout per ticket type): the main button takes you to the nights, not to one of them
+  const pickNight = event.curated && new Set(ticketTypes(event).map((t) => t.url).filter(Boolean)).size > 1
+  // url: a ticket type's own checkout, else the event's. Checkouts that can't show inside Wanda open straight away, no extra step.
+  const openOfficial = (url = officialUrl) => {
+    if (url === officialUrl && pickNight) { document.getElementById('tickets')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return }
+    const target = registerTarget(url)
+    if (!target) return
+    trackFeature('event.official_open', { provider: target.provider })
+    if (target.kind === 'away') window.open(url, '_blank', 'noopener')
+    else setOfficial(url)
     // signed in: it goes in their plans, with reminders, as they register
     if (me && !isGoing) rsvpEvent(event, 'interested', { userId: me }).then((r) => setMine((m) => ({ ...(m || {}), ...r, status: 'interested' }))).catch(() => {})
   }
@@ -282,8 +290,8 @@ export default function EventDetail() {
   if (isOrganizer) cta = <Link className="ui-btn ui-btn--primary ed-cta" to={`/pass/${slug}/manage`}>Manage event</Link>
   else if (status.ended) cta = <button className="ui-btn ed-cta" disabled>This event has ended</button>
   else if (officialUrl) cta = (
-    <button className="ui-btn ui-btn--gold ed-cta" onClick={openOfficial}>
-      <TicketDiagonalRegular /> {isGoing ? `You’re going · ${officialTickets ? 'Tickets' : 'Registration'}` : event.is_free && !officialTickets ? 'Register free' : officialLabel}
+    <button className="ui-btn ui-btn--gold ed-cta" onClick={() => openOfficial()}>
+      <TicketDiagonalRegular /> {isGoing ? `You’re going · ${officialTickets ? 'Tickets' : 'Registration'}` : pickNight ? 'Choose your night' : event.is_free && !officialTickets ? 'Register free' : officialLabel}
     </button>
   )
   else if (isGoing && event.curated) cta = <button className="ui-btn ed-cta" onClick={() => setChanging(true)}>You’re going</button>
@@ -422,20 +430,23 @@ export default function EventDetail() {
         })()}
 
         {ticketTypes(event).length > 0 && (
-          <section className="ed-sec ed-tickets">
+          <section className="ed-sec ed-tickets" id="tickets">
             <h2>Tickets</h2>
             <div className="ed-tix">
               {ticketTypes(event).map((t) => {
                 const l = tiersLeft[t.id]
-                const out = l === 0
+                const out = l === 0 || !!t.sold_out // sold_out: copied from the seller's page, for events Wanda lists
                 const buyable = inApp && sales.enabled && !isOrganizer && !isGoing && !status.ended && !full && !out
                 const body = (
                   <>
-                    <span className="ed-tix-top"><TicketTag name={t.name} tag={t.tag} /><b>{Number(t.price) ? naira(t.price) : 'Free'}</b></span>
+                    <span className="ed-tix-top">{ticketTypes(event).some((x) => x.name.length > 18) ? <span className="ed-tix-title">{t.name}</span> : <TicketTag name={t.name} tag={t.tag} />}{t.price != null && <b>{Number(t.price) ? `${t.from ? 'From ' : ''}${naira(t.price)}` : 'Free'}</b>}</span>
                     {t.about && <small>{t.about}</small>}
                     {(out || (l != null && l <= 20)) && <small className="ed-tix-left">{out ? 'Sold out' : `${l} left`}</small>}
                   </>
                 )
+                // events Wanda lists: each ticket type goes straight to its own checkout (or the event's), never a homepage
+                const buyAt = event.curated && !status.ended && !out ? (t.url || event.links?.tickets || null) : null
+                if (buyAt) return <button key={t.id} type="button" className="ed-tix-card" onClick={() => openOfficial(buyAt)}>{body}<ChevronRightRegular className="ed-tix-go" aria-hidden="true" /></button>
                 return buyable
                   ? <button key={t.id} type="button" className="ed-tix-card" onClick={() => { setPickTicket(t.id); setRegister(true); trackFeature('event.rsvp_open', { from: 'ticket_type' }) }}>{body}<ChevronRightRegular className="ed-tix-go" aria-hidden="true" /></button>
                   : <div key={t.id} className={`ed-tix-card ${out ? 'out' : ''}`}>{body}</div>
@@ -476,7 +487,7 @@ export default function EventDetail() {
               </div>
               <OrganiserLinks links={event.links} />
               {officialUrl && !status.ended && (
-                <button type="button" className="ui-btn ui-btn--gold ed-official-tix" onClick={openOfficial}>
+                <button type="button" className="ui-btn ui-btn--gold ed-official-tix" onClick={() => openOfficial()}>
                   <TicketDiagonalRegular /> {officialTickets ? 'Official tickets' : 'Register'}
                 </button>
               )}
@@ -554,8 +565,8 @@ export default function EventDetail() {
           onClose={() => { setRegister(false); setPickTicket(null); hasDraft(event.id, !!me).then(setDraft) }} onShare={share}
           onDone={(r) => { setMine((m) => ({ ...(m || {}), ...r })); refresh(event, me) }} />
       )}
-      {official && officialUrl && (
-        <RegisterSheet event={event} url={officialUrl} tickets={officialTickets} signedIn={!!me} onClose={() => setOfficial(false)}
+      {official && (
+        <RegisterSheet event={event} url={official} tickets={officialTickets} signedIn={!!me} onClose={() => setOfficial(null)}
           onRegistered={() => trackFeature('event.official_done')} />
       )}
       {viewer && <FullscreenViewer images={[img(event.image_url, 1600)]} startIndex={0} onClose={() => setViewer(false)} />}
