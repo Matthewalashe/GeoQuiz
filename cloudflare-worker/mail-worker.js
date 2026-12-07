@@ -18,7 +18,9 @@ function base64(bytes) {
 export default {
   async email(message, env) {
     console.log('mail from', message.from, 'to', message.to, 'size', message.rawSize)
-    if (!env.MAIL_SECRET) console.log('MAIL_SECRET is not set on this Worker: Wanda will refuse the email')
+    // a pasted secret can carry an invisible byte-order mark or spaces: strip them
+    const secret = String(env.MAIL_SECRET || '').replace(/^﻿/, '').trim()
+    if (!secret) console.log('MAIL_SECRET is not set on this Worker: Wanda will refuse the email')
 
     // 1. read the email first: its contents can only be read once
     let bytes = null
@@ -29,7 +31,7 @@ export default {
     try {
       const r = await fetch(WANDA, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-wanda-mail-secret': env.MAIL_SECRET || '' },
+        headers: { 'Content-Type': 'application/json', 'x-wanda-mail-secret': secret },
         body: JSON.stringify({
           type: 'mail_inbound', from: message.from, to: message.to, size: bytes ? bytes.length : message.rawSize,
           raw: small ? base64(bytes) : null,
