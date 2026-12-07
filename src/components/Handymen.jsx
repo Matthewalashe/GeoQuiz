@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { SearchRegular, CallRegular, ChevronRightRegular, DismissRegular, AddRegular, LocationRegular, CheckmarkCircleFilled } from '@fluentui/react-icons'
+import { SearchRegular, ChevronRightRegular, DismissRegular, AddRegular, LocationRegular, CheckmarkCircleFilled } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { parseStringArray } from '../lib/cms.js'
 import { trackFeature } from '../lib/analytics.js'
@@ -117,9 +117,6 @@ export default function Handymen() {
                     {p.photos?.[0] && <img className="ar-work" src={img(p.photos[0], 160)} alt="" loading="lazy" decoding="async" />}
                     <ChevronRightRegular className="ar-chev" />
                   </Link>
-                  {p.phone && (
-                    <a className="ar-call" href={`tel:${p.phone}`} aria-label={`Call ${p.name}`} onClick={() => trackFeature('artisans.call', { trade: p.trade })}><CallRegular /></a>
-                  )}
                 </div>
               )
             })}

@@ -40,13 +40,16 @@ export async function searchGifs(q = '', { signal, limit = 24 } = {}) {
 // Stored in a `media` column ({ type, url, w, h, label }) with a short text ("GIF", "Sticker") as the
 // body, so previews and notifications still read well. Before the 18 October update there's no
 // column, so the media goes into the text as "GIF: <url>" and is read back from there.
-export const mediaText = (m) => (m.type === 'gif' ? 'GIF' : 'Sticker')
+// the words a message's media stands for in chat lists and notifications
+const MEDIA_WORDS = { gif: () => 'GIF', sticker: () => 'Sticker', image: () => 'Photo', video: () => 'Video', audio: () => 'Voice note',
+  file: (m) => `Document: ${m.name || 'file'}`, form: (m) => `Form: ${m.title || 'Untitled form'}`, form_reply: (m) => `Filled in: ${m.title || 'a form'}` }
+export const mediaText = (m) => (MEDIA_WORDS[m?.type] || MEDIA_WORDS.sticker)(m)
 export const mediaFallbackText = (m) => `${mediaText(m)}: ${m.url}`
 const FALLBACK = /(?:^|\n)(GIF|Sticker): (https:\/\/\S+|\/stickers\/[a-z0-9-]+\.webp)$/
 
 /** The GIF or sticker in a message/comment row, or null. */
 export function mediaOf(row) {
-  if (row?.media?.url) return row.media
+  if (row?.media?.url || (row?.media?.type && MEDIA_WORDS[row.media.type])) return row.media
   const text = row?.content ?? row?.body
   const m = typeof text === 'string' && text.match(FALLBACK)
   if (!m) return null
@@ -58,7 +61,7 @@ export function textOf(row) {
   const t = String(row?.content ?? row?.body ?? '')
   if (!mediaOf(row)) return t
   const rest = t.replace(FALLBACK, '').trim()
-  return rest === 'GIF' || rest === 'Sticker' ? '' : rest
+  return rest === 'GIF' || rest === 'Sticker' || (row?.media && rest === mediaText(row.media)) ? '' : rest
 }
 
 /** Width and height of a picture file (for keeping its space in the feed). */
