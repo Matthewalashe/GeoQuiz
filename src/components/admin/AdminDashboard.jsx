@@ -13,8 +13,8 @@ import LocationPicker from '../LocationPicker.jsx'
 import WandaLogo from '../WandaLogo.jsx'
 const UsageAnalytics = lazy(() => import('./UsageAnalytics.jsx'))
 const Mail = lazy(() => import('./Mail.jsx'))
-// who can use Mail (hello@visitnaija.online): admins and business developers (the database checks the same)
-const MAIL_ROLES = ['admin', 'super_admin', 'sales']
+// who can use Mail (hello@visitnaija.online): admins only (the database checks the same)
+const MAIL_ROLES = ['admin', 'super_admin']
 const BrandReview = lazy(() => import('./BrandReview.jsx'))
 const ExperienceReview = lazy(() => import('./ExperienceReview.jsx'))
 const ClaimsReview = lazy(() => import('./ClaimsReview.jsx'))
@@ -35,13 +35,12 @@ import {
 } from '@fluentui/react-icons'
 import { sendEmail } from '../../lib/email.js'
 
-// a business developer's own dashboard: their sections, then Mail (with the sales role)
+// a business developer's own dashboard (email is for admins)
 const DEV_SECTIONS = [
   { id: 'dev_home', label: 'Overview', icon: <HomeRegular />, note: 'Your day, your month and your link' },
   { id: 'dev_tasks', label: 'Tasks', icon: <TaskListLtrRegular />, note: 'Track, update and complete your work' },
   { id: 'dev_earnings', label: 'Earnings', icon: <MoneyRegular />, note: 'What you’ve earned and what’s due to you' },
 ]
-const DEV_MAIL = { id: 'mail', label: 'Mail', icon: <MailRegular />, note: 'Email as hello@visitnaija.online' }
 
 // Section configs
 const SECTIONS = [
@@ -1116,7 +1115,7 @@ function UsersSection({ session, profile }) {
               admin: 'Full access: manage all content, users, invitations, and settings',
               moderator: 'Can approve/reject submissions, edit existing content',
               editor: 'Can create and edit content, upload images',
-              sales: 'Mail only: sends and receives email as hello@visitnaija.online',
+              sales: 'Business developer: their own dashboard with tasks and earnings',
               user: 'Regular user, no admin access',
             }
             return (
@@ -2238,7 +2237,7 @@ export default function AdminDashboard({ session, profile }) {
   // a link can ask for a section (/admin?tab=mail, /admin?tab=dev_tasks)
   const [active, setActive] = useState(() => {
     const asked = new URLSearchParams(window.location.search).get('tab')
-    if (String(profile?.role || '').toLowerCase() === 'sales') return [...DEV_SECTIONS, DEV_MAIL].some((x) => x.id === asked) ? asked : 'dev_home'
+    if (String(profile?.role || '').toLowerCase() === 'sales') return DEV_SECTIONS.some((x) => x.id === asked) ? asked : 'dev_home'
     return asked && [...SECTIONS, ...DEV_SECTIONS].some((x) => x.id === asked && !x.divider) ? asked : 'overview'
   })
   const [picker, setPicker] = useState(false) // phones: the list of sections, full screen
@@ -2272,9 +2271,8 @@ export default function AdminDashboard({ session, profile }) {
   const [isDev, setIsDev] = useState(null)
   useEffect(() => { if (uid) isDeveloper(uid).then(setIsDev, () => setIsDev(false)) }, [uid])
   const devMode = userRole === 'sales' || (!!profile && !isAdmin(profile) && isDev === true)
-  const devSections = userRole === 'sales' ? [...DEV_SECTIONS, DEV_MAIL] : DEV_SECTIONS
   // keep them on their own sections (the profile can arrive after the page opens)
-  useEffect(() => { if (devMode && !DEV_SECTIONS.some((s) => s.id === active) && !(active === 'mail' && userRole === 'sales')) setActive('dev_home') }, [devMode, active, userRole]) // eslint-disable-line react-hooks/set-state-in-effect -- moves them to a section they have
+  useEffect(() => { if (devMode && !DEV_SECTIONS.some((s) => s.id === active)) setActive('dev_home') }, [devMode, active]) // eslint-disable-line react-hooks/set-state-in-effect -- moves them to a section they have
   // unread mail, next to Mail in the menu
   useEffect(() => {
     if (!MAIL_ROLES.includes(userRole)) return undefined
@@ -2294,7 +2292,7 @@ export default function AdminDashboard({ session, profile }) {
   }, [userRole])
 
   // Filter sidebar tabs by role
-  const visibleSections = devMode ? devSections : SECTIONS.filter(s => {
+  const visibleSections = devMode ? DEV_SECTIONS : SECTIONS.filter(s => {
     if (s.id === 'mail' && !MAIL_ROLES.includes(userRole)) return false
     if (s.id === 'developers') return userRole === 'admin' // money: admins only
     if (userRole === 'admin') return true
@@ -2353,10 +2351,9 @@ export default function AdminDashboard({ session, profile }) {
           </div>
           {devMode ? (
             <Suspense fallback={null}>
-              {active === 'dev_home' && <DeveloperHome name={profile?.first_name || String(profile?.full_name || '').split(' ')[0]} go={pick} mail={userRole === 'sales'} unread={mailUnread} />}
+              {active === 'dev_home' && <DeveloperHome name={profile?.first_name || String(profile?.full_name || '').split(' ')[0]} go={pick} />}
               {active === 'dev_tasks' && <DeveloperTasks />}
               {active === 'dev_earnings' && <DeveloperEarnings />}
-              {active === 'mail' && userRole === 'sales' && <Mail profile={profile} session={session} />}
             </Suspense>
           ) : (<>
           {active === 'overview' && <Overview />}

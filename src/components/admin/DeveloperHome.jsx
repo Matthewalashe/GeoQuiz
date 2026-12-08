@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { TaskListLtrRegular, MoneyRegular, MailRegular, CopyRegular, ShareRegular, ChevronRightRegular } from '@fluentui/react-icons'
+import { TaskListLtrRegular, MoneyRegular, CopyRegular, ShareRegular, ChevronRightRegular } from '@fluentui/react-icons'
 import { developerDashboard, developerLinks, myDeveloperTasks } from '../../lib/developers.js'
 import { KpiStrip } from '../DeveloperTasks.jsx'
 import { copyText, shareLink } from '../../lib/share.js'
@@ -9,7 +9,7 @@ const money = (n) => `₦${Number(n || 0).toLocaleString('en-NG', { minimumFract
 const due = (d) => (d ? new Date(`${d}T12:00`).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' }) : '')
 
 /** A business developer's first page: this month, what's next, what's due to them, their link, and where everything is. */
-export default function DeveloperHome({ name, go, mail, unread = 0 }) {
+export default function DeveloperHome({ name, go }) {
   const [tasks, setTasks] = useState(null)
   const [earn, setMoney] = useState(null)
   useEffect(() => {
@@ -35,11 +35,6 @@ export default function DeveloperHome({ name, go, mail, unread = 0 }) {
         <button type="button" className="dv-card dvh-tile" onClick={() => go('dev_earnings')}>
           <i><MoneyRegular /></i><span><small>Due to you</small><b>{earn ? money(earn.owed) : '…'}</b></span><ChevronRightRegular />
         </button>
-        {mail && (
-          <button type="button" className="dv-card dvh-tile" onClick={() => go('mail')}>
-            <i><MailRegular /></i><span><small>Mail</small><b>{unread ? `${unread} unread` : 'Inbox'}</b></span><ChevronRightRegular />
-          </button>
-        )}
       </div>
 
       {tasks?.month && (

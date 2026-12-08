@@ -2,7 +2,7 @@
  * Mail: hello@visitnaija.online inside the CMS, laid out like Gmail. Folders on the left, the list in the
  * middle, a conversation when you open one, and a compose window in the corner. Drafts save as you type.
  * The Email list shows registered members' emails (staff only) to write to, one by one or all at once.
- * Who can use it: admin, super_admin and sales (business developers); the database checks the same.
+ * Who can use it: admin and super_admin; the database checks the same.
  * Sending goes through /api/send-email (mail_send); incoming mail arrives from the Cloudflare Email Worker.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -17,7 +17,7 @@ import { supabase } from '../../lib/supabase.js'
 import { sendEmail } from '../../lib/email.js'
 import './mail.css'
 
-const MAIL_ROLES = ['admin', 'super_admin', 'sales']
+const MAIL_ROLES = ['admin', 'super_admin']
 const ADDRESS = 'hello@visitnaija.online'
 const EMAIL = /^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/
 const MAX_FILE = 20 * 1024 * 1024
