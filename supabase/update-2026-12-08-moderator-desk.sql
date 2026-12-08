@@ -33,7 +33,7 @@ drop policy if exists "developer task updates: own or admin" on public.developer
 drop policy if exists "developer task updates: own or lead" on public.developer_task_updates;
 create policy "developer task updates: own or lead" on public.developer_task_updates for select to authenticated
   using (exists (select 1 from developer_tasks t where t.id = task_id
-                  and (t.developer_id = auth.uid() or dev_is_admin() or (dev_is_lead() and exists (select 1 from business_developers d where d.user_id = t.developer_id))))));
+                  and (t.developer_id = auth.uid() or dev_is_admin() or (dev_is_lead() and exists (select 1 from business_developers d where d.user_id = t.developer_id)))));
 
 -- may the signed-in person manage this task's owner? admins: anyone's; moderators: business developers'
 create or replace function public.dev_can_manage(p_owner uuid) returns boolean
