@@ -454,6 +454,83 @@ async function sendEventBroadcast(req, res, body) {
   res.status(200).json({ success: true, sent: sent, total: out.emails.length, left: out.left });
 }
 
+// ─── Wanda tells an event's ticket holders something (a new date, a change), from hello@ so they can reply ───
+// Admins only. mode: 'count' (how many), 'test' (to the admin), 'send' (to everyone). {name} becomes each first name.
+// Paid events reach paid ticket holders; free events reach approved guests. The server reads the list; it never leaves it.
+function noticeHtml(ev, subject, message) {
+  var paras = String(message).split(/\n{2,}/).map(function(p) { return '<p style="margin:0 0 16px;font-size:16px;line-height:1.6;white-space:pre-line">' + esc(p.trim()) + '</p>'; }).join('');
+  return [
+    '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="margin:0;padding:0;background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#0f1419">',
+    '<div style="max-width:540px;margin:0 auto;padding:28px 20px">',
+    ev.image_url ? '<img src="' + esc(ev.image_url) + '" alt="" width="500" style="display:block;width:100%;max-width:500px;border-radius:14px;margin:0 0 22px">' : '',
+    '<h1 style="margin:0 0 20px;font-size:22px;line-height:1.3">' + esc(subject) + '</h1>',
+    paras,
+    '<p style="margin:8px 0 0"><a href="' + SITE_URL + '/pass/' + esc(ev.slug) + '" style="display:inline-block;background:#0f1419;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:12px 22px;border-radius:999px">View the event</a></p>',
+    '<p style="margin:28px 0 0;color:#9ca3af;font-size:12px">You’re getting this because you have a ticket for ' + esc(ev.title) + ' on Wanda. Reply to this email to reach our team.</p>',
+    '</div></body></html>'
+  ].join('\n');
+}
+async function noticeRecipients(ev) {
+  var rows = await serviceRest('event_rsvps?event_id=eq.' + ev.id + '&status=eq.interested&select=user_id,guest_email,guest_name,payment_status,approval_status&limit=5000');
+  rows = (rows || []).filter(function(r) { return ev.is_free ? (r.approval_status || 'approved') === 'approved' : r.payment_status === 'paid'; });
+  var ids = rows.filter(function(r) { return r.user_id; }).map(function(r) { return r.user_id; });
+  var names = {};
+  for (var i = 0; i < ids.length; i += 100) {
+    var ps = await serviceRest('profiles?id=in.(' + ids.slice(i, i + 100).join(',') + ')&select=id,first_name,full_name,username');
+    (ps || []).forEach(function(p) { names[p.id] = p.first_name || String(p.full_name || '').split(' ')[0] || p.username; });
+  }
+  var seen = {}, out = [];
+  for (var j = 0; j < rows.length; j++) {
+    var r = rows[j];
+    var email = r.guest_email || (r.user_id ? await serviceUserEmail(r.user_id) : null);
+    if (!email) continue;
+    email = String(email).trim().toLowerCase();
+    if (seen[email]) continue;
+    seen[email] = 1;
+    out.push({ email: email, name: String(r.guest_name || '').split(' ')[0] || (r.user_id && names[r.user_id]) || 'there' });
+  }
+  return out;
+}
+async function sendEventNotice(req, res, body) {
+  if (!supabaseConfigured()) { res.status(500).json({ error: 'Server not configured' }); return; }
+  var who = await userFromToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
+  if (!who) { res.status(401).json({ error: 'Sign in again' }); return; }
+  var me = await serviceRest('profiles?id=eq.' + who.id + '&select=role,first_name,full_name');
+  if (!me || !me[0] || me[0].role !== 'admin') { res.status(403).json({ error: 'Admins only' }); return; }
+  var slug = String(body.event || '').trim().replace(/^.*\/pass\//, '').replace(/[/?#].*$/, '');
+  if (!/^[a-z0-9-]{3,120}$/i.test(slug)) { res.status(400).json({ error: 'Paste the event’s link' }); return; }
+  var evs = await serviceRest('events?slug=eq.' + encodeURIComponent(slug) + '&select=id,title,slug,image_url,is_free,organizer_name,start_date,start_time,venue_name');
+  var ev = evs && evs[0];
+  if (!ev) { res.status(404).json({ error: 'We couldn’t find that event' }); return; }
+  var mode = body.mode;
+  if (mode === 'count') { var c = await noticeRecipients(ev); res.status(200).json({ success: true, total: c.length, event: { title: ev.title, organizer: ev.organizer_name, start_date: ev.start_date, start_time: ev.start_time, venue: ev.venue_name, is_free: ev.is_free } }); return; }
+  var subject = String(body.subject || '').trim().slice(0, 160);
+  var message = String(body.message || '').trim().slice(0, 5000);
+  if (subject.length < 3 || message.length < 10) { res.status(400).json({ error: 'Write the subject and the message' }); return; }
+  var mail = function(to, name) {
+    var msg = message.split('{name}').join(name);
+    return { from: FROM_EMAIL, to: [to], reply_to: 'hello@visitnaija.online', subject: subject, html: noticeHtml(ev, subject, msg), text: msg + '\n\nView the event: ' + SITE_URL + '/pass/' + ev.slug + '\n\nReply to this email to reach our team.' };
+  };
+  if (mode === 'test') {
+    var mine = await serviceUserEmail(who.id);
+    var t = await postResend(mail(mine, me[0].first_name || String(me[0].full_name || '').split(' ')[0] || 'there'));
+    if (!t.ok) { res.status(500).json({ error: 'The test didn’t send. Try again.' }); return; }
+    res.status(200).json({ success: true, sentTo: mine });
+    return;
+  }
+  if (mode !== 'send') { res.status(400).json({ error: 'Bad request' }); return; }
+  var list = await noticeRecipients(ev);
+  if (Number(body.expect) !== list.length) { res.status(409).json({ error: 'The guest list changed. Check the count and send again.' }); return; }
+  var sent = 0;
+  for (var i = 0; i < list.length; i += 100) {
+    var part = list.slice(i, i + 100);
+    var ok = await resendBatch(part.map(function(r) { return mail(r.email, r.name); }));
+    if (ok) sent += part.length;
+  }
+  console.log('[send-email] event notice ' + ev.slug + ' by ' + who.id + ': ' + sent + '/' + list.length);
+  res.status(200).json({ success: true, sent: sent, total: list.length });
+}
+
 // ─── Newsletter: an admin sends a test to themselves, then the issue to everyone, once ───
 function unsubToken(email) {
   return crypto.createHmac('sha256', RESEND_API_KEY).update(email).digest('hex').slice(0, 32);
@@ -667,6 +744,11 @@ export default function handler(req, res) {
   if (type === 'newsletter') {
     if (!RESEND_API_KEY) { res.status(500).json({ error: 'RESEND_API_KEY not set' }); return; }
     sendNewsletter(req, res, body).catch(function(err) { console.error('[send-email] newsletter: ' + err.message); res.status(500).json({ error: err.message }); });
+    return;
+  }
+  if (type === 'event_notice') {
+    if (!RESEND_API_KEY) { res.status(500).json({ error: 'RESEND_API_KEY not set' }); return; }
+    sendEventNotice(req, res, body).catch(function(err) { console.error('[send-email] event notice: ' + err.message); res.status(500).json({ error: 'That didn’t send. Try again.' }); });
     return;
   }
   if (type === 'event_broadcast') {

@@ -22,6 +22,7 @@ const QuestionBank = lazy(() => import('./QuestionBank.jsx'))
 const Verifications = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.Verifications })))
 const Promos = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.Promos })))
 const EventInbox = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.EventInbox })))
+const EventNotice = lazy(() => import('./EventNotice.jsx'))
 const ShopCheckups = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.ShopCheckups })))
 const Prices = lazy(() => import('./Prices.jsx'))
 const Developers = lazy(() => import('./Developers.jsx'))
@@ -2341,7 +2342,7 @@ export default function AdminDashboard({ session, profile }) {
           {active === 'verify' && <Suspense fallback={null}><Verifications /></Suspense>}
           {active === 'promos' && <Suspense fallback={null}><Promos /></Suspense>}
           {active === 'checkups' && <Suspense fallback={null}><ShopCheckups /></Suspense>}
-          {active === 'event_inbox' && <Suspense fallback={null}><EventInbox /></Suspense>}
+          {active === 'event_inbox' && <Suspense fallback={null}><EventNotice /><EventInbox /></Suspense>}
           {active === 'users' && <UsersSection session={session} profile={profile} />}
           {active === 'referrals' && <ReferralsSection />}
           {active === 'settings' && <SettingsSection session={session} />}
