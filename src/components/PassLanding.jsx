@@ -12,7 +12,7 @@ import {
   AddRegular, ChevronLeftRegular, ChevronRightRegular, LocationRegular, TicketDiagonalRegular, QrCodeRegular,
   CheckmarkCircleFilled, CalendarLtrRegular, VideoRegular, DataBarVerticalRegular,
   CheckmarkStarburstFilled, MoviesAndTvRegular, MusicNote2Regular, EmojiLaughRegular, DrinkMargaritaRegular, FoodRegular,
-  BriefcaseRegular, PeopleCommunityRegular, SportSoccerRegular, PaintBrushRegular, GridRegular,
+  BriefcaseRegular, HatGraduationRegular, PeopleCommunityRegular, SportSoccerRegular, PaintBrushRegular, GridRegular,
 } from '@fluentui/react-icons'
 import { PageHeader, EmptyState, Segmented } from './ui/index.jsx'
 import Bubbles from './ui/Bubbles.jsx'
@@ -31,13 +31,15 @@ const TYPES = [
   ['comedy', 'Comedy & shows', /comedy|stand.?up|theatre|theater|show|play\b/],
   ['parties', 'Parties', /party|parties|nightlife|club|rave|beach day|pool|hangout|birthday/],
   ['food', 'Food & drink', /food|brunch|dinner|tasting|drink|cook|market/],
+  // before Business: a graduate training is learning, not a conference
+  ['learning', 'Learning & scholarships', /bootcamp|graduate|trainee|scholarship|internship|masterclass|course|academy|bursary/],
   ['business', 'Business & tech', /conference|meeting|networking|tech|business|workshop|summit|career|training|seminar|webinar|hackathon/],
   ['faith', 'Faith', /church|faith|worship|crusade|prayer|mosque|fellowship|retreat/],
   ['sports', 'Sports & fitness', /sport|fitness|run\b|marathon|football|yoga|gym|tournament/],
   ['art', 'Art & culture', /art\b|arts|culture|exhibition|craft|fashion|book|poetry/],
 ]
 // an icon for each kind, for the Airbnb-style row of kinds
-const TYPE_ICONS = { all: GridRegular, movies: MoviesAndTvRegular, music: MusicNote2Regular, comedy: EmojiLaughRegular, parties: DrinkMargaritaRegular, food: FoodRegular, business: BriefcaseRegular, faith: PeopleCommunityRegular, sports: SportSoccerRegular, art: PaintBrushRegular }
+const TYPE_ICONS = { all: GridRegular, movies: MoviesAndTvRegular, music: MusicNote2Regular, comedy: EmojiLaughRegular, parties: DrinkMargaritaRegular, food: FoodRegular, learning: HatGraduationRegular, business: BriefcaseRegular, faith: PeopleCommunityRegular, sports: SportSoccerRegular, art: PaintBrushRegular }
 function TypeTab({ k, label, on, onPick }) {
   const Icon = TYPE_ICONS[k] || GridRegular
   return <button role="tab" aria-selected={on} className={on ? 'on' : ''} onClick={() => onPick(k)}><Icon /><span>{label}</span></button>

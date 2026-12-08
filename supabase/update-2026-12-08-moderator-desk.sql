@@ -206,3 +206,6 @@ end $$;
 grant execute on function public.review_event_suggestion(uuid, boolean) to authenticated;
 
 notify pgrst, 'reload schema';
+
+-- new event categories: bootcamps, graduate trainings and scholarships (they show under Learning & scholarships)
+insert into public.event_categories (name) values ('Bootcamp'), ('Graduate training'), ('Scholarship') on conflict (name) do nothing;
