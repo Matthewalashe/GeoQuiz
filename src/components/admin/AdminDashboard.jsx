@@ -9,6 +9,7 @@ import { isDeveloper } from '../../lib/developers.js'
 import { broadcastNotification, notifyListingApproved } from '../../lib/push.js'
 import { searchUsers, sendOfficialMessage, broadcastOfficialMessage } from '../../lib/messaging.js'
 import AdminGuard from './AdminGuard.jsx'
+import ListingReview from './ListingReview.jsx'
 import LocationPicker from '../LocationPicker.jsx'
 import WandaLogo from '../WandaLogo.jsx'
 const UsageAnalytics = lazy(() => import('./UsageAnalytics.jsx'))
@@ -1344,6 +1345,8 @@ function SubmissionsSection({ session }) {
   const [search, setSearch] = useState('')
   const [toast, setToast] = useState(null)
   const [actioning, setActioning] = useState(null)
+  const [open, setOpen] = useState(null) // the listing being reviewed (its id)
+  const [filter, setFilter] = useState('pending')
 
   const loadSubmissions = useCallback(async () => {
     try {
@@ -1394,6 +1397,7 @@ function SubmissionsSection({ session }) {
         }
         loadSubmissions()
         setActioning(null)
+        setOpen(null)
         return
       }
       
@@ -1473,6 +1477,7 @@ function SubmissionsSection({ session }) {
         sendEmail({ type: 'listing_approved', to: sub.email || '', data: { name: sub.name, listingType: sub.listing_type || 'business', listingId: slug } }).catch(() => {})
       }
       loadSubmissions()
+      setOpen(null)
     } catch (e) {
       setToast({ msg: 'Error: ' + e.message, type: 'error' })
     }
@@ -1490,14 +1495,18 @@ function SubmissionsSection({ session }) {
       if (error) throw error
       setToast({ msg: 'Listing rejected.', type: 'success' })
       loadSubmissions()
+      setOpen(null)
     } catch (e) {
       setToast({ msg: 'Error: ' + e.message, type: 'error' })
     }
     setActioning(null)
   }
 
+  const counts = submissions.reduce((c, s) => ({ ...c, [s.status]: (c[s.status] || 0) + 1 }), {})
+  const reviewing = submissions.find((s) => s.id === open)
   const filtered = submissions.filter(s => {
     const query = search.toLowerCase()
+    if (filter !== 'all' && s.status !== filter) return false
     return !search || 
       (s.name || '').toLowerCase().includes(query) ||
       (s.area || '').toLowerCase().includes(query) ||
@@ -1517,6 +1526,13 @@ function SubmissionsSection({ session }) {
           onChange={e => setSearch(e.target.value)} 
         />
         <span style={{ color: '#64748b', fontSize: '0.85rem' }}>{submissions.length} total submissions</span>
+      </div>
+      <div className="br-tabs" role="tablist">
+        {[['pending', 'Waiting'], ['approved', 'Approved'], ['rejected', 'Rejected'], ['all', 'All']].map(([id, name]) => (
+          <button key={id} type="button" role="tab" aria-selected={filter === id} className={filter === id ? 'on' : ''} onClick={() => setFilter(id)}>
+            {name} {id === 'all' ? submissions.length : counts[id] || 0}
+          </button>
+        ))}
       </div>
 
       <div className="admin-table-wrap">
@@ -1547,7 +1563,7 @@ function SubmissionsSection({ session }) {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                       {sub.logo_url && <img src={img(sub.logo_url, 96)} alt="" style={{ width: 32, height: 32, borderRadius: '6px', objectFit: 'cover', border: '1px solid rgba(15, 20, 25, 0.10)' }} />}
                       <div>
-                        <strong>{sub.name}</strong>
+                        <button type="button" className="lr-open" onClick={() => setOpen(sub.id)}><strong>{sub.name}</strong></button>
                         {sub.price_range && <span style={{ marginLeft: '0.4rem', fontSize: '0.7rem', color: '#334155' }}>{sub.price_range}</span>}
                         {sub.description && (
                           <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem', maxWidth: '280px', whiteSpace: 'normal' }}>
@@ -1603,6 +1619,7 @@ function SubmissionsSection({ session }) {
                   <td>
                     {sub.status === 'pending' ? (
                       <div style={{ display: 'flex', gap: '0.5rem' }}>
+                        <button type="button" className="admin-btn admin-btn-sm" onClick={() => setOpen(sub.id)}>Review</button>
                         <button 
                           className="admin-btn admin-btn-primary admin-btn-sm"
                           onClick={() => handleApprove(sub)}
@@ -1619,7 +1636,7 @@ function SubmissionsSection({ session }) {
                         </button>
                       </div>
                     ) : (
-                      <span style={{ fontSize: '0.8rem', color: '#64748b' }}>Resolved</span>
+                      <button type="button" className="admin-btn admin-btn-sm" onClick={() => setOpen(sub.id)}>Open</button>
                     )}
                   </td>
                 </tr>
@@ -1629,6 +1646,7 @@ function SubmissionsSection({ session }) {
         )}
       </div>
 
+      {reviewing && <ListingReview listing={reviewing} busy={actioning !== null} onClose={() => setOpen(null)} onApprove={handleApprove} onReject={(l) => handleReject(l.id)} />}
       {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
     </>
   )
