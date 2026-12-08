@@ -4,7 +4,8 @@ import '../../admin.css'
 import '../../admin-mobile.css'
 import { Link } from 'react-router-dom'
 import { adminFetch, adminUpsert, adminDelete, uploadFile, clearCache } from '../../lib/cms.js'
-import { supabase } from '../../lib/supabase.js'
+import { supabase, isAdmin } from '../../lib/supabase.js'
+import { isDeveloper } from '../../lib/developers.js'
 import { broadcastNotification, notifyListingApproved } from '../../lib/push.js'
 import { searchUsers, sendOfficialMessage, broadcastOfficialMessage } from '../../lib/messaging.js'
 import AdminGuard from './AdminGuard.jsx'
@@ -26,10 +27,21 @@ const EventNotice = lazy(() => import('./EventNotice.jsx'))
 const ShopCheckups = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.ShopCheckups })))
 const Prices = lazy(() => import('./Prices.jsx'))
 const Developers = lazy(() => import('./Developers.jsx'))
+const DeveloperHome = lazy(() => import('./DeveloperHome.jsx'))
+const DeveloperTasks = lazy(() => import('../DeveloperTasks.jsx'))
+const DeveloperEarnings = lazy(() => import('../DeveloperEarnings.jsx'))
 import {
-  DataBarVerticalRegular, LocationRegular, DiamondRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular, DismissCircleRegular, MailInboxRegular, WrenchRegular, PeopleRegular, PersonRegular, ShieldCheckmarkRegular, EditRegular, MegaphoneRegular, BookQuestionMarkRegular, ImageRegular, GlobeRegular, ChatRegular, PulseRegular, DismissRegular, ReceiptRegular, MoneyRegular, MailRegular, BriefcaseRegular,
+  DataBarVerticalRegular, LocationRegular, DiamondRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular, DismissCircleRegular, MailInboxRegular, WrenchRegular, PeopleRegular, PersonRegular, ShieldCheckmarkRegular, EditRegular, MegaphoneRegular, BookQuestionMarkRegular, ImageRegular, GlobeRegular, ChatRegular, PulseRegular, DismissRegular, ReceiptRegular, MoneyRegular, MailRegular, BriefcaseRegular, HomeRegular, TaskListLtrRegular,
 } from '@fluentui/react-icons'
 import { sendEmail } from '../../lib/email.js'
+
+// a business developer's own dashboard: their sections, then Mail (with the sales role)
+const DEV_SECTIONS = [
+  { id: 'dev_home', label: 'Overview', icon: <HomeRegular />, note: 'Your day, your month and your link' },
+  { id: 'dev_tasks', label: 'Tasks', icon: <TaskListLtrRegular />, note: 'Track, update and complete your work' },
+  { id: 'dev_earnings', label: 'Earnings', icon: <MoneyRegular />, note: 'What you’ve earned and what’s due to you' },
+]
+const DEV_MAIL = { id: 'mail', label: 'Mail', icon: <MailRegular />, note: 'Email as hello@visitnaija.online' }
 
 // Section configs
 const SECTIONS = [
@@ -2223,11 +2235,11 @@ function ReferralsSection() {
 }
 
 export default function AdminDashboard({ session, profile }) {
-  // business developers open straight to Mail; a link can ask for a section (/admin?tab=mail)
+  // a link can ask for a section (/admin?tab=mail, /admin?tab=dev_tasks)
   const [active, setActive] = useState(() => {
     const asked = new URLSearchParams(window.location.search).get('tab')
-    if (String(profile?.role || '').toLowerCase() === 'sales') return 'mail'
-    return asked && SECTIONS.some((x) => x.id === asked && !x.divider) ? asked : 'overview'
+    if (String(profile?.role || '').toLowerCase() === 'sales') return [...DEV_SECTIONS, DEV_MAIL].some((x) => x.id === asked) ? asked : 'dev_home'
+    return asked && [...SECTIONS, ...DEV_SECTIONS].some((x) => x.id === asked && !x.divider) ? asked : 'overview'
   })
   const [picker, setPicker] = useState(false) // phones: the list of sections, full screen
   const [mainEl, setMainEl] = useState(null) // the page, once it's drawn (after the admin check)
@@ -2255,8 +2267,14 @@ export default function AdminDashboard({ session, profile }) {
   const userRole = profile?.role || 'user'
   const [mailUnread, setMailUnread] = useState(0)
 
-  // business developers only have Mail (the profile can arrive after the page opens)
-  useEffect(() => { if (userRole === 'sales' && active !== 'mail') setActive('mail') }, [userRole, active]) // eslint-disable-line react-hooks/set-state-in-effect -- moves them to the one section they have
+  // business developers (the sales role, or anyone added as one) get their own dashboard
+  const uid = session?.user?.id
+  const [isDev, setIsDev] = useState(null)
+  useEffect(() => { if (uid) isDeveloper(uid).then(setIsDev, () => setIsDev(false)) }, [uid])
+  const devMode = userRole === 'sales' || (!!profile && !isAdmin(profile) && isDev === true)
+  const devSections = userRole === 'sales' ? [...DEV_SECTIONS, DEV_MAIL] : DEV_SECTIONS
+  // keep them on their own sections (the profile can arrive after the page opens)
+  useEffect(() => { if (devMode && !DEV_SECTIONS.some((s) => s.id === active) && !(active === 'mail' && userRole === 'sales')) setActive('dev_home') }, [devMode, active, userRole]) // eslint-disable-line react-hooks/set-state-in-effect -- moves them to a section they have
   // unread mail, next to Mail in the menu
   useEffect(() => {
     if (!MAIL_ROLES.includes(userRole)) return undefined
@@ -2276,9 +2294,8 @@ export default function AdminDashboard({ session, profile }) {
   }, [userRole])
 
   // Filter sidebar tabs by role
-  const visibleSections = SECTIONS.filter(s => {
+  const visibleSections = devMode ? devSections : SECTIONS.filter(s => {
     if (s.id === 'mail' && !MAIL_ROLES.includes(userRole)) return false
-    if (userRole === 'sales') return s.id === 'mail'
     if (s.id === 'developers') return userRole === 'admin' // money: admins only
     if (userRole === 'admin') return true
     if (userRole === 'moderator') return s.id !== 'settings'
@@ -2289,12 +2306,12 @@ export default function AdminDashboard({ session, profile }) {
   const section = visibleSections.find(s => s.id === active) || visibleSections[0]
 
   return (
-    <AdminGuard session={session} profile={profile}>
-      <div className={`admin-layout ${userRole === 'sales' ? 'admin-layout--mail' : ''}`}>
+    <AdminGuard session={session} profile={profile} developer={isDev}>
+      <div className={`admin-layout ${devMode ? 'admin-layout--dev' : ''}`}>
         {/* phones: a slim bar with the sections button, where you are, and the way back to the app */}
         <header className="admin-mtop">
           <button type="button" className="admin-mtop-btn" onClick={() => setPicker(true)} aria-label="All sections" aria-expanded={picker}><span aria-hidden="true">☰</span></button>
-          <button type="button" className="admin-mtop-title" onClick={() => setPicker(true)}>{section?.label}<small>Wanda CMS</small></button>
+          <button type="button" className="admin-mtop-title" onClick={() => setPicker(true)}>{section?.label}<small>{devMode ? 'Business developer' : 'Wanda CMS'}</small></button>
           <Link to="/" className="admin-mtop-app">App</Link>
         </header>
         <aside className={`admin-sidebar ${picker ? 'open' : ''}`}>
@@ -2303,7 +2320,7 @@ export default function AdminDashboard({ session, profile }) {
             <button type="button" className="admin-mtop-btn" onClick={() => setPicker(false)} aria-label="Close sections"><span aria-hidden="true">✕</span></button>
           </div>
           <div className="admin-sidebar-brand">
-            <h2><WandaLogo size={30} wordmark={false} animate={false} label="" className="admin-mark" /> Wanda <span>CMS</span></h2>
+            <h2><WandaLogo size={30} wordmark={false} animate={false} label="" className="admin-mark" /> Wanda <span>{devMode ? 'Business' : 'CMS'}</span></h2>
           </div>
           <nav className="admin-nav">
             {visibleSections.map((s, i) => (
@@ -2331,9 +2348,17 @@ export default function AdminDashboard({ session, profile }) {
           <div className="admin-page-header">
             <div>
               <h1>{section?.icon} {section?.label}</h1>
-              <p>Manage your {section?.label.toLowerCase()} content</p>
+              <p>{devMode ? section?.note : `Manage your ${section?.label.toLowerCase()} content`}</p>
             </div>
           </div>
+          {devMode ? (
+            <Suspense fallback={null}>
+              {active === 'dev_home' && <DeveloperHome name={profile?.first_name || String(profile?.full_name || '').split(' ')[0]} go={pick} mail={userRole === 'sales'} unread={mailUnread} />}
+              {active === 'dev_tasks' && <DeveloperTasks />}
+              {active === 'dev_earnings' && <DeveloperEarnings />}
+              {active === 'mail' && userRole === 'sales' && <Mail profile={profile} session={session} />}
+            </Suspense>
+          ) : (<>
           {active === 'overview' && <Overview />}
           {active === 'usage' && <Suspense fallback={null}><UsageAnalytics /></Suspense>}
           {section?.id === 'developers' && <Suspense fallback={null}><Developers /></Suspense>}
@@ -2358,6 +2383,7 @@ export default function AdminDashboard({ session, profile }) {
           {active === 'admin_messages' && <AdminMessagesSection session={session} />}
           {section?.table && <CrudSection key={section.table} table={section.table} profile={profile} />}
           {section?.gameTable && <GameConfigSection key={section.gameTable} table={section.gameTable} />}
+          </>)}
         </main>
       </div>
     </AdminGuard>

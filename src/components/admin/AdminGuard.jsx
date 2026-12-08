@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { isAdmin } from '../../lib/supabase.js'
 import { LockClosedRegular, ProhibitedRegular, ArrowRightRegular } from '@fluentui/react-icons'
 
-export default function AdminGuard({ session, profile, children }) {
+export default function AdminGuard({ session, profile, developer, children }) {
   if (!session) {
     return (
       <div className="admin-denied">
@@ -19,8 +19,10 @@ export default function AdminGuard({ session, profile, children }) {
     )
   }
 
-  // business developers (sales) come in for Mail only
-  if (!isAdmin(profile) && String(profile?.role || '').toLowerCase() !== 'sales') {
+  // business developers come in for their own dashboard (and Mail, with the sales role)
+  const sales = String(profile?.role || '').toLowerCase() === 'sales'
+  if (!isAdmin(profile) && !sales && developer == null) return null // still checking
+  if (!isAdmin(profile) && !sales && !developer) {
     return (
       <div className="admin-denied">
         <div className="admin-denied-icon"><ProhibitedRegular fontSize={48} color="var(--red)" /></div>

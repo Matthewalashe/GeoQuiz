@@ -133,3 +133,19 @@
 .dva-form input, .dva-form select { width: 100%; min-width: 0; box-sizing: border-box; }
 .dvt-dev .dva-dev { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border); }
 @media (max-width: 640px) { .dva-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .dva-list li { flex-direction: column; gap: 0; } }
+
+/* a business developer's dashboard home */
+.dvh-hello h3 { font-size: 1.3rem; }
+.dvh-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.dvh-tile { display: flex; align-items: center; gap: 12px; border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; grid-template-columns: none; }
+.dvh-tile > i { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 14px; background: var(--bg); font-size: 20px; }
+.dvh-tile > span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.dvh-tile small { color: var(--text-secondary); font-size: 0.8rem; }
+.dvh-tile b { font-size: 1.05rem; font-weight: 700; }
+.dvh-tile > svg { color: var(--text-secondary); flex: none; }
+.dvh-next { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.dvh-next li { display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--text) 7%, transparent); }
+.dvh-next li:first-child { border-top: 0; padding-top: 0; }
+.dvh-next b { font-weight: 600; }
+.dvh-next small { color: var(--text-secondary); }
+.dvh-next small.late { color: #c2410c; }

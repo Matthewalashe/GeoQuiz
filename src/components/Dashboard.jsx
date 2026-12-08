@@ -184,8 +184,9 @@ export default function Dashboard({ session: sessionProp, profile: profileProp }
           {active === 'saved' && <SavedSection session={session} />}
           {active === 'seller' && <SellerSection session={session} />}
           {active === 'account' && <Settings session={session} profile={profile} />}
-          {active === 'earnings' && <DeveloperEarnings />}
-          {active === 'tasks' && <DeveloperTasks />}
+          {/* a business developer's tasks and earnings live in their dashboard (old links and notifications land here) */}
+          {active === 'earnings' && (developer ? <Navigate to="/admin?tab=dev_earnings" replace /> : <DeveloperEarnings />)}
+          {active === 'tasks' && (developer ? <Navigate to="/admin?tab=dev_tasks" replace /> : <DeveloperTasks />)}
         </div>
       </main>
       )}

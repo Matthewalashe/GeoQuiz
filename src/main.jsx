@@ -7,7 +7,9 @@ import './index.css'
 import './styles/brand.css'
 import { installImageFallback } from './lib/imageOptimizer.js'
 import { installAudioUnlock } from './engine/device.js'
+import { installResume } from './lib/resume.js'
 
+installResume() // the home-screen app reopens where you were, not at the start page
 installImageFallback()
 installAudioUnlock() // phones only allow sound after a tap: every tap keeps game audio awake
 

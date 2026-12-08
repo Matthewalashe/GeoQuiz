@@ -66,8 +66,7 @@ const MENU_GROUPS = [
     { to: '/list-your-business', label: 'Open a shop' },
     { to: '/experiences/new', label: 'List an experience' },
     { to: '/dashboard?tab=listings', label: 'My shop', signedIn: true },
-    { to: '/dashboard?tab=tasks', label: 'My tasks', signedIn: true, developer: true },
-    { to: '/dashboard?tab=earnings', label: 'My earnings', signedIn: true, developer: true },
+    { to: '/admin', label: 'Developer dashboard', signedIn: true, developer: true },
   ] },
 ]
 const groupOf = (path) => MENU_GROUPS.find((g) => g.items.some((i) => i.to === path || (!i.to.includes('?') && i.to !== '/pass' && path.startsWith(`${i.to}/`))))?.id || null
