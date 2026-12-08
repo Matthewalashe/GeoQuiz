@@ -12,6 +12,7 @@ export const releaseLabel = (m, opts = {}) => (m?.release_date ? new Date(`${m.r
 
 /** Where it is now, in a few words. */
 export function statusLabel(m) {
+  if (m.watch_url) return 'Free on Wanda'
   if (!m.release_date) return 'Coming soon'
   const d = new Date(`${m.release_date}T12:00:00`)
   const short = d.toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })

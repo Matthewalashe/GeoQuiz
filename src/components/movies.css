@@ -305,3 +305,10 @@
 .tp-knob { position: absolute; top: 4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #f5c518; box-shadow: 0 0 0 4px rgba(245, 197, 24, 0.25); }
 .tp-time { flex: none; font-size: 0.78rem; font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, 0.85); }
 @media (max-width: 480px) { .tp-time { display: none; } .tp-bar { gap: 8px; } }
+
+/* free to watch on Wanda: the film plays in Wanda's own player */
+.mv-badge--free { left: auto; right: 8px; top: auto; bottom: 8px; background: #f5c518; color: #0f1419; }
+.mv-badge--free svg { color: #0f1419; }
+button.mvd-stream { width: 100%; border: 0; font: inherit; text-align: left; cursor: pointer; }
+.mvd-stream-logo--wanda { background: #f5c518; color: #0f1419; font-size: 1.4rem; }
+#film { scroll-margin-top: 80px; }

@@ -92,18 +92,18 @@ export function Face({ person, name, className = '' }) {
 const youtubeId = (u) => String(u || '').match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([\w-]{11})/)?.[1] || null
 
 /** The trailer on the page: its still with a gold play button, then the video itself. */
-function Trailer({ url, title, play, onPlay }) {
+function Trailer({ url, title, play, onPlay, label = 'Watch the trailer', film = false }) {
   const id = youtubeId(url)
-  if (!id) return <a className="mvd-cta mvd-cta--line" href={url} target="_blank" rel="noopener noreferrer"><PlayFilled /> Watch the trailer</a>
+  if (!id) return <a className="mvd-cta mvd-cta--line" href={url} target="_blank" rel="noopener noreferrer"><PlayFilled /> {label}</a>
   return (
-    <div className="mvd-trailer">
+    <div className={`mvd-trailer ${film ? 'mvd-trailer--film' : ''}`}>
       {play
         ? <TrailerPlayer id={id} title={title} />
         : (
-          <button type="button" onClick={onPlay} aria-label={`Play the ${title} trailer`}>
-            <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" />
+          <button type="button" onClick={onPlay} aria-label={`${label}: ${title}`}>
+            <img src={`https://i.ytimg.com/vi/${id}/${film ? 'maxresdefault' : 'hqdefault'}.jpg`} alt="" loading="lazy" />
             <span className="mvd-trailer-play" aria-hidden="true"><PlayFilled /></span>
-            <span className="mvd-trailer-cap"><b>Watch the trailer</b><small>{title}</small></span>
+            <span className="mvd-trailer-cap"><b>{label}</b><small>{title}</small></span>
           </button>
         )}
     </div>
@@ -132,6 +132,7 @@ export default function MovieDetail() {
   const [sheet, setSheet] = useState(false)
   const [more, setMore] = useState(false)
   const [play, setPlay] = useState(false)
+  const [watching, setWatching] = useState(false)
   const [shown, setShown] = useState({}) // spoilers someone chose to read
 
   const load = useCallback(() => getMovie(slug).then((row) => {
@@ -166,12 +167,13 @@ export default function MovieDetail() {
   })
   const runtime = m.runtime_min && `${Math.floor(m.runtime_min / 60)}h ${m.runtime_min % 60}m`
   const facts = [
-    [m.release_type === 'streaming' ? `On ${m.platform || 'streaming'} from` : 'In cinemas from', releaseLabel(m)],
+    [m.watch_url ? 'Released' : m.release_type === 'streaming' ? `On ${m.platform || 'streaming'} from` : 'In cinemas from', releaseLabel(m)],
     ['Country of origin', 'Nigeria'],
     m.genres.length > 0 && [m.genres.length > 1 ? 'Genres' : 'Genre', m.genres.join(', ')],
     runtime && ['Runtime', runtime], m.age_rating && ['Rated', m.age_rating],
     m.studio && ['Production company', m.studio], m.distributor && ['Distributor', m.distributor],
   ].filter(Boolean)
+  const watchFilm = () => { setWatching(true); trackFeature('movie.watch'); document.getElementById('film')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
   const watchTrailer = () => { setPlay(true); trackFeature('movie.trailer'); document.getElementById('trailer')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
   const counts = [5, 4, 3, 2, 1].map((n) => [n, m.reviews.filter((r) => r.rating === n).length])
   const most = Math.max(1, ...counts.map(([, c]) => c))
@@ -214,11 +216,12 @@ export default function MovieDetail() {
               )}
             </div>
             <div className="mvd-ctas">
-              <button type="button" className="mvd-cta mvd-cta--gold" onClick={rate}><StarRegular /> {mine ? 'Your rating' : 'Rate'}</button>
+              {m.watch_url && <button type="button" className="mvd-cta mvd-cta--gold" onClick={watchFilm}><PlayFilled /> Watch free</button>}
+              <button type="button" className={`mvd-cta ${m.watch_url ? '' : 'mvd-cta--gold'}`} onClick={rate}><StarRegular /> {mine ? 'Your rating' : 'Rate'}</button>
               {m.trailer_url && (youtubeId(m.trailer_url)
                 ? <button type="button" className="mvd-cta" onClick={watchTrailer}><PlayFilled /> Trailer</button>
                 : <a className="mvd-cta" href={m.trailer_url} target="_blank" rel="noopener noreferrer"><PlayFilled /> Trailer</a>)}
-              <a className="mvd-cta" href="#watch"><VideoClipRegular /> Where to watch</a>
+              {!m.watch_url && <a className="mvd-cta" href="#watch"><VideoClipRegular /> Where to watch</a>}
             </div>
           </div>
         </div>
@@ -230,6 +233,13 @@ export default function MovieDetail() {
             {m.tagline && <p className="mvd-tagline">{m.tagline}</p>}
             {m.synopsis && <p className={`mvd-text ${m.synopsis.length > 360 && !more ? 'clamp' : ''}`}>{m.synopsis}</p>}
             {m.synopsis?.length > 360 && <button className="mvd-link" onClick={() => setMore((v) => !v)}>{more ? 'Less' : 'More'}</button>}
+          </section>
+        )}
+
+        {m.watch_url && (
+          <section id="film">
+            <h2>Watch the film</h2>
+            <Trailer url={m.watch_url} title={m.title} label="Watch the film" film play={watching} onPlay={() => { setWatching(true); trackFeature('movie.watch') }} />
           </section>
         )}
 
@@ -285,7 +295,14 @@ export default function MovieDetail() {
 
         <section id="watch">
           <h2>Where to watch</h2>
-          {m.release_type !== 'cinema' && m.platform && (
+          {m.watch_url && (
+            <button type="button" className="mvd-stream" onClick={watchFilm}>
+              <span className="mvd-stream-logo mvd-stream-logo--wanda"><PlayFilled /></span>
+              <span><b>Free on Wanda</b><small>Watch the full film</small></span>
+              <ChevronRightRegular aria-hidden="true" />
+            </button>
+          )}
+          {!m.watch_url && m.release_type !== 'cinema' && m.platform && (
             <a className="mvd-stream" href={m.platform_url || '#'} target="_blank" rel="noopener noreferrer">
               <span className={`mvd-stream-logo ${platformLogo(m.platform) ? 'mvd-stream-logo--img' : ''}`}>{platformLogo(m.platform) ? <img src={platformLogo(m.platform)} alt={m.platform} /> : m.platform}</span>
               <span><b>{out ? `Streaming now on ${m.platform}` : `On ${m.platform} from ${releaseLabel(m)}`}</b><small>Open {m.platform}</small></span>

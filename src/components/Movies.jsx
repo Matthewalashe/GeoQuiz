@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { StarFilled, MoviesAndTvRegular, ChevronRightRegular } from '@fluentui/react-icons'
+import { StarFilled, PlayFilled, MoviesAndTvRegular, ChevronRightRegular } from '@fluentui/react-icons'
 import { listMovies, statusLabel, isOut, peopleFor, personSlug, personPhoto, platformLogo } from '../lib/movies.js'
 import { img } from '../lib/imageOptimizer.js'
 import { EmptyState } from './ui/index.jsx'
@@ -28,7 +28,8 @@ export function MovieCard({ m }) {
         {m.poster && <img src={img(m.poster, 480)} alt="" loading="lazy" decoding="async" style={m.focus ? { objectPosition: m.focus } : undefined} />}
         {out && m.stats?.ratings ? <em className="mv-badge"><StarFilled aria-hidden="true" /> {Number(m.stats.average).toFixed(1)}</em>
           : !out && m.release_date ? <em className="mv-badge mv-badge--date">{shortDate(m)}</em> : null}
-        {m.release_type === 'streaming' && m.platform && (platformLogo(m.platform) ? <em className="mv-badge mv-badge--logo"><img src={platformLogo(m.platform)} alt={m.platform} /></em> : <em className="mv-badge mv-badge--where">{m.platform}</em>)}
+        {m.watch_url ? <em className="mv-badge mv-badge--free"><PlayFilled aria-hidden="true" /> Free</em>
+          : m.release_type === 'streaming' && m.platform && (platformLogo(m.platform) ? <em className="mv-badge mv-badge--logo"><img src={platformLogo(m.platform)} alt={m.platform} /></em> : <em className="mv-badge mv-badge--where">{m.platform}</em>)}
       </span>
       <b>{m.title}</b>
       <small>{m.genres.slice(0, 2).join(', ')}</small>
@@ -90,7 +91,7 @@ export default function Movies({ embedded = false }) {
     return () => { live = false }
   }, [])
 
-  const { hero, now, soon, streaming, stars } = useMemo(() => {
+  const { hero, free, now, soon, streaming, stars } = useMemo(() => {
     const rows = all || []
     const out = rows.filter(isOut), notYet = rows.filter((m) => !isOut(m)).sort((a, b) => String(a.release_date).localeCompare(String(b.release_date)))
     // the hero: what's out and best rated first, then what's next
@@ -101,7 +102,8 @@ export default function Movies({ embedded = false }) {
       hero: [...ranked.slice(0, 3), ...notYet.slice(0, 2)].slice(0, 5),
       now: out.filter((m) => m.release_type !== 'streaming'),
       soon: notYet.filter((m) => m.release_type !== 'streaming'),
-      streaming: rows.filter((m) => m.release_type !== 'cinema'),
+      free: rows.filter((m) => m.watch_url),
+      streaming: rows.filter((m) => m.release_type !== 'cinema' && !m.watch_url),
       stars: faces,
     }
   }, [all, people])
@@ -116,6 +118,7 @@ export default function Movies({ embedded = false }) {
       ) : (
         <>
           <Hero films={hero} />
+          {free.length > 0 && <Row title="Watch free on Wanda">{free.map((m) => <MovieCard key={m.id} m={m} />)}</Row>}
           {now.length > 0 && <Row title="In cinemas now">{now.map((m) => <MovieCard key={m.id} m={m} />)}</Row>}
           {soon.length > 0 && <Row title="Coming soon">{soon.map((m) => <MovieCard key={m.id} m={m} />)}</Row>}
           {streaming.length > 0 && <Row title="On streaming">{streaming.map((m) => <MovieCard key={m.id} m={m} />)}</Row>}
