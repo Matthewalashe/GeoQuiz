@@ -1,0 +1,9 @@
+/* a product's photos, swipeable */
+.pp { position: relative; display: block; width: 100%; height: 100%; }
+.pp-track { display: flex; width: 100%; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.pp-track::-webkit-scrollbar { display: none; }
+.pp-track img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: center; }
+.pp-dots { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 5px; pointer-events: none; }
+.pp-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.6); box-shadow: 0 0 0 1px rgba(15, 20, 25, 0.18); pointer-events: auto; cursor: pointer; transition: width 0.2s; }
+.pp-dots i.on { width: 16px; border-radius: 3px; background: #F5C518; }
+.pp-count { position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(15, 20, 25, 0.72); color: #fff; font-size: 0.72rem; font-weight: 600; }

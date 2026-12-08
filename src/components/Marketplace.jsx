@@ -9,6 +9,8 @@ import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { naira } from '../lib/plans.js'
 import { trackFeature } from '../lib/analytics.js'
 import { EmptyState } from './ui/index.jsx'
+import ProductPhotos from './ProductPhotos.jsx'
+import { photosOf } from '../lib/completeness.js'
 import './catalog.css'
 import './market.css'
 
@@ -24,7 +26,7 @@ function ProductSheet({ item, onClose }) {
     <div className="mk-sheet" role="dialog" aria-modal="true" aria-label={item.name} onClick={onClose}>
       <div className="mk-panel" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="mk-x" aria-label="Close" onClick={onClose}><DismissRegular /></button>
-        <div className="mk-photo"><img src={img(item.image, 900)} alt={item.name} /></div>
+        <div className="mk-photo"><ProductPhotos photos={photosOf(item)} alt={item.name} size={900} eager /></div>
         <div className="mk-body">
           <h2>{item.name}</h2>
           <b className="mk-price">{naira(item.price)}</b>
@@ -114,7 +116,7 @@ export default function Marketplace() {
         <div className="pg-grid">
           {shown.map((i) => (
             <button key={i.key} type="button" className="pg-item mk-item" onClick={() => { setOpen(i); trackFeature('market.open', { shop: i.shop.id }) }}>
-              <span className="pg-img"><img src={img(i.image, 400)} alt="" loading="lazy" decoding="async" /></span>
+              <span className="pg-img"><img src={img(i.image, 400)} alt="" loading="lazy" decoding="async" />{photosOf(i).length > 1 && <span className="pp-count">{photosOf(i).length} photos</span>}</span>
               <b>{i.name}</b>
               <small className="mk-by"><span className="mk-by-logo" aria-hidden="true">{isImageUrl(i.shop.logo_url) ? <img src={img(i.shop.logo_url, 48)} alt="" loading="lazy" /> : i.shop.name.charAt(0).toUpperCase()}</span><span className="mk-by-name">{i.shop.name}</span>{i.shop.verified && <CheckmarkStarburstFilled className="vmark" aria-label="Verified" />}</small>
               <span>{naira(i.price)}</span>

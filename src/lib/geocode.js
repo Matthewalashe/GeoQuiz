@@ -19,7 +19,7 @@ export function describe(props = {}) {
 async function lookup(params, direct, signal) {
   try {
     const r = await fetch(`/api/geo?${new URLSearchParams(params)}`, { signal })
-    if (r.ok && (r.headers.get('content-type') || '').includes('json')) return (await r.json()).results || []
+    if (r.ok && (r.headers.get('content-type') || '').includes('json')) { const j = await r.json(); return Object.assign(j.results || [], { approx: !!j.approx, matched: j.matched || '' }) }
   } catch (e) { if (e?.name === 'AbortError') throw e }
   const r = await fetch(direct, { signal })
   if (!r.ok) return []
@@ -35,18 +35,22 @@ export async function reverseGeocode(lat, lng, signal) {
   } catch { return null }
 }
 
-/** Places matching what's typed, nearest Lagos first. [{ label, address, area, lat, lng }] */
+/**
+ * Places matching what's typed, nearest Lagos first. [{ label, address, area, lat, lng }]
+ * The list carries `approx` (only a simpler version of the address was found) and `matched` (that version).
+ */
 export async function searchAddress(q, { signal, near = LAGOS, limit = 5 } = {}) {
   const text = clean(q)
   if (text.length < 3) return []
   try {
     const found = await lookup({ geo: 'search', q: text }, `${PHOTON}/api/?q=${encodeURIComponent(text)}&lat=${near.lat}&lon=${near.lon}&limit=${limit + 3}&lang=en`, signal)
-    return found
+    const list = found
       .filter((f) => !f.properties?.countrycode || f.properties.countrycode === 'NG')
       .slice(0, limit)
       .map((f) => {
         const d = describe(f.properties)
         return { ...d, label: d.address || f.properties.name, lat: +Number(f.lat).toFixed(6), lng: +Number(f.lng).toFixed(6) }
       })
+    return Object.assign(list, { approx: !!found.approx, matched: found.matched || '' })
   } catch { return [] }
 }

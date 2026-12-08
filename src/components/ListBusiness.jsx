@@ -367,7 +367,9 @@ export default function ListBusiness({ embedded = false }) {
     setUndoAddr(null)
     if (how === 'clear' || lat == null) { setGeoNote(''); return }
     setGeoNote('Finding the address…')
-    const d = await reverseGeocode(lat, lng, newLookup())
+    const signal = newLookup()
+    const d = await reverseGeocode(lat, lng, signal)
+    if (signal.aborted) return // the pin moved again
     if (!d?.address) { setGeoNote('Pin set. Type the address above.'); return }
     const typed = form.address.trim() && form.address !== autoAddr.current ? form.address : null
     autoAddr.current = d.address
@@ -390,7 +392,9 @@ export default function ListBusiness({ embedded = false }) {
     const q = area && !v.toLowerCase().includes(area.toLowerCase()) ? `${v}, ${area}` : v
     setGeoNote('Finding it on the map…')
     typeTimer.current = setTimeout(async () => {
-      const found = await searchAddress(q, { signal: newLookup() })
+      const signal = newLookup()
+      const found = await searchAddress(q, { signal })
+      if (signal.aborted) return // they typed or pasted again: that search answers instead
       setSuggestions(found)
       if (found[0]) {
         setForm((prev) => {
@@ -398,7 +402,9 @@ export default function ListBusiness({ embedded = false }) {
           if (!ownArea && found[0].area) autoArea.current = found[0].area
           return { ...prev, lat: found[0].lat, lng: found[0].lng, area: ownArea ? prev.area : found[0].area || prev.area }
         })
-        setGeoNote('Pin moved to your address. Pick a match or drag the pin to the exact spot.')
+        setGeoNote(found.approx
+          ? `Pin placed near ${found.matched.split(',')[0]}. Drag it to the exact spot.`
+          : 'Pin moved to your address. Pick a match or drag the pin to the exact spot.')
       } else setGeoNote('Not found on the map. Tap the map to place the pin.')
     }, 450)
   }

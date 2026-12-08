@@ -67,3 +67,4 @@
 .mk-by-logo { flex: none; width: 18px; height: 18px; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: var(--wanda-gold-soft); color: var(--text-primary); font-size: 0.62rem; font-weight: 800; }
 .mk-by-logo img { width: 100%; height: 100%; object-fit: cover; }
 .mk-by-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+

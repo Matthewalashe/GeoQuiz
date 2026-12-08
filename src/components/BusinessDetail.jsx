@@ -17,6 +17,8 @@ import DealBox from './DealBox.jsx'
 import { ShopProgress } from './ProfileProgress.jsx'
 import CatalogManager from './CatalogManager.jsx'
 import PlaceTile from './PlaceTile.jsx'
+import ProductPhotos from './ProductPhotos.jsx'
+import { photosOf } from '../lib/completeness.js'
 import './catalog.css'
 import { isLive, isVerified, naira } from '../lib/plans.js'
 import { shareLink } from '../lib/share.js'
@@ -259,7 +261,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
               {catalog.map((c, i) => (
                 <button key={c.id || i} type="button" className="pg-item" disabled={c.in_stock === false || (!listing.accepts_payments && !canMessage)}
                   onClick={() => (listing.accepts_payments ? openPay() : handleDM())}>
-                  <span className="pg-img">{isImageUrl(c.image) ? <img src={img(c.image, 400)} alt="" loading="lazy" decoding="async" /> : <PlaceTile category={listing.category} size="sm" />}{c.in_stock === false && <span className="pg-out">Out of stock</span>}</span>
+                  <span className="pg-img">{isImageUrl(c.image) ? <ProductPhotos photos={photosOf(c)} size={400} /> : <PlaceTile category={listing.category} size="sm" />}{c.in_stock === false && <span className="pg-out">Out of stock</span>}</span>
                   <b>{c.name}</b>
                   <span>{c.price > 0 ? naira(c.price) : 'Ask for price'}</span>
                 </button>

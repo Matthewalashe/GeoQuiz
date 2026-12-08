@@ -51,3 +51,6 @@ export function score(items) {
   const done = items.filter((i) => i.done).length
   return { percent: items.length ? Math.round((done / items.length) * 100) : 100, done, total: items.length, next: items.find((i) => !i.done) || null }
 }
+
+/** Every photo of a product, main one first: `image`, then any in `images` (no repeats). */
+export const photosOf = (p) => [...new Set([p?.image, ...list(p?.images)].filter((u) => isImageUrl(u)))]

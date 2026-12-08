@@ -37,7 +37,7 @@ function ProductForm({ item, userId, onSave, onCancel, draft }) {
     if (!f.name.trim()) return toast('Give the product a name')
     if (!(Number(f.price) > 0)) return toast('Add a price')
     if (!isImageUrl(f.image)) return toast('Add a photo of the product')
-    onSave({ id: f.id || newId(), name: f.name.trim().slice(0, 80), price: Math.round(Number(f.price)), image: f.image, description: f.description.trim().slice(0, 400), in_stock: f.in_stock !== false })
+    onSave({ id: f.id || newId(), name: f.name.trim().slice(0, 80), price: Math.round(Number(f.price)), image: f.image, description: f.description.trim().slice(0, 400), in_stock: f.in_stock !== false, ...(Array.isArray(f.images) && f.images.length ? { images: f.images } : {}) })
   }
   return (
     <form className="cm-form" onSubmit={submit}>
