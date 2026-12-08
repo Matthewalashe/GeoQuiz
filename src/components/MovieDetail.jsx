@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeftRegular, ShareRegular, StarFilled, StarRegular, TrophyFilled, LocationRegular, OpenRegular,
-  DismissRegular, DeleteRegular, ChevronRightRegular, PlayFilled, VideoClipRegular, CalendarLtrRegular,
+  DismissRegular, DeleteRegular, CommentRegular, ChevronRightRegular, PlayFilled, VideoClipRegular, CalendarLtrRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { getMovie, lagosCinemas, saveReview, deleteReview, isOut, releaseLabel, statusLabel, peopleFor, personSlug, initials, personPhoto, platformLogo, cinemaChains } from '../lib/movies.js'
@@ -55,7 +55,7 @@ function Stars({ value, onPick, size = 32 }) {
 
 const WORDS = ['', 'Didn’t like it', 'It was okay', 'Liked it', 'Really liked it', 'Loved it']
 
-function ReviewSheet({ movie, mine, onClose, onSaved, me }) {
+function ReviewSheet({ movie, mine, onClose, onSaved, me, write = false }) {
   const [rating, setRating] = useState(mine?.rating || 0)
   const [body, setBody] = useState(mine?.body || '')
   const [spoiler, setSpoiler] = useState(!!mine?.spoiler)
@@ -73,7 +73,7 @@ function ReviewSheet({ movie, mine, onClose, onSaved, me }) {
         <Stars value={rating} onPick={setRating} size={40} />
         <p className="mv-word">{WORDS[rating] || 'Tap a star'}</p>
         <label className="mv-field"><span>Your review (optional)</span>
-          <textarea rows={4} maxLength={1000} value={body} placeholder="What did you think? Acting, story, the ending…" onChange={(e) => setBody(e.target.value)} />
+          <textarea rows={4} maxLength={1000} autoFocus={write} value={body} placeholder="What did you think? Acting, story, the ending…" onChange={(e) => setBody(e.target.value)} />
         </label>
         <label className="mv-check"><input type="checkbox" checked={spoiler} onChange={(e) => setSpoiler(e.target.checked)} /> It gives away the story</label>
         <button type="button" className="ui-btn ui-btn--gold mv-save" disabled={busy || !rating} onClick={save}>{busy ? 'Saving…' : mine ? 'Update review' : 'Post review'}</button>
@@ -92,13 +92,13 @@ export function Face({ person, name, className = '' }) {
 const youtubeId = (u) => String(u || '').match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([\w-]{11})/)?.[1] || null
 
 /** The trailer on the page: its still with a gold play button, then the video itself. */
-function Trailer({ url, title, play, onPlay, label = 'Watch the trailer', film = false }) {
+function Trailer({ url, title, play, onPlay, label = 'Watch the trailer', film = false, actions, children }) {
   const id = youtubeId(url)
   if (!id) return <a className="mvd-cta mvd-cta--line" href={url} target="_blank" rel="noopener noreferrer"><PlayFilled /> {label}</a>
   return (
     <div className={`mvd-trailer ${film ? 'mvd-trailer--film' : ''}`}>
       {play
-        ? <TrailerPlayer id={id} title={title} />
+        ? <TrailerPlayer id={id} title={title} film={film} actions={actions}>{children}</TrailerPlayer>
         : (
           <button type="button" onClick={onPlay} aria-label={`${label}: ${title}`}>
             <img src={`https://i.ytimg.com/vi/${id}/${film ? 'maxresdefault' : 'hqdefault'}.jpg`} alt="" loading="lazy" />
@@ -141,7 +141,15 @@ export default function MovieDetail() {
   }), [slug])
   useEffect(() => {
     load()
-    supabase?.auth.getSession().then(({ data }) => setMe(data?.session?.user?.id || null))
+    supabase?.auth.getSession().then(({ data }) => {
+      const id = data?.session?.user?.id || null
+      setMe(id)
+      // back from signing in to watch: start the film
+      if (id && new URLSearchParams(window.location.search).get('watch') === '1') {
+        setWatching(true)
+        setTimeout(() => document.getElementById('film')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 400)
+      }
+    })
     lagosCinemas().then(setCinemas)
   }, [load])
 
@@ -153,10 +161,11 @@ export default function MovieDetail() {
   const cinema = m.release_type !== 'streaming'
   const focus = m.focus ? { objectPosition: m.focus } : undefined
   const share = () => { trackFeature('movie.share'); shareLink({ title: m.title, text: `${m.title}: ${statusLabel(m)}. On Wanda:`, url: `https://visitnaija.online/movies/${m.slug}` }) }
-  const rate = () => {
+  const reviewSheet = <ReviewSheet movie={m} mine={mine} me={me} write={sheet === 'write'} onClose={() => setSheet(false)} onSaved={() => { setSheet(false); load() }} />
+  const rate = (write = false) => {
     if (!me) { navigate(`/auth?redirect=${encodeURIComponent(`/movies/${m.slug}`)}`); return }
     if (!out) { toast(`You can rate it from ${releaseLabel(m)}`); return }
-    setSheet(true)
+    setSheet(write ? 'write' : true)
   }
   const person = (n) => people[personSlug(n)]
   // one card per person behind the film, with every job they did
@@ -173,7 +182,9 @@ export default function MovieDetail() {
     runtime && ['Runtime', runtime], m.age_rating && ['Rated', m.age_rating],
     m.studio && ['Production company', m.studio], m.distributor && ['Distributor', m.distributor],
   ].filter(Boolean)
-  const watchFilm = () => { setWatching(true); trackFeature('movie.watch'); document.getElementById('film')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
+  const watchFilm = () => {
+    if (!me) { navigate(`/auth?redirect=${encodeURIComponent(`/movies/${m.slug}?watch=1`)}`); return }
+    setWatching(true); trackFeature('movie.watch'); document.getElementById('film')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
   const watchTrailer = () => { setPlay(true); trackFeature('movie.trailer'); document.getElementById('trailer')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
   const counts = [5, 4, 3, 2, 1].map((n) => [n, m.reviews.filter((r) => r.rating === n).length])
   const most = Math.max(1, ...counts.map(([, c]) => c))
@@ -217,7 +228,7 @@ export default function MovieDetail() {
             </div>
             <div className="mvd-ctas">
               {m.watch_url && <button type="button" className="mvd-cta mvd-cta--gold" onClick={watchFilm}><PlayFilled /> Watch free</button>}
-              <button type="button" className={`mvd-cta ${m.watch_url ? '' : 'mvd-cta--gold'}`} onClick={rate}><StarRegular /> {mine ? 'Your rating' : 'Rate'}</button>
+              <button type="button" className={`mvd-cta ${m.watch_url ? '' : 'mvd-cta--gold'}`} onClick={() => rate()}><StarRegular /> {mine ? 'Your rating' : 'Rate'}</button>
               {m.trailer_url && (youtubeId(m.trailer_url)
                 ? <button type="button" className="mvd-cta" onClick={watchTrailer}><PlayFilled /> Trailer</button>
                 : <a className="mvd-cta" href={m.trailer_url} target="_blank" rel="noopener noreferrer"><PlayFilled /> Trailer</a>)}
@@ -239,7 +250,13 @@ export default function MovieDetail() {
         {m.watch_url && (
           <section id="film">
             <h2>Watch the film</h2>
-            <Trailer url={m.watch_url} title={m.title} label="Watch the film" film play={watching} onPlay={() => { setWatching(true); trackFeature('movie.watch') }} />
+            <Trailer url={m.watch_url} title={m.title} label="Watch the film" film play={watching} onPlay={watchFilm}
+              actions={(<>
+                <button type="button" className="tp-btn" aria-label={mine ? `Your rating: ${mine.rating} of 5` : 'Rate'} onClick={() => rate()}>{mine ? <StarFilled className="tp-gold" /> : <StarRegular />}</button>
+                <button type="button" className="tp-btn" aria-label="Comment" onClick={() => rate(true)}><CommentRegular /></button>
+              </>)}>
+              {sheet && watching && reviewSheet}
+            </Trailer>
           </section>
         )}
 
@@ -336,7 +353,7 @@ export default function MovieDetail() {
         <section>
           <div className="mvd-sec-head">
             <h2>Reviews {m.reviews.length > 0 && <small>{m.reviews.length}</small>}</h2>
-            <button type="button" className="mvd-link" onClick={rate}>{mine ? 'Edit yours' : 'Write one'}</button>
+            <button type="button" className="mvd-link" onClick={() => rate()}>{mine ? 'Edit yours' : 'Write one'}</button>
           </div>
           {m.reviews.length > 0 && (
             <div className="mvd-bars" aria-label="How people rated it">
@@ -376,7 +393,7 @@ export default function MovieDetail() {
         </SourceNote>
       </div>
 
-      {sheet && <ReviewSheet movie={m} mine={mine} me={me} onClose={() => setSheet(false)} onSaved={() => { setSheet(false); load() }} />}
+      {sheet && !watching && reviewSheet}
     </article>
   )
 }

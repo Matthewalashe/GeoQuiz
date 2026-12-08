@@ -305,6 +305,18 @@
 .tp-knob { position: absolute; top: 4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #f5c518; box-shadow: 0 0 0 4px rgba(245, 197, 24, 0.25); }
 .tp-time { flex: none; font-size: 0.78rem; font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, 0.85); }
 @media (max-width: 480px) { .tp-time { display: none; } .tp-bar { gap: 8px; } }
+.tp-gold { color: #f5c518; }
+.tp-acts { display: contents; }
+.tp .mv-sheet-back { z-index: 5; }
+.tp .mv-sheet { max-height: 100%; overflow-y: auto; }
+@media (max-width: 480px) { .tp-bar { gap: 6px; padding-inline: 8px; } .tp-btn { width: 32px; height: 32px; font-size: 18px; } }
+/* full screen: the picture fits the screen; on a phone held upright, it turns sideways */
+.tp--full { background: #0b0d10; }
+.tp--full .tp-time { display: block; }
+.tp--fake { position: fixed; inset: 0; z-index: 2147483000; width: 100vw; height: 100vh; height: 100dvh; }
+@media (orientation: portrait) {
+  .tp--fake { inset: auto; top: 50%; left: 50%; width: 100vh; width: 100dvh; height: 100vw; transform: translate(-50%, -50%) rotate(90deg); }
+}
 
 /* free to watch on Wanda: the film plays in Wanda's own player */
 .mv-badge--free { left: auto; right: 8px; top: auto; bottom: 8px; background: #f5c518; color: #0f1419; }
