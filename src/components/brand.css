@@ -80,3 +80,7 @@
 .bs-private svg { flex: none; margin-top: 2px; }
 .lb-brand-result { margin: 4px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--surface-container); line-height: 1.5; }
 .lb-brand-result.ok { background: var(--wanda-gold-soft); font-weight: 700; }
+
+/* save and continue later */
+.lb-nav-later { display: inline-flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 14px; margin-right: 8px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text-primary); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+.lb-nav-later svg { font-size: 18px; }

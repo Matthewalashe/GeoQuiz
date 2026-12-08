@@ -1,12 +1,14 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { toast } from '../lib/share.js'
 import { supabase, uploadBusinessFile } from '../lib/supabase.js'
 import { uploadError, uploadPrivateDoc, saveError } from '../lib/upload.js'
 import { savedDeveloperCode, claimDeveloper } from '../lib/developers.js'
 import DeveloperCodeField from './DeveloperCodeField.jsx'
 import { reverseGeocode, searchAddress } from '../lib/geocode.js'
 import { editImage } from '../lib/editImage.jsx'
-import { ArrowLeftRegular, StoreMicrosoftRegular, ImageAddRegular, AddRegular, DismissRegular, CheckmarkCircleFilled, WrenchRegular, EditRegular, CallRegular, GlobeRegular, CameraRegular, ClockRegular, LocationRegular,
+import { useAccountDraft, loadAccountDraft, clearAccountDraft } from '../lib/accountDrafts.js'
+import { ArrowLeftRegular, SaveRegular, StoreMicrosoftRegular, ImageAddRegular, AddRegular, DismissRegular, CheckmarkCircleFilled, WrenchRegular, EditRegular, CallRegular, GlobeRegular, CameraRegular, ClockRegular, LocationRegular,
 } from '@fluentui/react-icons'
 import BrandSection from './BrandSection.jsx'
 import './brand.css'
@@ -120,6 +122,7 @@ const HANDYMAN_STEPS = [
 
 export default function ListBusiness({ embedded = false }) {
   const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
   const [session, setSession] = useState(null)
   const [authLoading, setAuthLoading] = useState(Boolean(supabase))
   const [step, setStep] = useState(0)
@@ -163,6 +166,8 @@ export default function ListBusiness({ embedded = false }) {
   const photoInputRef = useRef(null)
   const [draftNote, setDraftNote] = useState(null) // 'restored' | 'saved'
   const restored = useRef(false)
+  const [draftReady, setDraftReady] = useState(false)
+  const [touched, setTouched] = useState(false)
   // Address ⇄ map: a pin fills in the address (unless they typed their own); a typed address moves the pin
   const autoAddr = useRef('') // the last address we filled in ourselves (safe to replace)
   const autoArea = useRef('')
@@ -290,9 +295,9 @@ export default function ListBusiness({ embedded = false }) {
   useEffect(() => {
     if (!uid || editLoading || restored.current) return
     restored.current = true
-    const d = readDraft(draftKey(uid, editId))
-    if (!d) return
-    Promise.resolve().then(() => {
+    const local = readDraft(draftKey(uid, editId))
+    let live = true
+    const apply = (d) => {
     if (d.form) setForm((f) => ({ ...f, ...d.form }))
     if (d.brand) setBrand((b) => ({ ...b, ...d.brand, docBusy: false, coverBusy: false }))
     if (d.listingType) setListingType(d.listingType)
@@ -302,8 +307,25 @@ export default function ListBusiness({ embedded = false }) {
     if (Array.isArray(d.photos)) setPhotos(d.photos.map((url, i) => ({ id: `d${i}`, url })))
     if (Number.isInteger(d.step)) setStep(Math.min(d.step, 4))
     setDraftNote('restored')
-    })
+    }
+    Promise.resolve().then(() => { if (local) apply(local); setDraftReady(true) })
+    // the account's copy, when it's newer than this phone's
+    loadAccountDraft('listing', editId || '').then((r) => { if (live && r?.form && (!local || (local.at || 0) < r.at)) apply(r) }).catch(() => {})
+    return () => { live = false }
   }, [uid, editLoading, editId])
+
+  // the account copy: kept fresh as they type and when they leave the app
+  const listingStarted = draftReady && !done && !!uid && (isEditMode ? touched || draftNote === 'restored' : !!(form.name || form.description || step))
+  const brandKept = { ...brand, docBusy: undefined, coverBusy: undefined }
+  const saveNow = useAccountDraft('listing', editId || '', listingStarted
+    ? { form, brand: brandKept, listingType, customCategory, customTrade, logoUrl, photos: photos.filter((p) => p.url).map((p) => p.url), step }
+    : null, form.name || 'Your listing')
+  async function later() {
+    if (!listingStarted) { toast('Nothing to save yet'); return }
+    const ok = await saveNow()
+    toast(ok ? 'Saved. Continue anytime from your dashboard.' : 'Saved on this phone. Open the form again to continue.')
+    navigate('/dashboard')
+  }
 
   // Save the draft on every change
   useEffect(() => {
@@ -313,19 +335,20 @@ export default function ListBusiness({ embedded = false }) {
     const data = JSON.stringify({ form, brand: brandSaved, listingType, customCategory, customTrade, logoUrl, photos: photos.filter((p) => p.url).map((p) => p.url), step })
     if (baseline.current === null) baseline.current = data
     if (data === baseline.current) return
-    try { localStorage.setItem(draftKey(uid, editId), data) } catch { /* storage full or blocked */ }
+    try { localStorage.setItem(draftKey(uid, editId), JSON.stringify({ ...JSON.parse(data), at: Date.now() })) } catch { /* storage full or blocked */ }
   }, [uid, editId, form, brand, listingType, customCategory, customTrade, logoUrl, photos, step, done])
 
   function startOver() {
     if (!window.confirm(isEditMode ? 'Discard your unsaved changes?' : 'Clear this form and start again?')) return
     try { localStorage.removeItem(draftKey(uid, editId)) } catch { /* blocked */ }
-    window.location.reload()
+    clearAccountDraft('listing', editId || '').finally(() => window.location.reload())
   }
 
   // each new step starts at the top
   useEffect(() => { if (restored.current) window.scrollTo({ top: 0, behavior: 'smooth' }) }, [step])
 
   function update(field, value) {
+    setTouched(true)
     setForm(prev => ({ ...prev, [field]: value }))
   }
 
@@ -641,6 +664,7 @@ export default function ListBusiness({ embedded = false }) {
       }
 
       try { localStorage.removeItem(draftKey(uid, editId)) } catch { /* blocked */ }
+      clearAccountDraft('listing', editId || '').catch(() => {})
       setDone(true)
     } catch (err) {
       setError(saveError(err, isEditMode ? 'Your changes' : 'Your listing'))
@@ -1143,6 +1167,7 @@ export default function ListBusiness({ embedded = false }) {
           </button>
         )}
         <div style={{ flex: 1 }} />
+        {listingStarted && <button type="button" className="lb-nav-later" onClick={later} disabled={submitting}><SaveRegular /> Save for later</button>}
         {step < STEPS.length - 1 ? (
           <button type="button" className="lb-nav-next" onClick={goNext}>
             Continue

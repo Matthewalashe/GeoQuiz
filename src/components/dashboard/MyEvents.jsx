@@ -10,6 +10,7 @@ import { eventWindow, eventStatus, money, naira, passPath, ticketSales, myEventP
 import EventPayoutSetup from '../EventPayoutSetup.jsx'
 import BookingManager from '../BookingManager.jsx'
 import { myDrafts } from '../../lib/drafts.js'
+import { myAccountDrafts } from '../../lib/accountDrafts.js'
 
 const fmt = (d) => d.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -21,7 +22,13 @@ export default function MyEvents({ session }) {
   const [hosting, setHosting] = useState(null)
   const [going, setGoing] = useState([])
   const [drafts, setDrafts] = useState([])
-  useEffect(() => { let live = true; myDrafts().then((d) => live && setDrafts(d)); return () => { live = false } }, [])
+  const [mine, setMine] = useState([]) // events and listings they started
+  useEffect(() => {
+    let live = true
+    myDrafts().then((d) => live && setDrafts(d))
+    myAccountDrafts().then((d) => live && setMine(d))
+    return () => { live = false }
+  }, [])
   const [sales, setSales] = useState({ enabled: false })
   const [payout, setPayout] = useState(undefined)
   const [guests, setGuests] = useState([]) // RSVPs on the events you host
@@ -145,9 +152,15 @@ export default function MyEvents({ session }) {
 
       <BookingManager me={uid} />
 
-      {drafts.length > 0 && (
+      {drafts.length + mine.length > 0 && (
         <section className="mev-sec">
-          <h3>Unfinished forms ({drafts.length})</h3>
+          <h3>Unfinished ({drafts.length + mine.length})</h3>
+          {mine.map((d) => (
+            <Link key={`${d.kind}:${d.ref}`} to={d.kind === 'event' ? `/pass/create${d.ref ? `?edit=${d.ref}` : ''}` : `/list-your-business/form${d.ref ? `?edit=${d.ref}` : ''}`} className="mev-card mev-draft">
+              <span className="mev-draft-text"><b>{d.title || (d.kind === 'event' ? 'Your event' : 'Your listing')}</b><small>{d.kind === 'event' ? 'Event' : 'Listing'} · saved {new Date(d.updated_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}</small></span>
+              <span className="ui-btn ui-btn--soft">Continue</span>
+            </Link>
+          ))}
           {drafts.map((d) => (
             <Link key={d.event_id} to={`/pass/${d.events.slug}?register=1`} className="mev-card mev-draft">
               <span className="mev-draft-text"><b>{d.events.title}</b><small>Saved {new Date(d.updated_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}. Your answers are kept.</small></span>

@@ -314,8 +314,12 @@
       // when brought back to the screen, and reload once when it takes over (installed PWAs included).
       if ('serviceWorker' in navigator) {
         var hadController = !!navigator.serviceWorker.controller;
+        // someone typing keeps their page: the new version loads next time they open Wanda
+        var typing = false;
+        document.addEventListener('input', function () { typing = true; }, true);
         navigator.serviceWorker.addEventListener('controllerchange', function () {
           if (!hadController) { hadController = true; return; } // first install: nothing old to replace
+          if (typing) return;
           try {
             if (sessionStorage.getItem('wanda_sw_reloaded')) return;
             sessionStorage.setItem('wanda_sw_reloaded', '1');

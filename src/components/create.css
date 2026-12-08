@@ -221,3 +221,7 @@ body:has(.ce-foot) .ui-toast { bottom: calc(150px + env(safe-area-inset-bottom, 
 .ce-swatches button.on { box-shadow: 0 0 0 2px var(--text); }
 .ce-add { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; border: 1.5px dashed var(--border-strong); border-radius: 16px; background: none; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
 @media (max-width: 380px) { .ce-tier .ce-two { grid-template-columns: 1fr; } }
+
+/* save and continue later */
+.ce-later { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); color: var(--text-primary); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+.ce-later svg { font-size: 18px; }

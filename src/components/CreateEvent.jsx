@@ -6,7 +6,7 @@ import {
   ArrowLeftRegular, ImageRegular, GlobeRegular, LockClosedRegular, LocationRegular, VideoRegular, PeopleRegular,
   AddRegular, DeleteRegular, ArrowUpRegular, ArrowDownRegular, CheckmarkCircleFilled, ShareRegular, CopyRegular,
   ArrowDownloadRegular, EyeRegular, TicketDiagonalRegular, WalletRegular, ChatRegular, DismissRegular,
-  ShieldCheckmarkRegular,
+  ShieldCheckmarkRegular, SaveRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { uploadFile } from '../lib/cms.js'
@@ -21,6 +21,7 @@ import { cleanSponsors } from '../lib/eventExtras.js'
 import { normalizePassStyle } from '../lib/passThemes.js'
 import QRCode from './ui/QRCode.jsx'
 import { keepFile, keptFile, forgetFile } from '../lib/keepFile.js'
+import { useAccountDraft, loadAccountDraft, clearAccountDraft } from '../lib/accountDrafts.js'
 import { qrPng } from '../lib/qr.js'
 import { FieldInput } from './EventRegister.jsx'
 import EventPayoutSetup from './EventPayoutSetup.jsx'
@@ -51,6 +52,7 @@ function readDraft(key) {
 function forgetDraft(key) {
   try { localStorage.removeItem(key) } catch { /* storage blocked */ }
   forgetFile(`${key}:image`); forgetFile(`${key}:logo`)
+  clearAccountDraft('event', key === DRAFT ? '' : key.slice(DRAFT.length + 1)).catch(() => {})
 }
 const BLANK = {
   category: '', customCategory: '', title: '', description: '',
@@ -400,7 +402,10 @@ export default function CreateEvent() {
       if (!live) return
       if (!data) { setEditing(null); toast('That event couldn’t be opened for editing'); navigate('/dashboard?tab=events'); return }
       setEditing(data)
-      const kept = readDraft(draftKey(editId))
+      const local = readDraft(draftKey(editId))
+      const remote = await loadAccountDraft('event', editId).catch(() => null)
+      if (!live) return
+      const kept = remote?.form && (!local || (local.at || 0) < remote.at) ? remote : local
       const loaded = formFromEvent(data)
       baseline.current = JSON.stringify(loaded)
       setForm(kept ? { ...loaded, ...kept.form } : loaded)
@@ -420,7 +425,7 @@ export default function CreateEvent() {
     const data = JSON.stringify(form)
     try {
       if (editId && data === baseline.current) localStorage.removeItem(key)
-      else localStorage.setItem(key, JSON.stringify({ form, step }))
+      else localStorage.setItem(key, JSON.stringify({ form, step, at: Date.now() }))
     } catch { /* storage full or blocked */ }
   }, [form, step, done, editId, editing, key])
   // photos: bring back what was picked before a reload, then keep each new pick
@@ -443,6 +448,29 @@ export default function CreateEvent() {
     const d = readDraft(DRAFT)
     if (d && (d.form.title || d.form.description || d.step)) toast('Welcome back. Your event is just as you left it.')
   }, [editId])
+
+  const started = !done && (editId ? !!editing && JSON.stringify(form) !== JSON.stringify(formFromEvent(editing)) : !!(form.title || form.description || step))
+  const saveNow = useAccountDraft('event', editId || '', started ? { form, step } : null, form.title || editing?.title || 'Untitled event')
+  // a new event: the account's copy comes back when it's newer than this phone's (another phone, or the phone lost it)
+  useEffect(() => {
+    if (editId || !session) return undefined
+    let live = true
+    loadAccountDraft('event', '').then((d) => {
+      if (!live || !d?.form) return
+      const local = readDraft(DRAFT)
+      if (local && (local.at || 0) >= d.at) return
+      setForm({ ...BLANK, ...d.form })
+      setStep(Math.min(Math.max(d.step || 0, 0), STEPS.length - 1))
+      toast('Welcome back. Your event is just as you left it.')
+    }).catch(() => {})
+    return () => { live = false }
+  }, [editId, session])
+  async function later() {
+    if (!started) { toast('Nothing to save yet'); return }
+    const ok = await saveNow()
+    toast(ok ? 'Saved. Continue anytime from your dashboard.' : 'Saved on this phone. Open the form again to continue.')
+    navigate(editing ? `/pass/${editing.slug}/manage` : '/dashboard?tab=events')
+  }
 
   const update = (k, v) => setForm((p) => ({ ...p, [k]: v }))
   // paid tickets are always sold on Wanda (card, transfer or USSD through Wanda's checkout)
@@ -610,6 +638,7 @@ export default function CreateEvent() {
           <header className="ce-top">
             <button className="ce-icon" aria-label="Back to Manage event" onClick={() => navigate(`/pass/${editing.slug}/manage`)}><ArrowLeftRegular /></button>
             <span><small>Edit event</small><b>{form.title || editing.title}</b></span>
+            {started && <button type="button" className="ce-later" onClick={later}><SaveRegular /> Save for later</button>}
           </header>
           <nav className="ce-sections" role="tablist" aria-label="Sections">
             {STEPS.slice(0, EDIT_SECTIONS).map((l, i) => <button key={l} type="button" role="tab" aria-selected={step === i} className={step === i ? 'on' : ''} onClick={() => { setStep(i); window.scrollTo(0, 0) }}>{l}</button>)}
@@ -620,6 +649,7 @@ export default function CreateEvent() {
           <header className="ce-top">
             <button className="ce-icon" aria-label={step ? 'Back' : 'Close'} onClick={back}><ArrowLeftRegular /></button>
             <span><small>Step {step + 1} of {STEPS.length}</small><b>{STEPS[step]}</b></span>
+            <button type="button" className="ce-later" onClick={later}><SaveRegular /> Save for later</button>
           </header>
           <div className="ce-bar" aria-hidden="true"><i style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} /></div>
         </>
