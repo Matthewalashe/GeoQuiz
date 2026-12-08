@@ -9,11 +9,22 @@ import { trackFeature } from '../lib/analytics.js'
 import './catalog.css'
 
 const MAX_ITEMS = 60
+// the product being added or changed is kept on this device, so a phone that reloads the page doesn't lose it
+const draftKey = (listingId) => `wanda_product_draft_${listingId}`
+const readDraft = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null') } catch { return null } }
+const forgetDraft = (k) => { try { localStorage.removeItem(k) } catch { /* storage blocked */ } }
 const newId = () => `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
 
 /** Add or change one product: photo, name, price, description, in stock. */
-function ProductForm({ item, userId, onSave, onCancel }) {
-  const [f, setF] = useState(() => ({ name: '', description: '', in_stock: true, ...item, price: item?.price ? String(item.price) : '' }))
+function ProductForm({ item, userId, onSave, onCancel, draft }) {
+  const [f, setF] = useState(() => {
+    const d = readDraft(draft)
+    if (d && d.for === (item?.id || 'new') && d.f) return d.f
+    return { name: '', description: '', in_stock: true, ...item, price: item?.price ? String(item.price) : '' }
+  })
+  const [start] = useState(() => JSON.stringify(f))
+  // only once something's been typed or picked
+  useEffect(() => { if (JSON.stringify(f) !== start) try { localStorage.setItem(draft, JSON.stringify({ for: item?.id || 'new', f })) } catch { /* storage full or blocked */ } }, [draft, item?.id, f, start])
   const [busy, setBusy] = useState(false)
   async function pick(file) {
     if (!file) return
@@ -40,7 +51,7 @@ function ProductForm({ item, userId, onSave, onCancel }) {
         <label><span>Description (optional)</span><textarea rows={3} maxLength={400} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} placeholder="Materials, sizes, colours, how long it takes" /></label>
         <label className="cm-stock"><input type="checkbox" checked={f.in_stock !== false} onChange={(e) => setF({ ...f, in_stock: e.target.checked })} /> In stock</label>
         <div className="cm-actions">
-          <button type="button" className="ui-btn ui-btn--ghost" onClick={onCancel}>Cancel</button>
+          <button type="button" className="ui-btn ui-btn--ghost" onClick={() => { forgetDraft(draft); onCancel() }}>Cancel</button>
           <button className="ui-btn ui-btn--primary" disabled={busy}>{item?.id ? 'Save product' : 'Add product'}</button>
         </div>
       </div>
@@ -54,7 +65,15 @@ function ProductForm({ item, userId, onSave, onCancel }) {
  */
 export default function CatalogManager({ listing, userId, onChange }) {
   const items = Array.isArray(listing.catalog) ? listing.catalog.filter((c) => c?.name) : []
-  const [editing, setEditing] = useState(null) // an item, or 'new'
+  const draft = draftKey(listing.id)
+  // an item, or 'new'; a form left open before the page reloaded comes back
+  const [editing, setEditing] = useState(() => {
+    const d = readDraft(draft)
+    if (!d) return null
+    if (d.for === 'new') return 'new'
+    const it = items.find((x) => x.id === d.for)
+    return it || null
+  })
   // the Marketplace card's "Add a product" opens the form here
   useEffect(() => {
     const open = () => setEditing((e) => e || 'new')
@@ -70,7 +89,7 @@ export default function CatalogManager({ listing, userId, onChange }) {
   async function upsert(item) {
     const exists = items.some((x) => x.id === item.id)
     const next = exists ? items.map((x) => (x.id === item.id ? item : x)) : [item, ...items]
-    if (await save(next, exists ? 'Product updated' : 'Product added')) { setEditing(null); trackFeature('catalog.save', { id: listing.id }) }
+    if (await save(next, exists ? 'Product updated' : 'Product added')) { forgetDraft(draft); setEditing(null); trackFeature('catalog.save', { id: listing.id }) }
   }
   async function remove(item) {
     if (!window.confirm(`Remove ${item.name}?`)) return
@@ -82,12 +101,12 @@ export default function CatalogManager({ listing, userId, onChange }) {
         <div><b>Your products</b><small>{items.length ? `${items.length} in your catalogue · shown here and in the Marketplace` : 'Add what you sell, with a photo and price. They show here and in the Marketplace.'}</small></div>
         {editing !== 'new' && items.length < MAX_ITEMS && <button type="button" className="ui-btn ui-btn--soft" onClick={() => setEditing('new')}><AddRegular /> Add a product</button>}
       </div>
-      {editing === 'new' && <ProductForm item={null} userId={userId} onSave={upsert} onCancel={() => setEditing(null)} />}
+      {editing === 'new' && <ProductForm draft={draft} item={null} userId={userId} onSave={upsert} onCancel={() => setEditing(null)} />}
       {items.length > 0 && (
         <ul className="cm-list">
           {items.map((it, i) => (
             editing?.id && editing.id === it.id ? (
-              <li key={it.id || i} className="cm-editing"><ProductForm item={it} userId={userId} onSave={upsert} onCancel={() => setEditing(null)} /></li>
+              <li key={it.id || i} className="cm-editing"><ProductForm draft={draft} item={it} userId={userId} onSave={upsert} onCancel={() => setEditing(null)} /></li>
             ) : (
               <li key={it.id || i} className={it.in_stock === false ? 'out' : ''}>
                 <span className="cm-thumb">{isImageUrl(it.image) ? <img src={img(it.image, 160)} alt="" loading="lazy" /> : <ImageAddRegular />}</span>

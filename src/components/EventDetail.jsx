@@ -96,6 +96,13 @@ export default function EventDetail() {
   const [busy, setBusy] = useState(false)
   // ?register=1 (from "Continue" on the dashboard) opens the form straight away
   const [register, setRegister] = useState(() => params.get('register') === '1')
+  // keep ?register=1 in the address while the form is open, so a phone that reloads the page (switching apps) reopens it with the answers kept
+  useEffect(() => {
+    const u = new URL(window.location.href)
+    if ((u.searchParams.get('register') === '1') === register) return
+    if (register) u.searchParams.set('register', '1'); else u.searchParams.delete('register')
+    window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash)
+  }, [register])
   const [official, setOfficial] = useState(null) // the organiser's registration or checkout link being opened inside Wanda
   const [pickTicket, setPickTicket] = useState(null)
   const [tiersLeft, setTiersLeft] = useState({})

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { editImage } from '../lib/editImage.jsx'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { goBack } from '../lib/nav.js'
@@ -20,6 +20,7 @@ import { LinksEditor, SponsorsEditor, PassDesigner } from './EventExtras.jsx'
 import { cleanSponsors } from '../lib/eventExtras.js'
 import { normalizePassStyle } from '../lib/passThemes.js'
 import QRCode from './ui/QRCode.jsx'
+import { keepFile, keptFile, forgetFile } from '../lib/keepFile.js'
 import { qrPng } from '../lib/qr.js'
 import { FieldInput } from './EventRegister.jsx'
 import EventPayoutSetup from './EventPayoutSetup.jsx'
@@ -38,6 +39,19 @@ const PRESETS = [
   { label: 'Company or school', type: 'text' },
 ]
 const DRAFT = 'wanda_event_draft'
+// a new event's draft, or unsaved changes to one being edited; old drafts were the form alone
+const draftKey = (editId) => (editId ? `${DRAFT}:${editId}` : DRAFT)
+function readDraft(key) {
+  try {
+    const d = JSON.parse(localStorage.getItem(key) || 'null')
+    if (!d) return null
+    return d.form ? d : { form: d, step: 0 }
+  } catch { return null }
+}
+function forgetDraft(key) {
+  try { localStorage.removeItem(key) } catch { /* storage blocked */ }
+  forgetFile(`${key}:image`); forgetFile(`${key}:logo`)
+}
 const BLANK = {
   category: '', customCategory: '', title: '', description: '',
   venueType: 'physical', venueName: '', venueAddress: '', meetingLink: '',
@@ -346,7 +360,9 @@ function Published({ event, onAnother }) {
 export default function CreateEvent() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const [step, setStep] = useState(0)
+  const editId = params.get('edit')
+  const key = draftKey(editId)
+  const [step, setStep] = useState(() => (editId ? 0 : Math.min(Math.max(readDraft(DRAFT)?.step || 0, 0), STEPS.length - 1)))
   const [categories, setCategories] = useState([])
   const [session, setSession] = useState(null)
   const [submitting, setSubmitting] = useState(false)
@@ -357,13 +373,11 @@ export default function CreateEvent() {
   const [sales, setSales] = useState({ enabled: false, commission: 5 })
   const [payout, setPayout] = useState(undefined)
   const [done, setDone] = useState(null)
-  const editId = params.get('edit')
   const [editing, setEditing] = useState(editId ? undefined : null) // the event being edited
   const [soldTickets, setSoldTickets] = useState(0)
   const [form, setForm] = useState(() => {
     if (editId) return BLANK
-    let draft = null
-    try { draft = JSON.parse(localStorage.getItem(DRAFT) || 'null') } catch { /* storage blocked */ }
+    const draft = readDraft(DRAFT)?.form || null
     const date = params.get('date')
     return { ...BLANK, ...(draft || {}), ...(date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? { startDate: date } : {}), developerCode: savedDeveloperCode() || draft?.developerCode || '' }
   })
@@ -386,19 +400,49 @@ export default function CreateEvent() {
       if (!live) return
       if (!data) { setEditing(null); toast('That event couldn’t be opened for editing'); navigate('/dashboard?tab=events'); return }
       setEditing(data)
-      setForm(formFromEvent(data))
+      const kept = readDraft(draftKey(editId))
+      const loaded = formFromEvent(data)
+      baseline.current = JSON.stringify(loaded)
+      setForm(kept ? { ...loaded, ...kept.form } : loaded)
+      if (kept) { setStep(Math.min(kept.step || 0, EDIT_SECTIONS - 1)); toast('We kept your unsaved changes') }
       const { count } = await supabase.from('event_rsvps').select('id', { count: 'exact', head: true }).eq('event_id', data.id).eq('payment_status', 'paid')
       if (live) setSoldTickets(count || 0)
     })
     return () => { live = false }
   }, [editId, navigate])
 
-  // keep a draft on this device (not the images); not while editing a published event
+  // keep everything on this device as it's typed, so a phone that reloads the page (switching apps,
+  // opening the camera) brings it all back: the form, the step, and the picked photos.
+  // Editing keeps only unsaved changes, once the event has loaded.
+  const baseline = useRef(null)
   useEffect(() => {
-    if (done || editId) return
-    const t = setTimeout(() => { try { localStorage.setItem(DRAFT, JSON.stringify(form)) } catch { /* storage blocked */ } }, 400)
-    return () => clearTimeout(t)
-  }, [form, done, editId])
+    if (done || (editId && !editing)) return
+    const data = JSON.stringify(form)
+    try {
+      if (editId && data === baseline.current) localStorage.removeItem(key)
+      else localStorage.setItem(key, JSON.stringify({ form, step }))
+    } catch { /* storage full or blocked */ }
+  }, [form, step, done, editId, editing, key])
+  // photos: bring back what was picked before a reload, then keep each new pick
+  const filesBack = useRef(false)
+  useEffect(() => {
+    let live = true
+    Promise.all([keptFile(`${key}:image`), keptFile(`${key}:logo`)]).then(([img, lg]) => {
+      if (!live) return
+      if (img) setImage((cur) => cur || img)
+      if (lg) setLogo((cur) => cur || lg)
+      filesBack.current = true
+    })
+    return () => { live = false }
+  }, [key])
+  useEffect(() => { if (filesBack.current && !done) keepFile(`${key}:image`, image) }, [image, key, done])
+  useEffect(() => { if (filesBack.current && !done) keepFile(`${key}:logo`, logo) }, [logo, key, done])
+  // say so when a new event's draft came back
+  useEffect(() => {
+    if (editId) return
+    const d = readDraft(DRAFT)
+    if (d && (d.form.title || d.form.description || d.step)) toast('Welcome back. Your event is just as you left it.')
+  }, [editId])
 
   const update = (k, v) => setForm((p) => ({ ...p, [k]: v }))
   // paid tickets are always sold on Wanda (card, transfer or USSD through Wanda's checkout)
@@ -523,12 +567,13 @@ export default function CreateEvent() {
         throw e
       }
       if (editing) {
+        forgetDraft(key)
         trackFeature('event.edited', { questions: questions.length })
         toast('Changes saved')
         navigate(`/pass/${editing.slug}/manage`)
         return
       }
-      try { localStorage.removeItem(DRAFT) } catch { /* storage blocked */ }
+      forgetDraft(DRAFT)
       trackFeature('event.created', { questions: questions.length, paid: !form.isFree, in_app: sellOnWanda })
       const d = new Date(`${form.startDate}T${form.startTime || '00:00'}`)
       const { data: made } = await supabase.from('events').select('id, short_code').eq('slug', slug).maybeSingle()
