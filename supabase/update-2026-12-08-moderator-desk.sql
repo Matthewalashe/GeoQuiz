@@ -176,17 +176,17 @@ grant execute on function public.admin_moderator_tasks(date, date) to authentica
 
 -- the event inbox (now inside Mail): admins and moderators review the events found each Monday
 create or replace function public.list_event_suggestions()
-returns jsonb language plpgsql stable security definer set search_path = public as $
+returns jsonb language plpgsql stable security definer set search_path = public as $$
 begin
   if not exists (select 1 from profiles where id = auth.uid() and role in ('admin', 'moderator')) then raise exception 'not allowed' using errcode = '42501'; end if;
   return coalesce((select jsonb_agg(to_jsonb(s) order by s.status <> 'pending', s.start_date) from event_suggestions s
     where s.status = 'pending' or s.decided_at > now() - interval '14 days'), '[]'::jsonb);
-end $;
+end $$;
 grant execute on function public.list_event_suggestions() to authenticated;
 
 -- approve: it becomes a public event under its own organiser (the card draws a poster until a picture is added)
 create or replace function public.review_event_suggestion(p_id uuid, p_approve boolean)
-returns jsonb language plpgsql security definer set search_path = public as $
+returns jsonb language plpgsql security definer set search_path = public as $$
 declare s event_suggestions; v_event uuid;
 begin
   if not exists (select 1 from profiles where id = auth.uid() and role in ('admin', 'moderator')) then raise exception 'not allowed' using errcode = '42501'; end if;
@@ -202,7 +202,7 @@ begin
   end if;
   update event_suggestions set status = case when p_approve then 'approved' else 'dismissed' end, event_id = v_event, decided_at = now() where id = s.id;
   return jsonb_build_object('success', true, 'event_id', v_event);
-end $;
+end $$;
 grant execute on function public.review_event_suggestion(uuid, boolean) to authenticated;
 
 notify pgrst, 'reload schema';
