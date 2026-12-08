@@ -84,3 +84,4 @@
 /* save and continue later */
 .lb-nav-later { display: inline-flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 14px; margin-right: 8px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text-primary); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
 .lb-nav-later svg { font-size: 18px; }
+.lb-geo-undo { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }

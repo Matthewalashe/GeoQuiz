@@ -2,6 +2,7 @@
 // Sent with navigator.sendBeacon (so no auth header: the access token, if any, rides in the body).
 // Location comes from Vercel's edge headers; the IP address itself is never stored.
 import { supabaseConfigured, anonConfigured, userFromToken, serviceRpc, anonRpc } from './_supabase.js'
+import { geo as geoLookup } from './_geo.js'
 
 const EVENTS = new Set(['session_start', 'page_view', 'page_time', 'feature', 'install_prompt', 'install', 'launch', 'error'])
 const VERTICALS = new Set(['home', 'explore', 'events', 'games', 'world', 'artisans', 'business', 'messages', 'deals', 'account', 'admin', 'other'])
@@ -24,6 +25,8 @@ function readJson(req) {
 }
 
 export default async function handler(req, res) {
+  // /api/geo (rewritten here): addresses and map points for the listing form
+  if (req.method === 'GET' && req.query?.geo) { await geoLookup(req, res); return }
   if (req.method !== 'POST') { res.status(405).end(); return }
   if (!anonConfigured()) { res.status(204).end(); return }
   const trusted = supabaseConfigured() // with the service key; otherwise the database checks each row itself

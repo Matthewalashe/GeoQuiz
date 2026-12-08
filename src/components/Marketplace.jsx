@@ -116,7 +116,7 @@ export default function Marketplace() {
             <button key={i.key} type="button" className="pg-item mk-item" onClick={() => { setOpen(i); trackFeature('market.open', { shop: i.shop.id }) }}>
               <span className="pg-img"><img src={img(i.image, 400)} alt="" loading="lazy" decoding="async" /></span>
               <b>{i.name}</b>
-              <small className="mk-by">{i.shop.name}{i.shop.verified && <CheckmarkStarburstFilled className="vmark" aria-label="Verified" />}</small>
+              <small className="mk-by"><span className="mk-by-logo" aria-hidden="true">{isImageUrl(i.shop.logo_url) ? <img src={img(i.shop.logo_url, 48)} alt="" loading="lazy" /> : i.shop.name.charAt(0).toUpperCase()}</span><span className="mk-by-name">{i.shop.name}</span>{i.shop.verified && <CheckmarkStarburstFilled className="vmark" aria-label="Verified" />}</small>
               <span>{naira(i.price)}</span>
             </button>
           ))}

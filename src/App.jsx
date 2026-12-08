@@ -4,7 +4,7 @@ import { rememberDeveloperCode } from './lib/developers.js'
 import { useState, useEffect, Component } from 'react'
 import {
   HomeRegular, HomeFilled, CompassNorthwestRegular, CompassNorthwestFilled, PlayCircleRegular, PlayCircleFilled,
-  TicketDiagonalRegular, TicketDiagonalFilled, SearchRegular, SearchFilled, WrenchRegular, WrenchFilled, StoreMicrosoftRegular
+  TicketDiagonalRegular, TicketDiagonalFilled, ShoppingBagRegular, ShoppingBagFilled, WrenchRegular, WrenchFilled, StoreMicrosoftRegular
 } from '@fluentui/react-icons'
 import { getUnreadCount as getUnreadMsgCount } from './lib/messaging.js'
 import { createNotification, broadcastToBusinessUsers } from './lib/push.js'
@@ -436,10 +436,10 @@ export default function App() {
             <span className="tab-icon">{location.pathname === '/handymen' ? <WrenchFilled fontSize={24} /> : <WrenchRegular fontSize={24} />}</span>
             <span className="tab-label">Artisans</span>
           </Link>
-          {/* Search has the tab; messages are an icon in the top bar, beside alerts, like X */}
-          <Link to="/search" className={`tab-item ${location.pathname.startsWith('/search') ? 'active' : ''}`}>
-            <span className="tab-icon">{location.pathname.startsWith('/search') ? <SearchFilled fontSize={24} /> : <SearchRegular fontSize={24} />}</span>
-            <span className="tab-label">Search</span>
+          {/* Marketplace has the tab; search and messages are icons in the top bar */}
+          <Link to="/market" className={`tab-item ${location.pathname.startsWith('/market') ? 'active' : ''}`}>
+            <span className="tab-icon">{location.pathname.startsWith('/market') ? <ShoppingBagFilled fontSize={24} /> : <ShoppingBagRegular fontSize={24} />}</span>
+            <span className="tab-label">Market</span>
           </Link>
           <Link to="/list-your-business" className="tab-cta"><StoreMicrosoftRegular fontSize={20} /> List your business</Link>
         </nav>

@@ -175,6 +175,7 @@ export default function ListBusiness({ embedded = false }) {
   const typeTimer = useRef(null)
   const [suggestions, setSuggestions] = useState([])
   const [geoNote, setGeoNote] = useState('')
+  const [undoAddr, setUndoAddr] = useState(null) // what they had typed before the pin replaced it
   const baseline = useRef(null) // the form as it opened: nothing is saved until it changes
 
   const [submitting, setSubmitting] = useState(false)
@@ -360,30 +361,36 @@ export default function ListBusiness({ embedded = false }) {
 
   // the pin moved (tap, drag or my location): look up the address there
   async function onPin({ lat, lng }, how) {
+    clearTimeout(typeTimer.current)
     setForm((prev) => ({ ...prev, lat, lng }))
     setSuggestions([])
+    setUndoAddr(null)
     if (how === 'clear' || lat == null) { setGeoNote(''); return }
     setGeoNote('Finding the address…')
     const d = await reverseGeocode(lat, lng, newLookup())
-    if (!d) { setGeoNote(''); return }
-    const kept = !!(form.address.trim() && form.address !== autoAddr.current)
+    if (!d?.address) { setGeoNote('Pin set. Type the address above.'); return }
+    const typed = form.address.trim() && form.address !== autoAddr.current ? form.address : null
+    autoAddr.current = d.address
     setForm((prev) => {
-      const ownAddr = prev.address.trim() && prev.address !== autoAddr.current
       const ownArea = prev.area.trim() && prev.area !== autoArea.current
-      if (!ownAddr && d.address) autoAddr.current = d.address
       if (!ownArea && d.area) autoArea.current = d.area
-      return { ...prev, address: ownAddr ? prev.address : d.address || prev.address, area: ownArea ? prev.area : d.area || prev.area }
+      return { ...prev, address: d.address, area: ownArea ? prev.area : d.area || prev.area }
     })
-    setGeoNote(kept ? 'Pin moved. Your address was kept.' : 'Address filled in from the map. Edit it if you need to.')
+    setUndoAddr(typed && typed !== d.address ? typed : null)
+    setGeoNote('Address matches the pin.')
   }
 
   // typing an address: suggest matches and move the pin to the best one
   function onAddressType(v) {
     update('address', v)
+    setUndoAddr(null)
     clearTimeout(typeTimer.current)
-    if (v.trim().length < 4) { setSuggestions([]); return }
+    if (v.trim().length < 4) { setSuggestions([]); setGeoNote(''); return }
+    const area = form.area.trim()
+    const q = area && !v.toLowerCase().includes(area.toLowerCase()) ? `${v}, ${area}` : v
+    setGeoNote('Finding it on the map…')
     typeTimer.current = setTimeout(async () => {
-      const found = await searchAddress(`${v} ${form.area || ''} Lagos`.trim(), { signal: newLookup() })
+      const found = await searchAddress(q, { signal: newLookup() })
       setSuggestions(found)
       if (found[0]) {
         setForm((prev) => {
@@ -391,9 +398,9 @@ export default function ListBusiness({ embedded = false }) {
           if (!ownArea && found[0].area) autoArea.current = found[0].area
           return { ...prev, lat: found[0].lat, lng: found[0].lng, area: ownArea ? prev.area : found[0].area || prev.area }
         })
-        setGeoNote('Pin placed from your address. Pick the exact match below or drag the pin.')
-      } else setGeoNote('We couldn’t place that address. Tap the map instead.')
-    }, 700)
+        setGeoNote('Pin moved to your address. Pick a match or drag the pin to the exact spot.')
+      } else setGeoNote('Not found on the map. Tap the map to place the pin.')
+    }, 450)
   }
 
   function pickSuggestion(s) {
@@ -403,7 +410,8 @@ export default function ListBusiness({ embedded = false }) {
       return { ...prev, address: s.label, lat: s.lat, lng: s.lng, area: ownArea ? prev.area : s.area || prev.area }
     })
     setSuggestions([])
-    setGeoNote('Address and pin set.')
+    setUndoAddr(null)
+    setGeoNote('Address matches the pin.')
   }
 
   // ─── Product handlers ───
@@ -900,7 +908,7 @@ export default function ListBusiness({ embedded = false }) {
                   ))}
                 </ul>
               )}
-              {geoNote && <small className="lb-geo-note">{geoNote}</small>}
+              {geoNote && <small className="lb-geo-note">{geoNote}{undoAddr && <> <button type="button" className="lb-geo-undo" onClick={() => { update('address', undoAddr); setUndoAddr(null); setGeoNote('Your address is back.') }}>Undo</button></>}</small>}
             </div>
 
             <div className="lb-label">

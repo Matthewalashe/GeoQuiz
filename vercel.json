@@ -83,6 +83,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/geo",
+      "destination": "/api/track"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     },

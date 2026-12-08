@@ -1,4 +1,4 @@
-// Addresses ⇄ map points, from OpenStreetMap data via Photon (komoot), which allows
+// Addresses ⇄ map points, from OpenStreetMap data (Photon, with Nominatim behind it on the server), which allows
 // search-as-you-type. Biased to Lagos, limited to Nigeria.
 const PHOTON = 'https://photon.komoot.io'
 const LAGOS = { lat: 6.5244, lon: 3.3792 }
@@ -15,13 +15,22 @@ export function describe(props = {}) {
   return { address, area: clean(area || props.city), city: clean(props.city || props.state) }
 }
 
+// Wanda's own /api/geo first (Photon, and OpenStreetMap's Nominatim when Photon is down); Photon direct if that fails
+async function lookup(params, direct, signal) {
+  try {
+    const r = await fetch(`/api/geo?${new URLSearchParams(params)}`, { signal })
+    if (r.ok && (r.headers.get('content-type') || '').includes('json')) return (await r.json()).results || []
+  } catch (e) { if (e?.name === 'AbortError') throw e }
+  const r = await fetch(direct, { signal })
+  if (!r.ok) return []
+  const j = await r.json()
+  return (j.features || []).map((f) => ({ properties: f.properties || {}, lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }))
+}
+
 /** The address at a map point. Resolves { address, area } or null. */
 export async function reverseGeocode(lat, lng, signal) {
   try {
-    const r = await fetch(`${PHOTON}/reverse?lat=${lat}&lon=${lng}&lang=en&limit=1`, { signal })
-    if (!r.ok) return null
-    const j = await r.json()
-    const f = j.features?.[0]
+    const [f] = await lookup({ geo: 'reverse', lat, lng }, `${PHOTON}/reverse?lat=${lat}&lon=${lng}&lang=en&limit=1`, signal)
     return f ? describe(f.properties) : null
   } catch { return null }
 }
@@ -31,16 +40,13 @@ export async function searchAddress(q, { signal, near = LAGOS, limit = 5 } = {})
   const text = clean(q)
   if (text.length < 3) return []
   try {
-    const r = await fetch(`${PHOTON}/api/?q=${encodeURIComponent(text)}&lat=${near.lat}&lon=${near.lon}&limit=${limit + 3}&lang=en`, { signal })
-    if (!r.ok) return []
-    const j = await r.json()
-    return (j.features || [])
+    const found = await lookup({ geo: 'search', q: text }, `${PHOTON}/api/?q=${encodeURIComponent(text)}&lat=${near.lat}&lon=${near.lon}&limit=${limit + 3}&lang=en`, signal)
+    return found
       .filter((f) => !f.properties?.countrycode || f.properties.countrycode === 'NG')
       .slice(0, limit)
       .map((f) => {
         const d = describe(f.properties)
-        const [lng, lat] = f.geometry.coordinates
-        return { ...d, label: d.address || f.properties.name, lat: +lat.toFixed(6), lng: +lng.toFixed(6) }
+        return { ...d, label: d.address || f.properties.name, lat: +Number(f.lat).toFixed(6), lng: +Number(f.lng).toFixed(6) }
       })
   } catch { return [] }
 }

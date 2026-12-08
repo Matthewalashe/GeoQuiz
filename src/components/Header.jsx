@@ -7,7 +7,7 @@ import { getUnreadCount, subscribeToNotifications } from '../lib/push.js'
 
 import {
   CompassNorthwestRegular, AlertRegular, WeatherMoonRegular, SettingsRegular, SignOutRegular, DismissRegular, ChevronDownRegular,
-  ChatRegular, ChatFilled, ShieldPersonRegular, PersonCircleRegular, TicketDiagonalRegular, BriefcaseRegular,
+  ChatRegular, ChatFilled, SearchRegular, SearchFilled, ShieldPersonRegular, PersonCircleRegular, TicketDiagonalRegular, BriefcaseRegular,
 } from '@fluentui/react-icons'
 import { getLevel } from '../engine/xp.js'
 import './menu.css'
@@ -288,6 +288,9 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
 
         {/* Right: Notifications + Profile (opens drawer) or Sign In */}
         <div className="header-right">
+          <Link to="/search" className={`header-icon-btn ${pathname.startsWith('/search') ? 'active' : ''}`} aria-label="Search">
+            {pathname.startsWith('/search') ? <SearchFilled fontSize={22} /> : <SearchRegular fontSize={22} />}
+          </Link>
           {session ? (
             <>
               <Link to="/messages" className={`header-icon-btn ${pathname.startsWith('/messages') ? 'active' : ''}`} aria-label={unreadMsgs > 0 ? `Messages, ${unreadMsgs} unread` : 'Messages'} style={{ position: 'relative' }}>
