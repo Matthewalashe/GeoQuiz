@@ -1,23 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AddRegular, TargetRegular } from '@fluentui/react-icons'
-import { adminPerformance, adminAssignTask, adminSetTargets, TASK_KINDS, kpiSummary } from '../../lib/developers.js'
+import { adminPerformance, adminAssignTask, adminSetTargets, TASK_KINDS, kpiSummary, PERIODS, period } from '../../lib/developers.js'
 import { KpiStrip, TaskCard } from '../DeveloperTasks.jsx'
 import { toast } from '../../lib/share.js'
 import '../developer.css'
 
 const naira = (n) => `₦${Number(n || 0).toLocaleString('en-NG', { maximumFractionDigits: 0 })}`
-const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-function period(key) {
-  const now = new Date(), y = now.getFullYear(), m = now.getMonth()
-  if (key === 'last_month') return [iso(new Date(y, m - 1, 1)), iso(new Date(y, m, 0))]
-  if (key === '30') return [iso(new Date(Date.now() - 29 * 864e5)), iso(now)]
-  if (key === 'quarter') return [iso(new Date(y, Math.floor(m / 3) * 3, 1)), iso(now)]
-  return [iso(new Date(y, m, 1)), iso(now)]
-}
-const PERIODS = [['month', 'This month'], ['last_month', 'Last month'], ['30', 'Last 30 days'], ['quarter', 'This quarter']]
 const blankTask = { title: '', details: '', kind: 'shop', priority: 'normal', due: '', target: '' }
 
-function AssignForm({ dev, onDone }) {
+export function AssignForm({ dev, onDone }) {
   const [f, setF] = useState(blankTask)
   const [busy, setBusy] = useState(false)
   const submit = async (e) => {

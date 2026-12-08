@@ -1,13 +1,13 @@
 // Mail for hello@visitnaija.online inside the CMS (a helper file, not a function of its own: send-email.js routes here).
 //   POST /api/send-email { type: 'mail_send', id }   a staff member sends one of their drafts (Authorization: Bearer <token>)
 //   POST /api/send-email { type: 'mail_inbound', raw } from the Cloudflare Email Worker (header x-wanda-mail-secret)
-// Mail staff are admin and super_admin; the database checks the same (mail_is_staff).
+// Mail staff are admins and moderators; the database checks the same (mail_is_staff).
 import crypto from 'crypto'
 import PostalMime from 'postal-mime'
 import { userFromToken, serviceRest, serviceUpload, serviceSignedUrl, supabaseConfigured } from './_supabase.js'
 
 const ADDRESS = 'hello@visitnaija.online'
-const MAIL_ROLES = ['admin', 'super_admin']
+const MAIL_ROLES = ['admin', 'super_admin', 'moderator']
 const EMAIL = /^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/
 const MAX_RECIPIENTS = 50
 const MAX_FILE = 20 * 1024 * 1024
@@ -194,7 +194,7 @@ export async function inboundMail(req, res, body) {
     attachments: files, is_read: false, received_at: mail.date && !Number.isNaN(Date.parse(mail.date)) && Date.parse(mail.date) < Date.now() + 864e5 ? new Date(mail.date).toISOString() : now, created_at: now, updated_at: now,
   } })
   // let mail staff know (a notification in the app, and a push on their phones)
-  const staff = await serviceRest('profiles?select=id&role=in.(admin,super_admin)').catch(() => [])
+  const staff = await serviceRest('profiles?select=id&role=in.(admin,super_admin,moderator)').catch(() => [])
   if (staff?.length) {
     await serviceRest('notifications', { method: 'POST', body: staff.map((s) => ({ user_id: s.id, type: 'info', title: `New email from ${mail.from?.name || from}`.slice(0, 120), body: String(mail.subject || '').slice(0, 200), link: '/admin?tab=mail' })) }).catch(() => {})
   }

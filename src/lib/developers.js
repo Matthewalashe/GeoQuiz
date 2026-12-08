@@ -99,6 +99,7 @@ export const updateTask = (task, { status = null, progress = null, note = null }
 export const adminAssignTask = (dev, { title, details, kind, priority, due, target }) => supabase.rpc('admin_assign_task', { p_dev: dev, p_title: title, p_details: details || null, p_kind: kind || 'other', p_priority: priority || 'normal', p_due: due || null, p_target: target ? Number(target) : null }).then(taskResult)
 export const adminSetTargets = (dev, { shops, events, revenue }) => supabase.rpc('admin_set_developer_targets', { p_dev: dev, p_shops: Number(shops) || 0, p_events: Number(events) || 0, p_revenue: Number(revenue) || 0 }).then(taskResult)
 export const adminPerformance = (from, to) => supabase.rpc('admin_developer_performance', { p_from: from, p_to: to }).then(taskResult)
+export const adminModeratorTasks = (from, to) => supabase.rpc('admin_moderator_tasks', { p_from: from, p_to: to }).then(taskResult)
 
 /** Simple KPI maths shared by both sides. */
 export function kpiSummary(k = {}) {
@@ -111,3 +112,14 @@ export function kpiSummary(k = {}) {
     revenueVsTarget: Number(k.target_revenue) > 0 ? pct(Number(k.wanda_made || 0), Number(k.target_revenue)) : null,
   }
 }
+
+// periods for performance views: [from, to] as YYYY-MM-DD
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+export function period(key) {
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth()
+  if (key === 'last_month') return [iso(new Date(y, m - 1, 1)), iso(new Date(y, m, 0))]
+  if (key === '30') return [iso(new Date(Date.now() - 29 * 864e5)), iso(now)]
+  if (key === 'quarter') return [iso(new Date(y, Math.floor(m / 3) * 3, 1)), iso(now)]
+  return [iso(new Date(y, m, 1)), iso(now)]
+}
+export const PERIODS = [['month', 'This month'], ['last_month', 'Last month'], ['30', 'Last 30 days'], ['quarter', 'This quarter']]

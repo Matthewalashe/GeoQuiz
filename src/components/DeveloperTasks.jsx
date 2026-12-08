@@ -10,7 +10,7 @@ const when = (d) => new Date(d).toLocaleString('en-NG', { day: 'numeric', month:
 const STATUS = { todo: 'To do', doing: 'In progress', done: 'Done', cancelled: 'Cancelled' }
 
 /** The month's numbers: tasks, timeliness and what they brought, against any targets Wanda set. */
-export function KpiStrip({ k }) {
+export function KpiStrip({ k, staff = false }) {
   if (!k) return null
   const s = kpiSummary(k)
   const items = [
@@ -22,9 +22,11 @@ export function KpiStrip({ k }) {
     ['Wanda made', naira(k.wanda_made), Number(k.target_revenue) ? `Target ${naira(k.target_revenue)} · ${s.revenueVsTarget}%` : `You earned ${naira(k.earned)}`],
     ['Activity', `${k.updates || 0}`, `updates on ${k.active_days || 0} ${k.active_days === 1 ? 'day' : 'days'}`],
   ]
+  // moderators: their tasks and activity only (shops, events and money are the developers')
+  const shown = staff ? items.filter(([label]) => !['Shops brought', 'Events brought', 'Wanda made'].includes(label)) : items
   return (
     <div className="dvt-kpis">
-      {items.map(([label, value, sub]) => (
+      {shown.map(([label, value, sub]) => (
         <div key={label} className={label === 'Open' && k.overdue ? 'warn' : ''}><span>{label}</span><b>{value}</b><small>{sub}</small></div>
       ))}
     </div>
@@ -128,7 +130,7 @@ export default function DeveloperTasks() {
       {err && <p className="dv-muted" role="alert">{err}</p>}
       <section className="dv-card">
         <h3>This month</h3>
-        <KpiStrip k={data.month} />
+        <KpiStrip k={data.month} staff={!!data.staff} />
       </section>
 
       <section className="dv-card">
@@ -151,7 +153,7 @@ export default function DeveloperTasks() {
             </div>
           </form>
         )}
-        {open.length ? open.map((t) => <TaskCard key={t.id} task={t} onChanged={load} />) : <p className="dv-muted">Nothing to do right now. New tasks from Wanda show up here.</p>}
+        {open.length ? open.map((t) => <TaskCard key={t.id} task={t} onChanged={load} />) : <p className="dv-muted">Nothing to do right now.</p>}
       </section>
 
       {closed.length > 0 && (

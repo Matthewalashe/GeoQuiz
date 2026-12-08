@@ -359,3 +359,4 @@ button.wm-row-avatar { border: 0; padding: 0; font: inherit; cursor: pointer; }
   .wm-rail { box-shadow: none; }
   .wm-rail.open { box-shadow: 4px 0 20px rgba(15, 20, 25, 0.15); }
 }
+.wm-events { padding: 16px; overflow-y: auto; display: grid; gap: 16px; align-content: start; }

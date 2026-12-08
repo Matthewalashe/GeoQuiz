@@ -64,7 +64,6 @@ export default function Developers() {
     <div className="dva">
       {err && <p className="dv-muted" role="alert">{err}</p>}
       <section className="dv-card">
-        <p className="dv-muted">Business developers earn a share (5% unless set otherwise) of what Wanda makes from the shops and events they bring: Wanda’s cut of shop sales and of tickets sold on Wanda, from the day each was linked to them. Give someone the Business developer role in Users and they appear here with a code, or add them below. They see their earnings in the app under My earnings.</p>
         <div className="dva-nums">
           <div><span>Developers</span><b>{list.length}</b></div>
           <div><span>Wanda made from them</span><b>{money(totals.made)}</b></div>

@@ -2,7 +2,7 @@
  * Mail: hello@visitnaija.online inside the CMS, laid out like Gmail. Folders on the left, the list in the
  * middle, a conversation when you open one, and a compose window in the corner. Drafts save as you type.
  * The Email list shows registered members' emails (staff only) to write to, one by one or all at once.
- * Who can use it: admin and super_admin; the database checks the same.
+ * Who can use it: admins and moderators; the database checks the same.
  * Sending goes through /api/send-email (mail_send); incoming mail arrives from the Cloudflare Email Worker.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -11,13 +11,15 @@ import {
   ArrowReplyRegular, ArrowReplyAllRegular, ArrowForwardRegular, AttachRegular, DismissRegular, TextBoldRegular, TextItalicRegular,
   TextUnderlineRegular, TextBulletListLtrRegular, TextNumberListLtrRegular, LinkRegular, SearchRegular, ArrowClockwiseRegular,
   MailUnreadRegular, MailReadRegular, ArrowUndoRegular, SettingsRegular, SubtractRegular, ArrowMaximizeRegular, LineHorizontal3Regular,
-  PeopleRegular, ArrowDownloadRegular, CopyRegular, CheckmarkRegular, DocumentPdfRegular, ImageRegular, DocumentTextRegular,
+  PeopleRegular, ArrowDownloadRegular, CopyRegular, CheckmarkRegular, DocumentPdfRegular, ImageRegular, DocumentTextRegular, CalendarLtrRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../../lib/supabase.js'
+import { EventInbox } from './Queues.jsx'
+import EventNotice from './EventNotice.jsx'
 import { sendEmail } from '../../lib/email.js'
 import './mail.css'
 
-const MAIL_ROLES = ['admin', 'super_admin']
+const MAIL_ROLES = ['admin', 'super_admin', 'moderator']
 const ADDRESS = 'hello@visitnaija.online'
 const EMAIL = /^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/
 const MAX_FILE = 20 * 1024 * 1024
@@ -623,7 +625,8 @@ function Signature({ me, onClose, toast }) {
 
 export default function Mail({ profile, session }) {
   const me = useMemo(() => ({ id: session?.user?.id, role: profile?.role }), [session, profile])
-  const [folder, setFolder] = useState('inbox')
+  // ?folder=events (or the old Event inbox link) opens the event inbox
+  const [folder, setFolder] = useState(() => { const p = new URLSearchParams(window.location.search); return p.get('folder') === 'events' || p.get('tab') === 'event_inbox' ? 'events' : 'inbox' })
   const [rows, setRows] = useState(null)
   const [problem, setProblem] = useState(null)
   const [q, setQ] = useState('')
@@ -643,9 +646,11 @@ export default function Mail({ profile, session }) {
   /** Ask a question in Wanda's own dialog; resolves to true / the typed text, or null if cancelled. */
   const ask = useCallback((opts) => new Promise((resolve) => setAsking({ ...opts, resolve })), [])
   const isList = folder === 'list'
+  const isEvents = folder === 'events'
+  const isAdmin = ['admin', 'super_admin'].includes(String(profile?.role || '').toLowerCase())
 
   const load = useCallback(async () => {
-    if (folder === 'list') return
+    if (folder === 'list' || folder === 'events') return
     let query = supabase.from('mail_messages').select(COLS)
     query = folder === 'starred' ? query.eq('starred', true).neq('folder', 'trash') : query.eq('folder', folder)
     const term = q.trim().replace(/[%,()]/g, ' ')
@@ -747,7 +752,7 @@ export default function Mail({ profile, session }) {
     openCompose(newDraft({ to_emails: emails, send_mode: emails.length > 1 ? 'separate' : 'together', html: emails.length > 1 ? 'Hi {first_name},<br><br>' : '' }))
   }
 
-  if (!MAIL_ROLES.includes(String(profile?.role || '').toLowerCase())) return <div className="wm-empty">Mail is for admins and business developers.</div>
+  if (!MAIL_ROLES.includes(String(profile?.role || '').toLowerCase())) return <div className="wm-empty">Mail is for admins and moderators.</div>
 
   const allTicked = !!rows?.length && rows.every((m) => sel.has(keyOf(m)))
   return (
@@ -761,6 +766,7 @@ export default function Mail({ profile, session }) {
             </button>
           ))}
           <button type="button" className={`wm-folder wm-folder-list ${isList ? 'on' : ''}`} onClick={() => goFolder('list')}><PeopleRegular /><span>Email list</span></button>
+          <button type="button" className={`wm-folder ${isEvents ? 'on' : ''}`} onClick={() => goFolder('events')}><CalendarLtrRegular /><span>Event inbox</span></button>
         </nav>
         <button type="button" className="wm-folder wm-sig" onClick={() => { setSig(true); setRail(false) }}><SettingsRegular /><span>Name and signature</span></button>
         <p className="wm-addr">{ADDRESS}</p>
@@ -771,7 +777,7 @@ export default function Mail({ profile, session }) {
         <div className="wm-top">
           <div className="wm-search">
             <button type="button" className="wm-icon wm-railbtn" onClick={() => setRail(true)} aria-label="Folders"><LineHorizontal3Regular /></button>
-            {isList ? <b className="wm-top-title">Email list</b> : (
+            {isList || isEvents ? <b className="wm-top-title">{isList ? 'Email list' : 'Event inbox'}</b> : (
               <>
                 <SearchRegular className="wm-search-ic" />
                 <input type="search" placeholder="Search mail" value={q} onChange={(e) => { setQ(e.target.value); setThread(null) }} aria-label="Search mail" />
@@ -781,7 +787,12 @@ export default function Mail({ profile, session }) {
           </div>
         </div>
 
-        {isList ? <Audience toast={toast} onWrite={writeTo} /> : (
+        {isEvents ? (
+          <div className="wm-events">
+            {isAdmin && <EventNotice />}
+            <EventInbox />
+          </div>
+        ) : isList ? <Audience toast={toast} onWrite={writeTo} /> : (
           <>
             {!thread && (sel.size > 0 ? (
               <div className="wm-selbar">
@@ -835,13 +846,13 @@ export default function Mail({ profile, session }) {
         )}
       </section>
 
-      {!compose && !thread && !isList && !sel.size && <button type="button" className="wm-fab" onClick={() => openCompose(newDraft())}><ComposeRegular /> Compose</button>}
+      {!compose && !thread && !isList && !isEvents && !sel.size && <button type="button" className="wm-fab" onClick={() => openCompose(newDraft())}><ComposeRegular /> Compose</button>}
       {compose && <Compose key={compose.id} draft={compose} me={me} toast={toast} ask={ask} onClose={() => { setCompose(null); refresh() }} onSent={() => { setCompose(null); refresh() }} />}
       {sig && <Signature me={me} onClose={() => setSig(false)} toast={toast} />}
       {rail && <div className="wm-scrim" onClick={() => setRail(false)} />}
       {asking && <Ask ask={asking} onDone={(v) => { asking.resolve(v); setAsking(null) }} />}
       {note && (
-        <div className={`wm-toast ${compose || thread || isList || sel.size ? 'low' : ''}`} role="status">
+        <div className={`wm-toast ${compose || thread || isList || isEvents || sel.size ? 'low' : ''}`} role="status">
           <span>{note.msg}</span>
           {note.action && <button type="button" onClick={() => { note.action.run(); setNote(null) }}>{note.action.label}</button>}
         </div>

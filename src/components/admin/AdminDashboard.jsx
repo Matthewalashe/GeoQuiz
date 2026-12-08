@@ -13,8 +13,8 @@ import LocationPicker from '../LocationPicker.jsx'
 import WandaLogo from '../WandaLogo.jsx'
 const UsageAnalytics = lazy(() => import('./UsageAnalytics.jsx'))
 const Mail = lazy(() => import('./Mail.jsx'))
-// who can use Mail (hello@visitnaija.online): admins only (the database checks the same)
-const MAIL_ROLES = ['admin', 'super_admin']
+// who can use Mail (hello@visitnaija.online): admins and moderators (the database checks the same)
+const MAIL_ROLES = ['admin', 'super_admin', 'moderator']
 const BrandReview = lazy(() => import('./BrandReview.jsx'))
 const ExperienceReview = lazy(() => import('./ExperienceReview.jsx'))
 const ClaimsReview = lazy(() => import('./ClaimsReview.jsx'))
@@ -22,14 +22,14 @@ const Activity = lazy(() => import('./Activity.jsx'))
 const QuestionBank = lazy(() => import('./QuestionBank.jsx'))
 const Verifications = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.Verifications })))
 const Promos = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.Promos })))
-const EventInbox = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.EventInbox })))
-const EventNotice = lazy(() => import('./EventNotice.jsx'))
 const ShopCheckups = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.ShopCheckups })))
 const Prices = lazy(() => import('./Prices.jsx'))
 const Developers = lazy(() => import('./Developers.jsx'))
 const DeveloperHome = lazy(() => import('./DeveloperHome.jsx'))
 const DeveloperTasks = lazy(() => import('../DeveloperTasks.jsx'))
 const DeveloperEarnings = lazy(() => import('../DeveloperEarnings.jsx'))
+const DeveloperPerformance = lazy(() => import('./DeveloperPerformance.jsx'))
+const ModeratorTasks = lazy(() => import('./ModeratorTasks.jsx'))
 import {
   DataBarVerticalRegular, LocationRegular, DiamondRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular, DismissCircleRegular, MailInboxRegular, WrenchRegular, PeopleRegular, PersonRegular, ShieldCheckmarkRegular, EditRegular, MegaphoneRegular, BookQuestionMarkRegular, ImageRegular, GlobeRegular, ChatRegular, PulseRegular, DismissRegular, ReceiptRegular, MoneyRegular, MailRegular, BriefcaseRegular, HomeRegular, TaskListLtrRegular,
 } from '@fluentui/react-icons'
@@ -48,6 +48,7 @@ const SECTIONS = [
   { id: 'activity', label: 'Activity', icon: <ReceiptRegular /> },
   { id: 'usage', label: 'Usage', icon: <PulseRegular /> },
   { id: 'mail', label: 'Mail', icon: <MailRegular /> },
+  { id: 'my_tasks', label: 'My tasks', icon: <TaskListLtrRegular /> },
   { id: 'listings', label: 'Listings', icon: <LocationRegular />, table: 'cms_listings' },
   { id: 'sponsors', label: 'Sponsors', icon: <DiamondRegular />, table: 'cms_sponsors' },
   { id: 'questions', label: 'Questions', icon: <QuestionRegular />, table: 'cms_questions' },
@@ -61,7 +62,6 @@ const SECTIONS = [
   { id: '_divider_other', label: '── Other ──', divider: true },
   { id: 'submissions', label: 'Submissions', icon: <MailInboxRegular />, },
   { id: 'experiences', label: 'Experiences', icon: <ShieldCheckmarkRegular /> },
-  { id: 'event_inbox', label: 'Event inbox', icon: <MailInboxRegular /> },
   { id: 'verify', label: 'Verification', icon: <ShieldCheckmarkRegular /> },
   { id: 'promos', label: 'Social ads', icon: <MegaphoneRegular /> },
   { id: 'checkups', label: 'Shop check-ups', icon: <ImageRegular /> },
@@ -2238,6 +2238,7 @@ export default function AdminDashboard({ session, profile }) {
   const [active, setActive] = useState(() => {
     const asked = new URLSearchParams(window.location.search).get('tab')
     if (String(profile?.role || '').toLowerCase() === 'sales') return DEV_SECTIONS.some((x) => x.id === asked) ? asked : 'dev_home'
+    if (asked === 'event_inbox') return 'mail' // the event inbox lives in Mail now
     return asked && [...SECTIONS, ...DEV_SECTIONS].some((x) => x.id === asked && !x.divider) ? asked : 'overview'
   })
   const [picker, setPicker] = useState(false) // phones: the list of sections, full screen
@@ -2292,9 +2293,13 @@ export default function AdminDashboard({ session, profile }) {
   }, [userRole])
 
   // Filter sidebar tabs by role
-  const visibleSections = devMode ? DEV_SECTIONS : SECTIONS.filter(s => {
+  // moderators: their desk (Mail, My tasks, Business developers) comes first
+  const DESK = ['overview', 'mail', 'my_tasks', 'developers']
+  const ordered = userRole === 'moderator' ? [...DESK.map((id) => SECTIONS.find((s) => s.id === id)), ...SECTIONS.filter((s) => !DESK.includes(s.id))] : SECTIONS
+  const visibleSections = devMode ? DEV_SECTIONS : ordered.filter(s => {
     if (s.id === 'mail' && !MAIL_ROLES.includes(userRole)) return false
-    if (s.id === 'developers') return userRole === 'admin' // money: admins only
+    if (s.id === 'my_tasks') return userRole === 'moderator' // tasks admins give them
+    if (s.id === 'developers') return userRole === 'admin' || userRole === 'moderator' // moderators lead them; payouts stay with admins
     if (userRole === 'admin') return true
     if (userRole === 'moderator') return s.id !== 'settings'
     if (userRole === 'editor') return s.id !== 'settings' && s.id !== 'users'
@@ -2358,13 +2363,13 @@ export default function AdminDashboard({ session, profile }) {
           ) : (<>
           {active === 'overview' && <Overview />}
           {active === 'usage' && <Suspense fallback={null}><UsageAnalytics /></Suspense>}
-          {section?.id === 'developers' && <Suspense fallback={null}><Developers /></Suspense>}
+          {section?.id === 'developers' && <Suspense fallback={null}>{userRole === 'admin' ? <><Developers /><ModeratorTasks /></> : <DeveloperPerformance />}</Suspense>}
+          {section?.id === 'my_tasks' && <Suspense fallback={null}><DeveloperTasks /></Suspense>}
           {section?.id === 'mail' && <Suspense fallback={null}><Mail profile={profile} session={session} /></Suspense>}
           {active === 'bank' && <Suspense fallback={null}><QuestionBank /></Suspense>}
           {active === 'verify' && <Suspense fallback={null}><Verifications /></Suspense>}
           {active === 'promos' && <Suspense fallback={null}><Promos /></Suspense>}
           {active === 'checkups' && <Suspense fallback={null}><ShopCheckups /></Suspense>}
-          {active === 'event_inbox' && <Suspense fallback={null}><EventNotice /><EventInbox /></Suspense>}
           {active === 'users' && <UsersSection session={session} profile={profile} />}
           {active === 'referrals' && <ReferralsSection />}
           {active === 'settings' && <SettingsSection session={session} />}

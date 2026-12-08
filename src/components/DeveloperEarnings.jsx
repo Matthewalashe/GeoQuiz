@@ -44,12 +44,11 @@ export default function DeveloperEarnings() {
           <div><span>Paid to you</span><b>{money(d.paid)}</b></div>
           <div><span>Wanda made</span><b>{money(d.wanda_made)}</b></div>
         </div>
-        <p>You earn {Number(d.rate)}% of what Wanda makes from the shops and events you bring: Wanda’s cut of their sales and of tickets sold on Wanda.{!d.active && ' Your code is paused, so new shops and events can’t be linked to you.'}</p>
+        {!d.active && <p>Your code is paused.</p>}
       </section>
 
       <section className="dv-card" aria-label="Your code and links">
         <div className="dv-code"><small>Your code</small><b>{d.code}</b></div>
-        <p className="dv-muted">Share your link, or ask owners to enter {d.code} when they open a shop or create an event. They have 30 days to add it.</p>
         {[[links.shop, 'Open your shop on Wanda', 'Link for shops', <StoreMicrosoftRegular key="s" />], [links.event, 'Create your event on Wanda', 'Link for events', <TicketDiagonalRegular key="e" />]].map(([url, text, label, icon]) => (
           <div className="dv-link" key={url}>
             <i aria-hidden>{icon}</i>
@@ -68,7 +67,7 @@ export default function DeveloperEarnings() {
             <div className="dv-row-main"><b>{s.name}</b><span>{s.status === 'approved' ? 'Live' : 'Waiting for review'} · since {day(s.since)} · {s.sales} {s.sales === 1 ? 'sale' : 'sales'}</span></div>
             <div className="dv-row-num"><b>{money(s.earned)}</b><span>of {money(s.made)}</span></div>
           </Link>
-        )) : <p className="dv-muted">No shops yet. When an owner opens your link or enters your code, their shop shows here.</p>}
+        )) : <p className="dv-muted">No shops yet.</p>}
       </section>
 
       <section className="dv-card" aria-label="Events you brought">
@@ -79,7 +78,7 @@ export default function DeveloperEarnings() {
             <div className="dv-row-main"><b>{e.title}</b><span>{day(e.start_date)} · {e.tickets} {Number(e.tickets) === 1 ? 'ticket' : 'tickets'} sold on Wanda</span></div>
             <div className="dv-row-num"><b>{money(e.earned)}</b><span>of {money(e.made)}</span></div>
           </Link>
-        )) : <p className="dv-muted">No events yet. When an organiser opens your link or enters your code, their event shows here.</p>}
+        )) : <p className="dv-muted">No events yet.</p>}
       </section>
 
       <section className="dv-card" aria-label="Payments to you">
@@ -89,7 +88,7 @@ export default function DeveloperEarnings() {
             <span className="dv-thumb"><MoneyRegular /></span>
             <div className="dv-row-main"><b>{money(p.amount)}</b><span>{day(p.paid_at)}{p.note ? ` · ${p.note}` : ''}</span></div>
           </div>
-        )) : <p className="dv-muted">Wanda pays what’s due to your bank account. Each payment shows here.</p>}
+        )) : <p className="dv-muted">No payments yet.</p>}
       </section>
     </div>
   )
