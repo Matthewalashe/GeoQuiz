@@ -7,3 +7,6 @@
 .pp-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.6); box-shadow: 0 0 0 1px rgba(15, 20, 25, 0.18); pointer-events: auto; cursor: pointer; transition: width 0.2s; }
 .pp-dots i.on { width: 16px; border-radius: 3px; background: #F5C518; }
 .pp-count { position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(15, 20, 25, 0.72); color: #fff; font-size: 0.72rem; font-weight: 600; }
+/* no press-and-hold preview on phones: a swipe moves the photos, a tap opens them */
+.pp img, .pg-img img, .mk-photo img { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.pp-tap { cursor: zoom-in; }

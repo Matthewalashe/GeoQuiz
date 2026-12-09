@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { SearchRegular, DismissRegular, CheckmarkStarburstFilled, StoreMicrosoftRegular, AppsRegular } from '@fluentui/react-icons'
 import { loadMarket, shopPath } from '../lib/market.js'
@@ -10,23 +10,26 @@ import { naira } from '../lib/plans.js'
 import { trackFeature } from '../lib/analytics.js'
 import { EmptyState } from './ui/index.jsx'
 import ProductPhotos from './ProductPhotos.jsx'
+import { FullscreenViewer } from './PhotoGallery.jsx'
 import { photosOf } from '../lib/completeness.js'
 import './catalog.css'
 import './market.css'
 
 /** One product, opened: photo, price, description, the maker, and how to buy. */
 function ProductSheet({ item, onClose }) {
+  const [viewing, setViewing] = useState(null) // a photo opened full screen
+  const closeViewer = useCallback(() => setViewing(null), [])
   useEffect(() => {
-    const esc = (e) => e.key === 'Escape' && onClose()
+    const esc = (e) => e.key === 'Escape' && !document.querySelector('.fs-viewer-overlay') && onClose()
     window.addEventListener('keydown', esc)
     return () => window.removeEventListener('keydown', esc)
   }, [onClose])
   const s = item.shop
-  return (
+  return (<>
     <div className="mk-sheet" role="dialog" aria-modal="true" aria-label={item.name} onClick={onClose}>
       <div className="mk-panel" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="mk-x" aria-label="Close" onClick={onClose}><DismissRegular /></button>
-        <div className="mk-photo"><ProductPhotos photos={photosOf(item)} alt={item.name} size={900} eager /></div>
+        <div className="mk-photo"><ProductPhotos photos={photosOf(item)} alt={item.name} size={900} eager onOpen={setViewing} /></div>
         <div className="mk-body">
           <h2>{item.name}</h2>
           <b className="mk-price">{naira(item.price)}</b>
@@ -45,7 +48,8 @@ function ProductSheet({ item, onClose }) {
         </div>
       </div>
     </div>
-  )
+    {viewing !== null && <FullscreenViewer images={photosOf(item)} startIndex={viewing} onClose={closeViewer} />}
+  </>)
 }
 
 /** The Marketplace: Nigerian-made products from shops on Wanda. */

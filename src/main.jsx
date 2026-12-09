@@ -8,9 +8,11 @@ import './styles/brand.css'
 import { installImageFallback } from './lib/imageOptimizer.js'
 import { installAudioUnlock } from './engine/device.js'
 import { installResume } from './lib/resume.js'
+import { installScrollLock } from './lib/scrollLock.js'
 
 installResume() // the home-screen app reopens where you were, not at the start page
 installImageFallback()
+installScrollLock() // sheets, pop-ups and the menu hold the page still behind them
 installAudioUnlock() // phones only allow sound after a tap: every tap keeps game audio awake
 
 ReactDOM.createRoot(document.getElementById('root')).render(

@@ -5,54 +5,61 @@ import { img } from '../lib/imageOptimizer.js'
 /* Swipeable photo strip for listing pages, and the fullscreen viewer it opens. */
 
 // ── Fullscreen Image Viewer ──
+// Like X: the photos slide with your finger and snap into place, the page behind stays still,
+// a tap outside the photo or the X closes it. Arrows only where there's a mouse.
 export function FullscreenViewer({ images, startIndex, onClose }) {
   const [idx, setIdx] = useState(startIndex || 0)
-  const touchStartX = useRef(0)
+  const track = useRef(null)
+  const close = useRef(onClose)
+  useEffect(() => { close.current = onClose }, [onClose])
+
+  // open on the photo they tapped
+  useEffect(() => {
+    const t = track.current
+    if (t) t.scrollLeft = (startIndex || 0) * t.clientWidth
+  }, [startIndex])
+
+  const go = useCallback((i) => {
+    const t = track.current; if (!t) return
+    const n = Math.max(0, Math.min(images.length - 1, i))
+    t.scrollTo({ left: n * t.clientWidth, behavior: 'smooth' })
+  }, [images.length])
 
   useEffect(() => {
-    document.body.style.overflow = 'hidden'
-    const handleKey = (e) => {
-      if (e.key === 'Escape') onClose()
-      if (e.key === 'ArrowLeft') setIdx(i => Math.max(0, i - 1))
-      if (e.key === 'ArrowRight') setIdx(i => Math.min(images.length - 1, i + 1))
+    const onKey = (e) => {
+      if (e.key === 'Escape') close.current()
+      if (e.key === 'ArrowLeft') go(Math.round((track.current?.scrollLeft || 0) / (track.current?.clientWidth || 1)) - 1)
+      if (e.key === 'ArrowRight') go(Math.round((track.current?.scrollLeft || 0) / (track.current?.clientWidth || 1)) + 1)
     }
-    window.addEventListener('keydown', handleKey)
-    return () => {
-      document.body.style.overflow = ''
-      window.removeEventListener('keydown', handleKey)
-    }
-  }, [images.length, onClose])
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [go])
 
-  function handleTouchStart(e) { touchStartX.current = e.touches[0].clientX }
-  function handleTouchEnd(e) {
-    const diff = touchStartX.current - e.changedTouches[0].clientX
-    if (Math.abs(diff) > 50) {
-      if (diff > 0) setIdx(i => Math.min(images.length - 1, i + 1))
-      else setIdx(i => Math.max(0, i - 1))
-    }
-  }
+  const onScroll = () => { const t = track.current; if (t) setIdx(Math.round(t.scrollLeft / t.clientWidth)) }
 
   return (
-    <div className="fs-viewer-overlay" onClick={onClose}
-      onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd} data-no-swipe>
-      <button className="fs-viewer-close" onClick={onClose}>
+    <div className="fs-viewer-overlay" role="dialog" aria-modal="true" aria-label="Photos" data-no-swipe>
+      <div className="fs-viewer-track" ref={track} onScroll={onScroll}>
+        {images.map((src, i) => (
+          <div key={`${src}-${i}`} className="fs-viewer-slide" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
+            <img src={img(src, 1600)} alt={`Photo ${i + 1} of ${images.length}`} draggable={false}
+              loading={Math.abs(i - (startIndex || 0)) <= 1 ? 'eager' : 'lazy'}
+              onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />
+          </div>
+        ))}
+      </div>
+      <button type="button" className="fs-viewer-close" onClick={onClose} aria-label="Close">
         <DismissRegular fontSize={24} />
       </button>
-      <div className="fs-viewer-img-wrap" onClick={e => e.stopPropagation()}>
-        <img src={img(images[idx], 1600)} alt={`Photo ${idx + 1}`}
-          onError={e => { e.currentTarget.style.visibility = 'hidden' }} />
-      </div>
       {images.length > 1 && (
         <>
           {idx > 0 && (
-            <button className="fs-viewer-arrow fs-viewer-arrow-l"
-              onClick={e => { e.stopPropagation(); setIdx(i => i - 1) }}>
+            <button type="button" className="fs-viewer-arrow fs-viewer-arrow-l" aria-label="Previous photo" onClick={() => go(idx - 1)}>
               <ChevronLeftRegular fontSize={28} />
             </button>
           )}
           {idx < images.length - 1 && (
-            <button className="fs-viewer-arrow fs-viewer-arrow-r"
-              onClick={e => { e.stopPropagation(); setIdx(i => i + 1) }}>
+            <button type="button" className="fs-viewer-arrow fs-viewer-arrow-r" aria-label="Next photo" onClick={() => go(idx + 1)}>
               <ChevronRightRegular fontSize={28} />
             </button>
           )}
