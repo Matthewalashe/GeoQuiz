@@ -325,7 +325,7 @@ export default function ListBusiness({ embedded = false }) {
     if (!listingStarted) { toast('Nothing to save yet'); return }
     const ok = await saveNow()
     toast(ok ? 'Saved. Continue anytime from your dashboard.' : 'Saved on this phone. Open the form again to continue.')
-    navigate('/dashboard')
+    navigate('/dashboard?tab=listings')
   }
 
   // Save the draft on every change

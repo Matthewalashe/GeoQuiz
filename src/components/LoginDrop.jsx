@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useWatching } from '../lib/watching.js'
 import { Link } from 'react-router-dom'
 import { DismissRegular, CheckmarkCircleFilled, DismissCircleFilled, FireFilled, ArrowRightRegular } from '@fluentui/react-icons'
 import { todaysQuestion, dropSeenToday, markDropSeen, dropDone, answerDrop } from '../lib/play.js'
@@ -14,7 +15,9 @@ const DELAY = 10000
  * be closed at any time, shows once a day, waits while `paused` (games, sign-in, payments) and
  * after an answer offers a full game.
  */
-export default function LoginDrop({ signedIn, paused = false }) {
+export default function LoginDrop({ signedIn, paused: held = false }) {
+  const watching = useWatching() // nothing pops up over a film
+  const paused = held || watching
   const [due, setDue] = useState(false)
   const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState(null)

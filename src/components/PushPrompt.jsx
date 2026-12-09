@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AlertOnRegular, DismissRegular } from '@fluentui/react-icons'
 import { enablePush, pushState, syncPush } from '../lib/push.js'
 import { trackFeature } from '../lib/analytics.js'
+import { useWatching } from '../lib/watching.js'
 import Mascot from './Mascot.jsx'
 
 const KEY = 'wanda_push_prompt'
@@ -14,6 +15,7 @@ const AGAIN = 3 * 864e5 // ask again after three days if they said "Not now"
  */
 export default function PushPrompt({ signedIn }) {
   const [show, setShow] = useState(null) // 'off' | 'install'
+  const watching = useWatching() // not over a film
 
   useEffect(() => {
     if (!signedIn) return
@@ -41,7 +43,7 @@ export default function PushPrompt({ signedIn }) {
     setShow(s === 'on' ? null : s === 'install' ? 'install' : null)
   }
 
-  if (!show) return null
+  if (!show || watching) return null
   return (
     <div className="pp" role="dialog" aria-label="Turn on notifications">
       <button type="button" className="pp-x" aria-label="Not now" onClick={later}><DismissRegular /></button>

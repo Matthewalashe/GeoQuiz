@@ -449,7 +449,7 @@ export default function CreateEvent() {
     if (d && (d.form.title || d.form.description || d.step)) toast('Welcome back. Your event is just as you left it.')
   }, [editId])
 
-  const started = !done && (editId ? !!editing && JSON.stringify(form) !== JSON.stringify(formFromEvent(editing)) : !!(form.title || form.description || step))
+  const started = !done && (editId ? !!editing && JSON.stringify(form) !== JSON.stringify(formFromEvent(editing)) : !!(step || JSON.stringify({ ...form, developerCode: '' }) !== JSON.stringify({ ...BLANK, developerCode: '' })))
   const saveNow = useAccountDraft('event', editId || '', started ? { form, step } : null, form.title || editing?.title || 'Untitled event')
   // a new event: the account's copy comes back when it's newer than this phone's (another phone, or the phone lost it)
   useEffect(() => {

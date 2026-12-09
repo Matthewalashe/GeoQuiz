@@ -14,6 +14,7 @@ import Settings from './Settings.jsx'
 import DeveloperEarnings from './DeveloperEarnings.jsx'
 import DeveloperTasks from './DeveloperTasks.jsx'
 import { isDeveloper } from '../lib/developers.js'
+import { myAccountDrafts } from '../lib/accountDrafts.js'
 import SEO from './SEO.jsx'
 import { EmptyState } from './ui/index.jsx'
 import './dashboard.css'
@@ -284,8 +285,14 @@ function MyListingsSection({ session }) {
   const [editForm, setEditForm] = useState({})
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState(null)
+  const [unfinished, setUnfinished] = useState([]) // listings saved for later
 
   useEffect(() => { loadMyListings() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    let live = true
+    myAccountDrafts().then((d) => { if (live) setUnfinished(d.filter((x) => x.kind === 'listing')) })
+    return () => { live = false }
+  }, [])
 
   async function loadMyListings() {
     setLoading(true)
@@ -364,12 +371,23 @@ function MyListingsSection({ session }) {
 
   return (
     <div className="user-section">
+      {unfinished.length > 0 && (
+        <section className="mev-sec" style={{ marginBottom: 16 }}>
+          <h3>Unfinished ({unfinished.length})</h3>
+          {unfinished.map((d) => (
+            <Link key={d.ref || 'new'} to={`/list-your-business/form${d.ref ? `?edit=${d.ref}` : ''}`} className="mev-card mev-draft">
+              <span className="mev-draft-text"><b>{d.title || 'Your listing'}</b><small>Saved {new Date(d.updated_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}</small></span>
+              <span className="ui-btn ui-btn--soft">Continue</span>
+            </Link>
+          ))}
+        </section>
+      )}
       {loading ? (
         <div className="user-empty-state"><p>Loading your listings...</p></div>
-      ) : listings.length === 0 ? (
+      ) : listings.length === 0 ? (unfinished.length > 0 ? null : (
         <EmptyState icon={<StoreMicrosoftRegular />} title="No shop yet" action={<Link to="/list-your-business/form" className="ui-btn ui-btn--primary">Open a shop</Link>}>
           Add your business or trade so people can find you.
-        </EmptyState>
+        </EmptyState>)
       ) : (
         <div className="my-listings-grid">
           {listings.map(listing => {

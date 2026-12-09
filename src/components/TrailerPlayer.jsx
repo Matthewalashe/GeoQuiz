@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { setWatching } from '../lib/watching.js'
 import { PlayFilled, PauseFilled, Speaker2Regular, SpeakerMuteRegular, FullScreenMaximizeRegular, FullScreenMinimizeRegular, SkipBack10Regular, SkipForward10Regular } from '@fluentui/react-icons'
 
 // The YouTube IFrame API, loaded once for every trailer on the site.
@@ -63,6 +64,13 @@ export default function TrailerPlayer({ id, title, film = false, actions, childr
     return () => { live = false; try { player.current?.destroy?.() } catch { /* already gone */ } }
   }, [id])
 
+  // a film playing holds anything that would pop up over it
+  useEffect(() => {
+    if (!film) return undefined
+    setWatching(playing)
+    return () => setWatching(false)
+  }, [film, playing])
+
   // the clock and the bar
   useEffect(() => {
     if (!playing) return undefined
@@ -93,8 +101,17 @@ export default function TrailerPlayer({ id, title, film = false, actions, childr
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const onKey = (e) => { if (e.key === 'Escape') setFake(false) }
+    // the back swipe closes full screen instead of leaving the page
+    window.history.pushState({ ...window.history.state, tpFull: true }, '')
+    const onBack = () => setFake(false)
     window.addEventListener('keydown', onKey)
-    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey) }
+    window.addEventListener('popstate', onBack)
+    return () => {
+      document.body.style.overflow = prev
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('popstate', onBack)
+      if (window.history.state?.tpFull) window.history.back() // closed with the button: drop the extra step
+    }
   }, [fake])
 
   const toggle = () => {

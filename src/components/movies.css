@@ -307,9 +307,12 @@
 @media (max-width: 480px) { .tp-time { display: none; } .tp-bar { gap: 8px; } }
 .tp-gold { color: #f5c518; }
 .tp-acts { display: contents; }
-.tp .mv-sheet-back { z-index: 5; }
 .tp .mv-sheet { max-height: 100%; overflow-y: auto; }
-@media (max-width: 480px) { .tp-bar { gap: 6px; padding-inline: 8px; } .tp-btn { width: 32px; height: 32px; font-size: 18px; } }
+@media (max-width: 480px) {
+  .tp-bar { flex-wrap: wrap; gap: 4px 6px; padding-inline: 8px; }
+  .tp-track { order: -1; flex: 0 0 100%; }
+  .tp-btn { width: 32px; height: 32px; font-size: 18px; }
+}
 /* full screen: the picture fits the screen; on a phone held upright, it turns sideways */
 .tp--full { background: #0b0d10; }
 .tp--full .tp-time { display: block; }

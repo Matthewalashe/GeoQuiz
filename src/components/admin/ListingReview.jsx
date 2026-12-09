@@ -66,7 +66,7 @@ export default function ListingReview({ listing: l, onClose, onApprove, onReject
   const [error, setError] = useState('')
   const [view, setView] = useState(null) // index into pics
 
-  const pics = useMemo(() => [[l.cover_url, 'Cover'], [l.logo_url, 'Logo'], ...list(l.photos).map((u) => [u, 'Photo']), ...list(l.catalog).map((c) => [c?.image, 'Product'])]
+  const pics = useMemo(() => [[l.cover_url, 'Cover'], [l.logo_url, 'Logo'], ...list(l.photos).map((u) => [u, 'Photo']), ...list(l.catalog).flatMap((c) => [c?.image, ...list(c?.images)].filter((u, i, a) => a.indexOf(u) === i).map((u) => [u, 'Product']))]
     .filter(([u]) => typeof u === 'string' && isImageUrl(u)).map(([url, tag]) => ({ url, tag })), [l])
 
   const loadNotes = useCallback(async () => {
@@ -108,10 +108,12 @@ export default function ListingReview({ listing: l, onClose, onApprove, onReject
     const { error: e } = await supabase.from('listing_review_notes').insert({ listing_id: l.id, section, body, shared })
     if (e) { setError(e.message); setSaving(false); return }
     if (shared) {
-      await createNotification(l.submitted_by, {
-        type: 'listing', title: `About ${l.name}`, body: `${SECTION_TITLES[section]}: ${body}`.slice(0, 300),
-        link: `/list-your-business/form?edit=${l.id}`,
-      })
+      try {
+        await createNotification(l.submitted_by, {
+          type: 'listing', title: `About ${l.name}`, body: `${SECTION_TITLES[section]}: ${body}`.slice(0, 300),
+          link: `/list-your-business/form?edit=${l.id}`,
+        })
+      } catch { setError('Comment saved, but it couldn’t be sent to the owner. Try again.') }
     }
     setText(''); setToOwner(false); setSaving(false)
     loadNotes()
@@ -194,9 +196,10 @@ export default function ListingReview({ listing: l, onClose, onApprove, onReject
                       {isImageUrl(c.image) ? <button type="button" onClick={() => setView(pics.findIndex((p) => p.tag === 'Product' && p.url === c.image))}><img src={img(c.image, 300)} alt="" loading="lazy" /></button> : <span className="lr-product-none"><ImageRegular /></span>}
                       <div>
                         <b>{c.name || 'Unnamed'}</b>
+                        {list(c.images).length > 1 && <small>{list(c.images).length} photos</small>}
                         <span>{Number(c.price) > 0 ? naira(c.price) : 'No price'}</span>
                         {c.description && <p>{c.description}</p>}
-                        {Object.entries(c).filter(([k, v]) => !['id', 'name', 'price', 'image', 'description'].includes(k) && filled(v)).map(([k, v]) => <small key={k}>{label(k)}: {typeof v === 'object' ? JSON.stringify(v) : String(v)}</small>)}
+                        {Object.entries(c).filter(([k, v]) => !['id', 'name', 'price', 'image', 'images', 'description'].includes(k) && filled(v)).map(([k, v]) => <small key={k}>{label(k)}: {typeof v === 'object' ? JSON.stringify(v) : String(v)}</small>)}
                       </div>
                     </article>
                   ))}

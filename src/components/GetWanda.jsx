@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { DismissRegular, ArrowDownloadRegular, OpenRegular, ShareIosRegular, AddSquareRegular, CheckmarkRegular } from '@fluentui/react-icons'
 import { supabase, ensureProfile } from '../lib/supabase.js'
 import { trackFeature } from '../lib/analytics.js'
+import { useWatching } from '../lib/watching.js'
 import './getwanda.css'
 
 // One gentle nudge per visit, never over today's question: get the app, or (for a guest who keeps
@@ -46,7 +47,8 @@ function openOutside() {
   else location.href = `x-safari-${here}`
 }
 
-export default function GetWanda({ signedIn, authReady, paused = false }) {
+export default function GetWanda({ signedIn, authReady, paused: held = false }) {
+  const paused = useWatching() || held // not over a film
   const [mode, setMode] = useState(null) // install | ios | inapp | manual | signup
   const [steps, setSteps] = useState(false)
   const [done, setDone] = useState(false)

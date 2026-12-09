@@ -157,6 +157,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
   const isHandyman = listing.listing_type === 'handyman'
   const isBrand = !!listing.verified_brand && !!listing.brand_slug && isVerified(listing) // the brand page comes with the paid plan
   const catalog = (Array.isArray(listing.catalog) ? listing.catalog : []).filter((c) => c?.name)
+  const off = (c) => c.in_stock === false || (!listing?.accepts_payments && !canMessage)
   const forSale = catalog.filter((c) => c.in_stock !== false && Number(c.price) > 0)
   const cover = isBrand ? (listing.cover_url || photos[0]) : null
   const openPay = () => { trackFeature('business.pay_open', { id: listing.id }); setPaying(true) }
@@ -259,12 +260,13 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
             <div className="pg-head"><h3>Products</h3><small>{listing.accepts_payments ? 'Tap to buy on Wanda' : canMessage ? 'Tap to ask about it' : ''}</small></div>
             <div className="pg-grid">
               {catalog.map((c, i) => (
-                <button key={c.id || i} type="button" className="pg-item" disabled={c.in_stock === false || (!listing.accepts_payments && !canMessage)}
-                  onClick={() => (listing.accepts_payments ? openPay() : handleDM())}>
+                <div key={c.id || i} role="button" tabIndex={off(c) ? -1 : 0} aria-disabled={off(c)} className={`pg-item ${off(c) ? 'pg-item--off' : ''}`}
+                  onClick={() => { if (!off(c)) (listing.accepts_payments ? openPay() : handleDM()) }}
+                  onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && !off(c)) { e.preventDefault(); (listing.accepts_payments ? openPay() : handleDM()) } }}>
                   <span className="pg-img">{isImageUrl(c.image) ? <ProductPhotos photos={photosOf(c)} size={400} /> : <PlaceTile category={listing.category} size="sm" />}{c.in_stock === false && <span className="pg-out">Out of stock</span>}</span>
                   <b>{c.name}</b>
                   <span>{c.price > 0 ? naira(c.price) : 'Ask for price'}</span>
-                </button>
+                </div>
               ))}
             </div>
           </section>

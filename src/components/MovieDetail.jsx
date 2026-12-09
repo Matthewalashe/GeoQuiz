@@ -126,7 +126,7 @@ export default function MovieDetail() {
   const { slug } = useParams()
   const navigate = useNavigate()
   const [m, setM] = useState(undefined)
-  const [me, setMe] = useState(null)
+  const [me, setMe] = useState(undefined) // undefined while we check who's signed in
   const [people, setPeople] = useState({})
   const [cinemas, setCinemas] = useState([])
   const [sheet, setSheet] = useState(false)
@@ -146,6 +146,7 @@ export default function MovieDetail() {
       setMe(id)
       // back from signing in to watch: start the film
       if (id && new URLSearchParams(window.location.search).get('watch') === '1') {
+        window.history.replaceState(window.history.state, '', window.location.pathname) // once, not on every reload
         setWatching(true)
         setTimeout(() => document.getElementById('film')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 400)
       }
@@ -163,6 +164,7 @@ export default function MovieDetail() {
   const share = () => { trackFeature('movie.share'); shareLink({ title: m.title, text: `${m.title}: ${statusLabel(m)}. On Wanda:`, url: `https://visitnaija.online/movies/${m.slug}` }) }
   const reviewSheet = <ReviewSheet movie={m} mine={mine} me={me} write={sheet === 'write'} onClose={() => setSheet(false)} onSaved={() => { setSheet(false); load() }} />
   const rate = (write = false) => {
+    if (me === undefined) return // still checking
     if (!me) { navigate(`/auth?redirect=${encodeURIComponent(`/movies/${m.slug}`)}`); return }
     if (!out) { toast(`You can rate it from ${releaseLabel(m)}`); return }
     setSheet(write ? 'write' : true)
@@ -183,6 +185,7 @@ export default function MovieDetail() {
     m.studio && ['Production company', m.studio], m.distributor && ['Distributor', m.distributor],
   ].filter(Boolean)
   const watchFilm = () => {
+    if (me === undefined) return // still checking
     if (!me) { navigate(`/auth?redirect=${encodeURIComponent(`/movies/${m.slug}?watch=1`)}`); return }
     setWatching(true); trackFeature('movie.watch'); document.getElementById('film')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
   const watchTrailer = () => { setPlay(true); trackFeature('movie.trailer'); document.getElementById('trailer')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
