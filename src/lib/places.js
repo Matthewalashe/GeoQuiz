@@ -58,8 +58,7 @@ export async function loadPlaces() {
     return { ...l, state, groups, search: `${searchText(l)} ${state.toLowerCase()} ${stateInfo(state)?.label.toLowerCase() || ''}`, boosted: isBoosted(l), verified: isVerified(l), deal: dealActive(l) ? l.deal : null }
   })
   // boosted shops first (a fresh order each day, so each gets the top spot), then verified ones,
-  // then places with a photo (most imported places have none yet); otherwise the order stays as loaded
+  // then places with a photo, then the rest; within each, a fresh order every day rather than A to Z
   const rank = (l) => (l.boosted ? 0 : l.verified ? 1 : l.photos.length ? 2 : 3)
-  const rest = all.filter((l) => !l.boosted).sort((a, b) => rank(a) - rank(b))
-  return [...dailyShuffle(all.filter((l) => l.boosted), 'boosts'), ...rest]
+  return [0, 1, 2, 3].flatMap((r) => dailyShuffle(all.filter((l) => rank(l) === r), r ? `places${r}` : 'boosts'))
 }

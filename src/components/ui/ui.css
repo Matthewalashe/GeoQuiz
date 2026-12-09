@@ -30,6 +30,7 @@
 .ui-empty-icon { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-container); color: var(--text); font-size: 28px; margin-bottom: 16px; }
 .ui-empty h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; color: var(--text); }
 .ui-empty p { margin: 0 0 20px; color: var(--text-secondary); line-height: 1.5; }
+.app-offline { min-height: 62vh; justify-content: center; }
 
 .ui-seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--surface-container); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .ui-seg::-webkit-scrollbar { display: none; }

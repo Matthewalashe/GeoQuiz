@@ -41,6 +41,8 @@ export default function LoginDrop({ signedIn, paused: held = false }) {
       if (signed.current && (await dropDone())) { markDropSeen(); return }
       await syncSeen() // pick a question this player has never seen, on any device
       if (!live || dropSeenToday()) return
+      // one prompt a visit: if another card already asked something, today's question waits for the next visit
+      try { if (sessionStorage.getItem('wanda_prompted')) return; sessionStorage.setItem('wanda_prompted', 'drop') } catch { /* storage blocked */ }
       const pick = todaysQuestion()
       setQ(pick); setOpen(true); markDropSeen(); markSeen([pick.id]); trackFeature('drop.show')
     })()

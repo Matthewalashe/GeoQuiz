@@ -18,7 +18,7 @@ values
 ('bestie', 'Bestie', 'Besties by choice. Strangers by betrayal.',
  null,
  '/events/bestie.jpg', null,
- '[]', '2026-12-16', 'cinema',
+ '[]', '2026-12-18', 'cinema',
  '["Toyin Abraham"]', '[]', '["Toyin Abraham"]', null, null,
  '[{"name":"Toyin Abraham"},{"name":"Pete Edochie","role":"Papa Ngozi"},{"name":"Sola Sobowale","role":"Mama Ngozi"},{"name":"Reminisce","role":"Kazeem"},{"name":"Maurice Sam","role":"Peter"},{"name":"Imisi","role":"Suzy Baby"},{"name":"Yakubu Mohammed","role":"Hassan"},{"name":"Sandra Okunzuwa","role":"Juliet"},{"name":"Okon Lagos","role":"Chibuzor"},{"name":"Lizzy Jay"},{"name":"Zubby Michael"}]',
  null,

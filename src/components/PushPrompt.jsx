@@ -26,9 +26,10 @@ export default function PushPrompt({ signedIn }) {
     if ((state !== 'off' && state !== 'install') || Date.now() - last < AGAIN) return
     const t = setTimeout(() => {
       // the install card already asked something this visit: wait for the next one
-      try { if (sessionStorage.getItem('wanda_prompted')) return } catch { /* storage blocked */ }
+      // one prompt a visit: today's question or the install card may already have asked something
+      try { if (sessionStorage.getItem('wanda_prompted') || document.querySelector('.pl-drop')) return; sessionStorage.setItem('wanda_prompted', 'push') } catch { /* storage blocked */ }
       setShow(state)
-    }, 10000)
+    }, 20000)
     return () => clearTimeout(t)
   }, [signedIn])
 

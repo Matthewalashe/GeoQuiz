@@ -4,10 +4,11 @@ import { MapContainer, TileLayer, CircleMarker, Tooltip } from 'react-leaflet'
 import {
   SearchRegular, MapRegular, GridRegular, StarFilled, VehicleBusRegular, VehicleSubwayRegular, MyLocationRegular,
   FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular, BriefcaseRegular, WrenchRegular,
-  AppsRegular, CheckmarkCircleFilled, DismissRegular, StoreMicrosoftRegular, SparkleRegular, HeartPulseRegular, CheckmarkStarburstFilled, TagRegular, MoviesAndTvRegular,
+  AppsRegular, CheckmarkCircleFilled, DismissRegular, SparkleRegular, HeartPulseRegular, CheckmarkStarburstFilled, TagRegular, MoviesAndTvRegular,
 } from '@fluentui/react-icons'
 import { areaPoint, areaName } from '../lib/areas.js'
 import { loadPlaces, haversineKm } from '../lib/places.js'
+import { dailyShuffle } from '../lib/daily.js'
 import { STATES, stateInfo } from '../lib/states.js'
 import { allGetaways, untilLabel } from '../lib/getaways.js'
 import { img } from '../lib/imageOptimizer.js'
@@ -42,6 +43,26 @@ const RADII = [2, 5, 10, 25]
 const ENOUGH = 6
 const PAGE = 40
 const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
+
+// the opening rows, like a city guide: each built from what we really know about a place
+const tagged = (...words) => (l) => l.tags?.some((t) => words.includes(String(t).toLowerCase()))
+const ROWS = [
+  { id: 'top', title: 'Top rated', test: (l) => l.rating >= 4.3, order: (a, b) => b.rating - a.rating },
+  { id: 'history', title: 'History and heritage', test: (l) => tagged('history', 'heritage', 'museum', 'palace', 'landmark')(l) || ['heritage', 'culture'].includes(l.category) },
+  { id: 'nature', title: 'Into nature', test: (l) => tagged('nature', 'waterfall', 'hiking', 'wildlife', 'views', 'beach')(l) || ['park', 'beach'].includes(l.category) },
+  { id: 'food', title: 'Where to eat', group: 'food' },
+  { id: 'family', title: 'Family days out', test: tagged('family', 'fun', 'picnic') },
+  { id: 'stay', title: 'Where to stay', group: 'stay' },
+  { id: 'gems', title: 'Hidden gems', test: tagged('hidden gem') },
+  { id: 'new', title: 'New on Wanda', test: (l) => Date.now() - new Date(l.created_at) < 21 * 864e5, order: (a, b) => new Date(b.created_at) - new Date(a.created_at) },
+]
+const ROW_MIN = 4
+const ROW_MAX = 12
+const LOGO = /logo|\/images\/places\/(genesis-cinemas|ebonylife-cinemas|filmhouse-cinemas|21st-century|cchub|silverbird-cinemas)\.jpg/i
+// a real photo of the place, never a shop's logo
+const coverOf = (l) => (l.photos || []).find((p, i) => !LOGO.test(p) && !(l.isBusiness && i === 0 && p === l.logo_url))
+// one honest fact for a card: its rating, its price, or nothing
+const factOf = (l) => (l.rating ? `★ ${l.rating.toFixed(1)}` : l.price_min === 0 ? 'Free' : l.price_min > 0 ? `From ${naira(l.price_min)}` : null)
 
 export default function Explore() {
   const [params, setParams] = useSearchParams()
@@ -120,20 +141,20 @@ export default function Explore() {
     )
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // a tile per category with a real photo (not a logo), most places first
-  const tiles = useMemo(() => {
-    const LOGO = /logo|\/images\/places\/(genesis-cinemas|ebonylife-cinemas|filmhouse-cinemas|21st-century|cchub|silverbird-cinemas)\.jpg/i
+  // the guide rows for the chosen state: a place shows in one row only, and a row needs a few places to show
+  const rows = useMemo(() => {
+    const here = (listings || []).filter((l) => (!state || l.state === state) && coverOf(l))
     const used = new Set()
-    return CATEGORY_GROUPS.filter((g) => !['brands', 'facilities', 'services', 'artisans'].includes(g.id))
-      .map((g) => ({ g, inIt: (listings || []).filter((l) => l.groups?.includes(g.id) && (!state || l.state === state)) }))
-      .sort((a, b) => b.inIt.length - a.inIt.length)
-      .map(({ g, inIt }) => {
-        // a different picture on every tile
-        // (in a small state a group may only have a photo another tile took: reuse it rather than hide the group)
-        const pic = inIt.find((l) => l.photos?.[0] && !LOGO.test(l.photos[0]) && !used.has(l.photos[0])) || inIt.find((l) => l.photos?.[0] && !LOGO.test(l.photos[0]))
-        if (pic) used.add(pic.photos[0])
-        return { id: g.id, label: g.label, count: inIt.length, photo: pic?.photos[0] }
-      }).filter((t) => t.photo && t.count > 0)
+    const out = []
+    for (const r of ROWS) {
+      let list = here.filter((l) => !used.has(l.id) && (r.group ? l.groups?.includes(r.group) : r.test(l)))
+      list = r.order ? [...list].sort(r.order) : dailyShuffle(list, `xp-${r.id}`)
+      list = list.slice(0, ROW_MAX)
+      if (list.length < ROW_MIN) continue
+      list.forEach((l) => used.add(l.id))
+      out.push({ ...r, list })
+    }
+    return out
   }, [listings, state])
 
   // the next dated getaway (in the chosen state when there is one)
@@ -224,12 +245,11 @@ export default function Explore() {
       )}
 
       <div className="xp-chips" role="group" aria-label="Categories">
-        {GROUPS.map((g, i) => [
+        {GROUPS.map((g) => (
           <button key={g.id} type="button" aria-pressed={group === g.id} className={group === g.id ? 'on' : ''} onClick={() => pickGroup(g.id)}>
             {g.icon}{g.label}
-          </button>,
-          i === 1 && <Link key="market" to="/market" className="xp-chip-link"><StoreMicrosoftRegular />Marketplace</Link>,
-        ])}
+          </button>
+        ))}
       </div>
 
       {locError && <p className="xp-note">{locError}</p>}
@@ -251,21 +271,27 @@ export default function Explore() {
               <span className="xp-getaway-text">
                 <small>Getaways · {untilLabel(nextGetaway.next)}</small>
                 <b>{nextGetaway.title}</b>
-                <span>{nextGetaway.where}. See every festival and season to plan a trip around.</span>
+                <span>{nextGetaway.where}</span>
               </span>
             </Link>
           )}
-          {/* like Fiverr's category pages: a photo tile for each kind of place, from a real listing in it */}
-          {group === 'all' && !search.trim() && !near && tiles.length > 0 && (
-            <section className="xp-cats" aria-label="Browse by category">
-              {tiles.map((t) => (
-                <button key={t.id} type="button" className="xp-cat" onClick={() => pickGroup(t.id)}>
-                  <img src={img(t.photo, 480)} alt="" loading="lazy" decoding="async" />
-                  <span><b>{t.label}</b><small>{t.count} {t.count === 1 ? 'place' : 'places'}</small></span>
-                </button>
-              ))}
+          {group === 'all' && !search.trim() && !near && view === 'list' && rows.map((r) => (
+            <section key={r.id} className="xp-row" aria-label={r.title}>
+              <div className="xp-row-head">
+                <h2>{r.title}</h2>
+                {r.group && <button type="button" onClick={() => pickGroup(r.group)}>See all</button>}
+              </div>
+              <div className="xp-row-track">
+                {r.list.map((l) => (
+                  <Link key={`${l.isBusiness ? 'b' : 'p'}-${l.id}`} to={l.path} className="xp-rcard">
+                    <span className="xp-rcard-img"><img src={img(coverOf(l), 360)} alt="" loading="lazy" decoding="async" /></span>
+                    <b>{l.name}</b>
+                    <small>{[l.area || stateInfo(l.state)?.label, factOf(l)].filter(Boolean).join(' · ')}</small>
+                  </Link>
+                ))}
+              </div>
             </section>
-          )}
+          ))}
           {group === 'deals' && <p className="xp-intro"><b>Deals</b> Offers from shops on Wanda. Open one and tap “Get this deal” for your code.</p>}
           {group === 'artisans' && <p className="xp-intro"><b>Artisans</b> Skilled tradespeople across Lagos. Message them on Wanda and compare. <Link to="/handymen">Browse by trade</Link></p>}
           {near ? (
@@ -281,7 +307,9 @@ export default function Explore() {
               </div>
             </div>
           ) : (
-            <div className="xp-meta">{filtered.length} {filtered.length === 1 ? 'place' : 'places'}</div>
+            group === 'all' && !search.trim() && rows.length > 0
+              ? <h2 className="xp-all">All places <small>{filtered.length}</small></h2>
+              : <div className="xp-meta">{filtered.length} {filtered.length === 1 ? 'place' : 'places'}</div>
           )}
 
           {view === 'map' && (

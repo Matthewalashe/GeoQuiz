@@ -130,7 +130,7 @@ export default function Marketplace() {
       ) : (
         <EmptyState icon={<StoreMicrosoftRegular />} title={error ? 'Couldn’t load the Marketplace' : q || group !== 'all' ? 'Nothing matches yet' : 'The first products are on their way'}
           action={<Link to="/list-your-business" className="ui-btn ui-btn--primary">Sell on Wanda</Link>}>
-          {error || 'Makers add their products from their shop page. Make things in Nigeria? Open a free shop and add yours.'}
+          {error ? 'Please try again in a moment.' : 'Makers add their products from their shop page. Make things in Nigeria? Open a free shop and add yours.'}
         </EmptyState>
       )}
       {items?.length === 0 && !error && !q && shops.length > 0 && (

@@ -160,6 +160,8 @@ import { supabase, getProfile, ensureProfile, syncLocalProgress, repairSession }
 import { getServerBalance, resetGuestWallet, claimGuestCoins } from './engine/coinEconomy.js'
 import { toast } from './lib/share.js'
 import { trackPage, setAnalyticsToken } from './lib/analytics.js'
+import { newPage, useOffline } from './lib/network.js'
+import { WifiOffRegular } from '@fluentui/react-icons'
 
 // Dark mode hook: monochrome theme (black/white, no gold)
 function useTheme() {
@@ -183,6 +185,17 @@ function useTheme() {
 export default function App() {
   const location = useLocation()
   useEffect(() => { trackPage(location.pathname) }, [location.pathname])
+  // no connection: one calm card in place of the page, not "nothing here" or "not found"
+  const offline = useOffline()
+  const [tries, setTries] = useState(0)
+  useEffect(() => { newPage() }, [location.pathname, tries])
+  const retry = () => setTries((n) => n + 1)
+  useEffect(() => {
+    if (!offline) return undefined
+    const back = () => setTries((n) => n + 1)
+    window.addEventListener('online', back)
+    return () => window.removeEventListener('online', back)
+  }, [offline])
   // a business developer's link (?bd=CODE): keep the code for the shop and event forms
   useEffect(() => { rememberDeveloperCode(location.search) }, [location.search])
   // while the phone keyboard is up the bottom bar steps aside (it used to ride up on the keyboard)
@@ -450,9 +463,18 @@ export default function App() {
       {walletTab && <Suspense fallback={null}><WalletSheet tab={walletTab} onClose={() => setWalletTab(null)} /></Suspense>}
       {session && profile && <ProfileCompletePrompt session={session} profile={profile} />}
       <main className={isGamePage ? 'app-main-full' : isStandalonePage ? '' : 'app-main'}>
+        {offline && !isGamePage && (
+          <div className="ui-empty app-offline" role="alert">
+            <div className="ui-empty-icon"><WifiOffRegular /></div>
+            <h2>You’re offline</h2>
+            <p>Check your connection and try again.</p>
+            <button type="button" className="ui-btn ui-btn--primary" onClick={retry}>Try again</button>
+          </div>
+        )}
+        <div style={{ display: offline && !isGamePage ? 'none' : 'contents' }}>
         <PageTransition>
           <Suspense fallback={<MascotLoader title="On the way…" />}>
-          <Routes>
+          <Routes key={tries}>
             <Route path="/" element={<><SEO {...SEO_PAGES.home} /><Landing session={session} profile={profile} /></>} />
             <Route path="/explore" element={<Explore />} />
             <Route path="/explore/:id/claim" element={<><SEO title="Claim this business" description="Run this place? Claim it on Wanda to manage it, reply to customers and take payments." /><ClaimPlace /></>} />
@@ -531,6 +553,7 @@ export default function App() {
           </Routes>
           </Suspense>
         </PageTransition>
+        </div>
       </main>
       {!isGamePage && !isStandalonePage && (
         <footer className="app-footer">

@@ -72,7 +72,7 @@
 .xp-badge svg { color: var(--wanda-gold); }
 .xp-badge--gold { top: 8px; bottom: auto; background: var(--wanda-gold); color: var(--on-gold); }
 .xp-card-body { min-width: 0; }
-.xp-card-body h3 { margin: 0; font-size: 0.98rem; font-weight: 800; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xp-card-body h3 { margin: 0; font-size: 0.98rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .xp-card-body p { margin: 2px 0 0; color: var(--text-secondary); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xp-card-foot { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; font-size: 0.82rem; font-weight: 600; }
 .xp-card-foot:empty { display: none; }
@@ -145,3 +145,23 @@
 .xp-getaway-text small { color: #F5C518; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
 .xp-getaway-text b { font-size: 1.1rem; font-weight: 800; }
 .xp-getaway-text span { color: rgba(255, 255, 255, 0.78); font-size: 0.86rem; line-height: 1.45; }
+
+/* the guide rows: a heading, then places side by side to swipe through */
+.xp-row { margin: 6px 0 26px; }
+.xp-row-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.xp-row-head h2 { margin: 0; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.015em; color: var(--text); }
+.xp-row-head button { border: 0; background: none; padding: 4px 0; color: var(--text-secondary); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+.xp-row-head button:hover { color: var(--text); }
+.xp-row-track { display: grid; grid-auto-flow: column; grid-auto-columns: 42%; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -16px; padding: 0 16px 4px; scroll-padding: 0 16px; }
+.xp-row-track::-webkit-scrollbar { display: none; }
+@media (min-width: 769px) { .xp-row-track { grid-auto-columns: 22%; margin: 0; padding: 0 0 4px; scroll-padding: 0; } }
+@media (min-width: 1100px) { .xp-row-track { grid-auto-columns: calc((100% - 5 * 12px) / 6); } .xp-rcard-img { aspect-ratio: 1; } }
+.xp-rcard { display: grid; gap: 3px; align-content: start; min-width: 0; scroll-snap-align: start; color: var(--text) !important; text-decoration: none !important; }
+.xp-rcard-img { display: block; aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; background: var(--surface-container); margin-bottom: 6px; }
+.xp-rcard-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s ease; }
+.xp-rcard:hover .xp-rcard-img img { transform: scale(1.04); }
+.xp-rcard b { font-size: 0.92rem; font-weight: 700; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.xp-rcard small { color: var(--text-secondary); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xp-all { display: flex; align-items: baseline; gap: 8px; margin: 8px 0 12px; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.015em; color: var(--text); }
+.xp-all small { color: var(--text-secondary); font-size: 0.85rem; font-weight: 500; }
+@media (prefers-reduced-motion: reduce) { .xp-rcard-img img { transition: none; } .xp-rcard:hover .xp-rcard-img img { transform: none; } }

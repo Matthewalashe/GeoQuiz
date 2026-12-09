@@ -1,12 +1,14 @@
 import { uuid } from './uuid.js'
 import { createClient } from '@supabase/supabase-js'
 import { preparePhoto, photoExt } from './imageOptimizer.js'
+import { watchedFetch } from './network.js'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || ''
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || ''
 
 export const supabase = supabaseUrl && supabaseAnonKey
   ? createClient(supabaseUrl, supabaseAnonKey, {
+      global: { fetch: watchedFetch }, // so a page can tell "offline" from "nothing here"
       auth: {
         autoRefreshToken: true,
         persistSession: true,
