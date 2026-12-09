@@ -8,6 +8,7 @@ import { supabase } from '../lib/supabase.js'
 import { getListings } from '../lib/cms.js'
 import { img } from '../lib/imageOptimizer.js'
 import './searchDiscover.css'
+import { isLearning } from '../lib/events.js'
 
 // what people look for most; tapping one runs the search
 const TRENDING = ['Detty December', 'Beach', 'Brunch', 'Suya', 'Cinemas', 'Art galleries', 'Hotels in Lekki', 'Live music', 'Spa', 'Football']
@@ -31,10 +32,10 @@ export default function SearchDiscover({ onPick }) {
   useEffect(() => {
     let live = true
     const today = new Date().toISOString().slice(0, 10)
-    supabase?.from('events').select('slug, title, image_url, start_date, venue_name')
+    supabase?.from('events').select('slug, title, category, image_url, start_date, venue_name')
       .eq('visibility', 'public').eq('status', 'published').gte('start_date', today).not('image_url', 'is', null)
-      .order('start_date').limit(6)
-      .then(({ data }) => { if (live) setEvents(data || []) })
+      .order('start_date').limit(12)
+      .then(({ data }) => { if (live) setEvents((data || []).filter((e) => !isLearning(e)).slice(0, 6)) })
     getListings().then((res) => {
       if (!live) return
       const rows = Array.isArray(res) ? res : res?.data

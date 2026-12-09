@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom'
+import { goBack } from '../lib/nav.js'
 import JoinWanda from './JoinWanda.jsx'
 import { supabase } from '../lib/supabase.js'
 import { ArrowLeftRegular, ArrowDownloadRegular, ShareRegular, TicketDiagonalRegular, CalendarAddRegular, DirectionsRegular } from '@fluentui/react-icons'
@@ -256,7 +257,7 @@ export default function EventPass() {
   return (
     <div className="ps">
       <header className="ps-top">
-        <button className="ps-icon" aria-label="Back to the event" onClick={() => navigate(`/pass/${slug}`)}><ArrowLeftRegular /></button>
+        <button className="ps-icon" aria-label="Back to the event" onClick={() => goBack(navigate, `/pass/${slug}`)}><ArrowLeftRegular /></button>
         <h1>Your pass</h1>
       </header>
 

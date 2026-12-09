@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { getListings, getConfig, parseStringArray } from '../lib/cms.js'
 import { supabase } from '../lib/supabase.js'
-import { eventStatus } from '../lib/events.js'
+import { eventStatus, isLearning } from '../lib/events.js'
 import { getRecentPosts } from '../lib/sellerPosts.js'
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { isLive, isVerified } from '../lib/plans.js'
@@ -309,7 +309,7 @@ export default function Landing({ session, profile }) {
       .gte('start_date', new Date(Date.now() - 30 * DAY).toISOString())
       .order('start_date').limit(30)
       // only events that haven't finished (multi-day events that started earlier still count)
-      .then(({ data }) => setEvents((data || []).filter((e) => !eventStatus(e, Date.now()).ended).sort((a, b) => Number(!!b.premium) - Number(!!a.premium)).slice(0, 8)), () => setEvents([]))
+      .then(({ data }) => setEvents((data || []).filter((e) => !isLearning(e) && !eventStatus(e, Date.now()).ended).sort((a, b) => Number(!!b.premium) - Number(!!a.premium)).slice(0, 8)), () => setEvents([]))
 
   }, [])
 

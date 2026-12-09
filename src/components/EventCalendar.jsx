@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { goBack } from '../lib/nav.js'
 import {
   ArrowLeftRegular, ChevronLeftRegular, ChevronRightRegular, AddRegular, CalendarAddRegular, DismissRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
-import { eventWindow, downloadIcs } from '../lib/events.js'
+import { eventWindow, downloadIcs, isLearning } from '../lib/events.js'
 import { seedsOn, upcomingSeeds } from '../lib/calendarSeeds.js'
 import { toast } from '../lib/share.js'
 import { img } from '../lib/imageOptimizer.js'
@@ -99,7 +100,7 @@ export default function EventCalendar() {
         .gte('start_date', since).lte('start_date', to).order('start_date').limit(400)
       if (!me) {
         const { data } = await pub
-        if (live) setPublicEvents(data || [])
+        if (live) setPublicEvents((data || []).filter((e) => !isLearning(e)))
         return
       }
       const ownQuery = (c) => supabase.from('events').select(c).eq('organizer_id', me).gte('start_date', since).lte('start_date', to).limit(400)
@@ -119,7 +120,7 @@ export default function EventCalendar() {
         .eq('status', 'confirmed').or(`owner_id.eq.${me},user_id.eq.${me}`).gte('starts_at', since).lte('starts_at', to).limit(300)
         .then((x) => x, () => ({ data: [] }))
       if (!live) return
-      setPublicEvents(p || [])
+      setPublicEvents((p || []).filter((e) => !isLearning(e)))
       setMine({
         organised: (own || []).filter((e) => e.kind !== 'appointment' && e.status !== 'cancelled'),
         appointments: (own || []).filter((e) => e.kind === 'appointment'),
@@ -232,7 +233,7 @@ export default function EventCalendar() {
   return (
     <section className="cal">
       <header className="cal-top">
-        <button className="cal-icon" aria-label="Back to events" onClick={() => navigate('/pass')}><ArrowLeftRegular /></button>
+        <button className="cal-icon" aria-label="Back to events" onClick={() => goBack(navigate, '/pass')}><ArrowLeftRegular /></button>
         <h1>Calendar</h1>
         <button className="cal-today" onClick={goToday}>Today</button>
       </header>

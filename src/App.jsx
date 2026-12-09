@@ -105,6 +105,8 @@ const Guide = lazy(() => import('./components/Guide.jsx'))
 const GuideIndex = lazy(() => import('./components/Guide.jsx').then((m) => ({ default: m.GuideIndex })))
 const Movies = lazy(() => import('./components/Movies.jsx'))
 const MovieDetail = lazy(() => import('./components/MovieDetail.jsx'))
+const Learning = lazy(() => import('./components/Learning.jsx'))
+const LearningDetail = lazy(() => import('./components/Learning.jsx').then((m) => ({ default: m.LearningDetail })))
 const MoviePerson = lazy(() => import('./components/MoviePerson.jsx'))
 const Sports = lazy(() => import('./components/Sports.jsx'))
 const SportMatch = lazy(() => import('./components/SportPages.jsx').then((m) => ({ default: m.SportMatch })))
@@ -161,6 +163,7 @@ import { getServerBalance, resetGuestWallet, claimGuestCoins } from './engine/co
 import { toast } from './lib/share.js'
 import { trackPage, setAnalyticsToken } from './lib/analytics.js'
 import { newPage, useOffline } from './lib/network.js'
+import { notePage } from './lib/nav.js'
 import { WifiOffRegular } from '@fluentui/react-icons'
 
 // Dark mode hook: monochrome theme (black/white, no gold)
@@ -189,6 +192,7 @@ export default function App() {
   const offline = useOffline()
   const [tries, setTries] = useState(0)
   useEffect(() => { newPage() }, [location.pathname, tries])
+  useEffect(() => { notePage(location.pathname + location.search) }, [location.pathname, location.search, location.key])
   const retry = () => setTries((n) => n + 1)
   useEffect(() => {
     if (!offline) return undefined
@@ -500,6 +504,8 @@ export default function App() {
             <Route path="/guide" element={<GuideIndex />} />
             <Route path="/guide/:slug" element={<Guide />} />
             <Route path="/movies" element={<Movies />} />
+            <Route path="/learn" element={<Learning />} />
+            <Route path="/learn/:slug" element={<LearningDetail />} />
             <Route path="/sports" element={<Sports />} />
             <Route path="/sports/match/:id" element={<SportMatch />} />
             <Route path="/sports/team/:slug" element={<SportTeam />} />

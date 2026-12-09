@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useParams, Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { goBack } from '../lib/nav.js'
 import { supabase } from '../lib/supabase.js'
 import { shareLink, toast } from '../lib/share.js'
@@ -208,6 +208,8 @@ export default function EventDetail() {
   if (!event) {
     return <EmptyState mark title="We couldn’t find this event" action={<Link to="/pass" className="ui-btn ui-btn--primary">See events</Link>}>It may have been removed or the link is wrong.</EmptyState>
   }
+  // scholarships, fellowships and training aren't events: they have their own page
+  if (isLearning(event)) return <Navigate to={`/learn/${event.slug}`} replace />
 
   const fields = Array.isArray(event.registration_fields) ? event.registration_fields : []
   const going = Number(stats?.going || 0)
@@ -234,8 +236,7 @@ export default function EventDetail() {
   // events Wanda lists: register or buy on the organiser's own page, opened inside Wanda (RegisterSheet)
   const officialUrl = event.curated ? (event.links?.register || event.links?.tickets || null) : null
   const officialTickets = !!officialUrl && !event.links?.register && !event.is_free
-  const learning = isLearning(event) // a bootcamp, programme or scholarship, listed on its closing date
-  const officialLabel = learning ? 'Apply now' : officialTickets ? 'Get tickets' : 'Register'
+  const officialLabel = officialTickets ? 'Get tickets' : 'Register'
   // a listed event sold night by night (a checkout per ticket type): the main button takes you to the nights, not to one of them
   const pickNight = event.curated && new Set(ticketTypes(event).map((t) => t.url).filter(Boolean)).size > 1
   // url: a ticket type's own checkout, else the event's. Checkouts that can't show inside Wanda open straight away, no extra step.
@@ -301,10 +302,10 @@ export default function EventDetail() {
   // the main button at the bottom
   let cta
   if (isOrganizer) cta = <Link className="ui-btn ui-btn--primary ed-cta" to={`/pass/${slug}/manage`}>Manage event</Link>
-  else if (status.ended) cta = <button className="ui-btn ed-cta" disabled>{learning ? 'Applications have closed' : 'This event has ended'}</button>
+  else if (status.ended) cta = <button className="ui-btn ed-cta" disabled>This event has ended</button>
   else if (officialUrl) cta = (
     <button className="ui-btn ui-btn--gold ed-cta" onClick={() => openOfficial()}>
-      <TicketDiagonalRegular /> {learning ? officialLabel : isGoing ? `You’re going · ${officialTickets ? 'Tickets' : 'Registration'}` : pickNight ? 'Choose your night' : event.is_free && !officialTickets ? 'Register free' : officialLabel}
+      <TicketDiagonalRegular /> {isGoing ? `You’re going · ${officialTickets ? 'Tickets' : 'Registration'}` : pickNight ? 'Choose your night' : event.is_free && !officialTickets ? 'Register free' : officialLabel}
     </button>
   )
   else if (isGoing && event.curated) cta = <button className="ui-btn ed-cta" onClick={() => setChanging(true)}>You’re going</button>
@@ -377,24 +378,14 @@ export default function EventDetail() {
             <div className="ed-tile ed-tile--date">
               <span className="ed-cal" aria-hidden="true"><small>{start.toLocaleDateString('en-NG', { month: 'short' })}</small><b>{start.getDate()}</b><i>{start.toLocaleDateString('en-NG', { weekday: 'short' })}</i></span>
               <div>
-                <small className="ed-tile-k">{learning ? 'Apply by' : 'When'}</small>
+                <small className="ed-tile-k">When</small>
                 <b>{longDate(start)}{end && !sameDay && <> to {longDate(end)}</>}</b>
-                {event.start_time && <small>{learning ? `Closes at ${time(start)}` : <>{time(start)}{event.end_time && end ? ` to ${time(end)}` : ''}</>}</small>}
+                {event.start_time && <small>{time(start)}{event.end_time && end ? ` to ${time(end)}` : ''}</small>}
                 {!status.ended && <button type="button" className="ed-link" onClick={() => downloadIcs(event)}><CalendarAddRegular /> Add to calendar</button>}
               </div>
             </div>
           )}
-          {physical && learning && (
-            <div className="ed-tile ed-tile--venue">
-              <span className="ed-tile-ico"><LocationRegular /></span>
-              <div>
-                <small className="ed-tile-k">Where</small>
-                <b>{event.venue_name || event.venue_address}</b>
-                {event.venue_name && event.venue_address && <small>{event.venue_address}</small>}
-              </div>
-            </div>
-          )}
-          {physical && !learning && (
+          {physical && (
             <a className="ed-tile ed-tile--venue" href={mapUrl} target="_blank" rel="noopener noreferrer">
               <span className="ed-tile-ico"><LocationRegular /></span>
               <div>
@@ -418,8 +409,8 @@ export default function EventDetail() {
           <div className="ed-tile ed-tile--price">
             <span className="ed-tile-ico"><MoneyRegular /></span>
             <div>
-              <small className="ed-tile-k">{learning ? 'Cost' : 'Tickets'}</small>
-              <b>{learning && event.is_free ? 'Free to apply' : money(event)}{!event.is_free && !ticketTypes(event).length && currentPrice(event) > 0 && <small className="ed-inline"> per person</small>}</b>
+              <small className="ed-tile-k">Tickets</small>
+              <b>{money(event)}{!event.is_free && !ticketTypes(event).length && currentPrice(event) > 0 && <small className="ed-inline"> per person</small>}</b>
               {priceNote(event) && <small className="ed-muted">Then {priceNote(event)}</small>}
               {inApp && <small>Pay on Wanda. Your pass arrives instantly.</small>}
               {left !== null && <small>{left > 0 ? `${left} of ${event.max_capacity} ${left === 1 ? 'place' : 'places'} left` : 'No places left'}</small>}
@@ -439,9 +430,9 @@ export default function EventDetail() {
           const facts = [
             event.category && [<TicketDiagonalRegular key="i" />, event.category],
             nDays > 1 && [<CalendarRegular key="i" />, `${nDays} days`],
-            event.start_time && [<CalendarAddRegular key="i" />, `${learning ? 'Closes' : 'Starts'} ${time(start)}`],
+            event.start_time && [<CalendarAddRegular key="i" />, `Starts ${time(start)}`],
             inApp && [<CheckmarkCircleFilled key="i" />, 'Instant pass on Wanda'],
-            event.is_free && !learning && [<MoneyRegular key="i" />, 'Free entry'],
+            event.is_free && [<MoneyRegular key="i" />, 'Free entry'],
             online && [<VideoRegular key="i" />, 'Watch online'],
           ].filter(Boolean)
           return facts.length > 1 && (
@@ -587,7 +578,7 @@ export default function EventDetail() {
         ) : isGoing && !status.ended ? (
           <span className="ed-bar-state"><CheckmarkCircleFilled /><span>You’re going</span></span>
         ) : (
-          <span className="ed-bar-price"><b>{learning && event.is_free ? 'Free to apply' : money(event)}</b>{going > 0 ? <small>{going} going</small> : left !== null && left > 0 ? <small>{left} places</small> : null}</span>
+          <span className="ed-bar-price"><b>{money(event)}</b>{going > 0 ? <small>{going} going</small> : left !== null && left > 0 ? <small>{left} places</small> : null}</span>
         )}
         {cta}
       </aside>

@@ -222,9 +222,3 @@
 .evc-going { display: inline-flex; align-items: center; gap: 8px; color: #fff; font-size: 0.8rem; }
 .evc-going b { font-weight: 700; }
 
-/* an organiser's wide banner (a programme or scholarship): shown whole on top, the details below, nothing cut or covered */
-.evc.evc--flyer { display: flex; flex-direction: column; aspect-ratio: auto; height: 100%; }
-.evc--flyer .evc-img { position: static; z-index: auto; height: auto; aspect-ratio: 1200 / 630; object-fit: cover; }
-.evc--flyer:hover .evc-img { transform: none; }
-.evc--flyer::after, .evc--flyer .evc-date { display: none; }
-.evc.evc--flyer .evc-body { position: static; flex: 1; justify-content: flex-end; padding-top: 16px; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none; }

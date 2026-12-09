@@ -15,16 +15,17 @@ import { trackFeature } from '../lib/analytics.js'
 import { timeAgo } from '../lib/sellerPosts.js'
 import './movies.css'
 import './place-extras.css'
+import { isLearning } from '../lib/events.js'
 
 /** Upcoming Wanda events at this place: same venue name, or a pin within about 300 m. */
 async function eventsAt(place) {
   if (!supabase) return []
   const today = new Date().toISOString().slice(0, 10)
-  const { data } = await supabase.from('events').select('id, slug, title, start_date, end_date, start_time, image_url, venue_name, lat, lng, status, visibility')
+  const { data } = await supabase.from('events').select('id, slug, title, category, start_date, end_date, start_time, image_url, venue_name, lat, lng, status, visibility')
     .eq('status', 'published').gte('start_date', today).order('start_date').limit(300)
   const name = String(place.name || '').toLowerCase().replace(/\s*\(.*?\)\s*/g, ' ').trim()
   const lat = Number(place.lat), lng = Number(place.lng)
-  return (data || []).filter((e) => e.visibility !== 'private').filter((e) => {
+  return (data || []).filter((e) => e.visibility !== 'private' && !isLearning(e)).filter((e) => {
     const v = String(e.venue_name || '').toLowerCase()
     if (name.length > 4 && v.includes(name)) return true
     return Number.isFinite(lat) && lat && e.lat && e.lng && haversineKm(lat, lng, Number(e.lat), Number(e.lng)) < 0.3

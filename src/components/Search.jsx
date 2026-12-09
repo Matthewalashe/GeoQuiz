@@ -11,6 +11,7 @@ import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { goBack } from '../lib/nav.js'
 import { supabase } from '../lib/supabase.js';
 import { getListings } from '../lib/cms.js';
+import { isLearning } from '../lib/events.js'
 import { 
   SearchRegular, 
   ArrowLeftRegular, 
@@ -318,7 +319,7 @@ export default function Search() {
                 <h3 className="srch-section-title"><CalendarRegular fontSize={18} /> Events</h3>
                 <div className="srch-list">
                   {results.events.map(e => (
-                    <Link to={`/pass/${e.slug}`} key={e.id} className="srch-card srch-card-row">
+                    <Link to={isLearning(e) ? `/learn/${e.slug}` : `/pass/${e.slug}`} key={e.id} className="srch-card srch-card-row">
                       <div className="srch-event-img" style={{ backgroundImage: e.image_url ? `url(${e.image_url})` : undefined }}>
                         {!e.image_url && <CalendarRegular fontSize={22} />}
                       </div>

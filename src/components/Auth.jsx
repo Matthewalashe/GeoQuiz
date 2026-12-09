@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { leaveTo } from '../lib/nav.js'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { supabase, signIn, resetPassword, updatePassword, ensureProfile } from '../lib/supabase.js'
 import { playButtonTap, playStepComplete, vibrateTap } from '../engine/audio.js'
@@ -62,7 +63,7 @@ export default function Auth() {
       console.warn('[Auth] ensureProfile failed:', err)
     }
     const redirectTo = safeRedirect(searchParams.get('redirect'))
-    navigate(redirectTo || '/dashboard', { replace: true })
+    leaveTo(navigate, redirectTo || '/dashboard')
   }, [navigate, searchParams])
 
   // Check if already logged in on mount
@@ -229,7 +230,7 @@ export default function Auth() {
           setLoading(false)
         } else {
           setLoading(false)
-          navigate(safeRedirect(searchParams.get('redirect')) || '/dashboard', { replace: true })
+          leaveTo(navigate, safeRedirect(searchParams.get('redirect')) || '/dashboard')
         }
       } else {
         setLoading(false)
@@ -314,7 +315,7 @@ export default function Auth() {
               playStepComplete(); vibrateTap()
               const wasOnboarded = localStorage.getItem('wanda_onboarded')
               if (!wasOnboarded) { setAuthSession({ user: result.user }); setShowOnboarding(true); setLoading(false) }
-              else navigate('/dashboard', { replace: true })
+              else leaveTo(navigate, '/dashboard')
               return
             }
           } catch {
@@ -322,7 +323,7 @@ export default function Auth() {
             try {
               await new Promise(r => setTimeout(r, 2000))
               const result = await signIn({ email, password })
-              if (result?.user) { await ensureProfile(result.user); playStepComplete(); vibrateTap(); navigate('/dashboard', { replace: true }); return }
+              if (result?.user) { await ensureProfile(result.user); playStepComplete(); vibrateTap(); leaveTo(navigate, '/dashboard'); return }
             } catch { /* fall through to error */ }
           }
           throw new Error('Account setup is taking longer than usual. Please try signing in with your credentials, or try again in a moment.')
@@ -332,7 +333,7 @@ export default function Auth() {
             const result = await signIn({ email, password })
             if (result?.user) await ensureProfile(result.user)
             playStepComplete(); vibrateTap()
-            navigate('/dashboard', { replace: true })
+            leaveTo(navigate, '/dashboard')
             return
           } catch { throw new Error('This email is already registered. Use "Sign In" or reset your password.') }
         }
@@ -360,7 +361,7 @@ export default function Auth() {
         await ensureProfile(data.session.user)
         const wasOnboarded = localStorage.getItem('wanda_onboarded')
         if (!wasOnboarded) { setAuthSession(data.session); setShowOnboarding(true); setLoading(false) }
-        else navigate('/dashboard', { replace: true })
+        else leaveTo(navigate, '/dashboard')
         return
       }
 
@@ -371,14 +372,14 @@ export default function Auth() {
           if (result?.user) await ensureProfile(result.user)
           const wasOnboarded = localStorage.getItem('wanda_onboarded')
           if (!wasOnboarded) { setAuthSession({ user: result.user }); setShowOnboarding(true); setLoading(false) }
-          else navigate(safeRedirect(searchParams.get('redirect')) || '/dashboard', { replace: true })
+          else leaveTo(navigate, safeRedirect(searchParams.get('redirect')) || '/dashboard')
           return
         } catch {
           await new Promise(r => setTimeout(r, 1200))
           try {
             const result = await signIn({ email, password })
             if (result?.user) await ensureProfile(result.user)
-            navigate('/dashboard', { replace: true })
+            leaveTo(navigate, '/dashboard')
             return
           } catch {
             setSuccess('Account created! Please sign in with your credentials.')
@@ -401,7 +402,7 @@ export default function Auth() {
       const result = await signIn({ email: formData.email, password: formData.password })
       if (result?.user) await ensureProfile(result.user)
       playStepComplete(); vibrateTap()
-      navigate(safeRedirect(searchParams.get('redirect')) || '/dashboard', { replace: true })
+      leaveTo(navigate, safeRedirect(searchParams.get('redirect')) || '/dashboard')
     } catch (err) {
       const msg = err.message?.toLowerCase() || ''
       if (msg.includes('email not confirmed')) {
@@ -411,7 +412,7 @@ export default function Auth() {
           const result = await signIn({ email: formData.email, password: formData.password })
           if (result?.user) await ensureProfile(result.user)
           playStepComplete(); vibrateTap()
-          navigate(safeRedirect(searchParams.get('redirect')) || '/dashboard', { replace: true })
+          leaveTo(navigate, safeRedirect(searchParams.get('redirect')) || '/dashboard')
           return
         } catch { setError('Your email needs confirmation. Please try again.') }
       } else if (msg.includes('invalid login') || msg.includes('invalid credentials')) {
@@ -459,7 +460,7 @@ export default function Auth() {
     setShowOnboarding(false)
     localStorage.setItem('wanda_onboarded', '1')
     const redirectTo = safeRedirect(searchParams.get('redirect'))
-    navigate(redirectTo || '/dashboard', { replace: true })
+    leaveTo(navigate, redirectTo || '/dashboard')
   }
 
   if (showOnboarding) {

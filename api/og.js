@@ -28,6 +28,7 @@ const STATIC_ROUTES = {
   '/sports': { key: 'pass', title: 'Nigerian football: NPFL fixtures, results and table | Wanda', description: 'NPFL fixtures with kick-off times in Lagos, results and the table. Ikorodu City, Inter Lagos and Sporting Lagos at Onikan Stadium.' },
   '/movies': { key: 'pass', title: 'Nollywood movies | Wanda', description: 'Nigerian films in cinemas and on streaming: who’s in them, when they’re out, where to watch in Lagos and what people think.' },
   '/experiences': { key: 'pass', title: 'Experiences in Lagos | Wanda', description: 'Beach days, tours, art, live music and adventures in Lagos: what each costs, when it is open and how to go.' },
+  '/learn': { key: 'pass', title: 'Scholarships, fellowships and training | Wanda', description: 'Open scholarships, fellowships, bootcamps and graduate training for Nigerians, with closing dates and the official application form.' },
   '/pass': { key: 'pass', title: 'Events in Nigeria | Wanda', description: 'Concerts, festivals, food fairs and meetups across Nigeria. Create events and sell tickets.' },
   '/list-your-business': { key: 'listBusiness', title: 'Open a shop on Wanda', description: 'Get found by people exploring Lagos, chat with customers and get paid on Wanda.' },
   '/handymen': { key: 'handymen', title: 'Artisans in Lagos | Wanda', description: 'Plumbers, electricians, tailors and more. Message them on Wanda.' },
@@ -171,6 +172,15 @@ async function dynamicRoute(path, query) {
       const when = e.start_date ? new Date(e.start_date).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Lagos' }) : ''
       const lead = m[2] === 'team' ? 'You’re invited to help run this event. ' : m[2] === 'ticket' ? 'Your pass. ' : ''
       return { title: `${m[2] === 'team' ? 'Join the team: ' : ''}${e.title} | Wanda`, description: clip(lead + [when, e.venue_name].filter(Boolean).join(' · ') + (e.description ? `. ${e.description}` : '')), image: e.image_url, large: true }
+    }
+  }
+  // scholarships, fellowships and training
+  m = path.match(/^\/learn\/([a-zA-Z0-9_-]+)$/)
+  if (m) {
+    const e = await one(`events?slug=eq.${encodeURIComponent(m[1])}&select=title,description,image_url,organizer_name,start_date`)
+    if (e) {
+      const by = e.start_date ? new Date(e.start_date).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', timeZone: 'Africa/Lagos' }) : ''
+      return { title: `${e.title} | Wanda`, description: clip([e.organizer_name, by && `Apply by ${by}`].filter(Boolean).join(' · ') + (e.description ? `. ${e.description}` : '')), image: e.image_url, large: true }
     }
   }
   // bookable appointments

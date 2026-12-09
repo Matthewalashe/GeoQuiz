@@ -387,7 +387,7 @@ export default function CreateEvent() {
   useEffect(() => {
     supabase?.auth.getSession().then(({ data }) => {
       setSession(data?.session)
-      if (!data?.session) navigate(`/auth?redirect=${encodeURIComponent(`/pass/create${window.location.search}`)}`)
+      if (!data?.session) navigate(`/auth?redirect=${encodeURIComponent(`/pass/create${window.location.search}`)}`, { replace: true })
     })
     supabase?.from('event_categories').select('name').order('name').then(({ data }) => setCategories((data || []).map((c) => c.name)))
     ticketSales().then(setSales)

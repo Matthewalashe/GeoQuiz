@@ -6,7 +6,7 @@
 // get /api/og?read=1 (_read.js): the whole page as plain HTML, with its facts, structured data and links.
 // Everyone else passes straight through to the app.
 export const config = {
-  matcher: ['/', '/explore/:path*', '/business/:path*', '/brand/:path*', '/profile/:path*', '/pass/:path*', '/experiences/:path*', '/guide/:path*', '/movies/:path*', '/sports/:path*', '/e/:path*', '/i/:path*', '/invite',
+  matcher: ['/', '/explore/:path*', '/business/:path*', '/brand/:path*', '/profile/:path*', '/pass/:path*', '/experiences/:path*', '/guide/:path*', '/movies/:path*', '/learn/:path*', '/sports/:path*', '/e/:path*', '/i/:path*', '/invite',
     '/updates/:path*', '/book/:path*', '/auth', '/play', '/world', '/handymen', '/about', '/privacy', '/list-your-business', '/leaderboard', '/flyer', '/journey',
     '/guide/:path*', '/getaways'],
 }

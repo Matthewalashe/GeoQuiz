@@ -1,5 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
+import { goBack } from '../lib/nav.js'
 import { ArrowLeftRegular, SendFilled, EmojiRegular, CheckmarkStarburstFilled, StoreMicrosoftRegular, PaymentRegular, ArrowClockwiseRegular, StickerRegular, AttachRegular, MicRegular, CameraRegular, ImageRegular, DocumentRegular, FormRegular, DeleteRegular } from '@fluentui/react-icons'
 import { ChatPhoto, ChatVideo, VoiceNote, ChatDocument, ChatForm, ChatFormReply, PhotoViewer, FormBuilder, FormFill } from './ChatAttachments.jsx'
 import { kindOf, prepareChatFile, uploadChatFile, voiceFormat, durationText, DOC_ACCEPT } from '../lib/chatMedia.js'
@@ -261,7 +262,7 @@ export default function ChatView({ conversationId, session, embedded = false }) 
       {building && <FormBuilder onClose={() => setBuilding(false)} onSend={(form) => { setBuilding(false); sendMedia(form) }} />}
       {filling && <FormFill form={filling} onClose={() => setFilling(null)} onSend={(reply) => { setFilling(null); sendMedia(reply) }} />}
       <header className="cv-head">
-        {!embedded && <button className="cv-icon" onClick={() => navigate('/messages')} aria-label="Back to messages"><ArrowLeftRegular /></button>}
+        {!embedded && <button className="cv-icon" onClick={() => goBack(navigate, '/messages')} aria-label="Back to messages"><ArrowLeftRegular /></button>}
         <Link to={other ? `/profile/${other.id}` : '#'} className="cv-who">
           <span className="cv-avatar">
             {isImageUrl(other?.avatar_url) ? <img src={img(other.avatar_url, 96)} alt="" /> : (name || '?').charAt(0).toUpperCase()}

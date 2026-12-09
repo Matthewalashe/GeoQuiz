@@ -7,7 +7,7 @@ import { listMovies } from '../lib/movies.js'
 import { MovieCard } from './Movies.jsx'
 import { MatchCard } from './Sports.jsx'
 import { listTeams, listFixtures, upcomingOf } from '../lib/sports.js'
-import { eventStatus, eventWindow } from '../lib/events.js'
+import { eventStatus, eventWindow, isLearning } from '../lib/events.js'
 import { img } from '../lib/imageOptimizer.js'
 import { GUIDES, guideBySlug } from '../data/guides.js'
 import { loadPlaces } from '../lib/places.js'
@@ -103,7 +103,7 @@ export default function Guide() {
         .or(`end_date.gte.${from},and(end_date.is.null,start_date.gte.${from})`)
         .order('start_date').limit(120)
         // only things that start in (or just before) the guide's dates: a months-long listing isn't news
-        .then(({ data }) => { if (live) setEvents((data || []).filter((e) => !eventStatus(e, Date.now()).ended && new Date(e.start_date) >= new Date(range.from.getTime() - 31 * 864e5))) }, () => { if (live) setEvents([]) })
+        .then(({ data }) => { if (live) setEvents((data || []).filter((e) => !isLearning(e) && !eventStatus(e, Date.now()).ended && new Date(e.start_date) >= new Date(range.from.getTime() - 31 * 864e5))) }, () => { if (live) setEvents([]) })
     }
     return () => { live = false }
   }, [guide, needsEvents, needsMovies, needsMatches, needsPlaces, range])
