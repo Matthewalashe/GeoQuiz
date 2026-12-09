@@ -34,6 +34,22 @@ export function eventWindow(e) {
  * run over several days (a course or exhibition isn't "happening now" for a whole year).
  */
 export function eventStatus(e, now) {
+  const s = rawStatus(e, now)
+  if (!isLearning(e)) return s
+  // a bootcamp, scholarship or programme is listed on its closing date: say when applications close
+  const { start } = eventWindow(e)
+  if (s.ended) return { ...s, label: 'Closed' }
+  if (s.live || s.ongoing || s.label === 'Today') return { label: 'Closes today', live: false, ended: false, ongoing: false }
+  if (s.label === 'Tomorrow') return { ...s, label: 'Closes tomorrow' }
+  if (s.label.startsWith('In ')) return { ...s, label: `Closes in ${s.label.slice(3)}` }
+  return { ...s, label: start ? `Apply by ${start.toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}` : '' }
+}
+
+/** Bootcamps, graduate trainings, fellowships and scholarships: things you apply for by a date. */
+export const LEARNING = /bootcamp|graduate|trainee|scholarship|internship|fellowship|masterclass|course|academy|bursary/
+export const isLearning = (e) => LEARNING.test(String(e?.category || '').toLowerCase())
+
+function rawStatus(e, now) {
   const { start, end } = eventWindow(e)
   if (!start) return { label: '', live: false, ended: false, ongoing: false }
   if (end && now > end) return { label: 'Ended', live: false, ended: true, ongoing: false }

@@ -16,7 +16,7 @@ import {
 } from '@fluentui/react-icons'
 import { PageHeader, EmptyState, Segmented } from './ui/index.jsx'
 import Bubbles from './ui/Bubbles.jsx'
-import { eventWindow, eventStatus, paysInApp, currentPrice } from '../lib/events.js'
+import { eventWindow, eventStatus, paysInApp, currentPrice, LEARNING, isLearning } from '../lib/events.js'
 import { seedsOn, upcomingSeeds } from '../lib/calendarSeeds.js'
 import './events.css'
 
@@ -32,7 +32,7 @@ const TYPES = [
   ['parties', 'Parties', /party|parties|nightlife|club|rave|beach day|pool|hangout|birthday/],
   ['food', 'Food & drink', /food|brunch|dinner|tasting|drink|cook|market/],
   // before Business: a graduate training is learning, not a conference
-  ['learning', 'Learning & scholarships', /bootcamp|graduate|trainee|scholarship|internship|masterclass|course|academy|bursary/],
+  ['learning', 'Learning & scholarships', LEARNING],
   ['business', 'Business & tech', /conference|meeting|networking|tech|business|workshop|summit|career|training|seminar|webinar|hackathon/],
   ['faith', 'Faith', /church|faith|worship|crusade|prayer|mosque|fellowship|retreat/],
   ['sports', 'Sports & fitness', /sport|fitness|run\b|marathon|football|yoga|gym|tournament/],
@@ -61,22 +61,24 @@ function EventCard({ ev, status, going }) {
   const where = online ? 'Online' : ev.venue_name ? ev.venue_name.split(',')[0] : 'Lagos'
   const price = priceLabel(ev)
   const time = ev.start_time ? start.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' }) : ''
-  const action = status?.ended ? 'See what happened' : paysInApp(ev) ? 'Get tickets' : ev.is_free ? 'RSVP free' : 'See details'
+  const learning = isLearning(ev)
+  const flyer = learning && /-official\.(jpe?g|png|webp)$/.test(ev.image_url || '') // a wide banner, shown whole
+  const action = learning ? (status?.ended ? 'Closed' : 'Apply') : status?.ended ? 'See what happened' : paysInApp(ev) ? 'Get tickets' : ev.is_free ? 'RSVP free' : 'See details'
   return (
-    <Link to={`/pass/${ev.slug}`} className={`evc ${status?.ended ? 'is-past' : ''} ${ev.image_url ? '' : 'evc--plain'} ${ownPoster(ev) ? 'evc--poster' : ''}`}>
+    <Link to={`/pass/${ev.slug}`} className={`evc ${status?.ended ? 'is-past' : ''} ${ev.image_url ? '' : 'evc--plain'} ${ownPoster(ev) ? 'evc--poster' : ''} ${flyer ? 'evc--flyer' : ''}`}>
       {ev.image_url ? (
         <img className="evc-img" src={img(ev.image_url, 720)} alt="" loading="lazy" decoding="async" />
       ) : (
         <span className="evc-blank" aria-hidden="true" />
       )}
-      <span className="evc-date" aria-hidden="true"><small>{WEEKDAYS[start.getDay()]}</small><b>{start.getDate()}</b><small>{MONTHS[start.getMonth()].slice(0, 3)}</small></span>
-      {status?.label && !status.ended && <span className={`evc-when ${status.live ? 'live' : ''}`}>{status.live && <i aria-hidden="true" />}{status.label}</span>}
-      {status?.ended && <span className="evc-when past">Past event</span>}
+      <span className="evc-date" aria-hidden="true"><small>{learning ? 'By' : WEEKDAYS[start.getDay()]}</small><b>{start.getDate()}</b><small>{MONTHS[start.getMonth()].slice(0, 3)}</small></span>
+      {status?.label && !status.ended && !(learning && !flyer && status.label.startsWith('Apply by')) && <span className={`evc-when ${status.live ? 'live' : ''}`}>{status.live && <i aria-hidden="true" />}{status.label}</span>}
+      {status?.ended && <span className="evc-when past">{learning ? 'Closed' : 'Past event'}</span>}
       <span className="evc-body">
         {going?.going > 0 && <span className="evc-going"><Bubbles faces={going.faces?.length ? going.faces : [{ name: ev.title }]} size={24} ring="#0f1419" /><b>{going.going} going</b></span>}
         <small className="evc-cat">{online ? <VideoRegular aria-hidden="true" /> : <LocationRegular aria-hidden="true" />}{where}</small>
         <h3>{ev.title}{ev.premium && <CheckmarkStarburstFilled className="evc-vmark" aria-label="Verified event" />}</h3>
-        <span className="evc-meta">{price !== 'Paid' && <b>{price}</b>}{price !== 'Paid' && (ev.category || time) && ' · '}{[ev.category, time].filter(Boolean).join(' · ')}</span>
+        <span className="evc-meta">{learning ? ev.category : <>{price !== 'Paid' && <b>{price}</b>}{price !== 'Paid' && (ev.category || time) && ' · '}{[ev.category, time].filter(Boolean).join(' · ')}</>}</span>
         <span className="evc-cta">{action}</span>
       </span>
     </Link>
@@ -217,7 +219,8 @@ export default function PassLanding() {
     }[quick]
     return {
       // Premium (verified) events first, then the usual order
-      upcoming: all.filter((x) => !x.status.ended).filter(keep).filter((x) => type === 'all' || eventType(x.ev) === type).sort((x, y) => Number(!!y.ev.premium) - Number(!!x.ev.premium) || Number(x.status.ongoing) - Number(y.status.ongoing)),
+      // a closing date isn't something on "this weekend" or a free night out: applications stay in their own kind
+      upcoming: all.filter((x) => !x.status.ended).filter((x) => quick === 'all' || !isLearning(x.ev)).filter(keep).filter((x) => type === 'all' || eventType(x.ev) === type).sort((x, y) => Number(!!y.ev.premium) - Number(!!x.ev.premium) || Number(x.status.ongoing) - Number(y.status.ongoing)),
       recent: all.filter((x) => x.status.ended).reverse().slice(0, 6),
     }
   }, [events, quick, type])
