@@ -71,7 +71,8 @@ export function unlockScroll() {
 // open dialogs, the menu, and the full-screen layers that aren't marked as dialogs
 const OPEN = [
   '[aria-modal="true"]', '.menu-drawer.open', '.ho-fab-scrim.open', '.fs-viewer-overlay', '.gal-lightbox',
-  '.cva-viewer', '.cva-sheet-back', '.pcp-overlay', '.tp--fake',
+  '.cva-viewer', '.cva-sheet-back', '.pcp-overlay', '.tp--fake', '.admin-modal-overlay', '.wm-modal', '.onboard-overlay',
+  '.gal-modal-overlay', '.admin-sidebar.open',
 ].join(', ')
 const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'
 

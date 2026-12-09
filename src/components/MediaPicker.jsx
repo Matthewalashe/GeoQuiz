@@ -89,9 +89,9 @@ export function MediaView({ media, max = 260 }) {
   const sticker = media.type === 'sticker'
   const ratio = media.w && media.h ? `${media.w} / ${media.h}` : sticker ? '1' : '4 / 3'
   return (
-    <span className={`mv ${sticker ? 'mv--sticker' : 'mv--gif'}`} style={{ aspectRatio: ratio, maxWidth: sticker ? Math.min(max, 150) : max }}>
+    <span className={`mdv ${sticker ? 'mdv--sticker' : 'mdv--gif'}`} style={{ aspectRatio: ratio, maxWidth: sticker ? Math.min(max, 150) : max }}>
       <img src={media.url} alt={media.label || (sticker ? 'Sticker' : 'GIF')} loading="lazy" decoding="async" />
-      {!sticker && <i className="mv-tag">GIF</i>}
+      {!sticker && <i className="mdv-tag">GIF</i>}
     </span>
   )
 }

@@ -116,11 +116,11 @@
 .bz-similar-card small { color: var(--text-secondary); }
 
 /* owner plans */
-.sp { display: grid; gap: 10px; }
-.sp-card { align-items: flex-start; flex-wrap: wrap; }
-.sp-card > div { flex: 1 1 180px; min-width: 0; display: grid; gap: 3px; }
-.sp-card small { color: var(--text-secondary); line-height: 1.4; }
-.sp-card .ui-btn { flex: none; min-height: 38px; padding: 0 14px; font-size: 0.88rem; }
+.bsp { display: grid; gap: 10px; }
+.bsp-card { align-items: flex-start; flex-wrap: wrap; }
+.bsp-card > div { flex: 1 1 180px; min-width: 0; display: grid; gap: 3px; }
+.bsp-card small { color: var(--text-secondary); line-height: 1.4; }
+.bsp-card .ui-btn { flex: none; min-height: 38px; padding: 0 14px; font-size: 0.88rem; }
 .sp-link { color: var(--text) !important; text-decoration: none !important; align-items: center; }
 .sp-toggle { display: inline-flex; white-space: nowrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 0.85rem; cursor: pointer; }
 .sp-toggle input { position: absolute; opacity: 0; pointer-events: none; }
@@ -136,7 +136,7 @@
 .sp-bb .ui-btn { justify-self: start; }
 
 /* shop stats */
-.st { display: grid; gap: 14px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-card); }
+.sst { display: grid; gap: 14px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-card); }
 .st-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .st-kpis div { display: grid; }
 .st-kpis b { font-size: 1.3rem; font-weight: 800; }
@@ -150,7 +150,7 @@
 @media (max-width: 480px) { .st-kpis { grid-template-columns: repeat(2, 1fr); } .st-cols { grid-template-columns: 1fr; } }
 .bz-verified { color: var(--wanda-gold-strong); font-size: 0.75em; margin-left: 6px; vertical-align: -0.05em; }
 .bz-chip { text-decoration: none !important; }
-@media (max-width: 480px) { .sp-card { flex-wrap: wrap; } .sp-card > .ui-btn { margin-left: 38px; } }
+@media (max-width: 480px) { .bsp-card { flex-wrap: wrap; } .bsp-card > .ui-btn { margin-left: 38px; } }
 
 /* Verified brand: wide cover, overlapping logo, priced catalogue */
 .bz-cover { height: 220px; background: #0f1419; }
@@ -187,7 +187,7 @@
   .bz-brandlogo { width: 112px; height: 112px; margin: -78px 0 0 28px; }
 }
 @media (max-width: 480px) {
-  .sp-card:not(.sp-link) > .ui-btn { flex: 1 0 100%; margin-left: 40px; max-width: calc(100% - 40px); }
+  .bsp-card:not(.sp-link) > .ui-btn { flex: 1 0 100%; margin-left: 40px; max-width: calc(100% - 40px); }
 }
 
 /* a shop's deal (DealBox.jsx) */

@@ -25,7 +25,7 @@ export default function ShopStats({ listingId }) {
 
   const max = Math.max(1, ...(stats.daily || []).map((d) => d.views))
   return (
-    <section className="st">
+    <section className="sst">
       <Segmented value={days} onChange={setDays} label="Period" options={[[7, '7 days'], [30, '30 days'], [90, '90 days']]} />
       <div className="st-kpis">
         <div><b>{stats.views}</b><small>Page views</small></div>

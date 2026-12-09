@@ -46,7 +46,7 @@ export default function SocialBoost({ kind, id, name, prices, onBoosted }) {
 
   return (
     <>
-      <div className="bz-card sp-card">
+      <div className="bz-card bsp-card">
         <MegaphoneRegular className={live ? 'bz-ok' : 'bz-bank'} />
         <div>
           <b>{live ? `Social media boost: ${STATUS[live.status].toLowerCase()}` : 'Social media boost'}</b>

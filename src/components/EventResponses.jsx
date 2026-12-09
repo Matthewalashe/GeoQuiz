@@ -20,21 +20,21 @@ const FORMATS = [
 function QuestionSummary({ s }) {
   const [all, setAll] = useState(false)
   return (
-    <section className="rs-q">
+    <section className="ers-q">
       <h3>{s.field.label}</h3>
-      <p className="rs-count">{s.answered} of {s.total} answered{s.kind === 'bars' && s.multi ? '. People could pick more than one.' : ''}</p>
+      <p className="ers-count">{s.answered} of {s.total} answered{s.kind === 'bars' && s.multi ? '. People could pick more than one.' : ''}</p>
       {s.kind === 'bars' && <BarList bars={s.bars} total={s.answered} />}
-      {s.kind === 'bars' && s.others.length > 0 && <p className="rs-others"><b>Other:</b> {s.others.slice(0, all ? undefined : 8).join(' · ')}{!all && s.others.length > 8 ? ' …' : ''}</p>}
+      {s.kind === 'bars' && s.others.length > 0 && <p className="ers-others"><b>Other:</b> {s.others.slice(0, all ? undefined : 8).join(' · ')}{!all && s.others.length > 8 ? ' …' : ''}</p>}
       {s.kind === 'columns' && (
         <>
-          {s.avg != null && <p className="rs-avg"><b>{s.avg.toFixed(1)}</b> average out of {s.max}</p>}
+          {s.avg != null && <p className="ers-avg"><b>{s.avg.toFixed(1)}</b> average out of {s.max}</p>}
           <Columns columns={s.columns} ends={s.ends} />
         </>
       )}
-      {s.kind === 'stats' && (s.avg == null ? <p className="rs-empty">No answers yet.</p> : <Kpis items={[['Average', s.avg.toFixed(1)], ['Lowest', s.min], ['Highest', s.max]]} />)}
+      {s.kind === 'stats' && (s.avg == null ? <p className="ers-empty">No answers yet.</p> : <Kpis items={[['Average', s.avg.toFixed(1)], ['Lowest', s.min], ['Highest', s.max]]} />)}
       {(s.kind === 'list' || s.kind === 'files') && (
-        s.answered === 0 ? <p className="rs-empty">No answers yet.</p> : (
-          <ul className="rs-answers">
+        s.answered === 0 ? <p className="ers-empty">No answers yet.</p> : (
+          <ul className="ers-answers">
             {(s.kind === 'files' ? s.files : s.answers).slice(0, all ? undefined : 10).map((a, i) => (
               <li key={i}>
                 <span>{s.kind === 'files' ? <AnswerValue value={a.value} /> : a.text}</span>
@@ -45,7 +45,7 @@ function QuestionSummary({ s }) {
         )
       )}
       {!all && ((s.kind === 'list' && s.answers.length > 10) || (s.kind === 'files' && s.files.length > 10) || (s.kind === 'bars' && s.others.length > 8)) && (
-        <button type="button" className="rs-more" onClick={() => setAll(true)}>Show all</button>
+        <button type="button" className="ers-more" onClick={() => setAll(true)}>Show all</button>
       )}
     </section>
   )
@@ -55,12 +55,12 @@ function QuestionSummary({ s }) {
 function Individual({ event, list }) {
   const [i, setI] = useState(0)
   const fields = answerable(event.registration_fields)
-  if (!list.length) return <p className="rs-empty">No responses yet. They’ll appear here as people register.</p>
+  if (!list.length) return <p className="ers-empty">No responses yet. They’ll appear here as people register.</p>
   const n = Math.min(i, list.length - 1)
   const r = list[n]
   return (
-    <section className="rs-one">
-      <div className="rs-one-nav">
+    <section className="ers-one">
+      <div className="ers-one-nav">
         <h3>{guestName(r)}</h3>
         <span>
           <button type="button" className="ed-icon" aria-label="Previous response" disabled={n === 0} onClick={() => setI(n - 1)}><ChevronLeftRegular /></button>
@@ -91,10 +91,10 @@ function ExportMenu({ premium, busy, run }) {
     return () => document.removeEventListener('pointerdown', away)
   }, [open])
   return (
-    <div className="rs-export" ref={box}>
+    <div className="ers-export" ref={box}>
       <button type="button" className="ui-btn" aria-expanded={open} onClick={() => setOpen((v) => !v)}><ArrowDownloadRegular /> {busy ? 'Preparing…' : 'Export'} <ChevronDownRegular /></button>
       {open && (
-        <div className="rs-export-menu" role="menu">
+        <div className="ers-export-menu" role="menu">
           {FORMATS.map((f) => (
             <button key={f[0]} type="button" role="menuitem" onClick={() => { setOpen(false); run(f) }}>
               {f[1]}{f[3] && !premium && <LockClosedRegular aria-label="Premium" />}
@@ -123,8 +123,8 @@ export default function EventResponses({ event, rsvps, onSeePremium }) {
   }
 
   return (
-    <div className="rs">
-      <div className="rs-head">
+    <div className="ers">
+      <div className="ers-head">
         <h2>{list.length} {list.length === 1 ? 'response' : 'responses'}</h2>
         <ExportMenu premium={premium} busy={busy} run={run} />
       </div>
@@ -135,13 +135,13 @@ export default function EventResponses({ event, rsvps, onSeePremium }) {
 
       {tab === 'one' ? <Individual event={event} list={list} /> : premium ? (
         <>
-          <section className="rs-q"><h3>Registrations per day</h3><DailyLine series={series} /></section>
-          {summary.length ? summary.map((s) => <QuestionSummary key={s.field.id} s={s} />) : <p className="rs-empty">This event has no form questions. Add some from Edit event.</p>}
+          <section className="ers-q"><h3>Registrations per day</h3><DailyLine series={series} /></section>
+          {summary.length ? summary.map((s) => <QuestionSummary key={s.field.id} s={s} />) : <p className="ers-empty">This event has no form questions. Add some from Edit event.</p>}
         </>
       ) : (
         <>
           {summary[0] && <QuestionSummary s={summary[0]} />}
-          <div className="rs-lock">
+          <div className="ers-lock">
             <h3>{summary.length > 1 ? `See all ${summary.length} questions as charts` : 'See your responses as charts'}</h3>
             <p>Premium adds a chart for every question, registrations per day, and Excel, PDF and Word exports.</p>
             <button type="button" className="ui-btn" onClick={onSeePremium}>See what Premium includes</button>

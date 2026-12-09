@@ -35,23 +35,23 @@ function Place({ l, onCheckIn, checked }) {
   const exact = Number.isFinite(l.lat) && Number.isFinite(l.lng)
   const canCheck = exact && l.dist != null && l.dist * 1000 <= CHECK_IN_M
   return (
-    <article className="dv-card">
-      <Link to={l.path} className="dv-img" aria-label={l.name}>
+    <article className="dsc-card">
+      <Link to={l.path} className="dsc-img" aria-label={l.name}>
         <PlaceTile category={l.category} label={l.subcategory || l.category} />
         {l.photos?.[0] && <img src={img(l.photos[0], 560)} alt="" loading="lazy" decoding="async" />}
-        {l.dist != null && <span className="dv-dist">{l.rough ? (l.dist < 1.5 ? 'Nearby' : `~${Math.round(l.dist)} km`) : fmt(l.dist)}</span>}
+        {l.dist != null && <span className="dsc-dist">{l.rough ? (l.dist < 1.5 ? 'Nearby' : `~${Math.round(l.dist)} km`) : fmt(l.dist)}</span>}
       </Link>
-      <div className="dv-body">
-        <Link to={l.path} className="dv-name">{l.name}</Link>
-        <p className="dv-meta">
+      <div className="dsc-body">
+        <Link to={l.path} className="dsc-name">{l.name}</Link>
+        <p className="dsc-meta">
           <span>{[l.subcategory || l.category, l.area].filter(Boolean).join(' · ')}</span>
-          {l.rating > 0 && <span className="dv-rating"><StarFilled /> {l.rating.toFixed(1)}</span>}
+          {l.rating > 0 && <span className="dsc-rating"><StarFilled /> {l.rating.toFixed(1)}</span>}
         </p>
-        <div className="dv-actions">
-          <a className="dv-btn" href={directions(l)} target="_blank" rel="noopener noreferrer" onClick={() => trackFeature('discovery.directions')}><NavigationRegular /> Directions</a>
+        <div className="dsc-actions">
+          <a className="dsc-btn" href={directions(l)} target="_blank" rel="noopener noreferrer" onClick={() => trackFeature('discovery.directions')}><NavigationRegular /> Directions</a>
           {checked
-            ? <span className="dv-btn dv-btn--done"><CheckmarkCircleFilled /> Checked in</span>
-            : <button type="button" className={`dv-btn ${canCheck ? 'dv-btn--go' : ''}`} onClick={() => onCheckIn(l, canCheck)}>
+            ? <span className="dsc-btn dsc-btn--done"><CheckmarkCircleFilled /> Checked in</span>
+            : <button type="button" className={`dsc-btn ${canCheck ? 'dsc-btn--go' : ''}`} onClick={() => onCheckIn(l, canCheck)}>
                 <LocationRegular /> {canCheck ? 'Check in · +50 XP' : 'Check in'}
               </button>}
         </div>
@@ -137,45 +137,45 @@ export default function Discovery() {
   const pinned = list.filter((l) => Number.isFinite(l.lat) && Number.isFinite(l.lng))
 
   return (
-    <section className="dv">
-      <header className="dv-top">
+    <section className="dsc">
+      <header className="dsc-top">
         <div>
           <h1>Discovery</h1>
           <p>Places around you. Visit one and check in for +50 XP.</p>
         </div>
-        <div className="dv-views" role="group" aria-label="View">
+        <div className="dsc-views" role="group" aria-label="View">
           <button type="button" aria-pressed={view === 'list'} className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}><GridRegular /> List</button>
           <button type="button" aria-pressed={view === 'map'} className={view === 'map' ? 'on' : ''} onClick={() => setView('map')}><MapRegular /> Map</button>
         </div>
       </header>
 
       {!me ? (
-        <div className="dv-locate">
-          <span className="dv-locate-ic" aria-hidden="true"><MyLocationRegular /></span>
-          <span className="dv-locate-text"><b>See what’s around you</b><small>{locMsg || 'Share your location to find places nearby and check in when you visit.'}</small></span>
+        <div className="dsc-locate">
+          <span className="dsc-locate-ic" aria-hidden="true"><MyLocationRegular /></span>
+          <span className="dsc-locate-text"><b>See what’s around you</b><small>{locMsg || 'Share your location to find places nearby and check in when you visit.'}</small></span>
           <button type="button" className="ui-btn ui-btn--primary" onClick={locate} disabled={locating}>{locating ? 'Finding you…' : 'Use my location'}</button>
         </div>
       ) : (
-        <div className="dv-here">
+        <div className="dsc-here">
           <b>{hood ? `Around ${hood}` : 'Near you'}</b>
           <small>{wide ? 'Not much is pinned this close yet, so these are the nearest places we have.' : `Within ${NEAR_KM} km, nearest first`}</small>
         </div>
       )}
 
-      <div className="dv-chips" role="group" aria-label="What kind of place">
+      <div className="dsc-chips" role="group" aria-label="What kind of place">
         {KINDS.map((k) => <button key={k.id} type="button" aria-pressed={kind === k.id} className={kind === k.id ? 'on' : ''} onClick={() => setKind(k.id)}>{k.icon}{k.label}</button>)}
       </div>
 
-      {!me && <h2 className="dv-h">Top rated in Lagos</h2>}
+      {!me && <h2 className="dsc-h">Top rated in Lagos</h2>}
 
       {error ? (
         <EmptyState mark title="Couldn’t load places" action={<button className="ui-btn" onClick={() => window.location.reload()}>Try again</button>}>{error}</EmptyState>
       ) : places === null ? (
-        <div className="dv-grid" aria-busy="true">{Array.from({ length: 6 }, (_, i) => <div key={i} className="dv-card dv-skel"><div className="dv-img" /><div className="dv-body"><i /><i /></div></div>)}</div>
+        <div className="dsc-grid" aria-busy="true">{Array.from({ length: 6 }, (_, i) => <div key={i} className="dsc-card dsc-skel"><div className="dsc-img" /><div className="dsc-body"><i /><i /></div></div>)}</div>
       ) : list.length === 0 ? (
         <EmptyState icon={<LocationRegular />} title="Nothing here yet" action={<button className="ui-btn" onClick={() => setKind('all')}>Show everything</button>}>No places of this kind near you yet. Try another kind.</EmptyState>
       ) : view === 'map' ? (
-        <div className="dv-map">
+        <div className="dsc-map">
           <MapContainer center={me ? [me.lat, me.lng] : [6.52, 3.4]} zoom={me ? 13 : 11} style={{ width: '100%', height: '100%' }} attributionControl={false}>
             <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
             {me && <CircleMarker center={[me.lat, me.lng]} radius={9} pathOptions={{ color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }}><Tooltip direction="top">You are here</Tooltip></CircleMarker>}
@@ -187,12 +187,12 @@ export default function Discovery() {
           </MapContainer>
         </div>
       ) : (
-        <div className="dv-grid">
+        <div className="dsc-grid">
           {list.map((l) => <Place key={`${l.isBusiness ? 'b' : 'p'}-${l.id}`} l={l} onCheckIn={checkIn} checked={isChecked(l.id)} />)}
         </div>
       )}
 
-      <p className="dv-foot">Looking for something specific? <Link to="/explore">Search every place on Explore</Link></p>
+      <p className="dsc-foot">Looking for something specific? <Link to="/explore">Search every place on Explore</Link></p>
     </section>
   )
 }

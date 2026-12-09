@@ -65,7 +65,7 @@ export default function UserPicker({ me = null, onPick, placeholder = 'Search by
       </label>
       {open && (
         <div className="up-list" id={listId} role="listbox" aria-label="People">
-          {!typed && results?.length > 0 && <p className="up-head">Suggested</p>}
+          {!typed && results?.length > 0 && <p className="upk-head">Suggested</p>}
           {results?.map((u, i) => (
             <button key={u.id} type="button" role="option" aria-selected={i === active} className={i === active ? 'on' : ''} onMouseEnter={() => setActive(i)} onClick={() => pick(u)}>
               <Face user={u} />

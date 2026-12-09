@@ -167,14 +167,14 @@ export default function ShopPlan({ listing, onChange }) {
     .catch((e) => toast(e.message))
 
   if (s.state === 'review') {
-    return <div className="bz-card sp-card"><StoreMicrosoftRegular className="bz-bank" /><div><b>Waiting for approval</b><small>We review new shops within a day. You'll get a notification.</small></div></div>
+    return <div className="bz-card bsp-card"><StoreMicrosoftRegular className="bz-bank" /><div><b>Waiting for approval</b><small>We review new shops within a day. You'll get a notification.</small></div></div>
   }
 
   // like X Premium: subscribe for the gold mark; a shop that added its brand details also gets its brand page
   const brandDetails = ['pending', 'approved'].includes(listing.brand_status)
   return (
-    <div className="sp">
-      <div className={`bz-card sp-card ${verified || pending ? '' : 'sp-premium'}`}>
+    <div className="bsp">
+      <div className={`bz-card bsp-card ${verified || pending ? '' : 'sp-premium'}`}>
         {pending ? <ClockRegular className="bz-bank" /> : <CheckmarkStarburstFilled className="bz-ok" />}
         <div>
           <b>{verified ? (listing.verified_brand ? 'Verified brand' : 'Verified') : pending ? 'We’re checking your details' : brandDetails ? 'Get verified and your brand page' : 'Get verified'}</b>
@@ -194,7 +194,7 @@ export default function ShopPlan({ listing, onChange }) {
       {showVerify && !verified && !pending && <VerifyForm prices={prices} busy={busy === 'verified' || busy === 'verified_year'} onPay={(plan, details) => pay(listing, plan, 1, details, done, setBusy)} />}
       {verified && showStats && <ShopStats listingId={listing.id} />}
 
-      <div className="bz-card sp-card">
+      <div className="bz-card bsp-card">
         <RocketRegular className={isBoosted(listing) ? 'bz-ok' : 'bz-bank'} />
         <div>
           <b>{isBoosted(listing) ? 'Boosted' : 'Boost your shop'}</b>
@@ -206,7 +206,7 @@ export default function ShopPlan({ listing, onChange }) {
           : <button className="ui-btn ui-btn--soft" disabled={busy === 'boost'} onClick={() => payExtra(listing, 'boost', 1, true, onChange, setBusy)}>{busy === 'boost' ? 'Starting…' : 'Try a free week'}</button>}
       </div>
 
-      <div className="bz-card sp-card">
+      <div className="bz-card bsp-card">
         <TagRegular className={dealActive(listing) ? 'bz-ok' : 'bz-bank'} />
         <div>
           <b>{dealActive(listing) ? `Deal running: ${listing.deal.title}` : 'Run a deal'}</b>
@@ -221,9 +221,9 @@ export default function ShopPlan({ listing, onChange }) {
 
       {listing.listing_type !== 'handyman' && (
         listing.verified_brand && listing.brand_slug && verified ? (
-          <Link to={`/brand/${listing.brand_slug}`} className="bz-card sp-card sp-link"><CheckmarkStarburstFilled className="bz-ok" /><div><b>Your brand page</b><small>wanda/brand/{listing.brand_slug}</small></div><ChevronRightRegular /></Link>
+          <Link to={`/brand/${listing.brand_slug}`} className="bz-card bsp-card sp-link"><CheckmarkStarburstFilled className="bz-ok" /><div><b>Your brand page</b><small>wanda/brand/{listing.brand_slug}</small></div><ChevronRightRegular /></Link>
         ) : brandDetails ? null : (
-          <Link to={`/list-your-business/form?edit=${listing.id}&brand=1`} className="bz-card sp-card sp-link"><CheckmarkStarburstFilled className="bz-bank" /><div><b>Are you a brand?</b><small>Add your registration number or ID to get your own brand page with your subscription.</small></div><ChevronRightRegular /></Link>
+          <Link to={`/list-your-business/form?edit=${listing.id}&brand=1`} className="bz-card bsp-card sp-link"><CheckmarkStarburstFilled className="bz-bank" /><div><b>Are you a brand?</b><small>Add your registration number or ID to get your own brand page with your subscription.</small></div><ChevronRightRegular /></Link>
         )
       )}
     </div>
