@@ -85,5 +85,12 @@ export default async function handler(req, res) {
     console.error('cron birthdays', e.message)
     out.birthdays = { error: e.message }
   }
+  try {
+    // films people asked to be reminded about: a notification on release day (see update-2026-12-09-movie-reminders.sql)
+    out.movies = await serviceRpc('movie_release_reminders', {})
+  } catch (e) {
+    console.error('cron movies', e.message)
+    out.movies = { error: e.message }
+  }
   res.status(200).json(out)
 }

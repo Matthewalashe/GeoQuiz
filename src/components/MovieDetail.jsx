@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeftRegular, ShareRegular, StarFilled, StarRegular, TrophyFilled, LocationRegular, OpenRegular,
   DismissRegular, DeleteRegular, CommentRegular, ChevronRightRegular, PlayFilled, VideoClipRegular, CalendarLtrRegular,
+  AlertRegular, AlertOnRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { getMovie, lagosCinemas, saveReview, deleteReview, isOut, releaseLabel, statusLabel, peopleFor, personSlug, initials, personPhoto, platformLogo, cinemaChains } from '../lib/movies.js'
@@ -134,6 +135,8 @@ export default function MovieDetail() {
   const [play, setPlay] = useState(false)
   const [watching, setWatching] = useState(false)
   const [shown, setShown] = useState({}) // spoilers someone chose to read
+  const [reminded, setReminded] = useState(false) // asked for a note on release day
+  const [reminding, setReminding] = useState(false)
 
   const load = useCallback(() => getMovie(slug).then((row) => {
     setM(row)
@@ -153,6 +156,11 @@ export default function MovieDetail() {
     })
     lagosCinemas().then(setCinemas)
   }, [load])
+  useEffect(() => {
+    if (!me || !supabase) return
+    supabase.from('movie_reminders').select('movie_slug').eq('user_id', me).eq('movie_slug', slug).maybeSingle()
+      .then(({ data }) => setReminded(!!data), () => {})
+  }, [me, slug])
 
   if (m === undefined) return <div className="mvd"><div className="mvd-top mv-skel" /></div>
   if (!m) return <EmptyState mark title="We couldn’t find this film" action={<Link to="/movies" className="ui-btn ui-btn--primary">See Nollywood films</Link>} />
@@ -168,6 +176,20 @@ export default function MovieDetail() {
     if (!me) { navigate(`/auth?redirect=${encodeURIComponent(`/movies/${m.slug}`)}`); return }
     if (!out) { toast(`You can rate it from ${releaseLabel(m)}`); return }
     setSheet(write ? 'write' : true)
+  }
+  const remind = async () => {
+    if (me === undefined || reminding) return
+    if (!me) { navigate(`/auth?redirect=${encodeURIComponent(`/movies/${m.slug}`)}`); return }
+    setReminding(true)
+    const q = reminded
+      ? supabase.from('movie_reminders').delete().eq('user_id', me).eq('movie_slug', m.slug)
+      : supabase.from('movie_reminders').upsert({ user_id: me, movie_slug: m.slug }, { onConflict: 'user_id,movie_slug', ignoreDuplicates: true })
+    const { error } = await q
+    setReminding(false)
+    if (error) { toast('Please try again in a moment.'); return }
+    if (!reminded) trackFeature('movie.remind')
+    setReminded(!reminded)
+    toast(reminded ? 'Reminder off' : m.release_date ? `We’ll remind you on ${releaseLabel(m, { year: undefined })}` : 'We’ll remind you when it’s out')
   }
   const person = (n) => people[personSlug(n)]
   // one card per person behind the film, with every job they did
@@ -231,7 +253,9 @@ export default function MovieDetail() {
             </div>
             <div className="mvd-ctas">
               {m.watch_url && <button type="button" className="mvd-cta mvd-cta--gold" onClick={watchFilm}><PlayFilled /> Watch free</button>}
-              <button type="button" className={`mvd-cta ${m.watch_url ? '' : 'mvd-cta--gold'}`} onClick={() => rate()}><StarRegular /> {mine ? 'Your rating' : 'Rate'}</button>
+              {!out && !m.watch_url
+                ? <button type="button" className={`mvd-cta ${reminded ? '' : 'mvd-cta--gold'}`} aria-pressed={reminded} disabled={reminding} onClick={remind}>{reminded ? <AlertOnRegular /> : <AlertRegular />} {reminded ? 'Reminder set' : 'Remind me'}</button>
+                : <button type="button" className={`mvd-cta ${m.watch_url ? '' : 'mvd-cta--gold'}`} onClick={() => rate()}><StarRegular /> {mine ? 'Your rating' : 'Rate'}</button>}
               {m.trailer_url && (youtubeId(m.trailer_url)
                 ? <button type="button" className="mvd-cta" onClick={watchTrailer}><PlayFilled /> Trailer</button>
                 : <a className="mvd-cta" href={m.trailer_url} target="_blank" rel="noopener noreferrer"><PlayFilled /> Trailer</a>)}
