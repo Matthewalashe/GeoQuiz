@@ -10,6 +10,33 @@
 let holds = 0
 let before = '' // <html>'s own setting (a game page holds it too), put back after
 
+// iPhones still bounce the whole screen when a drag has nothing to scroll; while held, a drag only
+// goes through where something can actually scroll that way (the panel, a photo strip, a map)
+let sx = 0, sy = 0
+const onStart = (e) => { const t = e.touches[0]; if (t) { sx = t.clientX; sy = t.clientY } }
+function scrolls(el, dx, dy) {
+  const across = Math.abs(dx) > Math.abs(dy)
+  for (let n = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+    if (n.matches?.('input, textarea, select, .leaflet-container, [data-free-touch]')) return true
+    const cs = getComputedStyle(n)
+    if (across) {
+      if (/(auto|scroll)/.test(cs.overflowX) && n.scrollWidth > n.clientWidth + 1) {
+        if ((dx > 0 && n.scrollLeft > 0) || (dx < 0 && n.scrollLeft + n.clientWidth < n.scrollWidth - 1)) return true
+      }
+    } else if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1) {
+      if ((dy > 0 && n.scrollTop > 0) || (dy < 0 && n.scrollTop + n.clientHeight < n.scrollHeight - 1)) return true
+    }
+  }
+  return false
+}
+const onMove = (e) => {
+  if (e.touches.length > 1) return // pinch zoom stays theirs
+  const t = e.touches[0]; if (!t) return
+  const dx = t.clientX - sx, dy = t.clientY - sy
+  if (!dx && !dy) return
+  if (!scrolls(e.target, dx, dy) && e.cancelable) e.preventDefault()
+}
+
 function pin() {
   const root = document.documentElement
   const bar = window.innerWidth - root.clientWidth // a computer's scrollbar, 0 on phones
@@ -18,6 +45,8 @@ function pin() {
   document.body.style.overflow = 'hidden'
   if (bar > 0) document.body.style.paddingRight = `${bar}px`
   root.classList.add('scroll-held')
+  document.addEventListener('touchstart', onStart, { passive: true })
+  document.addEventListener('touchmove', onMove, { passive: false })
 }
 
 function unpin() {
@@ -26,6 +55,8 @@ function unpin() {
   document.body.style.overflow = ''
   document.body.style.paddingRight = ''
   root.classList.remove('scroll-held')
+  document.removeEventListener('touchstart', onStart)
+  document.removeEventListener('touchmove', onMove)
 }
 
 export function lockScroll() {

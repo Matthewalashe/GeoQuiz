@@ -293,3 +293,6 @@ a.up-name, .up-sub a { display: inline-flex; align-items: center; }
 .src-note-body { display: grid; gap: 6px; padding: 4px 0 8px; }
 .src-note-body p { margin: 0; font-size: inherit; }
 .src-note a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* a panel is open (lib/scrollLock.js): no bounce behind it */
+html.scroll-held, html.scroll-held body { overscroll-behavior: none; }

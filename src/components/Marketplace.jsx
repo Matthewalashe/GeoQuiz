@@ -120,7 +120,7 @@ export default function Marketplace() {
         <div className="pg-grid">
           {shown.map((i) => (
             <button key={i.key} type="button" className="pg-item mk-item" onClick={() => { setOpen(i); trackFeature('market.open', { shop: i.shop.id }) }}>
-              <span className="pg-img"><img src={img(i.image, 400)} alt="" loading="lazy" decoding="async" />{photosOf(i).length > 1 && <span className="pp-count">{photosOf(i).length} photos</span>}</span>
+              <span className="pg-img"><img src={img(i.image, 400)} alt="" loading="lazy" decoding="async" />{photosOf(i).length > 1 && <span className="prp-count">{photosOf(i).length} photos</span>}</span>
               <b>{i.name}</b>
               <small className="mk-by"><span className="mk-by-logo" aria-hidden="true">{isImageUrl(i.shop.logo_url) ? <img src={img(i.shop.logo_url, 48)} alt="" loading="lazy" /> : i.shop.name.charAt(0).toUpperCase()}</span><span className="mk-by-name">{i.shop.name}</span>{i.shop.verified && <CheckmarkStarburstFilled className="vmark" aria-label="Verified" />}</small>
               <span>{naira(i.price)}</span>
