@@ -4,7 +4,9 @@
 import { supabaseConfigured, anonConfigured, userFromToken, serviceRpc, anonRpc } from './_supabase.js'
 import { geo as geoLookup } from './_geo.js'
 
-const EVENTS = new Set(['session_start', 'page_view', 'page_time', 'feature', 'install_prompt', 'install', 'launch', 'error'])
+const EVENTS = new Set(['session_start', 'page_view', 'page_time', 'feature', 'install_prompt', 'install', 'launch', 'error', 'engaged'])
+// robots aren't visitors (keep in step with BOT_UA in src/lib/analytics.js)
+const BOT_UA = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|embedly|whatsapp|telegram|discord|vercel|python|curl|wget|phantom|puppeteer|playwright|selenium|chrome-lighthouse|gtmetrix|pingdom|uptime/i
 const VERTICALS = new Set(['home', 'explore', 'events', 'games', 'world', 'artisans', 'business', 'messages', 'deals', 'account', 'admin', 'other'])
 const ID = /^[A-Za-z0-9_-]{8,64}$/
 const MAX_BATCH = 60
@@ -29,6 +31,7 @@ export default async function handler(req, res) {
   if (req.method === 'GET' && req.query?.geo) { await geoLookup(req, res); return }
   if (req.method !== 'POST') { res.status(405).end(); return }
   if (!anonConfigured()) { res.status(204).end(); return }
+  if (BOT_UA.test(String(req.headers['user-agent'] || ''))) { res.status(204).end(); return }
   const trusted = supabaseConfigured() // with the service key; otherwise the database checks each row itself
   let body
   try { body = await readJson(req) } catch { res.status(400).end(); return }

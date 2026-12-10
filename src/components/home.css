@@ -225,9 +225,11 @@
 @media (max-width: 340px) { .ho-plan-opt > span { width: 48px; height: 48px; font-size: 22px; } .ho-plan { margin-left: 12px; margin-right: 12px; padding-left: 12px; padding-right: 12px; } }
 @media (min-width: 900px) {
   .ho-hero-wrap { margin: 0 24px; }
-  .ho-hero { min-height: 480px; padding: 56px 24px 110px; border-radius: 28px; }
-  .ho-glass { max-width: 520px; padding: 36px 36px 28px; }
-  .ho-hero-line { font-size: 3rem; }
+  /* a laptop screen shows the hero, the planner and the first row of events */
+  .ho-hero { min-height: 380px; padding: 40px 24px 100px; border-radius: 28px; }
+  .ho-glass { max-width: 520px; padding: 32px 36px 24px; }
+  .ho-hero-line { font-size: 2.6rem; }
+  .ho-plan-opt { white-space: nowrap; }
   .ho-dots { bottom: 96px; }
   .ho-plan { max-width: 860px; margin: -82px auto 0; padding: 22px 24px 20px; grid-template-columns: 1fr auto; align-items: end; column-gap: 20px; }
   .ho-plan > * { grid-column: 1; }

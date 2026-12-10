@@ -120,3 +120,30 @@
 .ua-src-table th { text-align: left; color: var(--ua-muted); font-weight: 600; font-size: 0.75rem; padding: 0 8px 8px 0; }
 .ua-src-table td { padding: 8px 8px 8px 0; border-top: 1px solid var(--ua-line); font-variant-numeric: tabular-nums; }
 .ua-src-table td small { color: var(--ua-muted); margin-left: 6px; }
+
+/* a person's activity, and why guests leave */
+.pa-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.pa-head h3 span { font-weight: 500; color: var(--admin-text-sub, #667); margin-left: 4px; }
+.pa-sub { margin: 4px 0 0; font-size: 0.85rem; color: var(--admin-text-sub, #667); }
+.pa-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 16px 0; }
+.pa-kpis > div { padding: 12px 14px; border-radius: 12px; background: var(--admin-surface-2, #f6f7f8); display: flex; flex-direction: column; gap: 2px; }
+.pa-kpis small { font-size: 0.75rem; color: var(--admin-text-sub, #667); }
+.pa-kpis b { font-size: 1.15rem; }
+.pa-kpis span { font-size: 0.75rem; color: var(--admin-text-sub, #667); }
+.pa-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 22px; margin: 8px 0 18px; }
+.pa-cols--2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.pa-cols h4, .pa-tl-head h4 { margin: 0 0 10px; font-size: 0.9rem; }
+.pa-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.pa-list li { display: flex; justify-content: space-between; gap: 10px; font-size: 0.85rem; }
+.pa-list li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pa-list li small { flex: none; color: var(--admin-text-sub, #667); }
+.pa-tl-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.pa-tl-head h4 span { font-weight: 500; color: var(--admin-text-sub, #667); }
+.pa-check { font-size: 0.82rem; color: var(--admin-text-sub, #667); display: inline-flex; gap: 6px; align-items: center; }
+.pa-day h5 { margin: 16px 0 6px; font-size: 0.8rem; text-transform: none; color: var(--admin-text-sub, #667); }
+.ua-log li.pa-open span { font-weight: 600; }
+.pa-more { display: block; margin: 14px auto 0; }
+.ua-search { display: flex; gap: 8px; margin: 0 0 10px; }
+.ua-search input { flex: 1; max-width: 320px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--admin-border, #dde); font: inherit; background: transparent; color: inherit; }
+.ua-note { margin: 12px 0 0; font-size: 0.78rem; color: var(--admin-text-sub, #667); }
+.fv h3 span { font-weight: 500; color: var(--admin-text-sub, #667); font-size: 0.82rem; margin-left: 6px; }

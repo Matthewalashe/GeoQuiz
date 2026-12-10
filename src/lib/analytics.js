@@ -11,7 +11,11 @@ const ENDPOINT = '/api/track'
 const FLUSH_MS = 20000
 const SESSION_GAP_MS = 30 * 60 * 1000
 const MAX_ERRORS = 5
-const enabled = import.meta.env.PROD && typeof window !== 'undefined'
+// robots aren't visitors: search crawlers, link previews and automated browsers run the app for a few seconds and
+// would count as guests who left at once (keep in step with BOT_UA in api/track.js)
+const BOT_UA = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|embedly|whatsapp|telegram|discord|vercel|python|curl|wget|phantom|puppeteer|playwright|selenium|chrome-lighthouse|gtmetrix|pingdom|uptime/i
+const isBot = () => { try { return !!navigator.webdriver || BOT_UA.test(navigator.userAgent || '') } catch { return false } }
+const enabled = import.meta.env.PROD && typeof window !== 'undefined' && !isBot()
 
 let queue = []
 let token = null
@@ -117,10 +121,25 @@ function trafficSource() {
   } catch { return { channel: 'direct', source: 'direct' } }
 }
 
+/** How the first visit looked from their side: how long the page took, their connection and screen. */
+function firstLook() {
+  try {
+    const nav = performance.getEntriesByType?.('navigation')?.[0]
+    const c = navigator.connection
+    return {
+      load_ms: nav ? Math.round(nav.domContentLoadedEventEnd || nav.responseEnd || 0) || undefined : undefined,
+      net: c?.effectiveType || undefined,
+      save_data: c?.saveData || undefined,
+      w: window.innerWidth,
+      lang: (navigator.language || '').slice(0, 10) || undefined,
+    }
+  } catch { return {} }
+}
+
 function push(event, extra = {}) {
   if (!enabled) { if (import.meta.env.DEV && event !== 'page_time') console.debug('[analytics]', event, extra); return }
   const s = session()
-  if (s.fresh && event !== 'session_start') push('session_start', { path: location.pathname, vertical: verticalFor(location.pathname), props: trafficSource() })
+  if (s.fresh && event !== 'session_start') push('session_start', { path: location.pathname, vertical: verticalFor(location.pathname), props: { ...trafficSource(), ...firstLook() } })
   queue.push({ t: Date.now(), device_id: deviceId, session_id: s.id, event, standalone: standalone(), platform: platform(), ...extra })
   if (queue.length >= 40) flush()
 }
@@ -186,6 +205,20 @@ if (enabled) {
   setTimeout(ping, 3000)
   setInterval(ping, 45000)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ping() })
+
+  // engaged: the first time someone actually does something (taps, types or scrolls) in a visit, and how soon.
+  // A visit that ends without it never got past the first screen.
+  const t0 = performance.now()
+  let engaged = false
+  const engage = (how) => {
+    if (engaged) return
+    engaged = true
+    push('engaged', { path: location.pathname, vertical: verticalFor(location.pathname), duration_ms: Math.round(performance.now() - t0), props: { how } })
+    flush()
+  }
+  window.addEventListener('pointerdown', () => engage('tap'), { once: true, passive: true })
+  window.addEventListener('keydown', () => engage('key'), { once: true })
+  window.addEventListener('scroll', () => { if (window.scrollY > 120) engage('scroll') }, { passive: true })
 
   window.addEventListener('beforeinstallprompt', () => push('install_prompt', { path: location.pathname }))
   window.addEventListener('appinstalled', () => { push('install', { path: location.pathname }); flush() })

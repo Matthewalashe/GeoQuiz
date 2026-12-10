@@ -360,6 +360,57 @@ export default function Landing({ session, profile }) {
 
   const name = firstName(profile)
 
+  // a guest sees what's on first: the clearest answer to "what is this?"
+  const comingUp = (events === null || events.length > 0) && (
+    <Section title="Coming up" link="/pass">
+      <Rail className="ho-row" label="Coming up">
+        {events === null ? <Skeletons className="ho-card" />
+          : events.map((e) => {
+            const d = new Date(e.start_date)
+            return (
+              <Card key={e.id} to={`/pass/${e.slug || e.id}`} image={e.image_url} title={e.title}
+                meta={<><LocationRegular /> {e.venue_name ? e.venue_name.split(',')[0] : 'Online'}</>}
+                badge={<span className="ho-date"><b>{d.getDate()}</b>{d.toLocaleDateString('en-NG', { month: 'short' })}</span>} />
+            )
+          })}
+      </Rail>
+    </Section>
+  )
+
+  const updates = (
+    <Section title="Updates" link="/updates">
+      <div className="ho-stories">
+        <Link to={session ? '/updates?new=1' : '/auth?redirect=%2Fupdates%3Fnew%3D1'} className="ho-story">
+          <span className="ho-story-ring ho-story-ring--add">
+            {isImageUrl(profile?.avatar_url) ? <img src={img(profile.avatar_url, 96)} alt="" onError={hide} /> : <span>{name ? name.charAt(0) : ''}</span>}
+            <i aria-hidden="true"><AddRegular /></i>
+          </span>
+          <small>You</small>
+        </Link>
+        {posts === null ? <Skeletons n={4} className="ho-story" />
+          : posts.map((p) => {
+            const shop = p.business_listings?.id ? p.business_listings : null
+            const who = shop?.name || p.profiles?.full_name || p.profiles?.username || 'Someone'
+            // like a WhatsApp status: the photo that was posted, or the words on a colour
+            const hash = [...p.id].reduce((n, c) => n + c.charCodeAt(0), 0)
+            const tone = STORY_TONES[hash % STORY_TONES.length]
+            // each person keeps their own ring colour (by who posted), like a set of coloured beads
+            const ringNo = [...String(p.listing_id || p.user_id || p.id)].reduce((n, c) => n + c.charCodeAt(0), 0) % 6
+            return (
+              <Link key={p.id} to={`/updates/${p.id}`} className="ho-story" aria-label={`Update from ${who}`}>
+                <span className={`ho-story-ring ring-${ringNo} ${p.fresh ? 'fresh' : ''}`}>
+                  {isImageUrl(p.image_url)
+                    ? <img src={img(p.image_url, 160)} alt="" loading="lazy" onError={hide} />
+                    : <span className="ho-story-text" style={tone}><i>{(p.body || '').trim().slice(0, 60) || who}</i></span>}
+                </span>
+                <small>{who.split(' ')[0]}</small>
+              </Link>
+            )
+          })}
+      </div>
+    </Section>
+  )
+
   return (
     <div className="ho">
       {/* no greeting: Home opens on what's on. The heading is for screen readers and search engines. */}
@@ -368,37 +419,9 @@ export default function Landing({ session, profile }) {
 
       <HomeHero slides={heroSlides} />
 
-      <Section title="Updates" link="/updates">
-        <div className="ho-stories">
-          <Link to={session ? '/updates?new=1' : '/auth?redirect=%2Fupdates%3Fnew%3D1'} className="ho-story">
-            <span className="ho-story-ring ho-story-ring--add">
-              {isImageUrl(profile?.avatar_url) ? <img src={img(profile.avatar_url, 96)} alt="" onError={hide} /> : <span>{name ? name.charAt(0) : ''}</span>}
-              <i aria-hidden="true"><AddRegular /></i>
-            </span>
-            <small>You</small>
-          </Link>
-          {posts === null ? <Skeletons n={4} className="ho-story" />
-            : posts.map((p) => {
-              const shop = p.business_listings?.id ? p.business_listings : null
-              const who = shop?.name || p.profiles?.full_name || p.profiles?.username || 'Someone'
-              // like a WhatsApp status: the photo that was posted, or the words on a colour
-              const hash = [...p.id].reduce((n, c) => n + c.charCodeAt(0), 0)
-              const tone = STORY_TONES[hash % STORY_TONES.length]
-              // each person keeps their own ring colour (by who posted), like a set of coloured beads
-              const ringNo = [...String(p.listing_id || p.user_id || p.id)].reduce((n, c) => n + c.charCodeAt(0), 0) % 6
-              return (
-                <Link key={p.id} to={`/updates/${p.id}`} className="ho-story" aria-label={`Update from ${who}`}>
-                  <span className={`ho-story-ring ring-${ringNo} ${p.fresh ? 'fresh' : ''}`}>
-                    {isImageUrl(p.image_url)
-                      ? <img src={img(p.image_url, 160)} alt="" loading="lazy" onError={hide} />
-                      : <span className="ho-story-text" style={tone}><i>{(p.body || '').trim().slice(0, 60) || who}</i></span>}
-                  </span>
-                  <small>{who.split(' ')[0]}</small>
-                </Link>
-              )
-            })}
-        </div>
-      </Section>
+      {!session && comingUp}
+
+      {session && updates}
 
       <Section title="Popular places" link="/explore">
         <Rail className="ho-row" label="Popular places">
@@ -410,6 +433,8 @@ export default function Landing({ session, profile }) {
             ))}
         </Rail>
       </Section>
+
+      {!session && updates}
 
       {experiences.length > 0 && (
         <Section title="Experiences" link="/experiences">
@@ -429,21 +454,7 @@ export default function Landing({ session, profile }) {
         </Section>
       )}
 
-      {(events === null || events.length > 0) && (
-        <Section title="Coming up" link="/pass">
-          <Rail className="ho-row" label="Coming up">
-            {events === null ? <Skeletons className="ho-card" />
-              : events.map((e) => {
-                const d = new Date(e.start_date)
-                return (
-                  <Card key={e.id} to={`/pass/${e.slug || e.id}`} image={e.image_url} title={e.title}
-                    meta={<><LocationRegular /> {e.venue_name ? e.venue_name.split(',')[0] : 'Online'}</>}
-                    badge={<span className="ho-date"><b>{d.getDate()}</b>{d.toLocaleDateString('en-NG', { month: 'short' })}</span>} />
-                )
-              })}
-          </Rail>
-        </Section>
-      )}
+      {session && comingUp}
 
       {(shops === null || shops.length > 0) && (
         <Section title="New on Wanda" link="/explore?category=shop">

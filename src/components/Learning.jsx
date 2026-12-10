@@ -52,8 +52,8 @@ export default function Learning({ embedded = false }) {
 
   return (
     <section className={`lr ${embedded ? 'lr--embedded' : ''}`}>
-      {!embedded && <SEO fullTitle="Scholarships, Fellowships and Bootcamps for Nigerians | Wanda" description="Open scholarships, fellowships, bootcamps and graduate training for Nigerians, with closing dates, who can apply and the official application form." />}
-      {!embedded && <PageHeader title="Learning" subtitle="Scholarships, fellowships and training open for applications." />}
+      {!embedded && <SEO fullTitle="Scholarships, Graduate Trainee Programmes and Bootcamps in Nigeria | Wanda" description="Scholarships, graduate trainee programmes, fellowships and bootcamps in Nigeria that are open now, with closing dates, who can apply and the official application form." />}
+      {!embedded && <PageHeader title="Learning" subtitle="Scholarships, fellowships and training in Nigeria, open now." />}
       {kinds.length > 2 && (
         <div className="lr-kinds" role="tablist" aria-label="Kind of programme">
           {kinds.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={kind === k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>{label}</button>)}

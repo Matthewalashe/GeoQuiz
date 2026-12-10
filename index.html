@@ -25,7 +25,7 @@
     <link rel="manifest" href="/manifest.json" />
 
     <title>Wanda | VisitNaija: Things to Do in Nigeria, Events, Movies, Getaways &amp; Games</title>
-    <meta name="description" content="Wanda (VisitNaija, at visitnaija.online) is the free app for things to do across Nigeria: places to visit from Lagos and Abuja to Ibadan, Calabar, Kano and Obudu, festivals and getaways, events and tickets, Nollywood films, Nigerian-made shops and artisans, and games about real Nigeria." />
+    <meta name="description" content="Wanda (VisitNaija, at visitnaija.online) is the free app for things to do across Nigeria: places to visit from Lagos and Abuja to Ibadan, Calabar, Kano and Obudu, festivals and getaways, events and tickets, Nollywood films, Nigerian football, scholarships and training, Nigerian-made shops and artisans, and games about real Nigeria." />
     <meta name="author" content="Wanda by WhiteArts Technologies" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <!-- canonical is set per route by SEO.jsx -->
@@ -205,10 +205,10 @@
             var t = localStorage.getItem('geoquiz_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
             document.documentElement.setAttribute('data-theme', t);
           } catch (e) { /* storage blocked */ }
-          // let the mark finish drawing on a cold open; reloads in the same session skip the wait
+          // never hold a first visit back: the page shows as soon as it's ready
           var start = Date.now(), seen = false;
           try { seen = !!sessionStorage.getItem('wanda_splash'); sessionStorage.setItem('wanda_splash', '1'); } catch (e) { /* storage blocked */ }
-          var minMs = seen ? 0 : 800;
+          var minMs = seen ? 0 : 300;
           function hide() {
             var s = document.getElementById('splash');
             if (!s) return;
@@ -217,19 +217,21 @@
             setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 400);
           }
           window.__dismissSplash = function () { setTimeout(hide, Math.max(0, minMs - (Date.now() - start))); };
-          setTimeout(hide, 6000);
+          setTimeout(hide, 3500);
         })();
       </script>
     </div>
 
     <div id="root"><main class="seo-fallback" style="max-width:720px;margin:0 auto;padding:24px 16px;font-family:'Public Sans',system-ui,sans-serif;line-height:1.6">
       <h1>Wanda (VisitNaija): discover Nigeria</h1>
-      <p>Wanda, also known as VisitNaija, is the free app at visitnaija.online for things to do across Nigeria. Find places to eat, stay and visit in every state, from Lagos and Abuja to Ibadan, Calabar, Kano and Obudu; plan getaways around festivals like Osun-Osogbo and the Calabar Carnival; get tickets for concerts, comedy and Detty December shows; see the Nollywood films in cinemas; shop from Nigerian-made brands and artisans; and play games about real Nigeria.</p>
+      <p>Wanda, also known as VisitNaija, is the free app at visitnaija.online for things to do across Nigeria. Find places to eat, stay and visit in every state, from Lagos and Abuja to Ibadan, Calabar, Kano and Obudu; plan getaways around festivals like Osun-Osogbo and the Calabar Carnival; get tickets for concerts, comedy and Detty December shows; see the Nollywood films in cinemas; follow Nigerian football; find scholarships, fellowships and graduate trainee programmes open in Nigeria; shop from Nigerian-made brands and artisans; and play games about real Nigeria.</p>
       <h2>What you can do on Wanda</h2>
       <ul>
         <li><a href="/explore">Explore Nigeria with Wanda</a>: places to eat, stay and visit, on a map and in lists, state by state.</li>
         <li><a href="/pass">Events on Wanda</a>: concerts, comedy, festivals and meetups, with tickets and a calendar.</li>
         <li><a href="/movies">Nollywood movies</a>: what's in cinemas, coming soon and streaming, with ratings.</li>
+        <li><a href="/sports">Nigerian football</a>: NPFL fixtures, results and the table.</li>
+        <li><a href="/learn">Scholarships and training</a>: scholarships, fellowships, bootcamps and graduate trainee programmes in Nigeria, with apply-by dates.</li>
         <li><a href="/getaways">Getaways</a>: festivals, seasons and trips you can plan and pay for little by little.</li>
         <li><a href="/play">Wanda games</a>: Trivia, PostCards, GeoQuiz and Pin Drop about Nigerian places. Earn Wanda Coins.</li>
         <li><a href="/world">Wanda World</a>: real Lagos in 3D.</li>

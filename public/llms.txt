@@ -12,6 +12,7 @@ Every place, event and film page says what it offers, when it is open or on, wha
 - [Experiences in Lagos](https://visitnaija.online/experiences): beach days, boat trips, tours, galleries and live music, with costs and opening times
 - [Nollywood movies](https://visitnaija.online/movies): films in cinemas and on streaming, with cast, release dates, trailers and reviews
 - [Nigerian football](https://visitnaija.online/sports): NPFL fixtures, results and the table
+- [Scholarships and training](https://visitnaija.online/learn): scholarships, fellowships, bootcamps and graduate trainee programmes in Nigeria, each with its apply-by date and a direct link to the application form
 - [Nigerian-made shops](https://visitnaija.online/market) and [artisans](https://visitnaija.online/handymen)
 - [Play](https://visitnaija.online/play): games about Nigeria, and Wanda World, real Lagos in 3D
 

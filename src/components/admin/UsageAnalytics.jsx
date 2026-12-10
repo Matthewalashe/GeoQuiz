@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
 import './UsageAnalytics.css'
 import LiveNow from './LiveNow.jsx'
+import PersonActivity from './PersonActivity.jsx'
+import FirstVisits from './FirstVisits.jsx'
 
 const RANGES = [[1, 'Today'], [7, '7 days'], [30, '30 days'], [90, '90 days']]
 const VERTICAL_NAMES = {
@@ -10,7 +12,7 @@ const VERTICAL_NAMES = {
 }
 const EVENT_NAMES = {
   session_start: 'Opened app', page_view: 'Viewed', page_time: 'Spent time', feature: 'Used',
-  install_prompt: 'Saw install prompt', install: 'Installed app', launch: 'Launched installed app', error: 'Error',
+  install_prompt: 'Saw install prompt', install: 'Installed app', launch: 'Launched installed app', error: 'Error', engaged: 'First tap',
 }
 
 const fmt = (n) => Number(n || 0).toLocaleString('en-NG')
@@ -192,6 +194,26 @@ export default function UsageAnalytics() {
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(true)
   const [refresh, setRefresh] = useState(0)
+  // more people than the first 100, and a search
+  const [extra, setExtra] = useState([])
+  const [moreBusy, setMoreBusy] = useState(false)
+  const [q, setQ] = useState('')
+  const [found, setFound] = useState(null)
+  const people = found || [...devices, ...extra]
+  async function morePeople() {
+    const last = people[people.length - 1]
+    if (!last) return
+    setMoreBusy(true)
+    const { data: rows } = await supabase.rpc('analytics_devices_page', { p_limit: 100, p_before: last.last_seen, p_q: found ? q : null })
+    if (found) setFound((f) => [...f, ...(rows || [])]); else setExtra((x) => [...x, ...(rows || [])])
+    setMoreBusy(false)
+  }
+  async function search(e) {
+    e.preventDefault()
+    if (!q.trim()) { setFound(null); return }
+    const { data: rows, error: err } = await supabase.rpc('analytics_devices_page', { p_limit: 100, p_q: q.trim() })
+    setFound(err ? [] : rows || [])
+  }
 
   useEffect(() => {
     let live = true
@@ -244,6 +266,8 @@ export default function UsageAnalytics() {
 
       <TrafficSources days={days} refresh={refresh} />
 
+      <FirstVisits days={days} refresh={refresh} />
+
       <ErrorReport days={days} refresh={refresh} />
 
       <section className="ua-card ua-wide"><h3>Daily activity</h3><DailyChart days={data?.daily || []} /></section>
@@ -283,11 +307,15 @@ export default function UsageAnalytics() {
 
       <section className="ua-card ua-wide">
         <h3>People and devices <span>last visit first</span></h3>
+        <form className="ua-search" onSubmit={search}>
+          <input type="search" value={q} onChange={(e) => { setQ(e.target.value); if (!e.target.value) setFound(null) }} placeholder="Find a person or city" aria-label="Find a person or city" />
+          <button className="ua-link" type="submit">Search</button>
+        </form>
         <div className="ua-table-wrap">
           <table className="ua-table">
             <thead><tr><th>Last visit</th><th>User</th><th>Where</th><th>Device</th><th>Visits</th><th>Time</th><th>Last page</th><th /></tr></thead>
             <tbody>
-              {devices.map((d) => (
+              {people.map((d) => (
                 <tr key={d.device_id} className={device === d.device_id ? 'on' : ''}>
                   <td title={new Date(d.last_seen).toLocaleString('en-NG')}>{when(d.last_seen)}</td>
                   <td>{d.username || d.full_name || <span className="ua-muted">Guest</span>}</td>
@@ -296,15 +324,17 @@ export default function UsageAnalytics() {
                   <td>{fmt(d.sessions)}</td>
                   <td>{ms(d.active_ms)}</td>
                   <td className="ua-path">{d.last_path}</td>
-                  <td><button className="ua-link" onClick={() => setDevice(device === d.device_id ? null : d.device_id)}>{device === d.device_id ? 'All activity' : 'Activity'}</button></td>
+                  <td><button className="ua-link" onClick={() => { setDevice(device === d.device_id ? null : d.device_id); setTimeout(() => document.querySelector('.pa')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300) }}>{device === d.device_id ? 'All activity' : 'Activity'}</button></td>
                 </tr>
               ))}
-              {!devices.length && <tr><td colSpan="8" className="ua-empty">No devices yet</td></tr>}
+              {!people.length && <tr><td colSpan="8" className="ua-empty">{found ? 'Nobody matches that' : 'No devices yet'}</td></tr>}
             </tbody>
           </table>
         </div>
+        {people.length >= 100 && <button className="ua-link pa-more" disabled={moreBusy} onClick={morePeople}>{moreBusy ? 'Loading…' : 'Show more people'}</button>}
       </section>
 
+      {device ? <PersonActivity key={device} device={device} onClose={() => setDevice(null)} /> : (
       <section className="ua-card ua-wide">
         <h3>Activity log {device && <span>one device · <button className="ua-link" onClick={() => setDevice(null)}>show all</button></span>}</h3>
         <ol className="ua-log">
@@ -318,6 +348,7 @@ export default function UsageAnalytics() {
           {!log.length && <li className="ua-empty">No activity yet</li>}
         </ol>
       </section>
+      )}
     </div>
   )
 }

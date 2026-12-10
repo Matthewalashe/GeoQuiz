@@ -13,7 +13,7 @@ import {
   AddRegular, ChevronLeftRegular, ChevronRightRegular, LocationRegular, TicketDiagonalRegular, QrCodeRegular,
   CheckmarkCircleFilled, CalendarLtrRegular, VideoRegular, DataBarVerticalRegular,
   CheckmarkStarburstFilled, MoviesAndTvRegular, MusicNote2Regular, EmojiLaughRegular, DrinkMargaritaRegular, FoodRegular,
-  BriefcaseRegular, PeopleCommunityRegular, SportSoccerRegular, PaintBrushRegular, GridRegular,
+  BriefcaseRegular, PeopleCommunityRegular, ChevronDownRegular, MoneyRegular, SportSoccerRegular, PaintBrushRegular, GridRegular,
 } from '@fluentui/react-icons'
 import { PageHeader, EmptyState, Segmented } from './ui/index.jsx'
 import Bubbles from './ui/Bubbles.jsx'
@@ -48,6 +48,33 @@ const eventType = (e) => {
   const hit = TYPES.find(([, , re]) => re.test(c)) || (/(in cinemas|on netflix)/i.test(e.title || '') ? TYPES[0] : null)
   return hit ? hit[0] : 'other'
 }
+// where it is, from the venue: Lagos splits into the Island and the Mainland; other cities by name
+const AREAS = [
+  ['island', 'Island, Lagos', /victoria island|\bv\.?i\b|ikoyi|lekki|ajah|oniru|eko atlantic|lagos island|obalende|ikate|chevron|\bvgc\b|sangotedo|epe\b|landmark|eko hotel|tafawa balewa|onikan|marina|ilubirin|ilashe|tarkwa/],
+  ['mainland', 'Mainland, Lagos', /ikeja|yaba|surulere|maryland|gbagada|ogba|ojota|ikorodu|festac|apapa|agege|isolo|oshodi|ilupeju|magodo|ojodu|anthony|ketu|mushin|ebute|akoka|alausa|opebi|allen avenue|ogudu|ilasamaja|badagry|iganmu|national theatre|igando|ikotun|ojo\b|lasu/],
+  ['abuja', 'Abuja', /abuja|\bfct\b|wuse|maitama|garki|asokoro|jabi|gwarinpa|utako|central business district/],
+  ['ph', 'Port Harcourt', /port harcourt|rivers state|\bgra phase/],
+  ['ibadan', 'Ibadan', /ibadan|oyo state/],
+  ['enugu', 'Enugu', /enugu/],
+  ['calabar', 'Calabar', /calabar|cross river/],
+  ['benin', 'Benin City', /benin city|edo state/],
+  ['kano', 'Kano', /kano/],
+  ['online', 'Online', null],
+]
+const areaOf = (e) => {
+  if (e.venue_type === 'virtual') return 'online'
+  const t = `${e.venue_name || ''} ${e.venue_address || ''}`.toLowerCase()
+  const hit = AREAS.find(([, , re]) => re && re.test(t))
+  return hit ? hit[0] : /lagos/.test(t) ? 'lagos' : 'other'
+}
+const PRICES = [['any', 'Any price'], ['free', 'Free'], ['u10', 'Under ₦10k'], ['u50', '₦10k to ₦50k'], ['o50', '₦50k and up']]
+const priceBand = (e) => {
+  if (e.is_free) return 'free'
+  const p = currentPrice(e)
+  if (!(p > 0)) return null
+  return p < 10000 ? 'u10' : p <= 50000 ? 'u50' : 'o50'
+}
+
 const priceLabel = (ev) => (ev.is_free ? 'Free' : currentPrice(ev) > 0 ? `${{ USD: '$', GBP: '£', EUR: '€' }[ev.currency] || '₦'}${currentPrice(ev).toLocaleString('en-NG')}` : 'Paid')
 
 // Wanda's own type posters carry their title: the card shows only their photo part, not the text twice
@@ -162,6 +189,8 @@ export default function PassLanding() {
   // Home's planner sends ?when=today or ?when=weekend
   const [quick, setQuick] = useState(() => (['today', 'weekend', 'week', 'free'].includes(params.get('when')) ? params.get('when') : 'all'))
   const [type, setType] = useState('all')
+  const [area, setArea] = useState('any')
+  const [price, setPrice] = useState('any')
   const [events, setEvents] = useState(() => (supabase ? null : []))
   // who's going, for every card on the page, in one call
   const [going, setGoing] = useState({})
@@ -186,7 +215,7 @@ export default function PassLanding() {
   useEffect(() => {
     let live = true
     if (!supabase) return
-    supabase.from('events').select('id, slug, title, start_date, end_date, start_time, end_time, venue_name, venue_type, image_url, is_free, price, currency, category, max_capacity, pay_in_app, premium')
+    supabase.from('events').select('id, slug, title, start_date, end_date, start_time, end_time, venue_name, venue_address, venue_type, image_url, is_free, price, price_change, currency, category, max_capacity, pay_in_app, premium')
       .eq('visibility', 'public').eq('status', 'published').gte('start_date', new Date(Date.now() - 120 * 864e5).toISOString()).order('start_date').limit(200)
       .then(({ data, error }) => {
         // scholarships and training have their own tab: they aren't events
@@ -217,15 +246,28 @@ export default function PassLanding() {
     }[quick]
     return {
       // Premium (verified) events first, then the usual order
-      upcoming: all.filter((x) => !x.status.ended).filter(keep).filter((x) => type === 'all' || eventType(x.ev) === type).sort((x, y) => Number(!!y.ev.premium) - Number(!!x.ev.premium) || Number(x.status.ongoing) - Number(y.status.ongoing)),
+      upcoming: all.filter((x) => !x.status.ended).filter(keep)
+        .filter((x) => area === 'any' || (area === 'lagos' ? ['island', 'mainland', 'lagos'].includes(areaOf(x.ev)) : areaOf(x.ev) === area))
+        .filter((x) => price === 'any' || priceBand(x.ev) === price).filter((x) => type === 'all' || eventType(x.ev) === type).sort((x, y) => Number(!!y.ev.premium) - Number(!!x.ev.premium) || Number(x.status.ongoing) - Number(y.status.ongoing)),
       recent: all.filter((x) => x.status.ended).reverse().slice(0, 6),
     }
-  }, [events, quick, type])
+  }, [events, quick, type, area, price])
   // only the kinds that have something coming up, busiest first
   const types = useMemo(() => {
     const n = {}
     for (const e of events || []) if (!eventStatus(e, new Date()).ended) { const t = eventType(e); n[t] = (n[t] || 0) + 1 }
     return TYPES.filter(([k]) => n[k]).sort((a, b) => n[b[0]] - n[a[0]])
+  }, [events])
+
+  // only the places and prices that have something coming up
+  const areas = useMemo(() => {
+    const live = (events || []).filter((e) => !eventStatus(e, new Date()).ended).map(areaOf)
+    const lagos = live.filter((a) => ['island', 'mainland', 'lagos'].includes(a)).length
+    return [['lagos', 'All of Lagos', lagos], ...AREAS.map(([k, l]) => [k, l, live.filter((a) => a === k).length])].filter(([, , n]) => n > 0)
+  }, [events])
+  const prices = useMemo(() => {
+    const live = (events || []).filter((e) => !eventStatus(e, new Date()).ended).map(priceBand)
+    return PRICES.filter(([k]) => k === 'any' || live.includes(k))
   }, [events])
 
   const cells = useMemo(() => {
@@ -258,10 +300,34 @@ export default function PassLanding() {
                 {types.map(([k, l]) => <TypeTab key={k} k={k} label={l} on={type === k} onPick={setType} />)}
               </div>
             )}
+            {(areas.length > 1 || prices.length > 2) && (
+              <div className="ev-filters">
+                {areas.length > 1 && (
+                  <label className={`ev-select ${area !== 'any' ? 'on' : ''}`}>
+                    <LocationRegular aria-hidden="true" />
+                    <select value={area} onChange={(e) => setArea(e.target.value)} aria-label="Area">
+                      <option value="any">Anywhere</option>
+                      {areas.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                    </select>
+                    <ChevronDownRegular aria-hidden="true" />
+                  </label>
+                )}
+                {prices.length > 2 && (
+                  <label className={`ev-select ${price !== 'any' ? 'on' : ''}`}>
+                    <MoneyRegular aria-hidden="true" />
+                    <select value={price} onChange={(e) => setPrice(e.target.value)} aria-label="Price">
+                      {prices.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                    </select>
+                    <ChevronDownRegular aria-hidden="true" />
+                  </label>
+                )}
+                {(area !== 'any' || price !== 'any') && <button type="button" className="ev-clear" onClick={() => { setArea('any'); setPrice('any') }}>Clear</button>}
+              </div>
+            )}
             {!events ? (
               <div className="ev-grid">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="evc ev-skel"><div className="evc-media" /><div className="evc-body"><i /><i /><i /></div></div>)}</div>
             ) : upcoming.length === 0 ? (
-              <EmptyState icon={<TicketDiagonalRegular />} title={quick === 'all' && type === 'all' ? 'No upcoming events yet' : 'Nothing listed for that'} action={<Link to="/pass/create" className="ui-btn ui-btn--primary">Create an event</Link>}>
+              <EmptyState icon={<TicketDiagonalRegular />} title={quick === 'all' && type === 'all' && area === 'any' && price === 'any' ? 'No upcoming events yet' : 'Nothing listed for that'} action={<Link to="/pass/create" className="ui-btn ui-btn--primary">Create an event</Link>}>
                 {quick === 'all' ? 'Hosting something? Publish it on Wanda, collect RSVPs and sell tickets in minutes.' : 'Try another filter, or put your own event on the map.'}
               </EmptyState>
             ) : (

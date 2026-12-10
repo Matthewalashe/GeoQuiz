@@ -222,3 +222,13 @@
 .evc-going { display: inline-flex; align-items: center; gap: 8px; color: #fff; font-size: 0.8rem; }
 .evc-going b { font-weight: 700; }
 
+
+/* area and price: two quiet dropdowns under the kinds, native menus on the phone */
+.ev-filters { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; margin: -8px 0 22px; }
+.ev-select { position: relative; display: inline-flex; min-width: 0; flex: 0 1 auto; align-items: center; gap: 6px; height: 38px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border-strong, rgba(127, 127, 127, 0.35)); background: var(--surface); color: var(--text); font-size: 0.88rem; cursor: pointer; }
+.ev-select.on { border-color: var(--text); background: var(--surface-container); }
+.ev-select > svg { flex: none; font-size: 17px; color: var(--text-secondary); pointer-events: none; }
+.ev-select.on > svg:first-child { color: var(--text); }
+.ev-select select { min-width: 0; max-width: 132px; text-overflow: ellipsis; appearance: none; -webkit-appearance: none; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; padding: 0 2px; cursor: pointer; outline: none; }
+.ev-select:focus-within { outline: 2px solid var(--text); outline-offset: 2px; }
+.ev-clear { border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; padding: 6px 4px; text-decoration: underline; text-underline-offset: 2px; }
