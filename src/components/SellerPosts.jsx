@@ -554,8 +554,8 @@ function Comments({ post, me, onCount, onNeedSignIn, autoFocus }) {
 
 /* ─── One update ───────────────────────────────────────── */
 
-// X shows a single photo at its own shape; only extreme ones are trimmed (taller than 4:5 or wider than 2:1)
-const fitRatio = (w, h) => (w && h ? Math.min(2, Math.max(4 / 5, w / h)) : null)
+// the frame takes the photo's own shape (very tall or very wide ones are held in and shown whole, never cropped)
+const fitRatio = (w, h) => (w && h ? Math.max(9 / 16, w / h) : null)
 
 /**
  * A video in an update, the Instagram way: plays muted on a loop while most of it is on screen,

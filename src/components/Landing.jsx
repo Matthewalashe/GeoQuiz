@@ -400,7 +400,7 @@ export default function Landing({ session, profile }) {
               <Link key={p.id} to={`/updates/${p.id}`} className="ho-story" aria-label={`Update from ${who}`}>
                 <span className={`ho-story-ring ring-${ringNo} ${p.fresh ? 'fresh' : ''}`}>
                   {isImageUrl(p.image_url)
-                    ? <img src={img(p.image_url, 360)} alt="" loading="lazy" onError={hide} />
+                    ? <img src={img(p.image_url, 240)} alt="" loading="lazy" onError={hide} />
                     : <span className="ho-story-text" style={tone}><i>{(p.body || '').trim().slice(0, 60) || who}</i></span>}
                 </span>
                 <small>{who.split(' ')[0]}</small>

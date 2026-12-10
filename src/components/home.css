@@ -242,20 +242,20 @@
   .ho-plan-seg { grid-column: 1; }
   .ho-plan-go { grid-column: 2; align-self: stretch; min-height: 50px; margin-top: 0; padding: 0 28px; }
 
-  /* updates as tall picture cards that fill the row, not small circles with empty space after them */
-  .ho-stories { grid-auto-columns: minmax(132px, 196px); gap: 12px; }
+  /* updates as small picture cards: a quick glance, smaller than the event and place cards */
+  .ho-stories { grid-auto-columns: 112px; gap: 10px; }
   .ho-story { position: relative; gap: 0; }
-  .ho-story-ring { width: 100%; height: auto; aspect-ratio: 3 / 4; padding: 3px; border-radius: 20px; }
-  .ho-story-ring > img, .ho-story-ring > span { position: absolute; top: 3px; left: 3px; width: calc(100% - 6px); height: calc(100% - 6px); aspect-ratio: auto; box-sizing: border-box; border-radius: 17px; border-width: 3px; }
-  .ho-story-ring::after { content: ''; position: absolute; inset: 6px; border-radius: 14px; background: linear-gradient(transparent 55%, rgba(10, 12, 16, 0.6)); pointer-events: none; }
-  .ho-story small { position: absolute; z-index: 1; left: 14px; right: 14px; bottom: 12px; max-width: none; color: #fff; font-size: 0.86rem; text-align: left; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); }
+  .ho-story-ring { width: 100%; height: auto; aspect-ratio: 4 / 5; padding: 2.5px; border-radius: 16px; }
+  .ho-story-ring > img, .ho-story-ring > span { position: absolute; top: 3px; left: 3px; width: calc(100% - 6px); height: calc(100% - 6px); aspect-ratio: auto; box-sizing: border-box; border-radius: 14px; border-width: 2.5px; }
+  .ho-story-ring::after { content: ''; position: absolute; inset: 5px; border-radius: 11px; background: linear-gradient(transparent 50%, rgba(10, 12, 16, 0.6)); pointer-events: none; }
+  .ho-story small { position: absolute; z-index: 1; left: 10px; right: 10px; bottom: 9px; max-width: none; color: #fff; font-size: 0.74rem; text-align: left; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); }
   .ho-story-ring--add { padding: 3px; }
-  .ho-story-ring--add > span { font-size: 2.6rem; }
-  .ho-story-ring--add i { top: 50%; left: 50%; right: auto; bottom: auto; width: 48px; height: 48px; font-size: 22px; z-index: 1; transform: translate(-50%, -50%); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2); }
-  .ho-story-ring--add > img + i, .ho-story-ring--add > span:not(:empty) + i { top: 14px; left: 14px; width: 32px; height: 32px; font-size: 16px; transform: none; }
-  .ho-story-ring > .ho-story-text { padding: 16px 14px 36px; }
-  .ho-story-text i { font-size: 15px; line-height: 1.3; -webkit-line-clamp: 6; }
-  .ho-story.ho-skel { height: auto; aspect-ratio: 3 / 4; border-radius: 20px; }
+  .ho-story-ring--add > span { font-size: 1.8rem; }
+  .ho-story-ring--add i { top: 50%; left: 50%; right: auto; bottom: auto; width: 36px; height: 36px; font-size: 18px; z-index: 1; transform: translate(-50%, -50%); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2); }
+  .ho-story-ring--add > img + i, .ho-story-ring--add > span:not(:empty) + i { top: 9px; left: 9px; width: 26px; height: 26px; font-size: 14px; transform: none; }
+  .ho-story-ring > .ho-story-text { padding: 10px 9px 26px; }
+  .ho-story-text i { font-size: 12px; line-height: 1.25; -webkit-line-clamp: 5; }
+  .ho-story.ho-skel { height: auto; aspect-ratio: 4 / 5; border-radius: 16px; }
   .ho-story:hover .ho-story-ring > img { transform: scale(1.03); }
   .ho-story-ring > img { transition: transform 0.25s ease; }
   .ho-story-ring { overflow: hidden; }
