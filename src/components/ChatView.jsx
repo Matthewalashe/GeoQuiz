@@ -6,8 +6,8 @@ import { ChatPhoto, ChatVideo, VoiceNote, ChatDocument, ChatForm, ChatFormReply,
 import { kindOf, prepareChatFile, uploadChatFile, voiceFormat, durationText, DOC_ACCEPT } from '../lib/chatMedia.js'
 import { toast } from '../lib/share.js'
 import MediaPicker, { MediaView } from './MediaPicker.jsx'
-import { mediaOf, textOf, mediaText } from '../lib/media.js'
-import { startVoiceCall } from '../lib/calls.js'
+import { mediaOf, textOf, mediaText, callWords } from '../lib/media.js'
+import { CALLS_ON, startVoiceCall } from '../lib/calls.js'
 import { supabase } from '../lib/supabase.js'
 import {
   getMessages, subscribeToMessages, sendMessage, markAsRead, createTypingChannel, getUserProfile, trackPresence,
@@ -211,7 +211,8 @@ export default function ChatView({ conversationId, session, embedded = false }) 
   }
   function onPaste(e) {
     const files = [...(e.clipboardData?.files || [])]
-    if (!files.length) return
+    // text copied from a document can carry a picture of itself: paste the words, not the picture
+    if (!files.length || e.clipboardData.getData('text/plain').trim()) return
     e.preventDefault()
     files.slice(0, 10).forEach((file) => sendFile(file))
   }
@@ -299,7 +300,7 @@ export default function ChatView({ conversationId, session, embedded = false }) 
             <small>{typing ? 'typing…' : isOnline ? 'Online' : business ? business.name : ' '}</small>
           </span>
         </Link>
-        {other?.id && other.id !== me && (
+        {CALLS_ON && other?.id && other.id !== me && (
           <button className="cv-icon cv-call-btn" onClick={() => startVoiceCall({ conversationId, other })} aria-label={`Voice call ${name}`} title="Voice call"><CallRegular /></button>
         )}
       </header>
@@ -341,8 +342,8 @@ export default function ChatView({ conversationId, session, embedded = false }) 
                   {media?.type === 'call' && (
                     <span className={`cv-call ${media.status === 'ended' ? '' : 'cv-call--missed'}`}>
                       <span className="cv-call-ico">{media.status === 'ended' ? <CallRegular /> : <CallMissedRegular />}</span>
-                      <b>{mediaText(media)}</b>
-                      {other?.id && <button type="button" className="cv-call-back" onClick={() => startVoiceCall({ conversationId, other })}>Call back</button>}
+                      <b>{callWords(media, mine)}</b>
+                      {CALLS_ON && !mine && other?.id && <button type="button" className="cv-call-back" onClick={() => startVoiceCall({ conversationId, other })}>Call back</button>}
                     </span>
                   )}
                   {media?.type === 'image' && <ChatPhoto media={media} localUrl={m._localUrl} onOpen={setViewing} />}

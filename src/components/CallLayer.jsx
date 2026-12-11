@@ -2,8 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { CallFilled, CallEndFilled, MicRegular, MicOffRegular } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { uuid } from '../lib/uuid.js'
-import { getUserProfile, sendMessage } from '../lib/messaging.js'
-import { callWords } from '../lib/media.js'
+import { getUserProfile } from '../lib/messaging.js'
 import { toast } from '../lib/share.js'
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import './calls.css'
@@ -12,25 +11,30 @@ import './calls.css'
  * Voice calls, the WhatsApp way: one tap in a chat rings the other person, on any page of Wanda (and as a
  * push notification when Wanda is closed). The sound goes straight between the two phones (WebRTC); a
  * relay carries it on networks that block that. The call itself is one row in `calls`: the caller writes
- * the offer, the person called writes the answer, both watch the row. The caller logs the call in the chat.
+ * the offer, the person called writes the answer, both watch the row. Who may call whom, the limits, and the
+ * call line in the chat are all handled by the database (update-2026-12-11-voice-calls.sql).
+ *
+ * The sound always goes through the relay (iceTransportPolicy 'relay'), so neither person learns the other's
+ * network address. Without a relay set up, calls don't start.
  */
 
 const RING_SECS = 45
 const FINISHED = ['declined', 'missed', 'cancelled', 'ended', 'busy']
 
-let iceCache = null
-async function iceServers() {
-  if (iceCache && iceCache.until > Date.now()) return iceCache.list
-  const fallback = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }]
+/** Relay logins for a call in this chat (the server checks the call is allowed), or a reason it can't start. */
+async function relayFor(conversationId) {
   try {
     const { data } = await supabase.auth.getSession()
-    const r = await fetch('/api/notify?ice=1', { headers: { Authorization: `Bearer ${data.session?.access_token || ''}` } })
-    const j = await r.json()
-    if (!Array.isArray(j.iceServers) || !j.iceServers.length) return fallback
-    iceCache = { list: j.iceServers, until: Date.now() + 60 * 60e3 }
-    return j.iceServers
-  } catch { return fallback }
+    const r = await fetch(`/api/notify?ice=1&conv=${encodeURIComponent(conversationId)}`, { headers: { Authorization: `Bearer ${data.session?.access_token || ''}` } })
+    const j = await r.json().catch(() => ({}))
+    if (r.status === 403) return { error: 'You can call people who have messaged you back.' }
+    if (!r.ok || !j.relay || !Array.isArray(j.iceServers) || !j.iceServers.length) return { error: 'Calls aren’t available right now.' }
+    return { list: j.iceServers }
+  } catch { return { error: 'Check your connection and try again.' } }
 }
+
+/** Database messages that are meant for people (rate limits and calling rules), anything else stays generic. */
+const reason = (e) => (/already on a call|Too many calls|messaged you back/i.test(e?.message || '') ? e.message : 'The call didn’t go through. Try again.')
 
 /** Wait until the phone has found its ways to be reached (or give up waiting and use what it has). */
 function gathered(pc, ms = 3500) {
@@ -39,6 +43,16 @@ function gathered(pc, ms = 3500) {
     const t = setTimeout(resolve, ms)
     pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); resolve() } })
   })
+}
+
+const SB_URL = import.meta.env.VITE_SUPABASE_URL || ''
+const SB_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || ''
+
+/** What hanging up means at this point: an answered call ends; before that the caller cancels, the person called declines. */
+function endStatus(c, status) {
+  if (status !== 'ended') return status
+  if (c.accepted) return 'ended'
+  return c.role === 'out' ? 'cancelled' : 'declined'
 }
 
 const sdp = (d) => (d ? { type: d.type, sdp: d.sdp } : null)
@@ -87,6 +101,8 @@ export default function CallLayer({ session }) {
   const dropTimer = useRef(null)
   const connectedAt = useRef(0)
   const audioRef = useRef(null)
+  const sessionRef = useRef(session)
+  useEffect(() => { sessionRef.current = session }, [session])
 
   const update = useCallback((patch) => setCall((c) => { const n = c ? { ...c, ...patch } : c; callRef.current = n; return n }), [])
   const stopTone = () => { tone.current?.stop(); tone.current = null }
@@ -110,19 +126,22 @@ export default function CallLayer({ session }) {
     const talked = connectedAt.current ? (Date.now() - connectedAt.current) / 1000 : 0
     callRef.current = { ...c, phase: 'over' }
     cleanup()
-    const final = status === 'ended' && !connectedAt.current ? (c.role === 'out' ? 'cancelled' : 'missed') : status
-    if (write) {
-      await supabase.from('calls').update({ status: final, ended_at: new Date().toISOString() }).eq('id', c.id).then(() => {}, () => {})
-    }
-    // the caller keeps the record in the chat
-    if (c.role === 'out') {
-      const media = { type: 'call', status: final, duration: Math.round(talked) }
-      sendMessage(c.conversationId, me, callWords(media), false, media).catch(() => {})
+    const final = endStatus(c, status)
+    if (write && c.inserted) {
+      const { error } = await supabase.from('calls').update({ status: final }).eq('id', c.id)
+      // the other side answered a moment ago: end it properly instead
+      if (error && final !== 'ended') await supabase.from('calls').update({ status: 'ended' }).eq('id', c.id).then(() => {}, () => {})
     }
     connectedAt.current = 0
-    setCall({ ...c, phase: 'over', note: note || (final === 'ended' ? `Call ended · ${clock(talked)}` : final === 'declined' ? 'Call declined' : final === 'busy' ? `${nameOf(c.other)} is on another call` : final === 'missed' ? (c.role === 'out' ? 'No answer' : 'Missed call') : 'Call ended') })
+    const out = c.role === 'out'
+    setCall({ ...c, phase: 'over', note: note || (
+      final === 'ended' ? (talked ? `Call ended · ${clock(talked)}` : 'Call ended')
+      : final === 'declined' ? (out ? 'Call declined' : 'Declined')
+      : final === 'busy' ? (out ? `${nameOf(c.other)} is on another call` : 'Missed call')
+      : final === 'missed' ? (out ? 'No answer' : 'Missed call')
+      : out ? 'Call cancelled' : 'Missed call') })
     setTimeout(() => setCall((cur) => { if (cur?.id === c.id && cur.phase === 'over') { callRef.current = null; return null } return cur }), 1600)
-  }, [cleanup, me])
+  }, [cleanup])
 
   /** Follow this call's row: the answer arriving, or the other person ending it. */
   const watch = useCallback((id) => {
@@ -131,9 +150,10 @@ export default function CallLayer({ session }) {
         const c = callRef.current
         if (!c || c.id !== id || c.phase === 'over') return
         if (FINISHED.includes(row.status)) { finish(row.status, { write: false }); return }
+        if (row.status === 'accepted' && c.role === 'in' && !c.accepted) { finish('ended', { write: false, note: 'Answered on another device' }); return }
         if (row.status === 'accepted' && c.role === 'out' && row.answer && pc.current && !pc.current.currentRemoteDescription) {
           stopTone(); clearTimeout(ringTimer.current)
-          update({ phase: 'connecting' })
+          update({ phase: 'connecting', accepted: true })
           try { await pc.current.setRemoteDescription(row.answer) } catch { finish('ended', { note: 'The call couldn’t connect' }) }
         }
       })
@@ -141,8 +161,8 @@ export default function CallLayer({ session }) {
   }, [finish, update])
 
   /** The sound path between the two phones. */
-  const makePeer = useCallback(async (local) => {
-    const p = new RTCPeerConnection({ iceServers: await iceServers() })
+  const makePeer = useCallback((local, iceServers) => {
+    const p = new RTCPeerConnection({ iceServers, iceTransportPolicy: 'relay' })
     local.getTracks().forEach((t) => p.addTrack(t, local))
     p.ontrack = (e) => { if (audioRef.current) { audioRef.current.srcObject = e.streams[0]; audioRef.current.play?.().catch(() => {}) } }
     p.onconnectionstatechange = () => {
@@ -173,28 +193,33 @@ export default function CallLayer({ session }) {
   // ── calling someone ──
   const placeCall = useCallback(async ({ conversationId, other }) => {
     if (!me || !other?.id || !conversationId) return
-    if (callRef.current) { toast('You’re already on a call.'); return }
+    if (callRef.current && callRef.current.phase !== 'over') { toast('You’re already on a call.'); return }
     const id = uuid()
+    const gone = () => callRef.current?.id !== id || callRef.current.phase === 'over'
     const c = { id, role: 'out', phase: 'starting', other, conversationId }
     callRef.current = c; setCall(c); setSecs(0)
+    const relay = await relayFor(conversationId)
+    if (relay.error) { callRef.current = null; setCall(null); toast(relay.error); return }
     const local = await microphone()
     if (!local) { callRef.current = null; setCall(null); return }
+    if (gone()) { local.getTracks().forEach((t) => t.stop()); return }
     stream.current = local
     try {
-      pc.current = await makePeer(local)
+      pc.current = makePeer(local, relay.list)
       await pc.current.setLocalDescription(await pc.current.createOffer({ offerToReceiveAudio: true }))
       await gathered(pc.current)
-      if (callRef.current?.id !== id) return // hung up while starting
+      if (gone()) return // hung up while starting
       watch(id)
       const { error } = await supabase.from('calls').insert({ id, conversation_id: conversationId, caller_id: me, callee_id: other.id, offer: sdp(pc.current.localDescription) })
       if (error) throw error
-      update({ phase: 'calling' })
+      if (gone()) { supabase.from('calls').update({ status: 'cancelled' }).eq('id', id).then(() => {}, () => {}); return }
+      update({ phase: 'calling', inserted: true })
       tone.current = makeTone('ringback')
       ringTimer.current = setTimeout(() => finish('missed'), RING_SECS * 1000)
     } catch (e) {
       console.warn('[call]', e?.message)
       cleanup(); callRef.current = null; setCall(null)
-      toast('The call didn’t go through. Try again.')
+      toast(reason(e))
     }
   }, [me, makePeer, watch, update, finish, cleanup])
 
@@ -206,13 +231,13 @@ export default function CallLayer({ session }) {
 
   // ── being called ──
   const ringing = useCallback(async (row) => {
-    if (!row || row.callee_id !== me || row.status !== 'ringing') return
+    if (!row || row.callee_id !== me || row.status !== 'ringing' || !row.offer?.sdp) return
     if (Date.now() - new Date(row.created_at).getTime() > RING_SECS * 1000) return
-    if (callRef.current) {
-      if (callRef.current.id !== row.id) supabase.from('calls').update({ status: 'busy', ended_at: new Date().toISOString() }).eq('id', row.id).then(() => {}, () => {})
+    if (callRef.current && callRef.current.phase !== 'over') {
+      if (callRef.current.id !== row.id) supabase.from('calls').update({ status: 'busy' }).eq('id', row.id).then(() => {}, () => {})
       return
     }
-    const c = { id: row.id, role: 'in', phase: 'ringing', other: { id: row.caller_id }, conversationId: row.conversation_id, offer: row.offer }
+    const c = { id: row.id, role: 'in', phase: 'ringing', inserted: true, other: { id: row.caller_id }, conversationId: row.conversation_id, offer: row.offer }
     callRef.current = c; setCall(c); setSecs(0)
     watch(row.id)
     tone.current = makeTone('ring')
@@ -229,7 +254,7 @@ export default function CallLayer({ session }) {
       .subscribe()
     // opened from the "Incoming voice call" notification, or came back to the app while it rings
     const catchUp = () => {
-      if (document.visibilityState !== 'visible' || callRef.current) return
+      if (document.visibilityState !== 'visible' || (callRef.current && callRef.current.phase !== 'over')) return
       supabase.from('calls').select('*').eq('callee_id', me).eq('status', 'ringing')
         .gt('created_at', new Date(Date.now() - RING_SECS * 1000).toISOString()).order('created_at', { ascending: false }).limit(1)
         .then(({ data }) => { if (data?.[0]) ringing(data[0]) }, () => {})
@@ -244,19 +269,22 @@ export default function CallLayer({ session }) {
     if (!c || c.phase !== 'ringing') return
     stopTone(); clearTimeout(ringTimer.current)
     update({ phase: 'connecting' })
-    const local = await microphone()
-    if (!local) { finish('declined'); return }
+    const [relay, local] = await Promise.all([relayFor(c.conversationId), microphone()])
+    if (callRef.current?.id !== c.id || callRef.current.phase === 'over') { local?.getTracks().forEach((t) => t.stop()); return }
+    if (relay.error || !local) { local?.getTracks().forEach((t) => t.stop()); if (relay.error) toast(relay.error); finish('declined'); return }
     stream.current = local
     try {
-      pc.current = await makePeer(local)
+      pc.current = makePeer(local, relay.list)
       await pc.current.setRemoteDescription(c.offer)
       await pc.current.setLocalDescription(await pc.current.createAnswer())
       await gathered(pc.current)
-      const { error } = await supabase.from('calls').update({ answer: sdp(pc.current.localDescription), status: 'accepted', answered_at: new Date().toISOString() }).eq('id', c.id)
+      if (callRef.current?.id !== c.id || callRef.current.phase === 'over') return
+      const { error } = await supabase.from('calls').update({ answer: sdp(pc.current.localDescription), status: 'accepted' }).eq('id', c.id)
       if (error) throw error
+      update({ accepted: true })
     } catch (e) {
       console.warn('[call]', e?.message)
-      finish('ended', { note: 'The call couldn’t connect' })
+      finish('declined', { note: 'The call couldn’t connect' })
     }
   }
 
@@ -275,9 +303,16 @@ export default function CallLayer({ session }) {
 
   // closing the tab ends the call for the other person too
   useEffect(() => {
+    // keepalive: the request still goes out while the page closes
     const bye = () => {
       const c = callRef.current
-      if (c && c.phase !== 'over') supabase.from('calls').update({ status: c.phase === 'ringing' ? 'declined' : 'ended', ended_at: new Date().toISOString() }).eq('id', c.id).then(() => {}, () => {})
+      const token = sessionRef.current?.access_token
+      if (!c || c.phase === 'over' || !c.inserted || !token || !SB_URL) return
+      fetch(`${SB_URL}/rest/v1/calls?id=eq.${c.id}`, {
+        method: 'PATCH', keepalive: true,
+        headers: { apikey: SB_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({ status: endStatus(c, 'ended') }),
+      }).catch(() => {})
     }
     window.addEventListener('pagehide', bye)
     return () => window.removeEventListener('pagehide', bye)

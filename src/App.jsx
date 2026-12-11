@@ -165,6 +165,7 @@ import { toast } from './lib/share.js'
 import { trackPage, setAnalyticsToken } from './lib/analytics.js'
 import { newPage, useOffline } from './lib/network.js'
 import { notePage } from './lib/nav.js'
+import { CALLS_ON } from './lib/calls.js'
 import { WifiOffRegular } from '@fluentui/react-icons'
 
 // Dark mode hook: monochrome theme (black/white, no gold)
@@ -471,7 +472,7 @@ export default function App() {
       <CoinFx />
       {walletTab && <Suspense fallback={null}><WalletSheet tab={walletTab} onClose={() => setWalletTab(null)} /></Suspense>}
       {session && profile && <ProfileCompletePrompt session={session} profile={profile} />}
-      {session?.user?.id && <Suspense fallback={null}><CallLayer session={session} /></Suspense>}
+      {CALLS_ON && session?.user?.id && <Suspense fallback={null}><CallLayer session={session} /></Suspense>}
       <main className={isGamePage ? 'app-main-full' : isStandalonePage ? '' : 'app-main'}>
         {offline && !isGamePage && (
           <div className="ui-empty app-offline" role="alert">
