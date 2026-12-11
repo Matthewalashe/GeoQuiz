@@ -1,12 +1,13 @@
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { goBack } from '../lib/nav.js'
-import { ArrowLeftRegular, SendFilled, EmojiRegular, CheckmarkStarburstFilled, StoreMicrosoftRegular, PaymentRegular, ArrowClockwiseRegular, StickerRegular, AttachRegular, MicRegular, CameraRegular, ImageRegular, DocumentRegular, FormRegular, DeleteRegular } from '@fluentui/react-icons'
+import { ArrowLeftRegular, SendFilled, EmojiRegular, CheckmarkStarburstFilled, StoreMicrosoftRegular, PaymentRegular, ArrowClockwiseRegular, StickerRegular, AttachRegular, MicRegular, CameraRegular, ImageRegular, DocumentRegular, FormRegular, DeleteRegular, CallRegular, CallMissedRegular, ArrowUploadRegular } from '@fluentui/react-icons'
 import { ChatPhoto, ChatVideo, VoiceNote, ChatDocument, ChatForm, ChatFormReply, PhotoViewer, FormBuilder, FormFill } from './ChatAttachments.jsx'
 import { kindOf, prepareChatFile, uploadChatFile, voiceFormat, durationText, DOC_ACCEPT } from '../lib/chatMedia.js'
 import { toast } from '../lib/share.js'
 import MediaPicker, { MediaView } from './MediaPicker.jsx'
 import { mediaOf, textOf, mediaText } from '../lib/media.js'
+import { startVoiceCall } from '../lib/calls.js'
 import { supabase } from '../lib/supabase.js'
 import {
   getMessages, subscribeToMessages, sendMessage, markAsRead, createTypingChannel, getUserProfile, trackPresence,
@@ -191,6 +192,30 @@ export default function ChatView({ conversationId, session, embedded = false }) 
     files.forEach((file) => sendFile(file))
   }
 
+  // drop files anywhere on the chat, or paste them into the box, like WhatsApp on a computer
+  const [dropping, setDropping] = useState(false)
+  const dragDepth = useRef(0)
+  const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files')
+  function onDragEnter(e) { if (!hasFiles(e)) return; e.preventDefault(); dragDepth.current += 1; setDropping(true) }
+  function onDragOver(e) { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy' }
+  function onDragLeave(e) { if (!hasFiles(e)) return; dragDepth.current = Math.max(0, dragDepth.current - 1); if (!dragDepth.current) setDropping(false) }
+  function onDrop(e) {
+    if (!hasFiles(e)) return
+    e.preventDefault()
+    dragDepth.current = 0
+    setDropping(false)
+    const files = [...(e.dataTransfer.files || [])]
+    if (files.length > 10) toast('Up to 10 files at a time. Sending the first 10.')
+    setAttach(false)
+    files.slice(0, 10).forEach((file) => sendFile(file))
+  }
+  function onPaste(e) {
+    const files = [...(e.clipboardData?.files || [])]
+    if (!files.length) return
+    e.preventDefault()
+    files.slice(0, 10).forEach((file) => sendFile(file))
+  }
+
   // voice notes: tap the mic, talk, then send or bin it
   const starting = useRef(false)
   async function startVoice() {
@@ -256,7 +281,8 @@ export default function ChatView({ conversationId, session, embedded = false }) 
   const isOnline = other && online.includes(other.id)
 
   return (
-    <div className={`cv ${embedded ? 'cv--embedded' : 'cv--full'}`}>
+    <div className={`cv ${embedded ? 'cv--embedded' : 'cv--full'}`} onDragEnter={onDragEnter} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
+      {dropping && <div className="cv-drop" aria-hidden="true"><span><ArrowUploadRegular />Drop to send<small>Photos, videos and documents</small></span></div>}
       {paying && business && <PayBusiness listing={business} signedIn onClose={() => setPaying(false)} />}
       {viewing && <PhotoViewer url={viewing} onClose={() => setViewing(null)} />}
       {building && <FormBuilder onClose={() => setBuilding(false)} onSend={(form) => { setBuilding(false); sendMedia(form) }} />}
@@ -273,6 +299,9 @@ export default function ChatView({ conversationId, session, embedded = false }) 
             <small>{typing ? 'typing…' : isOnline ? 'Online' : business ? business.name : ' '}</small>
           </span>
         </Link>
+        {other?.id && other.id !== me && (
+          <button className="cv-icon cv-call-btn" onClick={() => startVoiceCall({ conversationId, other })} aria-label={`Voice call ${name}`} title="Voice call"><CallRegular /></button>
+        )}
       </header>
 
       {business && (
@@ -300,7 +329,7 @@ export default function ChatView({ conversationId, session, embedded = false }) 
           const media = mediaOf(m)
           const words = textOf(m)
           const bare = media?.type === 'sticker' && !words
-          const own = media && ['image', 'video', 'audio', 'file', 'form', 'form_reply'].includes(media.type)
+          const own = media && ['image', 'video', 'audio', 'file', 'form', 'form_reply', 'call'].includes(media.type)
           const kindClass = own ? ` cv-bubble--${media.type}` : ''
           return (
             <div key={m.id}>
@@ -309,6 +338,13 @@ export default function ChatView({ conversationId, session, embedded = false }) 
                 <div className={`cv-bubble ${mine ? 'cv-bubble--mine' : ''} ${m.is_official ? 'cv-bubble--official' : ''} ${media && !own ? 'cv-bubble--media' : ''} ${bare ? 'cv-bubble--bare' : ''}${kindClass}`}>
                   {m.is_official && <div className="cv-official">Wanda team</div>}
                   {media && !own && <MediaView media={media} max={media.type === 'sticker' ? 150 : 240} />}
+                  {media?.type === 'call' && (
+                    <span className={`cv-call ${media.status === 'ended' ? '' : 'cv-call--missed'}`}>
+                      <span className="cv-call-ico">{media.status === 'ended' ? <CallRegular /> : <CallMissedRegular />}</span>
+                      <b>{mediaText(media)}</b>
+                      {other?.id && <button type="button" className="cv-call-back" onClick={() => startVoiceCall({ conversationId, other })}>Call back</button>}
+                    </span>
+                  )}
                   {media?.type === 'image' && <ChatPhoto media={media} localUrl={m._localUrl} onOpen={setViewing} />}
                   {media?.type === 'video' && <ChatVideo media={media} localUrl={m._localUrl} />}
                   {media?.type === 'audio' && <VoiceNote media={media} localUrl={m._localUrl} mine={mine} />}
@@ -355,7 +391,7 @@ export default function ChatView({ conversationId, session, embedded = false }) 
           <button className="cv-icon" onClick={() => { setShowEmoji(false); setAttach(false); setPicker(true) }} aria-label="GIFs and stickers"><StickerRegular /></button>
           <button className={`cv-icon ${attach ? 'on' : ''}`} onClick={() => { setShowEmoji(false); setAttach((v) => !v) }} aria-label="Attach a photo, video, document or form" aria-expanded={attach}><AttachRegular /></button>
           {picker && <MediaPicker onPick={sendMedia} onClose={() => setPicker(false)} />}
-          <textarea ref={inputRef} rows={1} value={input} placeholder="Message" onChange={onInput}
+          <textarea ref={inputRef} rows={1} value={input} placeholder="Message" onChange={onInput} onPaste={onPaste}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }} />
           {input.trim()
             ? <button className="cv-send" onClick={send} aria-label="Send"><SendFilled /></button>

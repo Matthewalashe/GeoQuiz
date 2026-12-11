@@ -3,7 +3,7 @@
 // static: hashed /assets/* files, cache-first, kept across deploys (their names change when they change)
 // media:  /images, /data, icons — stale-while-revalidate
 // world:  Lagos city data (?v=content hash) — cache-first, only the newest version kept
-const SHELL = 'wanda-shell-v31'
+const SHELL = 'wanda-shell-v32'
 const STATIC = 'wanda-static'
 const MEDIA = 'wanda-media-v2'
 const WORLD = 'wanda-world'
@@ -100,7 +100,9 @@ self.addEventListener('push', (e) => {
     badge: '/icon-192.png?v=3',
     tag: data.tag || 'wanda',
     renotify: !!data.tag, // a refreshed chat still buzzes
-    vibrate: [100, 50, 100],
+    // a voice call stays on screen and rings like a phone until it's tapped or dismissed
+    requireInteraction: String(data.tag || '').startsWith('call:'),
+    vibrate: String(data.tag || '').startsWith('call:') ? [400, 200, 400, 200, 400, 200, 400] : [100, 50, 100],
     data: { url: data.url || '/notifications' },
   })]
   // the red count on the app icon (Android, iPhone Home Screen apps, desktop)

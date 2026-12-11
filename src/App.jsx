@@ -141,6 +141,7 @@ const EventShort = lazy(() => import('./components/EventShort.jsx'))
 const Marketplace = lazy(() => import('./components/Marketplace.jsx'))
 const EventCalendar = lazy(() => import('./components/EventCalendar.jsx'))
 const Messages = lazy(() => import('./components/Messages.jsx'))
+const CallLayer = lazy(() => import('./components/CallLayer.jsx'))
 const Profile = lazy(() => import('./components/Profile.jsx'))
 const ProfileEdit = lazy(() => import('./components/ProfileEdit.jsx'))
 const UserByHandle = lazy(() => import('./components/Mentions.jsx').then((m) => ({ default: m.UserByHandle })))
@@ -470,6 +471,7 @@ export default function App() {
       <CoinFx />
       {walletTab && <Suspense fallback={null}><WalletSheet tab={walletTab} onClose={() => setWalletTab(null)} /></Suspense>}
       {session && profile && <ProfileCompletePrompt session={session} profile={profile} />}
+      {session?.user?.id && <Suspense fallback={null}><CallLayer session={session} /></Suspense>}
       <main className={isGamePage ? 'app-main-full' : isStandalonePage ? '' : 'app-main'}>
         {offline && !isGamePage && (
           <div className="ui-empty app-offline" role="alert">

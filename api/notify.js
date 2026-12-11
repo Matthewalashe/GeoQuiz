@@ -20,7 +20,37 @@ if (PUB && PRIV) webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:he
 
 const ICON = '/icon-192.png?v=3'
 
+// Voice calls: short-lived relay (TURN) logins for a signed-in person, so calls connect on mobile networks that
+// block phone-to-phone links. Env: CF_TURN_KEY_ID and CF_TURN_KEY_API_TOKEN (Cloudflare Realtime > TURN).
+// Without them, calls still try a direct link through the public meeting point (STUN) only.
+const STUN = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }]
+async function iceServers(req, res) {
+  const user = await userFromToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, '')).catch(() => null)
+  if (!user) { res.status(401).json({ error: 'Sign in to call' }); return }
+  const id = process.env.CF_TURN_KEY_ID || ''
+  const token = process.env.CF_TURN_KEY_API_TOKEN || ''
+  res.setHeader('Cache-Control', 'no-store')
+  if (!id || !token) { res.status(200).json({ iceServers: STUN, relay: false }); return }
+  try {
+    const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(id)}/credentials/generate-ice-servers`, {
+      method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: 6 * 3600 }),
+    })
+    const j = await r.json().catch(() => null)
+    if (!r.ok || !j?.iceServers) throw new Error(`relay ${r.status}`)
+    const list = (Array.isArray(j.iceServers) ? j.iceServers : [j.iceServers]).map((s) => ({
+      ...s,
+      // browsers refuse port 53, so leave those addresses out
+      urls: (Array.isArray(s.urls) ? s.urls : [s.urls]).filter((u) => !/:53(\?|$)/.test(u)),
+    })).filter((s) => s.urls.length)
+    res.status(200).json({ iceServers: [...list, ...STUN], relay: true })
+  } catch (e) {
+    console.warn('[notify] relay', e.message)
+    res.status(200).json({ iceServers: STUN, relay: false })
+  }
+}
+
 export default async function handler(req, res) {
+  if (req.method === 'GET' && req.query?.ice) { await iceServers(req, res); return }
   if (req.method === 'GET') {
     const out = { ok: true, push: !!(PUB && PRIV), db: supabaseConfigured() }
     // ?check=1 (Wanda staff, signed in): totals only (no names or messages), to see where phone notifications stop

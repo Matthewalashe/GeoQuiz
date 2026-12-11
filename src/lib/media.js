@@ -42,7 +42,16 @@ export async function searchGifs(q = '', { signal, limit = 24 } = {}) {
 // column, so the media goes into the text as "GIF: <url>" and is read back from there.
 // the words a message's media stands for in chat lists and notifications
 const MEDIA_WORDS = { gif: () => 'GIF', sticker: () => 'Sticker', image: () => 'Photo', video: () => 'Video', audio: () => 'Voice note',
-  file: (m) => `Document: ${m.name || 'file'}`, form: (m) => `Form: ${m.title || 'Untitled form'}`, form_reply: (m) => `Filled in: ${m.title || 'a form'}` }
+  file: (m) => `Document: ${m.name || 'file'}`, form: (m) => `Form: ${m.title || 'Untitled form'}`, form_reply: (m) => `Filled in: ${m.title || 'a form'}`, call: (m) => callWords(m) }
+const mins = (s) => (s >= 60 ? `${Math.round(s / 60)} min` : `${Math.max(1, Math.round(s || 0))} sec`)
+/** "Voice call · 4 min", "Missed voice call", "Declined voice call"… */
+export function callWords(m) {
+  if (m?.status === 'ended') return `Voice call · ${mins(m.duration)}`
+  if (m?.status === 'declined') return 'Declined voice call'
+  if (m?.status === 'busy') return 'Voice call · busy'
+  if (m?.status === 'cancelled') return 'Cancelled voice call'
+  return 'Missed voice call'
+}
 export const mediaText = (m) => (MEDIA_WORDS[m?.type] || MEDIA_WORDS.sticker)(m)
 export const mediaFallbackText = (m) => `${mediaText(m)}: ${m.url}`
 const FALLBACK = /(?:^|\n)(GIF|Sticker): (https:\/\/\S+|\/stickers\/[a-z0-9-]+\.webp)$/

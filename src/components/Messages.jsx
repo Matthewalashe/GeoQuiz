@@ -9,7 +9,7 @@ import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import './explore.css'
 import './WalletSheet.css'
 import './messages.css'
-import { mediaOf, textOf } from '../lib/media.js'
+import { mediaOf, textOf, mediaText } from '../lib/media.js'
 
 function ago(d) {
   if (!d) return ''
@@ -136,7 +136,7 @@ export default function Messages({ session }) {
                     <small>{ago(c.lastMessage?.created_at || c.updated_at)}</small>
                   </span>
                   <span className="ms-row-bottom">
-                    <span className="ms-preview">{c.lastMessage ? `${mine ? 'You: ' : ''}${mediaOf(c.lastMessage) ? (textOf(c.lastMessage) || (mediaOf(c.lastMessage).type === 'gif' ? 'GIF' : 'Sticker')) : c.lastMessage.content}` : 'Say hello'}</span>
+                    <span className="ms-preview">{c.lastMessage ? `${mine ? 'You: ' : ''}${mediaOf(c.lastMessage) ? (textOf(c.lastMessage) || mediaText(mediaOf(c.lastMessage))) : c.lastMessage.content}` : 'Say hello'}</span>
                     {unread && <span className="ms-badge">{c.unreadCount > 9 ? '9+' : c.unreadCount}</span>}
                   </span>
                 </span>

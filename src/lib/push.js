@@ -13,7 +13,7 @@ export async function getNotifications(limit = 50) {
   const { data } = await supabase
     .from('notifications')
     .select('*')
-    .neq('type', 'message') // chats live in Messages, with their own count
+    .not('type', 'in', '(message,call)') // chats and calls live in Messages
     .order('created_at', { ascending: false })
     .limit(limit)
   return data || []
@@ -26,7 +26,7 @@ export async function getUnreadCount() {
     .from('notifications')
     .select('*', { count: 'exact', head: true })
     .eq('read', false)
-    .neq('type', 'message') // messages are counted on the Messages icon
+    .not('type', 'in', '(message,call)') // messages and calls are counted on the Messages icon
   return count || 0
 }
 
