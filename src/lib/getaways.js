@@ -65,7 +65,7 @@ export const GETAWAYS = [
   },
   {
     id: 'lagos-countdown', title: 'Lagos New Year Countdown', kind: 'countdown', places: ['lag-tbs'], where: 'Lagos',
-    photo: '/images/places/lag-tbs.jpg',
+    photo: '/images/places/getaway-lagos-countdown.jpg',
     note: 'Lagos State’s free New Year’s Eve concert and fireworks. It was held at Tafawa Balewa Square in 2024; the venue is set each year.',
     rule: (y) => ({ date: new Date(y, 11, 31) }),
   },
@@ -107,7 +107,7 @@ export const GETAWAYS = [
   },
   {
     id: 'eyo', title: 'Eyo Festival', kind: 'occasional', places: ['lag-tbs'], where: 'Lagos Island',
-    photo: '/images/places/lag-tbs-2.jpg',
+    photo: '/images/sites/ext_tbs_image_1.jpg',
     note: 'The white-robed Eyo masquerades fill Lagos Island for special occasions rather than every year. The last one was on 27 December 2025, at Tafawa Balewa Square.',
   },
 ]
