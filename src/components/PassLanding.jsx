@@ -1,17 +1,16 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import Experiences, { ExperienceCard } from './Experiences.jsx'
-import Getaways from './Getaways.jsx'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { ExperienceCard } from './Experiences.jsx'
 import Movies, { MovieCard } from './Movies.jsx'
 import Sports from './Sports.jsx'
 import Learning from './Learning.jsx'
 import { listMovies, isOut } from '../lib/movies.js'
 import { listExperiences } from '../lib/experiences.js'
-import { submitWaitlist, supabase } from '../lib/supabase.js'
+import { supabase } from '../lib/supabase.js'
 import { img } from '../lib/imageOptimizer.js'
 import {
-  AddRegular, ChevronLeftRegular, ChevronRightRegular, LocationRegular, TicketDiagonalRegular, QrCodeRegular,
-  CheckmarkCircleFilled, CalendarLtrRegular, VideoRegular, DataBarVerticalRegular,
+  AddRegular, ChevronLeftRegular, ChevronRightRegular, LocationRegular, TicketDiagonalRegular,
+  CalendarLtrRegular, VideoRegular, DataBarVerticalRegular,
   CheckmarkStarburstFilled, MoviesAndTvRegular, MusicNote2Regular, EmojiLaughRegular, DrinkMargaritaRegular, FoodRegular,
   BriefcaseRegular, PeopleCommunityRegular, ChevronDownRegular, MoneyRegular, SportSoccerRegular, PaintBrushRegular, GridRegular,
 } from '@fluentui/react-icons'
@@ -111,52 +110,6 @@ function EventCard({ ev, status, going }) {
   )
 }
 
-function PassTab() {
-  const [form, setForm] = useState({ name: '', email: '', kind: '' })
-  const [state, setState] = useState('idle')
-  async function submit(e) {
-    e.preventDefault()
-    setState('saving')
-    try {
-      await submitWaitlist({ name: form.name.trim(), email: form.email.trim(), role: 'pass_interest', message: form.kind || 'Wanda Pass partner' })
-      setState('done')
-    } catch { setState('error') }
-  }
-  return (
-    <div className="ev-pass">
-      <div className="ev-pass-hero">
-        <span className="ui-eyebrow">Coming soon</span>
-        <h2>One pass. Many Lagos experiences.</h2>
-        <p>Pick a handful of attractions or go all-day, show one QR code at the door, and get partner deals on food and rides in between.</p>
-      </div>
-      <div className="ev-steps">
-        {[[<TicketDiagonalRegular key="a" />, 'Pick a pass', 'Explorer (3, 5 or 7 places) or All-Day (1 to 3 days).'],
-          [<QrCodeRegular key="b" />, 'Get one QR code', 'It lives on your phone. No printing.'],
-          [<CheckmarkCircleFilled key="c" />, 'Scan and enter', 'At any partner venue, at your own pace.']].map(([icon, t, d]) => (
-          <div key={t} className="ev-step">{icon}<b>{t}</b><small>{d}</small></div>
-        ))}
-      </div>
-      <div className="ev-partner">
-        {state === 'done' ? (
-          <EmptyState icon={<CheckmarkCircleFilled />} title="Thanks: we'll be in touch">Our partnerships team replies within two working days.</EmptyState>
-        ) : (
-          <form onSubmit={submit}>
-            <h3>Run a venue, restaurant or tour?</h3>
-            <p>Join the Wanda Pass network and get visitors who've already paid.</p>
-            <input required placeholder="Business name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-            <input required type="email" placeholder="Business email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-            <select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>
-              <option value="">Type of business</option>
-              {['Hotel or guest house', 'Restaurant, bar or lounge', 'Tour guide or travel agency', 'Transport', 'Attraction, museum or park', 'Event venue', 'Spa or wellness', 'Other'].map((o) => <option key={o}>{o}</option>)}
-            </select>
-            {state === 'error' && <p className="ev-err">Something went wrong. Please try again.</p>}
-            <button className="ui-btn ui-btn--primary" disabled={state === 'saving'}>{state === 'saving' ? 'Sending…' : 'Partner with Wanda Pass'}</button>
-          </form>
-        )}
-      </div>
-    </div>
-  )
-}
 
 /** The next seven days, each linking to that day on the calendar page. */
 function WeekStrip({ events }) {
@@ -186,7 +139,9 @@ function WeekStrip({ events }) {
 
 export default function PassLanding() {
   const [params, setParams] = useSearchParams()
-  const tab = ['events', 'experiences', 'getaways', 'movies', 'sports', 'learning', 'pass'].includes(params.get('tab')) ? params.get('tab') : 'events'
+  // Experiences, Getaways and Wanda Pass live in Explore now: old links still land there
+  const moved = { experiences: 'experiences', getaways: 'getaways', pass: 'getaways' }[params.get('tab')]
+  const tab = ['events', 'movies', 'sports', 'learning'].includes(params.get('tab')) ? params.get('tab') : 'events'
   const setTab = (t) => setParams(t === 'events' ? {} : { tab: t }, { replace: true })
   // Home's planner sends ?when=today or ?when=weekend
   const [quick, setQuick] = useState(() => (['today', 'weekend', 'week', 'free'].includes(params.get('when')) ? params.get('when') : 'all'))
@@ -280,6 +235,7 @@ export default function PassLanding() {
   const shift = (n) => setMonth(({ y, m }) => { const d = new Date(y, m + n, 1); return { y: d.getFullYear(), m: d.getMonth() } })
   const seeds = useMemo(() => upcomingSeeds(new Date(), 4), [])
 
+  if (moved) return <Navigate to={`/explore?tab=${moved}`} replace />
   const todayKey = new Date().toISOString().slice(0, 10)
   return (
     <section className="ev">
@@ -289,9 +245,9 @@ export default function PassLanding() {
           <Link to="/dashboard?tab=events" className="ui-btn"><DataBarVerticalRegular /> My events</Link>
           <Link to="/pass/create" className="ui-btn ui-btn--primary"><AddRegular /> Create event</Link>
         </>} />
-      <Segmented value={tab} onChange={setTab} label="Events, experiences, getaways, movies, sports, learning or Wanda Pass" options={[['events', 'Events'], ['experiences', 'Experiences'], ['getaways', 'Getaways'], ['movies', 'Movies'], ['sports', 'Sports'], ['learning', 'Learning'], ['pass', 'Pass']]} />
+      <Segmented value={tab} onChange={setTab} label="Events, movies, sports or learning" options={[['events', 'Events'], ['movies', 'Movies'], ['sports', 'Sports'], ['learning', 'Learning']]} />
 
-      {tab === 'pass' ? <PassTab /> : tab === 'getaways' ? <Getaways embedded /> : tab === 'experiences' ? <Experiences embedded /> : tab === 'movies' ? <Movies embedded /> : tab === 'sports' ? <Sports embedded /> : tab === 'learning' ? <Learning embedded /> : (
+      {tab === 'movies' ? <Movies embedded /> : tab === 'sports' ? <Sports embedded /> : tab === 'learning' ? <Learning embedded /> : (
         <div className="ev-layout">
           <div className="ev-main">
             <WeekStrip events={events} />
@@ -347,7 +303,7 @@ export default function PassLanding() {
 
             {outings.length > 0 && (
               <>
-                <div className="ev-h-row"><h2 className="ev-h">Things to do any day</h2><button type="button" className="ev-more" onClick={() => setTab('experiences')}>All experiences <ChevronRightRegular /></button></div>
+                <div className="ev-h-row"><h2 className="ev-h">Things to do any day</h2><Link className="ev-more" to="/explore?tab=experiences">All experiences <ChevronRightRegular /></Link></div>
                 <div className="xq-rail ev-outings">{outings.map((x) => <ExperienceCard key={x.id} x={x} />)}</div>
               </>
             )}

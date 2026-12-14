@@ -165,3 +165,7 @@
 .xp-all { display: flex; align-items: baseline; gap: 8px; margin: 8px 0 12px; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.015em; color: var(--text); }
 .xp-all small { color: var(--text-secondary); font-size: 0.85rem; font-weight: 500; }
 @media (prefers-reduced-motion: reduce) { .xp-rcard-img img { transition: none; } .xp-rcard:hover .xp-rcard-img img { transform: none; } }
+
+/* Places / Experiences / Getaways switcher */
+.xp-tabs { display: flex; justify-content: center; margin: 4px 0 18px; }
+button.xp-getaway { width: 100%; border: 0; padding: 0; font: inherit; text-align: left; cursor: pointer; }

@@ -50,7 +50,6 @@ const MENU_GROUPS = [
   ] },
   { id: 'events', label: 'Events', icon: <TicketDiagonalRegular />, items: [
     { to: '/pass', label: 'What’s on' },
-    { to: '/pass?tab=experiences', label: 'Experiences' },
     { to: '/pass?tab=movies', label: 'Nollywood movies' },
     { to: '/pass?tab=sports', label: 'Nigerian football' },
     { to: '/learn', label: 'Scholarships and training' },
@@ -58,6 +57,8 @@ const MENU_GROUPS = [
     { to: '/pass/create', label: 'Create an event' },
   ] },
   { id: 'discover', label: 'Discover', icon: <CompassNorthwestRegular />, items: [
+    { to: '/explore?tab=experiences', label: 'Experiences' },
+    { to: '/explore?tab=getaways', label: 'Getaways and Wanda Pass' },
     { to: '/guide', label: 'Lagos guides' },
     { to: '/updates', label: 'Updates' },
     { to: '/discovery', label: 'Places near you' },

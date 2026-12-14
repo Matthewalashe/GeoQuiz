@@ -15,7 +15,9 @@ import { img } from '../lib/imageOptimizer.js'
 import { trackFeature } from '../lib/analytics.js'
 import TransitLayers from './TransitLayers.jsx'
 import { GROUPS as CATEGORY_GROUPS, groupOfCategory, matches } from '../lib/categories.js'
-import { EmptyState } from './ui/index.jsx'
+import { EmptyState, Segmented } from './ui/index.jsx'
+import Experiences from './Experiences.jsx'
+import Getaways from './Getaways.jsx'
 import PlaceTile from './PlaceTile.jsx'
 import SEO from './SEO.jsx'
 import './explore.css'
@@ -97,6 +99,12 @@ export default function Explore() {
     setParams((p) => { const n = new URLSearchParams(p); if (id === 'all') n.delete('category'); else n.set('category', id); return n }, { replace: true })
   }
 
+  const tab = ['experiences', 'getaways'].includes(params.get('tab')) ? params.get('tab') : 'places'
+  function pickTab(id) {
+    trackFeature(`explore.tab.${id}`)
+    setParams((p) => { const n = new URLSearchParams(p); if (id === 'places') n.delete('tab'); else n.set('tab', id); return n }, { replace: true })
+    window.scrollTo({ top: 0 })
+  }
   function pickState(id) {
     setState(id); setShown(PAGE)
     try { if (id) localStorage.setItem(STATE_KEY, id); else localStorage.removeItem(STATE_KEY) } catch { /* private mode */ }
@@ -202,6 +210,11 @@ export default function Explore() {
         jsonLd={!search && filtered.length ? { '@context': 'https://schema.org', '@type': 'ItemList', name: `Places to visit in ${state ? stateInfo(state).label : 'Nigeria'}`, numberOfItems: filtered.length, itemListElement: filtered.slice(0, 30).map((l, i) => ({ '@type': 'ListItem', position: i + 1, name: l.name, url: `https://visitnaija.online${l.path}` })) } : undefined}
       />
       <h1 className="sr-only">{state ? `Things to do in ${stateInfo(state).label}` : 'Things to do in Nigeria'}</h1>
+      {/* Explore holds the places, the experiences to book and the getaways to plan (with Wanda Pass) */}
+      <div className="xp-tabs">
+        <Segmented value={tab} onChange={pickTab} label="Places, experiences or getaways" options={[['places', 'Places'], ['experiences', 'Experiences'], ['getaways', 'Getaways']]} />
+      </div>
+      {tab === 'experiences' ? <Experiences embedded /> : tab === 'getaways' ? <Getaways embedded /> : (<>
       <div className="xp-bar">
         <label className="xp-search">
           <SearchRegular />
@@ -266,14 +279,14 @@ export default function Explore() {
         <>
           {/* getaways are things to do too: the next festival or countdown, leading to all of them */}
           {(group === 'all' || group === 'see') && !search.trim() && !near && nextGetaway && (
-            <Link to="/getaways" className="xp-getaway">
+            <button type="button" onClick={() => pickTab('getaways')} className="xp-getaway">
               {nextGetaway.photo && <img src={img(nextGetaway.photo, 480)} alt="" loading="lazy" decoding="async" />}
               <span className="xp-getaway-text">
                 <small>Getaways · {untilLabel(nextGetaway.next)}</small>
                 <b>{nextGetaway.title}</b>
                 <span>{nextGetaway.where}</span>
               </span>
-            </Link>
+            </button>
           )}
           {group === 'all' && !search.trim() && !near && view === 'list' && rows.map((r) => (
             <section key={r.id} className="xp-row" aria-label={r.title}>
@@ -381,6 +394,7 @@ export default function Explore() {
           )}
         </>
       )}
+      </>)}
     </section>
   )
 }

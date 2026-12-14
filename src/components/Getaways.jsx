@@ -1,6 +1,6 @@
 /**
- * /getaways (and the Getaways tab on Events): festivals, countdowns, seasons and weekly shows at
- * places across Nigeria, with when they next happen, so people can plan a trip around them.
+ * /getaways (and the Getaways tab in Explore): plan a getaway, the festivals, countdowns, seasons and weekly shows
+ * to plan it around, and Wanda Pass (one QR code for the places on your trip). One page for planning a trip.
  */
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -13,6 +13,7 @@ import './trips.css'
 import { img } from '../lib/imageOptimizer.js'
 import './place-extras.css'
 import SEO from './SEO.jsx'
+import WandaPass from './WandaPass.jsx'
 
 const TAG = { festival: 'Festival', countdown: 'Countdown', season: 'Best time to go', weekly: 'Every week', occasional: 'From time to time' }
 
@@ -56,7 +57,7 @@ export default function Getaways({ embedded = false }) {
   const Wrap = embedded ? 'div' : 'section'
   return (
     <Wrap className={embedded ? '' : 'gw-page'}>
-      {/* on its own page, a list of the getaways for search engines (the tab on Events keeps the Events page's own tags) */}
+      {/* on its own page, a list of the getaways for search engines (the tab in Explore keeps Explore's own tags) */}
       {!embedded && <SEO title="Getaways in Nigeria: festivals, seasons and trips" description="Plan a family trip, a getaway with friends or a private tour around Osun-Osogbo, Ojude Oba, Argungu, the Calabar Carnival and more. Wanda works out the cost and each person’s share."
         jsonLd={{ '@context': 'https://schema.org', '@type': 'ItemList', name: 'Getaways in Nigeria', itemListElement: [...dated, ...seasons].map((g, i) => ({ '@type': 'ListItem', position: i + 1, name: g.title, description: g.note, url: g.places[0] ? `https://visitnaija.online/explore/${g.places[0]}` : 'https://visitnaija.online/getaways' })) }} />}
       <div className="gw-hero">
@@ -91,6 +92,7 @@ export default function Getaways({ embedded = false }) {
       {seasons.length > 0 && <div className="gw-sec"><h2>Seasons to go</h2><div className="gw-grid">{seasons.map((g) => <Card key={g.id} g={g} />)}</div></div>}
       {weekly.length > 0 && <div className="gw-sec"><h2>Every week</h2><div className="gw-grid">{weekly.map((g) => <Card key={g.id} g={g} />)}</div></div>}
       {occasional.length > 0 && <div className="gw-sec"><h2>From time to time</h2><div className="gw-grid">{occasional.map((g) => <Card key={g.id} g={g} />)}</div></div>}
+      <div className="gw-sec" id="wanda-pass"><WandaPass /></div>
     </Wrap>
   )
 }
