@@ -87,7 +87,8 @@ const LEARN_OR = LEARN.source.split('|').map((w) => `category.ilike.*${w}*`).joi
 const upcomingEvents = async (limit = 60) => (await rest(`events?select=slug,title,category,start_date,end_date,start_time,venue_name,venue_address,price,is_free,description,image_url,links,curated,organizer_name&status=eq.published&visibility=eq.public&kind=eq.event&or=(end_date.gte.${today()},and(end_date.is.null,start_date.gte.${today()}))&order=start_date&limit=${limit}`)).filter((e) => !isLearn(e))
 const allPlaces = () => rest(`cms_listings?select=${PLACE_COLS}&status=eq.published&order=name&limit=2000`)
 const allExperiences = () => rest('experiences?select=slug,title,summary,description,category,area,price,price_note,hours,photos,website,meeting_point,lat,lng&status=eq.published&order=title')
-const allMovies = () => rest('movies?select=*&status=eq.published&order=release_date.desc&limit=300')
+const filmReady = (m) => (m.release_date || m.release_window) && m.poster && (m.trailer_url || m.watch_url)
+const allMovies = async () => { const r = await rest('movies?select=*&status=eq.published&order=release_date.desc&limit=300'); return Array.isArray(r) ? r.filter(filmReady) : r }
 
 // ── pages ──
 async function home() {

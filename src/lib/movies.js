@@ -32,6 +32,9 @@ export function statusLabel(m) {
   return isOut(m) ? `Out now ${where}` : `${m.release_type === 'streaming' ? `On ${m.platform || 'streaming'}` : 'In cinemas'} ${short}`
 }
 
+/** A film is listed only with a release date or month, a poster, and a teaser or trailer (or the full film free). */
+export const ready = (m) => !!(m && (m.release_date || m.release_window) && m.poster && (m.trailer_url || m.watch_url))
+
 export async function listMovies() {
   if (!supabase) return []
   const [{ data, error }, { data: stats }] = await Promise.all([
@@ -40,7 +43,7 @@ export async function listMovies() {
   ])
   if (error) return []
   const byId = Object.fromEntries((stats || []).map((s) => [s.movie_id, s]))
-  return (data || []).map((m) => ({ ...tidy(m), stats: byId[m.id] || null }))
+  return (data || []).filter(ready).map((m) => ({ ...tidy(m), stats: byId[m.id] || null }))
 }
 
 export async function getMovie(slug) {
