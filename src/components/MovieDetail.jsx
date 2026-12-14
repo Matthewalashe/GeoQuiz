@@ -6,7 +6,7 @@ import {
   AlertRegular, AlertOnRegular,
 } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
-import { getMovie, lagosCinemas, saveReview, deleteReview, isOut, releaseLabel, statusLabel, peopleFor, personSlug, initials, personPhoto, platformLogo, cinemaChains } from '../lib/movies.js'
+import { getMovie, lagosCinemas, saveReview, deleteReview, isOut, releaseLabel, releaseYear, statusLabel, peopleFor, personSlug, initials, personPhoto, platformLogo, cinemaChains } from '../lib/movies.js'
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { shareLink, toast } from '../lib/share.js'
 import { goBack } from '../lib/nav.js'
@@ -223,7 +223,7 @@ export default function MovieDetail() {
 
   return (
     <article className="mvd">
-      <SEO title={`${m.title} (${m.release_date?.slice(0, 4) || 'Nollywood'}): cast, release and reviews`} description={(m.synopsis || `${m.title}, starring ${m.cast_list.slice(0, 3).map((c) => c.name).join(', ')}. ${statusLabel(m)}.`).slice(0, 160)} image={m.poster} jsonLd={jsonLd} />
+      <SEO title={`${m.title} (${releaseYear(m) || 'Nollywood'}): cast, release and reviews`} description={(m.synopsis || `${m.title}, starring ${m.cast_list.slice(0, 3).map((c) => c.name).join(', ')}. ${statusLabel(m)}.`).slice(0, 160)} image={m.poster} jsonLd={jsonLd} />
 
       {/* the poster, full screen on a phone; on a computer, the poster beside the title over a blurred backdrop */}
       <section className="mvd-top">
@@ -231,11 +231,11 @@ export default function MovieDetail() {
         <button className="mvd-round mvd-back" aria-label="Back" onClick={() => goBack(navigate, '/movies')}><ArrowLeftRegular /></button>
         <button className="mvd-round mvd-share" aria-label="Share" onClick={share}><ShareRegular /></button>
         <div className="mvd-top-in">
-          <div className="mvd-poster">{m.poster && <img src={img(m.poster, 900)} alt={`${m.title}`} fetchPriority="high" style={focus} />}</div>
+          <div className="mvd-poster">{m.poster ? <img src={img(m.poster, 900)} alt={`${m.title}`} fetchPriority="high" style={focus} /> : <span className="mv-poster-type"><small>First look soon</small><b>{m.title}</b></span>}</div>
           <div className="mvd-head">
             <span className="mvd-status">{statusLabel(m)}</span>
             <h1>{m.title}</h1>
-            <p className="mvd-meta">{[m.release_date?.slice(0, 4), m.genres.join(', '), runtime, m.age_rating].filter(Boolean).join(' · ')}</p>
+            <p className="mvd-meta">{[releaseYear(m), m.genres.join(', '), runtime, m.age_rating].filter(Boolean).join(' · ')}</p>
             <dl className="mvd-credits">
               <Credit label={m.directors.length > 1 ? 'Directors' : 'Director'} names={m.directors} />
               <Credit label={m.writers.length > 1 ? 'Writers' : 'Writer'} names={m.writers} />

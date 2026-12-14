@@ -327,3 +327,10 @@
 button.mvd-stream { width: 100%; border: 0; font: inherit; text-align: left; cursor: pointer; }
 .mvd-stream-logo--wanda { background: #f5c518; color: #0f1419; font-size: 1.4rem; }
 #film { scroll-margin-top: 80px; }
+
+/* no poster yet: the title, set in Wanda's own colours, until the first look is out */
+.mv-poster-type { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 14px; background: radial-gradient(circle at 80% 15%, rgba(245, 197, 24, 0.28), transparent 55%), linear-gradient(160deg, #1d232a, #0f1419); color: #fff; text-align: left; }
+.mv-poster-type small { color: #F5C518; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.mv-poster-type b { font-size: 1.15rem; font-weight: 800; line-height: 1.15; }
+.mvd-poster .mv-poster-type { padding: 28px; }
+.mvd-poster .mv-poster-type b { font-size: 2rem; }

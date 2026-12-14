@@ -8,12 +8,24 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 
 /** Out yet? A film rates only once it's out. */
 export const isOut = (m) => !!m?.release_date && m.release_date <= today()
-export const releaseLabel = (m, opts = {}) => (m?.release_date ? new Date(`${m.release_date}T12:00:00`).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric', ...opts }) : 'Date to be announced')
+export const releaseLabel = (m, opts = {}) => (m?.release_date ? new Date(`${m.release_date}T12:00:00`).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric', ...opts }) : m?.release_window || 'Date to be announced')
+
+/** For films with only a month or a season ('March 2027', 'April to June 2027'): where it sorts among dated films. */
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
+export function releaseKey(m) {
+  if (m?.release_date) return m.release_date
+  const w = String(m?.release_window || '').toLowerCase()
+  const year = (w.match(/\b(20\d\d)\b/) || [])[1]
+  const month = MONTHS.findIndex((n) => w.includes(n))
+  return year ? `${year}-${String(month < 0 ? 12 : month + 1).padStart(2, '0')}-99` : '9999'
+}
+/** The year to show beside the title. */
+export const releaseYear = (m) => m?.release_date?.slice(0, 4) || (String(m?.release_window || '').match(/\b20\d\d\b/) || [])[0] || ''
 
 /** Where it is now, in a few words. */
 export function statusLabel(m) {
   if (m.watch_url) return 'Free on Wanda'
-  if (!m.release_date) return 'Coming soon'
+  if (!m.release_date) return m.release_window ? `${m.release_type === 'streaming' ? `On ${m.platform || 'streaming'}` : 'In cinemas'} ${m.release_window}` : 'Coming soon'
   const d = new Date(`${m.release_date}T12:00:00`)
   const short = d.toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })
   const where = m.release_type === 'streaming' ? `on ${m.platform || 'streaming'}` : 'in cinemas'

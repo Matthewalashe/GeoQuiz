@@ -87,7 +87,7 @@ const LEARN_OR = LEARN.source.split('|').map((w) => `category.ilike.*${w}*`).joi
 const upcomingEvents = async (limit = 60) => (await rest(`events?select=slug,title,category,start_date,end_date,start_time,venue_name,venue_address,price,is_free,description,image_url,links,curated,organizer_name&status=eq.published&visibility=eq.public&kind=eq.event&or=(end_date.gte.${today()},and(end_date.is.null,start_date.gte.${today()}))&order=start_date&limit=${limit}`)).filter((e) => !isLearn(e))
 const allPlaces = () => rest(`cms_listings?select=${PLACE_COLS}&status=eq.published&order=name&limit=2000`)
 const allExperiences = () => rest('experiences?select=slug,title,summary,description,category,area,price,price_note,hours,photos,website,meeting_point,lat,lng&status=eq.published&order=title')
-const allMovies = () => rest('movies?select=slug,title,tagline,synopsis,poster,release_date,release_type,platform,directors,cast_list,genres,runtime_min,age_rating,studio,distributor&status=eq.published&order=release_date.desc&limit=300')
+const allMovies = () => rest('movies?select=*&status=eq.published&order=release_date.desc&limit=300')
 
 // ── pages ──
 async function home() {
@@ -236,13 +236,13 @@ ${arr(x.includes).length ? `<h2>Included</h2>${list(arr(x.includes).map(esc))}` 
 }
 
 const castNames = (m) => (Array.isArray(m.cast_list) ? m.cast_list : []).map((c) => (typeof c === 'string' ? c : c?.name)).filter(Boolean)
-const movieLine = (m) => `${link(`/movies/${m.slug}`, m.title)}: ${esc([m.release_type === 'streaming' ? `on ${m.platform || 'streaming'}` : 'in cinemas', fmtDate(m.release_date)].filter(Boolean).join(' from '))}`
+const movieLine = (m) => `${link(`/movies/${m.slug}`, m.title)}: ${esc([m.release_type === 'streaming' ? `on ${m.platform || 'streaming'}` : 'in cinemas', m.release_date ? fmtDate(m.release_date) : m.release_window].filter(Boolean).join(m.release_date ? ' from ' : ' in '))}`
 
 async function movies() {
   const rows = await allMovies()
   const t = today()
   const now = rows.filter((m) => m.release_date && m.release_date <= t).slice(0, 40)
-  const soon = rows.filter((m) => m.release_date && m.release_date > t).reverse()
+  const soon = rows.filter((m) => (m.release_date && m.release_date > t) || (!m.release_date && m.release_window)).reverse()
   return {
     title: 'Nollywood Movies: In Cinemas, Coming Soon and Streaming | Wanda',
     description: 'Nigerian films in cinemas and on streaming: release dates, cast, trailers, reviews and where to watch.',
@@ -255,14 +255,14 @@ async function movie(slug) {
   if (!m) return null
   const cast = castNames(m)
   return {
-    title: `${m.title} (${String(m.release_date || '').slice(0, 4) || 'Nollywood'}): cast, release date, trailer and reviews | Wanda`,
+    title: `${m.title} (${String(m.release_date || '').slice(0, 4) || (String(m.release_window || '').match(/20\d\d/) || [])[0] || 'Nollywood'}): cast, release date, trailer and reviews | Wanda`,
     description: (m.synopsis || m.tagline || '').slice(0, 300),
     image: m.poster,
     jsonLd: [{ '@context': 'https://schema.org', '@type': 'Movie', name: m.title, description: m.synopsis || undefined, image: m.poster ? abs(m.poster) : undefined, datePublished: m.release_date || undefined,
       director: arr(m.directors).map((n) => ({ '@type': 'Person', name: typeof n === 'string' ? n : n?.name })), actor: cast.slice(0, 15).map((n) => ({ '@type': 'Person', name: n })), genre: arr(m.genres), countryOfOrigin: { '@type': 'Country', name: 'Nigeria' } },
     breadcrumb([['Movies', '/movies'], [m.title, `/movies/${m.slug}`]])],
     body: `<h1>${esc(m.title)}</h1>${m.tagline ? `<p>${esc(m.tagline)}</p>` : ''}
-${facts([['Release', esc(`${m.release_type === 'streaming' ? `On ${m.platform || 'streaming'}` : 'In cinemas'}${m.release_date ? ` from ${fmtDate(m.release_date)}` : ''}`)], ['Directed by', esc(arr(m.directors).map((n) => (typeof n === 'string' ? n : n?.name)).join(', '))], ['Starring', esc(cast.slice(0, 12).join(', '))], ['Genre', esc(arr(m.genres).join(', '))], ['Running time', m.runtime_min ? `${m.runtime_min} minutes` : ''], ['Rated', esc(m.age_rating)], ['Studio', esc(m.studio)], ['Distributor', esc(m.distributor)], ['Trailer', m.trailer_url ? link(m.trailer_url, 'Watch the trailer') : '']])}
+${facts([['Release', esc(`${m.release_type === 'streaming' ? `On ${m.platform || 'streaming'}` : 'In cinemas'}${m.release_date ? ` from ${fmtDate(m.release_date)}` : m.release_window ? ` ${m.release_window}` : ''}`)], ['Directed by', esc(arr(m.directors).map((n) => (typeof n === 'string' ? n : n?.name)).join(', '))], ['Starring', esc(cast.slice(0, 12).join(', '))], ['Genre', esc(arr(m.genres).join(', '))], ['Running time', m.runtime_min ? `${m.runtime_min} minutes` : ''], ['Rated', esc(m.age_rating)], ['Studio', esc(m.studio)], ['Distributor', esc(m.distributor)], ['Trailer', m.trailer_url ? link(m.trailer_url, 'Watch the trailer') : '']])}
 ${prose(m.synopsis)}`,
   }
 }

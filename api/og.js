@@ -132,10 +132,10 @@ async function dynamicRoute(path, query) {
   }
   m = path.match(/^\/movies\/([a-z0-9-]{2,80})$/)
   if (m) {
-    const f = await one(`movies?slug=eq.${encodeURIComponent(m[1])}&status=eq.published&select=title,synopsis,tagline,poster,release_date,release_type,platform,cast_list`)
+    const f = await one(`movies?slug=eq.${encodeURIComponent(m[1])}&status=eq.published&select=*`)
     if (f) {
       const cast = (Array.isArray(f.cast_list) ? f.cast_list : []).slice(0, 3).map((c) => c.name).join(', ')
-      const when = f.release_date ? new Date(`${f.release_date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
+      const when = f.release_date ? new Date(`${f.release_date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : f.release_window || ''
       const where = f.release_type === 'streaming' ? `On ${f.platform || 'streaming'}` : 'In cinemas'
       return { title: `${f.title} | Nollywood on Wanda`, description: clip(`${[when && `${where} ${when}`, cast && `Starring ${cast}`].filter(Boolean).join('. ')}. ${f.synopsis || f.tagline || 'Ratings, reviews and where to watch in Lagos.'}`), image: f.poster ? (f.poster.startsWith('/') ? `${SITE_URL}${f.poster}` : f.poster) : undefined, large: true }
     }

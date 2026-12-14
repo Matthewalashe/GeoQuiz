@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { StarFilled, PlayFilled, MoviesAndTvRegular, ChevronRightRegular } from '@fluentui/react-icons'
-import { listMovies, statusLabel, isOut, peopleFor, personSlug, personPhoto, platformLogo } from '../lib/movies.js'
+import { listMovies, statusLabel, isOut, releaseKey, peopleFor, personSlug, personPhoto, platformLogo } from '../lib/movies.js'
 import { img } from '../lib/imageOptimizer.js'
 import { EmptyState } from './ui/index.jsx'
 import SEO from './SEO.jsx'
@@ -27,9 +27,11 @@ export function MovieCard({ m }) {
   return (
     <Link to={`/movies/${m.slug}`} className="mv-poster">
       <span className="mv-poster-img">
-        {m.poster && <img src={img(m.poster, 480)} alt="" loading="lazy" decoding="async" style={m.focus ? { objectPosition: m.focus } : undefined} />}
+        {m.poster ? <img src={img(m.poster, 480)} alt="" loading="lazy" decoding="async" style={m.focus ? { objectPosition: m.focus } : undefined} />
+          : <span className="mv-poster-type" aria-hidden="true"><small>First look soon</small><b>{m.title}</b></span>}
         {out && m.stats?.ratings ? <em className="mv-badge"><StarFilled aria-hidden="true" /> {Number(m.stats.average).toFixed(1)}</em>
-          : !out && m.release_date ? <em className="mv-badge mv-badge--date">{shortDate(m)}</em> : null}
+          : !out && m.release_date ? <em className="mv-badge mv-badge--date">{shortDate(m)}</em>
+          : !out && m.release_window ? <em className="mv-badge mv-badge--date">{m.release_window.replace(/\b([A-Z][a-z]{2})[a-z]+/g, '$1')}</em> : null}
         {m.watch_url ? <em className="mv-badge mv-badge--free"><PlayFilled aria-hidden="true" /> Free</em>
           : m.release_type === 'streaming' && m.platform && (platformLogo(m.platform) ? <em className="mv-badge mv-badge--logo"><img src={platformLogo(m.platform)} alt={m.platform} /></em> : <em className="mv-badge mv-badge--where">{m.platform}</em>)}
       </span>
@@ -95,13 +97,13 @@ export default function Movies({ embedded = false }) {
 
   const { hero, free, now, soon, streaming, stars } = useMemo(() => {
     const rows = all || []
-    const out = rows.filter(isOut), notYet = rows.filter((m) => !isOut(m)).sort((a, b) => String(a.release_date).localeCompare(String(b.release_date)))
+    const out = rows.filter(isOut), notYet = rows.filter((m) => !isOut(m)).sort((a, b) => releaseKey(a).localeCompare(releaseKey(b)))
     // the hero: what's out and best rated first, then what's next
     const ranked = [...out].sort((a, b) => (b.stats?.average || 0) - (a.stats?.average || 0) || String(b.release_date).localeCompare(String(a.release_date)))
     const seen = new Set()
     const faces = rows.flatMap((m) => m.cast_list.map((c) => ({ ...people[personSlug(c.name)], film: m.title }))).filter((p) => p.photo && !seen.has(p.slug) && seen.add(p.slug))
     return {
-      hero: [...ranked.slice(0, 3), ...notYet.slice(0, 2)].slice(0, 5),
+      hero: [...ranked.slice(0, 3), ...notYet.filter((m) => m.poster).slice(0, 2)].slice(0, 5),
       now: out.filter((m) => m.release_type !== 'streaming'),
       soon: notYet.filter((m) => m.release_type !== 'streaming'),
       free: rows.filter((m) => m.watch_url),
