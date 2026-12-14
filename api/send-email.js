@@ -608,10 +608,89 @@ async function unsubscribe(req, res) {
   res.status(ok ? 200 : 400).send('<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wanda</title></head><body style="font-family:Arial,sans-serif;max-width:480px;margin:80px auto;padding:0 24px;color:#11161A"><h1 style="font-size:24px">' + (ok ? 'You’re unsubscribed' : 'That link isn’t valid') + '</h1><p>' + (ok ? 'We won’t send you any more newsletters or emails about likes and comments. You’ll still get emails about your tickets and account.' : 'Please use the link in your latest email.') + '</p></body></html>');
 }
 
-// ─── A Wanda notification, also by email (billing and plan notices, and likes and comments on your updates) ───
+// ─── Reminders by email ───
+// Most people who sign up never install the app, so a phone alert alone misses them: every reminder (an event
+// you're going to, the day before and the hour before; a film's release day; your appointments) is emailed too.
+// Guests who got a pass without an account get the same reminders by email (type "guest-reminder").
+var absUrl = function(u) { return !u ? '' : /^https?:\/\//.test(u) ? u : SITE_URL + (u.charAt(0) === '/' ? '' : '/') + u; };
+function reminderHtml(o) {
+  var row = function(k, v) { return '<tr><td style="padding:6px 0;color:#6b7280;font-size:13px;width:70px;vertical-align:top">' + k + '</td><td style="padding:6px 0;color:#0f1419;font-size:14px;font-weight:600">' + v + '</td></tr>'; };
+  return [
+    '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"></head>',
+    '<body style="margin:0;padding:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif">',
+    '<div style="max-width:520px;margin:0 auto;padding:24px 16px">',
+    '<div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:20px;overflow:hidden;color:#0f1419">',
+    o.image ? '<img src="' + esc(o.image) + '" alt="" width="520" style="display:block;width:100%;max-height:260px;object-fit:cover">' : '',
+    '<div style="padding:22px 22px 24px">',
+    '<p style="margin:0 0 6px;color:#b45309;font-size:13px;font-weight:700;letter-spacing:.02em">' + esc(o.eyebrow || 'Reminder') + '</p>',
+    '<h1 style="margin:0 0 10px;font-size:22px;line-height:1.3">' + esc(o.heading) + '</h1>',
+    o.lead ? '<p style="margin:0 0 14px;color:#4b5563;font-size:15px;line-height:1.6">' + esc(o.lead) + '</p>' : '',
+    o.rows && o.rows.length ? '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px">' + o.rows.map(function(r) { return row(r[0], esc(r[1])); }).join('') + '</table>' : '',
+    '<a href="' + esc(o.button[1]) + '" style="display:inline-block;background:#0f1419;color:#ffffff;padding:13px 26px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px">' + esc(o.button[0]) + '</a>',
+    o.mapUrl ? ' <a href="' + esc(o.mapUrl) + '" style="display:inline-block;margin-left:8px;color:#0f1419;padding:13px 6px;text-decoration:underline;font-size:14px">Directions</a>' : '',
+    '</div></div>',
+    o.extra || '',
+    '<p style="text-align:center;color:#9ca3af;font-size:12px;margin:18px 0 0">Wanda · Experience Nigeria · <a href="' + SITE_URL + '/pass" style="color:#9ca3af">What’s on</a></p>',
+    '</div></body></html>'
+  ].join('\n');
+}
+function whereOf(ev) {
+  if (ev.venue_type === 'virtual') return 'Online (the link is on your pass)';
+  return [ev.venue_name, ev.venue_address].filter(Boolean).filter(function(x, i, a) { return a.indexOf(x) === i; }).join(', ');
+}
+var mapFor = function(ev) { var w = whereOf(ev); return ev.venue_type === 'virtual' || !w ? '' : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(w); };
+
+/** The email for a reminder notification: the event (or film) with its picture, when and where, and a button. */
+async function reminderEmail(n) {
+  var link = absUrl(n.link && n.link.charAt(0) === '/' ? n.link : '/notifications');
+  var m = /^\/pass\/([A-Za-z0-9_-]+)/.exec(n.link || '');
+  if (m) {
+    var evs = await serviceRest('events?slug=eq.' + encodeURIComponent(m[1]) + '&select=title,slug,image_url,venue_type,venue_name,venue_address,start_date,start_time').catch(function() { return []; });
+    var ev = evs && evs[0];
+    if (ev) {
+      var soon = /^Starting soon/i.test(n.title || '');
+      return { subject: n.title, html: reminderHtml({ eyebrow: soon ? 'Starting soon' : 'Tomorrow', heading: ev.title, lead: soon ? 'Your event starts within the hour. Have your pass ready at the door.' : 'See you tomorrow. Your pass is ready.',
+        image: absUrl(ev.image_url), rows: [['When', fmtWhen(ev)], ['Where', whereOf(ev) || 'On the event page']], button: ['Show my pass', link], mapUrl: mapFor(ev) }) };
+    }
+  }
+  m = /^\/movies\/([a-z0-9-]+)/.exec(n.link || '');
+  if (m) {
+    var fs = await serviceRest('movies?slug=eq.' + encodeURIComponent(m[1]) + '&select=title,poster,release_type,platform').catch(function() { return []; });
+    var f = fs && fs[0];
+    if (f) return { subject: n.title, html: reminderHtml({ eyebrow: 'Out now', heading: f.title, lead: n.body, image: absUrl(f.poster), button: [f.release_type === 'streaming' ? 'Where to watch' : 'See where it’s showing', link] }) };
+  }
+  return { subject: n.title || 'Reminder', html: reminderHtml({ heading: n.title || 'Reminder', lead: n.body, button: ['Open Wanda', link] }) };
+}
+
+/** A pass holder without an account: the reminder by email, once per reminder row the database made. */
+async function sendGuestReminder(req, res, body) {
+  if (!supabaseConfigured()) { res.status(500).json({ error: 'Server not configured' }); return; }
+  var id = String(body.rsvp || ''), kind = String(body.kind || '');
+  if (!/^[0-9a-f-]{36}$/i.test(id) || ['1d', '1h'].indexOf(kind) < 0) { res.status(400).json({ error: 'Bad reminder' }); return; }
+  // claim it: only the database makes these rows, and each is emailed once, within the hour it was made
+  var claimed = await serviceRest('event_guest_reminders?rsvp_id=eq.' + id + '&kind=eq.' + kind + '&emailed_at=is.null&created_at=gt.' + new Date(Date.now() - 60 * 60e3).toISOString(), { method: 'PATCH', body: { emailed_at: new Date().toISOString() } });
+  if (!Array.isArray(claimed) || !claimed.length) { res.status(200).json({ sent: 0, reason: 'already_sent_or_unknown' }); return; }
+  var rs = await serviceRest('event_rsvps?id=eq.' + id + '&select=id,event_id,guest_name,guest_email');
+  var r = rs && rs[0];
+  if (!r || !r.guest_email) { res.status(200).json({ sent: 0, reason: 'no_email' }); return; }
+  var evs = await serviceRest('events?id=eq.' + r.event_id + '&select=title,slug,image_url,venue_type,venue_name,venue_address,start_date,start_time');
+  var ev = evs && evs[0];
+  if (!ev) { res.status(200).json({ sent: 0, reason: 'no_event' }); return; }
+  var back = '/pass/' + ev.slug + '/ticket?t=' + r.id;
+  var soon = kind === '1h';
+  var html = reminderHtml({ eyebrow: soon ? 'Starting soon' : 'Tomorrow', heading: ev.title,
+    lead: 'Hi ' + (r.guest_name || 'there') + '. ' + (soon ? 'It starts within the hour. Have your pass ready at the door.' : 'See you tomorrow. Your pass is ready.'),
+    image: absUrl(ev.image_url), rows: [['When', fmtWhen(ev)], ['Where', whereOf(ev) || 'On the event page']], button: ['Show my pass', SITE_URL + back], mapUrl: mapFor(ev),
+    extra: joinBlock(r.guest_email, back) });
+  var result = await postResend({ from: FROM_EMAIL, to: [r.guest_email], subject: (soon ? 'Starting soon: ' : 'Tomorrow: ') + ev.title, html: html });
+  if (result.ok) res.status(200).json({ sent: 1 });
+  else res.status(result.status || 500).json({ error: (result.data && result.data.message) || 'Failed' });
+}
+
+// ─── A Wanda notification, also by email (billing and plan notices, reminders, and likes and comments on your updates) ───
 // Only the notification id is sent (by the database): the text and the address come from the
 // database, each notification is emailed once, and only these types can be emailed.
-var EMAIL_TYPES = ['billing', 'brand', 'plan', 'like', 'comment'];
+var EMAIL_TYPES = ['billing', 'brand', 'plan', 'like', 'comment', 'reminder'];
 // likes and comments: people can turn these off, and a busy update emails at most once every half hour
 var SOCIAL_TYPES = { like: true, comment: true };
 var SOCIAL_GAP_MIN = 30;
@@ -631,6 +710,13 @@ async function sendNotificationEmail(req, res, body) {
     if (recent && recent.length) { res.status(200).json({ sent: 0, reason: 'emailed_recently' }); return; }
     var out = await serviceRest('email_optouts?email=eq.' + encodeURIComponent(String(to).toLowerCase()) + '&select=email').catch(function() { return []; });
     if (out && out.length) { res.status(200).json({ sent: 0, reason: 'opted_out' }); return; }
+  }
+  if (n.type === 'reminder') {
+    var rm = await reminderEmail(n);
+    var sent = await postResend({ from: FROM_EMAIL, to: [to], subject: rm.subject, html: rm.html });
+    if (sent.ok) res.status(200).json({ sent: 1 });
+    else res.status(sent.status || 500).json({ error: (sent.data && sent.data.message) || 'Failed' });
+    return;
   }
   var link = SITE_URL + (n.link && n.link.charAt(0) === '/' ? n.link : '/notifications');
   var unsub = social ? SITE_URL + '/api/send-email?unsub=' + encodeURIComponent(String(to).toLowerCase()) + '&t=' + unsubToken(String(to).toLowerCase()) : '';
@@ -729,6 +815,11 @@ export default function handler(req, res) {
   if (type === 'notification') {
     if (!RESEND_API_KEY) { res.status(500).json({ error: 'RESEND_API_KEY not set' }); return; }
     sendNotificationEmail(req, res, body).catch(function(err) { console.error('[send-email] notification: ' + err.message); res.status(500).json({ error: err.message }); });
+    return;
+  }
+  if (type === 'guest-reminder') {
+    if (!RESEND_API_KEY) { res.status(500).json({ error: 'RESEND_API_KEY not set' }); return; }
+    sendGuestReminder(req, res, body).catch(function(err) { console.error('[send-email] guest-reminder: ' + err.message); res.status(500).json({ error: err.message }); });
     return;
   }
   if (type === 'booking') {
