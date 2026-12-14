@@ -20,6 +20,8 @@ import Bubbles from './ui/Bubbles.jsx'
 import { eventWindow, eventStatus, paysInApp, currentPrice, isLearning } from '../lib/events.js'
 import { seedsOn, upcomingSeeds } from '../lib/calendarSeeds.js'
 import './events.css'
+import JsonLd from './JsonLd.jsx'
+import { itemList } from '../lib/jsonld.js'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
@@ -278,8 +280,10 @@ export default function PassLanding() {
   const shift = (n) => setMonth(({ y, m }) => { const d = new Date(y, m + n, 1); return { y: d.getFullYear(), m: d.getMonth() } })
   const seeds = useMemo(() => upcomingSeeds(new Date(), 4), [])
 
+  const todayKey = new Date().toISOString().slice(0, 10)
   return (
     <section className="ev">
+      <JsonLd data={itemList('Events in Lagos and across Nigeria', (events || []).filter((e) => String(e.end_date || e.start_date || '').slice(0, 10) >= todayKey).map((e) => ({ url: `/pass/${e.slug}`, name: e.title, image: e.image_url })), 60)} />
       <PageHeader title="Events" subtitle="Concerts, festivals, food fairs and meetups across Nigeria."
         actions={<>
           <Link to="/dashboard?tab=events" className="ui-btn"><DataBarVerticalRegular /> My events</Link>

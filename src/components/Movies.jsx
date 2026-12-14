@@ -5,6 +5,8 @@ import { listMovies, statusLabel, isOut, peopleFor, personSlug, personPhoto, pla
 import { img } from '../lib/imageOptimizer.js'
 import { EmptyState } from './ui/index.jsx'
 import SEO from './SEO.jsx'
+import JsonLd from './JsonLd.jsx'
+import { itemList } from '../lib/jsonld.js'
 import './movies.css'
 
 /** The score as people see it everywhere: stars out of 5 and how many rated, or "Not rated yet". */
@@ -111,6 +113,8 @@ export default function Movies({ embedded = false }) {
   return (
     <section className={`mv ${embedded ? 'mv--embedded' : ''}`}>
       {!embedded && <SEO fullTitle="Nollywood Movies: In Cinemas, Coming Soon & Streaming, with Ratings | Wanda" description="Nigerian films in cinemas and on streaming: who’s in them, when they’re out, where to watch in Lagos, and what people think." />}
+      {!embedded && <h1 className="sr-only">Nollywood movies in cinemas, coming soon and on streaming</h1>}
+      {!embedded && <JsonLd data={itemList('Nollywood movies on Wanda', (all || []).map((m) => ({ url: `/movies/${m.slug}`, name: m.title, image: m.poster })), 60)} />}
       {all === null ? (
         <div className="mv-hero mv-skel" aria-busy="true" />
       ) : all.length === 0 ? (

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import JsonLd from './JsonLd.jsx'
+import { itemList } from '../lib/jsonld.js'
 import { Link } from 'react-router-dom'
 import { AddRegular, SparkleRegular, SearchRegular } from '@fluentui/react-icons'
 import { CATEGORIES, listExperiences, naira, durationLabel, dayLabel, categoryLabel } from '../lib/experiences.js'
@@ -51,6 +53,7 @@ export default function Experiences({ embedded = false }) {
 
   return (
     <section className={`xq ${embedded ? 'xq--embedded' : ''}`}>
+      {!embedded && <JsonLd data={itemList('Experiences in Lagos', (all || []).map((x) => ({ url: `/experiences/${x.slug}`, name: x.title, image: x.photos?.[0] })), 60)} />}
       <header className="xq-hero">
         {cover && <img src={img(cover.photos[0], 1600)} alt="" fetchPriority="high" />}
         <span className="xq-hero-shade" aria-hidden="true" />

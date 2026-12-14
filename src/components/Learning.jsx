@@ -8,6 +8,8 @@ import { goBack } from '../lib/nav.js'
 import { trackFeature } from '../lib/analytics.js'
 import { PageHeader, EmptyState } from './ui/index.jsx'
 import SEO from './SEO.jsx'
+import JsonLd from './JsonLd.jsx'
+import { itemList } from '../lib/jsonld.js'
 import './learning.css'
 
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, '') } catch { return '' } }
@@ -53,6 +55,7 @@ export default function Learning({ embedded = false }) {
   return (
     <section className={`lr ${embedded ? 'lr--embedded' : ''}`}>
       {!embedded && <SEO fullTitle="Scholarships, Graduate Trainee Programmes and Bootcamps in Nigeria | Wanda" description="Scholarships, graduate trainee programmes, fellowships and bootcamps in Nigeria that are open now, with closing dates, who can apply and the official application form." />}
+      {!embedded && <JsonLd data={itemList('Scholarships, fellowships and training open now in Nigeria', open.map((e) => ({ url: `/learn/${e.slug}`, name: e.title, image: e.image_url })), 60)} />}
       {!embedded && <PageHeader title="Learning" subtitle="Scholarships, fellowships and training in Nigeria, open now." />}
       {kinds.length > 2 && (
         <div className="lr-kinds" role="tablist" aria-label="Kind of programme">

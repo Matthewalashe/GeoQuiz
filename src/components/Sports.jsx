@@ -5,6 +5,8 @@ import { getLeague, listTeams, listFixtures, getTable, upcomingOf, resultsOf, ki
 import { EmptyState } from './ui/index.jsx'
 import SourceNote from './SourceNote.jsx'
 import SEO from './SEO.jsx'
+import JsonLd from './JsonLd.jsx'
+import { matchLd } from '../lib/jsonld.js'
 import './sports.css'
 
 /** A club, in place of a crest: its initials in a ring. */
@@ -76,6 +78,8 @@ export default function Sports({ embedded = false }) {
   return (
     <section className={`sp ${embedded ? 'sp--embedded' : ''}`}>
       {!embedded && <SEO fullTitle={`${league.name} ${league.season}: Fixtures, Results & Table | Wanda`} description={`${league.short} fixtures with kick-off times, results, the table and all ${view.clubs.length} clubs across Nigeria.`} />}
+
+      {!embedded && <JsonLd data={[view.star, ...view.round].filter(Boolean).slice(0, 12).map((f) => matchLd(f, teams, league)).filter(Boolean)} />}
 
       <header className="sp-head">
         <span className="sp-head-tag"><SportSoccerRegular /> {league.short} {league.season}</span>

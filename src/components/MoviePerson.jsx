@@ -7,6 +7,8 @@ import { goBack } from '../lib/nav.js'
 import { EmptyState } from './ui/index.jsx'
 import { MovieCard } from './Movies.jsx'
 import SEO from './SEO.jsx'
+import JsonLd from './JsonLd.jsx'
+import { absoluteUrl } from '../lib/jsonld.js'
 import SourceNote from './SourceNote.jsx'
 import './movies.css'
 
@@ -26,6 +28,12 @@ export default function MoviePerson() {
   return (
     <article className="mvp">
       <SEO title={`${p.name}: films, roles and where to watch`} description={`${p.name}${p.about ? `, ${p.about}` : ''}. Films on Wanda: ${p.credits.map((c) => c.movie.title).join(', ')}.`.slice(0, 160)} image={p.photo || undefined} />
+      <JsonLd data={{
+        '@context': 'https://schema.org', '@type': 'Person', name: p.name.replace(/\s*\(.*?\)/, ''), url: `https://visitnaija.online/movies/people/${p.slug}`,
+        ...(p.about ? { description: p.about } : {}), ...(p.photo ? { image: absoluteUrl(p.photo) } : {}), ...(p.wiki_url ? { sameAs: [p.wiki_url] } : {}),
+        nationality: { '@type': 'Country', name: 'Nigeria' },
+        subjectOf: p.credits.slice(0, 30).map((c) => ({ '@type': 'Movie', name: c.movie.title, url: `https://visitnaija.online/movies/${c.movie.slug}` })),
+      }} />
       <section className="mvp-top">
         {p.photo && <img className="mvd-bg" src={personPhoto(p.photo)} alt="" aria-hidden="true" />}
         <button className="mvd-round mvd-back" aria-label="Back" onClick={() => goBack(navigate, '/movies')}><ArrowLeftRegular /></button>

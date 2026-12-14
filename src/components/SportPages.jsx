@@ -8,6 +8,8 @@ import { EmptyState } from './ui/index.jsx'
 import { ClubMark, MatchCard } from './Sports.jsx'
 import SourceNote from './SourceNote.jsx'
 import SEO from './SEO.jsx'
+import JsonLd from './JsonLd.jsx'
+import { matchLd } from '../lib/jsonld.js'
 import './movies.css'
 import './sports.css'
 
@@ -48,12 +50,14 @@ export function SportMatch() {
   return (
     <article className="spm">
       <SEO title={`${title}: ${played ? 'result' : `${kickoffDay(f.kickoff)}, ${kickoffTime(f.kickoff)}`} (${league?.short || 'NPFL'})`} description={`${title} in the ${league?.name || 'NPFL'}${f.venue ? ` at ${f.venue}` : ''}. ${played ? `Full time: ${f.home_score}-${f.away_score}.` : `Kick-off ${kickoffLong(f.kickoff)}, ${kickoffTime(f.kickoff)} Nigerian time.`}`} />
+      <JsonLd data={matchLd(f, teams, league)} />
       <section className="spm-top">
         {league?.photo && <img className="spm-bg" src={league.photo} alt="" aria-hidden="true" />}
         <button className="mvd-round mvd-back" aria-label="Back" onClick={() => goBack(navigate, '/sports')}><ArrowLeftRegular /></button>
         <button className="mvd-round mvd-share" aria-label="Share" onClick={share}><ShareRegular /></button>
         <div className="spm-in">
           <span className="sp-eyebrow">{league?.short || 'NPFL'} {league?.season}</span>
+          <h1 className="sr-only">{title}</h1>
           <div className="spm-vs">
             <Link to={`/sports/team/${f.home}`} className="sp-side"><ClubMark team={h} size="xl" /><b>{h?.name || f.home}</b></Link>
             <span className="sp-mid">
@@ -103,6 +107,12 @@ export function SportTeam() {
   return (
     <article className="spm">
       <SEO title={`${t.name}${t.nickname ? `, ${t.nickname}` : ''}: story, home ground and next matches`} description={(t.story || `${t.name}, ${t.city}. Next matches with kick-off times.`).slice(0, 160)} image={t.logo || undefined} />
+      <JsonLd data={{
+        '@context': 'https://schema.org', '@type': 'SportsTeam', name: t.name, sport: 'Football', url: `https://visitnaija.online/sports/team/${slug}`,
+        ...(t.nickname ? { alternateName: t.nickname } : {}), ...(t.logo ? { logo: t.logo.startsWith('/') ? `https://visitnaija.online${t.logo}` : t.logo } : {}), ...(t.story ? { description: t.story.slice(0, 300) } : {}),
+        ...(t.city ? { location: { '@type': 'Place', name: t.city, address: { '@type': 'PostalAddress', addressLocality: t.city, addressCountry: 'NG' } } } : {}),
+        memberOf: { '@type': 'SportsOrganization', name: league?.name || 'Nigeria Premier Football League' },
+      }} />
       <section className="spm-top">
         {t.logo ? <img className="spm-bg spm-bg--crest" src={t.logo} alt="" aria-hidden="true" /> : league?.photo && <img className="spm-bg" src={league.photo} alt="" aria-hidden="true" />}
         <button className="mvd-round mvd-back" aria-label="Back" onClick={() => goBack(navigate, '/sports')}><ArrowLeftRegular /></button>

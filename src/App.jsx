@@ -488,12 +488,12 @@ export default function App() {
           <Routes key={tries}>
             <Route path="/" element={<><SEO {...SEO_PAGES.home} /><Landing session={session} profile={profile} /></>} />
             <Route path="/explore" element={<Explore />} />
-            <Route path="/explore/:id/claim" element={<><SEO title="Claim this business" description="Run this place? Claim it on Wanda to manage it, reply to customers and take payments." /><ClaimPlace /></>} />
+            <Route path="/explore/:id/claim" element={<><SEO title="Claim this business" description="Run this place? Claim it on Wanda to manage it, reply to customers and take payments." noIndex /><ClaimPlace /></>} />
             <Route path="/explore/:id" element={<><SEO title="Explore" description="Discover this listing on Wanda." /><ListingDetail /></>} />
             <Route path="/play" element={<><SEO {...SEO_PAGES.play} /><CategorySelector session={session} /></>} />
-            <Route path="/game" element={<><SEO title="GeoQuiz" description="Read the clue and pin the place on the map. Test your Lagos and Nigeria geography and earn Wanda Coins." /><GameScreen /></>} />
-            <Route path="/quiz" element={<><SEO title="Quiz" description="Answer geography questions about Nigeria." /><GameScreen /></>} />
-            <Route path="/results" element={<><SEO title="Results" description="See how you scored on the quiz!" /><ResultsScreen /></>} />
+            <Route path="/game" element={<><SEO title="GeoQuiz" description="Read the clue and pin the place on the map. Test your Lagos and Nigeria geography and earn Wanda Coins." noIndex /><GameScreen /></>} />
+            <Route path="/quiz" element={<><SEO title="Quiz" description="Answer geography questions about Nigeria." noIndex /><GameScreen /></>} />
+            <Route path="/results" element={<><SEO title="Results" description="See how you scored on the quiz!" noIndex /><ResultsScreen /></>} />
             <Route path="/leaderboard" element={<><SEO {...SEO_PAGES.leaderboard} /><Leaderboard /></>} />
             <Route path="/about" element={<><SEO {...SEO_PAGES.about} /><About /></>} />
             <Route path="/privacy" element={<><SEO title="Privacy policy" description="What Wanda collects when you use it, why, who handles it, and how to get it changed or removed." /><Privacy /></>} />
@@ -528,41 +528,41 @@ export default function App() {
             <Route path="/experiences/:slug/edit" element={<><SEO title="Edit experience" noIndex /><ExperienceEdit /></>} />
             <Route path="/experiences/:slug/manage" element={<ExperienceManage />} />
             <Route path="/experiences/:slug" element={<><SEO title="Experience" description="Book this experience on Wanda." /><ExperienceDetail /></>} />
-            <Route path="/pass/create" element={<><SEO title="Create Event" description="Create and publish your event on Wanda." /><CreateEvent /></>} />
+            <Route path="/pass/create" element={<><SEO title="Create Event" description="Create and publish your event on Wanda." noIndex /><CreateEvent /></>} />
             <Route path="/book/:slug" element={<><SEO title="Book a time" description="Pick a free time and book it on Wanda." /><BookingPage /></>} />
-            <Route path="/pass/:slug/team" element={<><SEO title="Join the team" description="Help run an event on Wanda." /><TeamJoin /></>} />
+            <Route path="/pass/:slug/team" element={<><SEO title="Join the team" description="Help run an event on Wanda." noIndex /><TeamJoin /></>} />
             <Route path="/market" element={<><SEO title="Marketplace" description="Made in Nigeria, by Nigerians: products from makers on Wanda." /><Marketplace /></>} />
             <Route path="/pass/:slug/responses" element={<ResponsesRedirect />} />
-            <Route path="/pass/:slug/manage" element={<><SEO title="Manage event" description="Run your event on Wanda." /><EventManage /></>} />
+            <Route path="/pass/:slug/manage" element={<><SEO title="Manage event" description="Run your event on Wanda." noIndex /><EventManage /></>} />
             <Route path="/linkup/:code/dp" element={<><SEO title="Link-up picture" description="Show who's coming." noIndex /><LinkUpDP /></>} />
             <Route path="/linkup/:code" element={<><SEO title="Link up" description="Plan it together on Wanda: who's in, tickets and where to meet." noIndex /><LinkUpPage /></>} />
-            <Route path="/pass/:slug/dp" element={<><SEO title="I'm going" description="Make your I'm going picture for this event." /><EventDP /></>} />
+            <Route path="/pass/:slug/dp" element={<><SEO title="I'm going" description="Make your I'm going picture for this event." noIndex /><EventDP /></>} />
             <Route path="/e/:code" element={<EventShort />} />
-            <Route path="/pass/:slug/ticket" element={<><SEO title="Event Ticket" description="Your Wanda event ticket." /><EventPass /></>} />
+            <Route path="/pass/:slug/ticket" element={<><SEO title="Event Ticket" description="Your Wanda event ticket." noIndex /><EventPass /></>} />
             <Route path="/pass/:slug" element={<><SEO title="Event Details" description="View event details, get tickets, and RSVP on Wanda." /><EventDetail /></>} />
             <Route path="/pass" element={<><SEO {...SEO_PAGES.pass} /><PassLanding /></>} />
             <Route path="/list-your-business" element={<><SEO {...SEO_PAGES.listBusiness} /><ListBusinessLanding /></>} />
-            <Route path="/list-your-business/form" element={<><SEO title="Business Registration" description="Submit your business details to get listed on Wanda." /><ListBusiness /></>} />
+            <Route path="/list-your-business/form" element={<><SEO title="Business Registration" description="Submit your business details to get listed on Wanda." noIndex /><ListBusiness /></>} />
             <Route path="/handymen" element={<><SEO {...SEO_PAGES.handymen} /><Handymen /></>} />
             <Route path="/business/:id" element={<><SEO title="Business" description="View business details, ratings, and contact info on Wanda." /><BusinessDetail /></>} />
             <Route path="/brand/:slug" element={<><SEO title="Brand" description="An official, verified brand on Wanda." /><BusinessDetail /></>} />
             <Route path="/messages" element={<><SEO title="Messages" description="Your direct messages on Wanda." noIndex /><Messages session={session} /></>} />
             <Route path="/messages/:conversationId" element={<><SEO title="Chat" description="Direct message conversation on Wanda." noIndex /><Messages session={session} /></>} />
             <Route path="/me" element={<MeRedirect session={session} ready={authReady} />} />
-            <Route path="/profile/edit" element={<><SEO title="Edit profile" description="Edit your Wanda profile." /><ProfileEdit /></>} />
+            <Route path="/profile/edit" element={<><SEO title="Edit profile" description="Edit your Wanda profile." noIndex /><ProfileEdit /></>} />
             <Route path="/journey" element={<Navigate to="/play#rewards" replace />} />
             <Route path="/u/:username" element={<UserByHandle />} />
             <Route path="/profile/:userId" element={<><SEO title="Profile" description="User profile on Wanda." /><Profile session={session} /></>} />
             <Route path="/updates" element={<><SEO title="Updates" description="New stock, promos and news from shops and people around Lagos." /><Updates session={session} profile={profile} /></>} />
             <Route path="/updates/:id" element={<><SEO title="Update" description="An update on Wanda." /><Updates session={session} profile={profile} /></>} />
             <Route path="/notifications" element={<><SEO title="Notifications" description="Your Wanda notifications." noIndex /><Notifications session={session} /></>} />
-            <Route path="/search" element={<><SEO title="Search" description="Search people, places, shops, events and services on Wanda." /><Search /></>} />
+            <Route path="/search" element={<><SEO title="Search" description="Search people, places, shops, events and services on Wanda." noIndex /><Search /></>} />
             <Route path="/auth" element={<><SEO {...SEO_PAGES.auth} /><Auth /></>} />
             <Route path="/flyer" element={<Navigate to="/invite" replace />} />
-            <Route path="/invite" element={<><SEO title="Invite friends" description="Share your Wanda promo code. Invite 10 friends to win." /><Flyer /></>} />
+            <Route path="/invite" element={<><SEO title="Invite friends" description="Share your Wanda promo code. Invite 10 friends to win." noIndex /><Flyer /></>} />
             <Route path="/i/:code" element={<InviteLink />} />
             <Route path="/admin" element={<><SEO {...SEO_PAGES.admin} /><AdminDashboard session={session} profile={profile} /></>} />
-            <Route path="*" element={<><SEO title="Page not found" description="This page does not exist on Wanda." /><NotFound /></>} />
+            <Route path="*" element={<><SEO title="Page not found" description="This page does not exist on Wanda." noIndex /><NotFound /></>} />
           </Routes>
           </Suspense>
         </PageTransition>

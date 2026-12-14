@@ -5,6 +5,7 @@ import { supabaseConfigured, serviceRpc, anonRpc } from './_supabase.js'
 import { harvest } from './_wikidata.js'
 import { postResend, buildJoinInvite } from './send-email.js'
 import { birthdayEmail } from './_birthday.js'
+import { pingIndexNow } from './_sitemap.js'
 
 const FROM = 'Wanda <hello@visitnaija.online>'
 
@@ -44,6 +45,13 @@ export default async function handler(req, res) {
   if (!cron) { res.status(401).end(); return }
   if (!supabaseConfigured()) { res.status(503).json({ error: 'not configured' }); return }
   const out = {}
+  try {
+    // new and changed pages go straight to Bing and the other IndexNow search engines
+    out.indexnow = await pingIndexNow()
+  } catch (e) {
+    console.error('cron indexnow', e.message)
+    out.indexnow = { error: e.message }
+  }
   try {
     out.renewals = await serviceRpc('run_renewals', {})
   } catch (e) {
