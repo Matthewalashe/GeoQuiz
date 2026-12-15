@@ -5,6 +5,7 @@ const SITE = (process.env.SITE || 'https://visitnaija.online').replace(/\/$/, ''
 const BROWSER = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
 const PREVIEW = 'WhatsApp/2.24.1 A'
 const results = []
+let last = '' // the response headers of the latest request
 
 async function get(path, { ua = BROWSER, method = 'GET', body } = {}) {
   const url = path.startsWith('http') ? path : SITE + path
@@ -17,6 +18,8 @@ async function get(path, { ua = BROWSER, method = 'GET', body } = {}) {
       headers: { 'user-agent': ua, 'accept-language': 'en-NG,en;q=0.9', ...(body ? { 'content-type': 'application/json' } : {}) },
     })
     const type = r.headers.get('content-type') || ''
+    // who answered: for diagnosing a failure (a cache or another host can stand in front of the site)
+    last = ['server', 'x-vercel-id', 'x-vercel-cache', 'cf-ray', 'cf-cache-status', 'age', 'via'].map((h) => r.headers.get(h) && `${h}=${r.headers.get(h)}`).filter(Boolean).join(' ')
     const text = /json|html|xml|text|javascript/.test(type) ? await r.text() : ''
     if (!text) await r.arrayBuffer()
     return { status: r.status, type, text, ms: Date.now() - started }
@@ -28,12 +31,19 @@ async function check(name, fn, level = 'error') {
     const detail = await fn()
     results.push({ name, ok: true, level, detail: detail || '' })
   } catch (e) {
-    results.push({ name, ok: false, level, detail: e.message })
+    results.push({ name, ok: false, level, detail: `${e.message}${last ? ` [${last}]` : ''}` })
   }
 }
 const must = (cond, msg) => { if (!cond) throw new Error(msg) }
 
 let pageUrl = null
+
+{ // where the site's name points from here
+  const { lookup } = await import('node:dns/promises')
+  const host = new URL(SITE).host
+  const ips = await lookup(host, { all: true }).catch((e) => [{ address: e.code }])
+  console.log(`${host} -> ${ips.map((i) => i.address).join(', ')}`)
+}
 
 await check('home page loads the app', async () => {
   const r = await get('/')
