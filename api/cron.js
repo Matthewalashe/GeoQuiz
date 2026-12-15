@@ -29,6 +29,32 @@ async function harvestQuestions(res) {
   res.status(200).json({ found: rows.length, added, report })
 }
 
+/**
+ * /api/cron?job=health  For the monitor (.github/workflows/monitor.yml). Anyone gets pass or fail per check;
+ * the counts behind them only come back with the cron secret. "error" fails the monitor (an email goes out);
+ * "warn" is listed but doesn't.
+ */
+async function health(res, withNumbers) {
+  res.setHeader('Cache-Control', 'no-store')
+  const checks = []
+  const add = (name, ok, level = 'error') => checks.push({ name, ok: !!ok, level })
+  let h = null
+  try { h = await serviceRpc('wanda_health', {}) } catch (e) { console.error('health', e.message) }
+  add('database answers', h && typeof h === 'object')
+  if (h && typeof h === 'object') {
+    const hoursSince = (t) => (t ? (Date.now() - new Date(t).getTime()) / 36e5 : Infinity)
+    add('visits are being recorded (last 12 hours)', hoursSince(h.analytics_last_at) < 12)
+    add('at least 5 upcoming events', h.upcoming_events >= 5)
+    add('films are listed', h.films_published >= 1)
+    add('upcoming events all have a picture', h.upcoming_missing_image === 0, 'warn')
+    add('played matches have their scores', h.fixtures_missing_score === 0, 'warn')
+    add('matches in the next 14 days', h.fixtures_next_14_days > 0, 'warn')
+    add('no checkouts stuck waiting for payment', h.checkouts_stuck === 0, 'warn')
+  }
+  const ok = checks.every((c) => c.ok || c.level !== 'error')
+  res.status(ok ? 200 : 503).json({ ok, checks, ...(withNumbers && h ? { numbers: h } : {}) })
+}
+
 export default async function handler(req, res) {
   const secret = process.env.CRON_SECRET
   const auth = String(req.headers.authorization || '')
@@ -42,6 +68,7 @@ export default async function handler(req, res) {
     await harvestQuestions(res)
     return
   }
+  if (job === 'health') { await health(res, cron); return }
   if (!cron) { res.status(401).end(); return }
   if (!supabaseConfigured()) { res.status(503).json({ error: 'not configured' }); return }
   const out = {}
