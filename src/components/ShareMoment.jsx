@@ -36,7 +36,10 @@ export default function ShareMoment({ userId }) {
     if (!m) return undefined
     const esc = (e) => e.key === 'Escape' && setM(null)
     window.addEventListener('keydown', esc)
-    return () => window.removeEventListener('keydown', esc)
+    // the page behind stays put while the sheet is open
+    const was = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { window.removeEventListener('keydown', esc); document.body.style.overflow = was }
   }, [m])
 
   if (!m) return null
@@ -82,9 +85,12 @@ export default function ShareMoment({ userId }) {
           <button type="button" className="sm-x" onClick={close} aria-label="Close"><DismissRegular /></button>
         </header>
         <div className="sm-body">
-          <div className="sm-pic">
-            {pic?.url ? <img src={pic.url} alt="" /> : pic ? null : <span className="sm-wait" aria-label="Making your picture" />}
-          </div>
+          {/* no picture (it couldn't be drawn): the post goes out as words and a link */}
+          {(!pic || pic.url) && (
+            <div className="sm-pic">
+              {pic?.url ? <img src={pic.url} alt="" /> : <span className="sm-wait" aria-label="Making your picture" />}
+            </div>
+          )}
           <textarea className="sm-text" value={text} maxLength={440} rows={5} onChange={(e) => setText(e.target.value)} aria-label="Your post" />
         </div>
         <footer className="sm-actions">

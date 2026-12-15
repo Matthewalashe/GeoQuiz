@@ -66,10 +66,25 @@ function remember(m) {
  * Event: { type: 'event', kind: 'interested' | 'going' | 'pass', event }
  * Quiz:  { type: 'quiz', game, label, score, maxScore, correct, total, url }
  */
-export function celebrate(moment, delay = 900) {
-  if (typeof window === 'undefined' || !moment || !fresh(moment)) return
-  remember(moment)
-  setTimeout(() => openMoment(moment), delay)
+export function celebrate(moment, delay = 900, { cancelOnTap = false } = {}) {
+  if (typeof window === 'undefined' || !moment || !fresh(moment) || over(moment)) return
+  // moved on (another page, or "Play again") before it was due: don't interrupt
+  const path = window.location.pathname
+  let tapped = false
+  const tap = () => { tapped = true }
+  if (cancelOnTap) window.addEventListener('click', tap, { capture: true, once: true })
+  setTimeout(() => {
+    window.removeEventListener('click', tap, { capture: true })
+    if (tapped || window.location.pathname !== path || !fresh(moment)) return
+    openMoment(moment)
+  }, delay)
+}
+
+/** An event that has finished isn't news any more. */
+function over(m) {
+  if (m.type !== 'event') return false
+  const { end } = eventWindow(m.event)
+  return !!end && end < new Date()
 }
 
 /** Open the share sheet now, whether or not it has shown before (a Share button). */
@@ -81,13 +96,30 @@ export function openMoment(moment) {
 /** A good quiz result is worth sharing: 60% and up. */
 export function celebrateGame({ game, label, score, maxScore, correct, total, url }) {
   if (!maxScore || score / maxScore < 0.6) return
-  celebrate({ type: 'quiz', game, label, score, maxScore, correct, total, url }, 2600)
+  celebrate({ type: 'quiz', game, label, score, maxScore, correct, total, url }, 2600, { cancelOnTap: true })
 }
 
 /* ─── words ─── */
 
 const CITIES = ['Lagos', 'Abuja', 'Port Harcourt', 'Uyo', 'Ibadan', 'Enugu', 'Calabar', 'Kano', 'Kaduna', 'Benin City', 'Abeokuta', 'Owerri', 'Asaba', 'Jos', 'Ilorin', 'Warri']
-const tag = (s) => `#${String(s).replace(/[^A-Za-z0-9]/g, '')}`
+// "Music festival" -> #MusicFestival
+const tag = (s) => `#${String(s).split(/[^A-Za-z0-9]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join('')}`
+const titleOf = (e) => String(e.title || '').trim().replace(/[.!?]+$/, '')
+const sameDay = (a, b) => a && b && a.toDateString() === b.toDateString()
+
+/** When it's on: one day ("Friday, 18 December"), or a run ("30 November to 1 January"). */
+export function whenText(e, withYear = false) {
+  const { start, end } = eventWindow(e)
+  if (!start) return ''
+  const yr = withYear ? { year: 'numeric' } : {}
+  if (e.end_date && end && !sameDay(start, end)) {
+    const crossYear = start.getFullYear() !== end.getFullYear()
+    if (!crossYear && start.getMonth() === end.getMonth()) return `${start.getDate()} to ${end.toLocaleDateString('en-NG', { day: 'numeric', month: 'long', ...yr })}`
+    const a = start.toLocaleDateString('en-NG', { day: 'numeric', month: 'long', ...(withYear && crossYear ? yr : {}) })
+    return `${a} to ${end.toLocaleDateString('en-NG', { day: 'numeric', month: 'long', ...yr })}`
+  }
+  return start.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', ...yr })
+}
 function cityOf(event) {
   if (event.venue_type === 'virtual') return null
   const where = `${event.venue_name || ''} ${event.venue_address || ''}`
@@ -104,12 +136,11 @@ export function momentLink(m) {
 export function draftFor(m) {
   if (m.type === 'event') {
     const e = m.event
-    const { start } = eventWindow(e)
-    const when = start ? start.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' }) : ''
+    const when = whenText(e)
     const place = e.venue_type === 'virtual' ? 'online' : e.venue_name?.split(',')[0]
-    const lead = m.kind === 'pass' ? `Got my pass for ${e.title}! 🎟️`
-      : m.kind === 'going' ? `I’m going to ${e.title}!`
-        : `Can’t wait for ${e.title}.`
+    const lead = m.kind === 'pass' ? `Got my pass for ${titleOf(e)}! 🎟️`
+      : m.kind === 'going' ? `I’m going to ${titleOf(e)}!`
+        : `Can’t wait for ${titleOf(e)}.`
     const detail = [when, place].filter(Boolean).join(', ')
     const city = cityOf(e)
     const tags = ['#Wanda', city && tag(city), e.category && tag(e.category)].filter(Boolean)
@@ -162,17 +193,28 @@ async function drawEvent(ctx, m) {
     ox.fillStyle = g; ox.fillRect(0, 0, W, artH)
     ctx.drawImage(o, 0, 0)
   }
-  let y = art ? artH - 60 : 220
-  badge(ctx, m.kind === 'pass' ? 'GOT MY PASS' : m.kind === 'going' ? 'I’M GOING' : 'ON MY LIST', 72, y)
-  y += 140
-  ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = font(800, 72)
-  const t = lines(ctx, e.title, W - 144, 2)
-  t.forEach((l, i) => ctx.fillText(l, 72, y + i * 84))
-  y += t.length * 84 + 16
-  const { start } = eventWindow(e)
-  ctx.fillStyle = 'rgba(255,255,255,0.78)'; ctx.font = font(500, 36)
-  if (start) { ctx.fillText(start.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), 72, y, W - 144); y += 50 }
+  const when = whenText(e, true)
   const place = e.venue_type === 'virtual' ? 'Online' : e.venue_name?.split(',')[0]
+  // no poster: a soft gold glow and bigger type, the words centred on the card
+  const size = art ? 72 : 88, lh = art ? 84 : 100
+  ctx.font = font(800, size)
+  const t = lines(ctx, e.title, W - 144, art ? 2 : 3)
+  let y
+  if (art) y = artH - 60
+  else {
+    const g = ctx.createRadialGradient(W / 2, 520, 40, W / 2, 520, 700)
+    g.addColorStop(0, 'rgba(245,197,24,0.18)'); g.addColorStop(1, 'rgba(245,197,24,0)')
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
+    const block = 64 + 92 + (t.length - 1) * lh + 100 + (when ? 50 : 0) - (when || place ? 0 : 100)
+    y = Math.round((H - 120 - block) / 2)
+  }
+  badge(ctx, m.kind === 'pass' ? 'GOT MY PASS' : m.kind === 'going' ? 'I’M GOING' : 'ON MY LIST', 72, y)
+  y += 64 + (art ? 76 : 92)
+  ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = font(800, size)
+  t.forEach((l, i) => ctx.fillText(l, 72, y + i * lh))
+  y += (t.length - 1) * lh + 100
+  ctx.fillStyle = 'rgba(255,255,255,0.78)'; ctx.font = font(500, 36)
+  if (when) { ctx.fillText(when, 72, y, W - 144); y += 50 }
   if (place) ctx.fillText(place, 72, y, W - 144)
   footer(ctx, momentLink(m))
 }

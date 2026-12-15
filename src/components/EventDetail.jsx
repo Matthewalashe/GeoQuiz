@@ -256,7 +256,13 @@ export default function EventDetail() {
     if (!isGoing) officialMoment.current = true
     if (target.kind === 'away') {
       window.open(url, '_blank', 'noopener')
-      window.addEventListener('focus', () => officialDone(), { once: true })
+      // back on Wanda (a tab switch, or an installed app coming to the front)
+      const back = () => {
+        if (document.visibilityState !== 'visible') return
+        window.removeEventListener('focus', back); document.removeEventListener('visibilitychange', back)
+        officialDone()
+      }
+      setTimeout(() => { window.addEventListener('focus', back); document.addEventListener('visibilitychange', back) }, 400)
     } else setOfficial(url)
     // signed in: it goes in their plans, with reminders, as they register
     if (me && !isGoing) rsvpEvent(event, 'interested', { userId: me }).then((r) => setMine((m) => ({ ...(m || {}), ...r, status: 'interested' }))).catch(() => {})
