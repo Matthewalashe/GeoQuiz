@@ -90,7 +90,17 @@ function over(m) {
 /** Open the share sheet now, whether or not it has shown before (a Share button). */
 export function openMoment(moment) {
   remember(moment)
+  // kept until the sheet takes it: on a slow connection the sheet may still be loading
+  pending = { moment, at: Date.now() }
   window.dispatchEvent(new CustomEvent('wanda:moment', { detail: moment }))
+}
+
+let pending = null
+/** The sheet calls this when it opens a moment, or on mount to pick up one it missed (if recent). */
+export function takePending() {
+  const p = pending
+  pending = null
+  return p && Date.now() - p.at < 15000 ? p.moment : null
 }
 
 /** A good quiz result is worth sharing: 60% and up. */

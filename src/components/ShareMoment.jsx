@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { DismissRegular, ShareRegular, ArrowDownloadRegular, SendRegular } from '@fluentui/react-icons'
-import { draftFor, momentImage, momentFile, momentLink } from '../lib/moments.js'
+import { draftFor, momentImage, momentFile, momentLink, takePending } from '../lib/moments.js'
 import { createPost, uploadPostImage } from '../lib/sellerPosts.js'
 import { shareLink, toast } from '../lib/share.js'
 import { trackFeature } from '../lib/analytics.js'
@@ -14,21 +14,26 @@ export default function ShareMoment({ userId }) {
   const [pic, setPic] = useState(null) // { url, file }
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
+  const latest = useRef(null) // the moment on screen: a slower, older picture never replaces its own
 
   useEffect(() => {
-    const on = (e) => {
-      const moment = e.detail
+    const show = (moment) => {
+      if (!moment) return
+      takePending()
+      latest.current = moment
       setM(moment); setText(draftFor(moment)); setPic(null)
       trackFeature('moment.show', { type: moment.type, kind: moment.kind || moment.game })
       momentImage(moment)
         .then(async (c) => {
           const name = moment.type === 'event' ? `wanda-${moment.event.slug}` : `wanda-${moment.game}`
           const file = await momentFile(c, name)
-          setPic({ url: c.toDataURL('image/jpeg', 0.9), file })
+          if (latest.current === moment) setPic({ url: c.toDataURL('image/jpeg', 0.9), file })
         })
-        .catch(() => setPic({ url: null, file: null }))
+        .catch(() => { if (latest.current === moment) setPic({ url: null, file: null }) })
     }
+    const on = (e) => show(e.detail)
     window.addEventListener('wanda:moment', on)
+    show(takePending()) // one that came before this sheet had loaded
     return () => window.removeEventListener('wanda:moment', on)
   }, [])
 
