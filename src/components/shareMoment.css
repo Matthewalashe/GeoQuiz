@@ -1,0 +1,27 @@
+/* Share moments: a picture and a starter post after something worth telling friends */
+.sm { position: fixed; inset: 0; z-index: 10070; display: grid; place-items: center; padding: 24px; background: rgba(15, 20, 25, 0.55);
+  animation: sm-fade 0.2s ease; }
+.sm-panel { width: min(440px, 100%); max-height: calc(100dvh - 48px); display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 24px; background: var(--surface, #fff); color: var(--text); box-shadow: 0 24px 60px rgba(15, 20, 25, 0.35); animation: sm-up 0.28s ease; }
+.sm-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 12px 8px 22px; }
+.sm-head b { font-size: 1.05rem; font-weight: 700; }
+.sm-x { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--text); font-size: 20px; cursor: pointer; }
+.sm-x:hover { background: var(--surface-container); }
+.sm-body { flex: 1; min-height: 0; overflow: auto; display: grid; gap: 14px; padding: 6px 22px 16px; }
+.sm-pic { position: relative; aspect-ratio: 4 / 5; width: min(100%, 300px); justify-self: center; border-radius: 16px; overflow: hidden; background: #1a2027; }
+.sm-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sm-wait { position: absolute; inset: 0; background: linear-gradient(100deg, #1a2027 30%, #252c34 50%, #1a2027 70%); background-size: 200% 100%; animation: sm-shine 1.2s linear infinite; }
+.sm-text { width: 100%; box-sizing: border-box; resize: vertical; min-height: 110px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px;
+  background: var(--surface-container, #f4f5f6); color: var(--text); font: inherit; font-size: 0.95rem; font-weight: 400; line-height: 1.5; }
+.sm-text:focus { outline: 2px solid var(--wanda-gold); outline-offset: 1px; }
+.sm-actions { flex: none; display: flex; gap: 8px; padding: 12px 22px calc(18px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); }
+.sm-actions .ui-btn { flex: none; padding: 0 16px; white-space: nowrap; }
+.sm-actions .ui-btn--primary { flex: 1; }
+.sm-actions .sm-icon { flex: none; width: 42px; padding: 0; font-size: 20px; }
+@keyframes sm-fade { from { opacity: 0; } }
+@keyframes sm-up { from { transform: translateY(24px); opacity: 0; } }
+@keyframes sm-shine { to { background-position: -200% 0; } }
+@media (max-width: 600px) {
+  .sm { padding: 0; place-items: end stretch; }
+  .sm-panel { width: 100%; max-height: 92dvh; border-radius: 24px 24px 0 0; }
+}

@@ -83,6 +83,7 @@ const Challenge = lazy(() => import('./components/Challenge.jsx'))
 const Dashboard = lazy(() => import('./components/Dashboard.jsx'))
 const PostCards = lazy(() => import('./components/PostCards.jsx'))
 const WalletSheet = lazy(() => import('./components/WalletSheet.jsx'))
+const ShareMoment = lazy(() => import('./components/ShareMoment.jsx'))
 const NotFound = lazy(() => import('./components/NotFound.jsx'))
 import { Toaster } from './components/ui/index.jsx'
 import CoinFx from './components/CoinFx.jsx'
@@ -469,6 +470,7 @@ export default function App() {
       )}
       {!isGamePage && !isStandalonePage && session && <Suspense fallback={null}><PushPrompt signedIn={!!session} /></Suspense>}
       <Toaster />
+      <Suspense fallback={null}><ShareMoment userId={session?.user?.id || null} /></Suspense>
       <CoinFx />
       {walletTab && <Suspense fallback={null}><WalletSheet tab={walletTab} onClose={() => setWalletTab(null)} /></Suspense>}
       {session && profile && <ProfileCompletePrompt session={session} profile={profile} />}

@@ -4,13 +4,14 @@ import { goBack } from '../lib/nav.js'
 import JoinWanda from './JoinWanda.jsx'
 import { supabase } from '../lib/supabase.js'
 import { ArrowLeftRegular, ArrowDownloadRegular, ShareRegular, TicketDiagonalRegular, CalendarAddRegular, DirectionsRegular } from '@fluentui/react-icons'
-import { shareLink, toast } from '../lib/share.js'
+import { toast } from '../lib/share.js'
+import { celebrate, openMoment } from '../lib/moments.js'
 import { img } from '../lib/imageOptimizer.js'
 import { EmptyState } from './ui/index.jsx'
 import QRCode from './ui/QRCode.jsx'
 import TicketTag from './ui/TicketTag.jsx'
 import { drawQR } from '../lib/qr.js'
-import { eventWindow, checkLink, shortLink, getTicket, savedPass, downloadIcs, naira, money } from '../lib/events.js'
+import { eventWindow, checkLink, getTicket, savedPass, downloadIcs, naira, money } from '../lib/events.js'
 import { normalizePassStyle, themeOf, themeVars } from '../lib/passThemes.js'
 import { EventLinks } from './EventExtras.jsx'
 import { eventLinkItems } from '../lib/eventExtras.js'
@@ -181,6 +182,9 @@ export default function EventPass() {
     return () => { live = false }
   }, [slug, t])
 
+  // a new pass: offer to tell friends (once per event)
+  useEffect(() => { if (state === 'ready' && event) celebrate({ type: 'event', kind: 'pass', event }, 1500) }, [state, event])
+
   async function save() {
     try {
       const c = await passImage(event, pass)
@@ -190,17 +194,8 @@ export default function EventPass() {
     } catch { toast('Couldn’t save the image. Take a screenshot instead.') }
   }
 
-  async function share() {
-    const url = shortLink(event)
-    const text = `I’m going to ${event.title}. Come with me!`
-    try {
-      const c = await passImage(event, pass)
-      const blob = await new Promise((r) => c.toBlob(r, 'image/png'))
-      const file = blob && new File([blob], `wanda-pass-${event.slug}.png`, { type: 'image/png' })
-      if (file && navigator.canShare?.({ files: [file] })) { await navigator.share({ title: event.title, text, url, files: [file] }); return }
-    } catch (e) { if (e?.name === 'AbortError') return }
-    shareLink({ title: event.title, text, url })
-  }
+  // the shared picture never carries the QR code: anyone who saw it could get in
+  function share() { openMoment({ type: 'event', kind: 'pass', event }) }
 
   // the ticket leans toward your finger and its foil catches the light (like a card in a wallet)
   function tilt(e) {

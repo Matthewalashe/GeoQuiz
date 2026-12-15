@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useParams, Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { goBack } from '../lib/nav.js'
 import { supabase } from '../lib/supabase.js'
@@ -6,6 +6,7 @@ import { shareLink, toast } from '../lib/share.js'
 import { img } from '../lib/imageOptimizer.js'
 import { getOrCreateConversation } from '../lib/messaging.js'
 import { trackFeature } from '../lib/analytics.js'
+import { celebrate } from '../lib/moments.js'
 import { FullscreenViewer } from './PhotoGallery.jsx'
 import { EmptyState } from './ui/index.jsx'
 import EventRegister from './EventRegister.jsx'
@@ -104,6 +105,7 @@ export default function EventDetail() {
     window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash)
   }, [register])
   const [official, setOfficial] = useState(null) // the organiser's registration or checkout link being opened inside Wanda
+  const officialMoment = useRef(false) // a share prompt waits for them to come back from the organiser's page
   const [pickTicket, setPickTicket] = useState(null)
   const [tiersLeft, setTiersLeft] = useState({})
   const [draft, setDraft] = useState(false)
@@ -240,13 +242,22 @@ export default function EventDetail() {
   // a listed event sold night by night (a checkout per ticket type): the main button takes you to the nights, not to one of them
   const pickNight = event.curated && new Set(ticketTypes(event).map((t) => t.url).filter(Boolean)).size > 1
   // url: a ticket type's own checkout, else the event's. Checkouts that can't show inside Wanda open straight away, no extra step.
+  const officialDone = () => {
+    if (!officialMoment.current) return
+    officialMoment.current = false
+    celebrate({ type: 'event', kind: 'interested', event }, 600)
+  }
   const openOfficial = (url = officialUrl) => {
     if (url === officialUrl && pickNight) { document.getElementById('tickets')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return }
     const target = registerTarget(url)
     if (!target) return
     trackFeature('event.official_open', { provider: target.provider })
-    if (target.kind === 'away') window.open(url, '_blank', 'noopener')
-    else setOfficial(url)
+    // share prompt when they come back from the organiser's page (or close it inside Wanda)
+    if (!isGoing) officialMoment.current = true
+    if (target.kind === 'away') {
+      window.open(url, '_blank', 'noopener')
+      window.addEventListener('focus', () => officialDone(), { once: true })
+    } else setOfficial(url)
     // signed in: it goes in their plans, with reminders, as they register
     if (me && !isGoing) rsvpEvent(event, 'interested', { userId: me }).then((r) => setMine((m) => ({ ...(m || {}), ...r, status: 'interested' }))).catch(() => {})
   }
@@ -595,10 +606,10 @@ export default function EventDetail() {
       {register && (
         <EventRegister event={event} me={me} myName={myName} placesLeft={left} salesOn={sales.enabled} startTicket={pickTicket}
           onClose={() => { setRegister(false); setPickTicket(null); hasDraft(event.id, !!me).then(setDraft) }} onShare={share}
-          onDone={(r) => { setMine((m) => ({ ...(m || {}), ...r })); refresh(event, me) }} />
+          onDone={(r) => { setMine((m) => ({ ...(m || {}), ...r })); refresh(event, me); if (r.approval_status !== 'pending') celebrate({ type: 'event', kind: r.has_paid ? 'pass' : 'going', event }, 1200) }} />
       )}
       {official && (
-        <RegisterSheet event={event} url={official} tickets={officialTickets} signedIn={!!me} onClose={() => setOfficial(null)}
+        <RegisterSheet event={event} url={official} tickets={officialTickets} signedIn={!!me} onClose={() => { setOfficial(null); officialDone() }}
           onRegistered={() => trackFeature('event.official_done')} />
       )}
       {viewer && <FullscreenViewer images={[img(event.image_url, 1600)]} startIndex={0} onClose={() => setViewer(false)} />}

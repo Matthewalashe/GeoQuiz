@@ -24,9 +24,11 @@ export async function recordScore({ game, score, maxScore = null, correct = null
  * Finish a round: coins from the score (credited by the server, which keeps a daily cap) and the
  * score on the leaderboard. Returns the coins shown to the player.
  */
-export function finishGame({ game, score, maxScore, correct = null, total = null, label }) {
+export function finishGame({ game, score, maxScore, correct = null, total = null, label, url }) {
   const coins = calculateGameReward(score, maxScore)
   if (coins > 0) addCoins(coins, `${label || game} reward`)
   recordScore({ game, score, maxScore, correct, total })
+  // a good score: offer a picture and a starter post
+  import('../lib/moments.js').then((m) => m.celebrateGame({ game, label: label || game, score, maxScore, correct, total, url })).catch(() => {})
   return { coins }
 }

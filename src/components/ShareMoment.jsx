@@ -1,0 +1,98 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { DismissRegular, ShareRegular, ArrowDownloadRegular, SendRegular } from '@fluentui/react-icons'
+import { draftFor, momentImage, momentFile, momentLink } from '../lib/moments.js'
+import { createPost, uploadPostImage } from '../lib/sellerPosts.js'
+import { shareLink, toast } from '../lib/share.js'
+import { trackFeature } from '../lib/analytics.js'
+import './shareMoment.css'
+
+/** One sheet for the whole app: listens for celebrate() and offers a picture plus a starter post. */
+export default function ShareMoment({ userId }) {
+  const navigate = useNavigate()
+  const [m, setM] = useState(null)
+  const [pic, setPic] = useState(null) // { url, file }
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    const on = (e) => {
+      const moment = e.detail
+      setM(moment); setText(draftFor(moment)); setPic(null)
+      trackFeature('moment.show', { type: moment.type, kind: moment.kind || moment.game })
+      momentImage(moment)
+        .then(async (c) => {
+          const name = moment.type === 'event' ? `wanda-${moment.event.slug}` : `wanda-${moment.game}`
+          const file = await momentFile(c, name)
+          setPic({ url: c.toDataURL('image/jpeg', 0.9), file })
+        })
+        .catch(() => setPic({ url: null, file: null }))
+    }
+    window.addEventListener('wanda:moment', on)
+    return () => window.removeEventListener('wanda:moment', on)
+  }, [])
+
+  useEffect(() => {
+    if (!m) return undefined
+    const esc = (e) => e.key === 'Escape' && setM(null)
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [m])
+
+  if (!m) return null
+  const close = () => setM(null)
+  const url = momentLink(m)
+  const title = m.type === 'event' ? m.event.title : m.label
+
+  async function post() {
+    if (!userId) { close(); navigate(`/auth?redirect=${encodeURIComponent(window.location.pathname)}`); return }
+    setBusy(true)
+    try {
+      const images = pic?.file ? [await uploadPostImage(userId, pic.file)] : null
+      const body = `${text.trim()}\n${url}`.slice(0, 500)
+      const row = await createPost({ userId, body, images, imageMeta: images ? [{ w: 1080, h: 1350 }] : null })
+      trackFeature('moment.post', { type: m.type })
+      toast('Posted to Updates')
+      close()
+      if (row?.id) navigate(`/updates/${row.id}`)
+    } catch (e) { toast(e.message || 'Couldn’t post. Try again.') }
+    setBusy(false)
+  }
+
+  async function share() {
+    trackFeature('moment.share', { type: m.type })
+    try {
+      if (pic?.file && navigator.canShare?.({ files: [pic.file] })) { await navigator.share({ title, text, url, files: [pic.file] }); close(); return }
+    } catch (e) { if (e?.name === 'AbortError') return }
+    if (await shareLink({ title, text, url })) close()
+  }
+
+  function save() {
+    if (!pic?.url) return
+    const a = Object.assign(document.createElement('a'), { href: pic.url, download: pic.file?.name || 'wanda.jpg' })
+    document.body.appendChild(a); a.click(); a.remove()
+    trackFeature('moment.save', { type: m.type })
+  }
+
+  return (
+    <div className="sm" role="dialog" aria-modal="true" aria-label="Share this" onClick={(e) => e.target === e.currentTarget && close()}>
+      <div className="sm-panel">
+        <header className="sm-head">
+          <b>{m.type === 'quiz' ? 'Nice one. Share it?' : 'Tell your friends?'}</b>
+          <button type="button" className="sm-x" onClick={close} aria-label="Close"><DismissRegular /></button>
+        </header>
+        <div className="sm-body">
+          <div className="sm-pic">
+            {pic?.url ? <img src={pic.url} alt="" /> : pic ? null : <span className="sm-wait" aria-label="Making your picture" />}
+          </div>
+          <textarea className="sm-text" value={text} maxLength={440} rows={5} onChange={(e) => setText(e.target.value)} aria-label="Your post" />
+        </div>
+        <footer className="sm-actions">
+          <button type="button" className="ui-btn ui-btn--primary" onClick={post} disabled={busy || !pic}><SendRegular /> {busy ? 'Posting…' : userId ? 'Post to Updates' : 'Sign in to post'}</button>
+          <button type="button" className="ui-btn" onClick={share} disabled={!pic}><ShareRegular /> Share</button>
+          <button type="button" className="ui-btn sm-icon" onClick={save} disabled={!pic?.url} aria-label="Save picture" title="Save picture"><ArrowDownloadRegular /></button>
+        </footer>
+      </div>
+    </div>
+  )
+}
