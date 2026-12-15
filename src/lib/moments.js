@@ -118,7 +118,7 @@ export function draftFor(m) {
   const pct = Math.round((m.score / m.maxScore) * 100)
   const got = m.total ? `${m.correct}/${m.total}` : `${pct}%`
   const brag = pct === 100 ? 'A perfect score' : pct >= 80 ? 'Not bad at all' : 'Getting there'
-  return `${brag}: ${got} on ${m.label} 🇳🇬 How well do you know Naija? Can you beat me?\n\n#Wanda #${String(m.label).replace(/[^A-Za-z0-9]/g, '')} #Naija`
+  return `${brag}: ${got} on ${m.label}. How well do you know Naija? Can you beat me?\n\n#Wanda #${String(m.label).replace(/[^A-Za-z0-9]/g, '')} #Naija`
 }
 
 /* ─── the picture ─── */
