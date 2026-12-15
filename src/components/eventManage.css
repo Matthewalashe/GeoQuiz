@@ -219,7 +219,7 @@
 
 /* premium */
 .mg-premium { max-width: 600px; display: grid; gap: 28px; }
-.mg-prem-hero { display: grid; justify-items: center; gap: 8px; padding: 30px 22px 24px; border-radius: 24px; background: radial-gradient(420px 220px at 50% 0%, rgba(245, 197, 24, 0.22), transparent 70%), #0f1419; color: #fff; text-align: center; }
+.mg-prem-hero { display: grid; justify-items: center; gap: 8px; padding: 30px 22px 24px; border-radius: 24px; background: #0f1419; color: #fff; text-align: center; }
 .mg-prem-hero > svg { font-size: 40px; color: #F5C518; }
 .mg-prem-hero h2 { margin: 4px 0 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
 .mg-prem-hero p { margin: 0; max-width: 340px; color: rgba(255, 255, 255, 0.72); line-height: 1.5; }
@@ -240,7 +240,7 @@
 .mg-isprem small { color: var(--text-secondary); font-size: 0.86rem; line-height: 1.4; }
 
 /* ── Manage event as cards (Nov 2026): a dark header, pill tabs, and every section in its own card ── */
-.mg-head { position: relative; isolation: isolate; align-items: center; margin-top: 10px; padding: 18px; border-radius: 24px; overflow: hidden; background: radial-gradient(120% 120% at 100% 0%, rgba(245, 197, 24, 0.25), transparent 55%), #0f1419; color: #fff; }
+.mg-head { position: relative; isolation: isolate; align-items: center; margin-top: 10px; padding: 18px; border-radius: 24px; overflow: hidden; background: #0f1419; color: #fff; }
 .mg-head h1 { color: #fff; }
 .mg-head p { color: rgba(255, 255, 255, 0.72); }
 .mg-head .mg-cover { flex: none; width: 72px; height: 90px; border-radius: 14px; object-fit: cover; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35); }

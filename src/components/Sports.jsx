@@ -126,7 +126,6 @@ export default function Sports({ embedded = false }) {
           <div className="sp-clubs">
             {view.clubs.map((t) => (
               <Link key={t.slug} to={`/sports/team/${t.slug}`} className="sp-club">
-                {t.logo && <img className="sp-club-bg" src={t.logo} alt="" aria-hidden="true" />}
                 <ClubMark team={t} size="lg" />
                 <b>{t.name}</b>
                 <small>{t.city || (t.stadium ? t.stadium.replace(/\s*\(.*?\)/, '').split(',')[0] : '')}</small>

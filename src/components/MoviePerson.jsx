@@ -35,7 +35,6 @@ export default function MoviePerson() {
         subjectOf: p.credits.slice(0, 30).map((c) => ({ '@type': 'Movie', name: c.movie.title, url: `https://visitnaija.online/movies/${c.movie.slug}` })),
       }} />
       <section className="mvp-top">
-        {p.photo && <img className="mvd-bg" src={personPhoto(p.photo)} alt="" aria-hidden="true" />}
         <button className="mvd-round mvd-back" aria-label="Back" onClick={() => goBack(navigate, '/movies')}><ArrowLeftRegular /></button>
         <button className="mvd-round mvd-share" aria-label="Share" onClick={share}><ShareRegular /></button>
         <div className="mvp-in">

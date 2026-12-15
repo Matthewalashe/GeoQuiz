@@ -225,9 +225,8 @@ export default function MovieDetail() {
     <article className="mvd">
       <SEO title={`${m.title} (${releaseYear(m) || 'Nollywood'}): cast, release and reviews`} description={(m.synopsis || `${m.title}, starring ${m.cast_list.slice(0, 3).map((c) => c.name).join(', ')}. ${statusLabel(m)}.`).slice(0, 160)} image={m.poster} jsonLd={jsonLd} />
 
-      {/* the poster, full screen on a phone; on a computer, the poster beside the title over a blurred backdrop */}
+      {/* the poster, full screen on a phone; on a computer, the poster beside the title on charcoal */}
       <section className="mvd-top">
-        {m.poster && <img className="mvd-bg" src={img(m.poster, 640)} alt="" aria-hidden="true" />}
         <button className="mvd-round mvd-back" aria-label="Back" onClick={() => goBack(navigate, '/movies')}><ArrowLeftRegular /></button>
         <button className="mvd-round mvd-share" aria-label="Share" onClick={share}><ShareRegular /></button>
         <div className="mvd-top-in">

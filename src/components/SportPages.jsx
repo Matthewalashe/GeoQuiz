@@ -114,7 +114,7 @@ export function SportTeam() {
         memberOf: { '@type': 'SportsOrganization', name: league?.name || 'Nigeria Premier Football League' },
       }} />
       <section className="spm-top">
-        {t.logo ? <img className="spm-bg spm-bg--crest" src={t.logo} alt="" aria-hidden="true" /> : league?.photo && <img className="spm-bg" src={league.photo} alt="" aria-hidden="true" />}
+        {league?.photo && <img className="spm-bg" src={league.photo} alt="" aria-hidden="true" />}
         <button className="mvd-round mvd-back" aria-label="Back" onClick={() => goBack(navigate, '/sports')}><ArrowLeftRegular /></button>
         <button className="mvd-round mvd-share" aria-label="Share" onClick={share}><ShareRegular /></button>
         <div className="spm-in spm-in--club">

@@ -161,7 +161,7 @@ input, select, textarea, button { font-family: inherit; }
 /* ── Business page: branded header when a listing has no photos ───────── */
 .bd-brandhero {
   display: flex; align-items: center; gap: 18px; padding: 28px 20px; border-radius: 0 0 20px 20px;
-  background: radial-gradient(800px 260px at 0% 0%, var(--wanda-gold-soft), transparent 70%), var(--surface-container);
+  background: var(--surface-container);
 }
 .bd-brandhero img, .bd-brandhero-ini { width: 92px; height: 92px; border-radius: 22px; object-fit: cover; background: #fff; flex: none; box-shadow: var(--shadow); }
 .bd-brandhero-ini { display: grid; place-items: center; font-size: 2.2rem; font-weight: 800; background: var(--text); color: var(--bg); }

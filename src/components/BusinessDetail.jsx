@@ -188,13 +188,13 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
       {/* Brands: a cover. Others: their photos, or a plain header when there are none yet */}
       <div className={`ld-hero ${isBrand ? 'bz-cover' : photos.length ? '' : 'bz-cover bz-cover--logo'}`}>
         {isBrand ? (
-          cover ? <img src={img(cover, 1280)} alt={listing.name} className="bz-cover-img" fetchPriority="high" /> : hasLogo ? <div className="bz-logohero" aria-hidden="true"><img src={img(listing.logo_url, 320)} alt="" /></div> : <div className="bz-cover-img bz-cover-blank" />
+          cover ? <img src={img(cover, 1280)} alt={listing.name} className="bz-cover-img" fetchPriority="high" /> : hasLogo ? <div className="bz-logohero" aria-hidden="true" /> : <div className="bz-cover-img bz-cover-blank" />
         ) : photos.length > 0 ? (
           <PhotoGallery photos={photos} name={listing.name} onPhotoClick={(i) => setFullscreenIdx(i)} />
         ) : (
-          // no photos yet: a cover made from their own logo (blurred and darkened), or a dark gold-lit one with their initial
+          // no photos yet: a plain charcoal header (their logo sits on it below)
           hasLogo
-            ? <div className="bz-logohero" aria-hidden="true"><img src={img(listing.logo_url, 320)} alt="" /></div>
+            ? <div className="bz-logohero" aria-hidden="true" />
             : <div className="bz-logohero bz-logohero--plain" aria-hidden="true"><span>{(listing.name || '?').trim().charAt(0).toUpperCase()}</span></div>
         )}
         <div className="ld-hero-overlay">

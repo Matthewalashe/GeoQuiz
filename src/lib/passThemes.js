@@ -3,7 +3,7 @@
 // (x, y: the QR's centre as a fraction of the artwork; s: its width as a fraction of the artwork)
 
 export const PASS_THEMES = [
-  { id: 'wanda', label: 'Wanda', note: 'Tinted by your poster', bg: '#0f1419', ink: '#ffffff', sub: 'rgba(255,255,255,0.55)', accent: '#F5C518', glow: true },
+  { id: 'wanda', label: 'Wanda', note: 'Charcoal and gold', bg: '#0f1419', ink: '#ffffff', sub: 'rgba(255,255,255,0.55)', accent: '#F5C518' },
   { id: 'gold', label: 'Gold', note: 'Bright and bold', bg: '#F5C518', ink: '#0f1419', sub: 'rgba(15,20,25,0.6)', accent: '#0f1419' },
   { id: 'midnight', label: 'Midnight', note: 'Deep blue, ice accents', bg: '#0b1530', ink: '#ffffff', sub: 'rgba(255,255,255,0.55)', accent: '#7dd3fc' },
   { id: 'sunset', label: 'Sunset', note: 'Warm gradient', bg: 'linear-gradient(150deg, #ff6a3d, #ffb347 70%, #ffd56b)', flat: '#ff8a4c', ink: '#2b1300', sub: 'rgba(43,19,0,0.6)', accent: '#2b1300' },

@@ -80,16 +80,6 @@ async function passImage(event, pass) {
   ctx.beginPath(); ctx.roundRect(0, 0, W, H, 40); ctx.fill()
   const posterH = 300
   const poster = event.image_url ? await loadImage(img(event.image_url, 960)) : null
-  if (isWanda && poster && 'filter' in ctx) {
-    // like the screen: a blurred copy of the poster tints the whole ticket
-    ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, W, H, 40); ctx.clip()
-    ctx.filter = 'blur(60px) saturate(1.5)'
-    const k = Math.max(W / poster.width, H / poster.height) * 1.2
-    ctx.drawImage(poster, (W - poster.width * k) / 2, (H - poster.height * k) / 2, poster.width * k, poster.height * k)
-    ctx.filter = 'none'
-    ctx.fillStyle = 'rgba(10,12,15,0.8)'; ctx.fillRect(0, 0, W, H)
-    ctx.restore()
-  }
   if (poster) {
     ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, W, posterH, [40, 40, 0, 0]); ctx.clip()
     const r = Math.max(W / poster.width, posterH / poster.height)

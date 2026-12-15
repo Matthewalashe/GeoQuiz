@@ -338,9 +338,8 @@ export default function EventDetail() {
   return (
     <div className="ed">
       <SEO {...eventSeo(event, { start, end, organizer: orgName })} />
-      {/* like a cinema: the poster over a blurred copy of itself, with what, when and where on the dark */}
+      {/* like a cinema: the poster on charcoal, with what, when and where below it */}
       <section className={`ed-top ${event.image_url ? '' : 'ed-top--blank'}`}>
-        {event.image_url && <img className="ed-top-bg" src={img(event.image_url, 320)} alt="" aria-hidden="true" />}
         <button className="ed-float ed-float--l" aria-label="Back" onClick={() => goBack(navigate, '/pass')}><ArrowLeftRegular /></button>
         <button className="ed-float ed-float--r" aria-label="Share" onClick={share}><ShareRegular /></button>
         <div className="ed-top-in">

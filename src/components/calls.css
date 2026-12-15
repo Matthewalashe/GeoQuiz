@@ -2,7 +2,7 @@
 .vc {
   position: fixed; inset: 0; z-index: 20000; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
   padding: calc(28px + env(safe-area-inset-top)) 24px calc(40px + env(safe-area-inset-bottom));
-  background: radial-gradient(120% 70% at 50% 0%, #2a2a27 0%, #161513 62%); color: #fff;
+  background: #1b1a17; color: #fff;
   animation: vc-in 0.22s ease-out;
 }
 @keyframes vc-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }

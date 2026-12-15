@@ -6,35 +6,26 @@
 .ps-icon { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--text); font-size: 20px; cursor: pointer; }
 .ps-icon:hover { background: var(--primary-light); }
 
-/* The ticket: the event's own colours (a blurred copy of its poster), a gold foil edge,
-   a perforated stub and a sheen that follows your finger. */
+/* The ticket: plain charcoal, the poster on top, a perforated stub. It leans toward your finger. */
 .ps-ticket {
   --mx: 50%; --my: 0%; --rx: 0deg; --ry: 0deg;
   position: relative; isolation: isolate; overflow: hidden; border-radius: 26px; color: #fff;
   background: #0f1419;
-  border: 1px solid transparent;
-  background-image: linear-gradient(#0f1419, #0f1419), linear-gradient(140deg, rgba(245, 197, 24, 0.9), rgba(255, 255, 255, 0.15) 30%, rgba(245, 197, 24, 0.55) 55%, rgba(255, 255, 255, 0.1) 80%, rgba(245, 197, 24, 0.8));
-  background-origin: border-box; background-clip: padding-box, border-box;
+  border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.55), 0 10px 24px -12px rgba(0, 0, 0, 0.4);
   transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
   transition: transform 0.25s ease-out;
   animation: ps-in 0.7s cubic-bezier(0.16, 1, 0.3, 1);
 }
 @keyframes ps-in { from { opacity: 0; transform: perspective(900px) translateY(24px) rotateX(8deg) scale(0.96); } }
-.ps-glow { position: absolute; inset: -40px; z-index: -1; background: var(--poster) center / cover no-repeat, #0f1419; filter: blur(42px) saturate(1.5); opacity: 0.85; }
-.ps-glow::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 12, 15, 0.55), rgba(10, 12, 15, 0.82) 55%, rgba(10, 12, 15, 0.9)); }
-.ps-sheen { position: absolute; inset: 0; z-index: 3; pointer-events: none; mix-blend-mode: soft-light; opacity: 0.55;
-  background: radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.55), transparent 42%),
-    linear-gradient(115deg, transparent 30%, rgba(255, 230, 150, 0.35) 45%, rgba(170, 220, 255, 0.3) 52%, transparent 66%);
-  background-size: 100% 100%, 250% 100%; animation: ps-sheen 7s ease-in-out infinite; }
-@keyframes ps-sheen { 0%, 100% { background-position: 0 0, 120% 0; } 50% { background-position: 0 0, -20% 0; } }
+.ps-glow, .ps-sheen { display: none; }
 @media (prefers-reduced-motion: reduce) { .ps-ticket { animation: none; transform: none; } .ps-sheen { animation: none; } }
 .ps-skel { height: 640px; background: var(--surface-container); box-shadow: none; border: 0; transform: none; animation: none; }
 
 .ps-poster { position: relative; height: 250px; overflow: hidden; }
 .ps-poster > img { width: 100%; height: 100%; object-fit: cover; }
 .ps-poster::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 12, 15, 0.6) 0%, rgba(10, 12, 15, 0) 30%, rgba(10, 12, 15, 0) 45%, rgba(10, 12, 15, 0.92) 100%); }
-.ps-poster-blank { position: absolute; inset: 0; background: radial-gradient(circle at 25% 20%, rgba(245, 197, 24, 0.45), transparent 55%), radial-gradient(circle at 90% 90%, rgba(245, 197, 24, 0.18), transparent 50%); }
+.ps-poster-blank { position: absolute; inset: 0; background: #161b21; }
 .ps-poster-top { position: absolute; z-index: 1; top: 16px; left: 18px; right: 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ps-brand { display: inline-flex; align-items: center; gap: 7px; color: #fff; font-weight: 800; font-size: 0.75rem !important; letter-spacing: 0.2em; text-transform: uppercase; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5); }
 .ps-brand img { width: 18px; height: 18px; border-radius: 4px; }

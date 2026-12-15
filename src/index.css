@@ -436,7 +436,7 @@ a:hover { text-decoration: underline; }
   font-family: var(--font-head);
   font-weight: 800;
   font-size: 2.5rem;
-  text-shadow: 0 2px 16px rgba(0,0,0,0.6), 0 0 40px currentColor;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.35);
   line-height: 1;
 }
 .reward-xp {
@@ -450,7 +450,7 @@ a:hover { text-decoration: underline; }
   font-size: 1.1rem;
   font-weight: 800;
   color: #ff6b35;
-  text-shadow: 0 0 20px rgba(255,107,53,0.6);
+  text-shadow: 0 1px 2px rgba(0,0,0,0.35);
   animation: rewardSlideIn 0.4s ease-out 0.25s both;
 }
 
@@ -1323,7 +1323,7 @@ a.stats-bar-item {
 }
 .rw-day.claimed { border-color: #22c55e; background: rgba(34,197,94,0.08); }
 .rw-day.claimed .rw-day-num { color: #22c55e; }
-.rw-day.today { border-color: var(--primary); box-shadow: 0 0 10px rgba(0,163,108,0.2); animation: pulse 2s infinite; }
+.rw-day.today { border-color: var(--primary); }
 .rw-day.next { border-style: dashed; opacity: 0.6; }
 .rw-day-num { font-family: var(--font-head); font-weight: 700; font-size: 0.75rem; color: var(--text-secondary); }
 .rw-day-emoji { font-size: 1.2rem; margin: 0.15rem 0; }
@@ -2575,7 +2575,7 @@ a.stats-bar-item {
 }
 .lb-wiz-step.active .lb-wiz-dot {
   border-color: var(--teal); background: var(--teal);
-  color: #fff; box-shadow: 0 0 12px rgba(0,200,150,0.35);
+  color: #fff;
   transform: scale(1.1);
 }
 .lb-wiz-step.done .lb-wiz-dot {
@@ -2781,7 +2781,7 @@ a.stats-bar-item {
 /* Open a Shop: airy, few boxes (the hero, the stats and the dark card are the only panels) */
 .lyb-hero {
   text-align: center; padding: 2.75rem 1.25rem 2.25rem;
-  background: radial-gradient(520px 200px at 50% 0%, var(--wanda-gold-soft), transparent 70%), var(--surface);
+  background: var(--surface);
   border-radius: 24px; margin-bottom: 1.25rem; border: 1px solid var(--border);
 }
 .lyb-hero-badge {

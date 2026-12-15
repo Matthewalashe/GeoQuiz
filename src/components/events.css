@@ -51,7 +51,7 @@
 .evc-media { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: #0f1419; }
 .evc-bg { position: absolute; inset: -20px; width: calc(100% + 40px); height: calc(100% + 40px); object-fit: cover; filter: blur(18px) brightness(0.6); }
 .evc-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.evc-blank { position: absolute; inset: 0; display: grid; place-items: center; font-size: 40px; color: var(--wanda-gold); background: radial-gradient(circle at 30% 20%, rgba(245, 197, 24, 0.25), transparent 60%), #0f1419; }
+.evc-blank { position: absolute; inset: 0; display: grid; place-items: center; font-size: 40px; color: var(--wanda-gold); background: #0f1419; }
 .evc-media::after { content: ''; position: absolute; inset: auto 0 0 0; height: 45%; background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.55)); pointer-events: none; }
 .evc-date {
   position: absolute; z-index: 1; top: 12px; left: 12px; display: grid; justify-items: center; min-width: 48px; padding: 6px 6px 5px;
@@ -173,7 +173,7 @@
 
 /* an event with no picture: a typographic poster in Wanda's style */
 .evc-blank.evc-poster { display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 6px; padding: 18px 18px 20px; place-items: initial; font-size: inherit; text-align: left;
-  background: radial-gradient(circle at 85% 0%, rgba(245, 197, 24, 0.42), transparent 58%), linear-gradient(180deg, #161b21, #0b0d10); }
+  background: #161b21; }
 .evc-poster small { padding: 3px 10px; border-radius: 999px; background: var(--wanda-gold, #f5c518); color: #0f1419; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
 .evc-poster b { color: #fff; font-size: clamp(1.15rem, 5vw, 1.45rem); font-weight: 900; line-height: 1.05; letter-spacing: -0.02em; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .evc-poster i { color: rgba(255, 255, 255, 0.72); font-size: 0.82rem; font-style: normal; font-weight: 600; }
@@ -184,7 +184,7 @@
 .evc:hover { transform: translateY(-3px); box-shadow: 0 18px 44px rgba(15, 20, 25, 0.22); }
 .evc-img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
 .evc:hover .evc-img { transform: scale(1.04); }
-.evc .evc-blank { position: absolute; inset: 0; z-index: -2; background: radial-gradient(circle at 75% 15%, rgba(245, 197, 24, 0.35), transparent 55%), linear-gradient(160deg, #1b2026, #0b0d10); }
+.evc .evc-blank { position: absolute; inset: 0; z-index: -2; background: #161b21; }
 .evc::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0%, transparent 26%, transparent 42%, rgba(0, 0, 0, 0.62) 66%, rgba(0, 0, 0, 0.9) 100%); pointer-events: none; }
 .evc .evc-date { top: 14px; left: 14px; min-width: 50px; gap: 1px; padding: 6px 6px 6px; border-radius: 12px; background: rgba(255, 255, 255, 0.96); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22); }
 .evc .evc-date small { color: #536471; font-size: 0.66rem !important; font-weight: 700; letter-spacing: 0.04em; }

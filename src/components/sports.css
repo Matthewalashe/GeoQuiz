@@ -10,7 +10,7 @@
 .sp-eyebrow { justify-self: start; padding: 5px 12px; border-radius: 999px; background: #f5c518; color: #0f1419; font-size: 0.78rem !important; font-weight: 700; letter-spacing: 0.02em; }
 
 /* the hero */
-.sp-hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: clamp(260px, 64vw, 400px); margin: 0 -16px; overflow: hidden; background: radial-gradient(circle at 20% 10%, rgba(34, 197, 94, 0.25), transparent 55%), #0b0d10; color: #fff; }
+.sp-hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: clamp(260px, 64vw, 400px); margin: 0 -16px; overflow: hidden; background: #0b0d10; color: #fff; }
 .sp--embedded .sp-hero { margin: 0; border-radius: 22px; }
 @media (min-width: 720px) { .sp-hero { margin: 16px 0 0; border-radius: 28px; } }
 .sp-hero.sp-skel { min-height: 300px; }
@@ -98,7 +98,7 @@
 .spm { padding-bottom: 80px; color: var(--text); }
 .spm-top { position: relative; isolation: isolate; overflow: hidden; background: #0b0d10; color: #fff; }
 .spm-top.sp-skel { min-height: 420px; }
-.spm-bg { position: absolute; inset: -30px; z-index: -2; width: calc(100% + 60px); height: calc(100% + 60px); object-fit: cover; filter: blur(14px) saturate(1.1); opacity: 0.35; }
+.spm-bg { position: absolute; inset: -30px; z-index: -2; width: calc(100% + 60px); height: calc(100% + 60px); object-fit: cover; opacity: 0.35; }
 .spm-top::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(11, 13, 16, 0.4), rgba(11, 13, 16, 0.92)); }
 @media (min-width: 760px) { .spm-top { max-width: 1040px; margin: 16px auto 0; border-radius: 28px; } }
 .spm-in { display: grid; justify-items: center; gap: 16px; max-width: 720px; margin: 0 auto; padding: 72px 18px 28px; text-align: center; }
@@ -132,7 +132,6 @@
 @media (min-width: 720px) { .sp-hero-credit { bottom: 14px; } }
 .sp-mark--logo { object-fit: contain; background: #fff; padding: 3px; box-shadow: 0 0 0 1px var(--border); }
 /* a club's banner: its own crest, blown up and blurred behind it */
-.spm-bg--crest { object-fit: cover; filter: blur(40px) saturate(1.6); opacity: 0.75; transform: scale(1.4); }
 .spm-nick { margin: -8px 0 0; color: #f5c518; font-weight: 700; }
 .spm-stats b { overflow-wrap: anywhere; line-height: 1.2; font-size: 1rem !important; }
 .spm-stats { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
@@ -151,7 +150,6 @@
 .sp-next .sp-next-acts button, .sp-next .sp-next-acts a { background: rgba(255, 255, 255, 0.16); color: #fff !important; }
 /* each Lagos club on its own colours: the crest, blurred big behind it */
 .sp-club { position: relative; isolation: isolate; overflow: hidden; }
-.sp-club-bg { position: absolute; inset: -30%; z-index: -2; width: 160%; height: 160%; object-fit: cover; filter: blur(26px) saturate(1.7); opacity: 0.85; }
 .sp-club::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(11, 13, 16, 0.15), rgba(11, 13, 16, 0.7)); }
 .spm-top .sp-mark--logo, .sp-mark--logo { background: #fff !important; }
 

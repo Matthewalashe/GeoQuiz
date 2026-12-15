@@ -4,7 +4,7 @@
 .fl span, .fl small, .fl b { font-size: inherit; }
 .fl-hero {
   position: relative; display: grid; justify-items: center; gap: 12px; padding: 30px 20px 26px; border-radius: 28px; text-align: center;
-  background: radial-gradient(70% 90% at 80% 0%, rgba(245, 197, 24, 0.25), transparent 60%), #0f1419; color: #fff; overflow: hidden;
+  background: #0f1419; color: #fff; overflow: hidden;
 }
 .fl-dafe { margin-bottom: -6px; }
 .fl-logo { width: 44px; height: 44px; position: absolute; top: 18px; left: 18px; }

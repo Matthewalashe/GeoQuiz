@@ -164,89 +164,62 @@ export function draftFor(m) {
 
 /* ─── the picture ─── */
 
-function badge(ctx, text, x, y) {
-  ctx.font = font(800, 30)
-  const w = ctx.measureText(text).width + 56
-  ctx.fillStyle = GOLD
-  ctx.beginPath(); ctx.roundRect(x, y, w, 64, 32); ctx.fill()
-  ctx.fillStyle = INK; ctx.textAlign = 'left'
-  ctx.fillText(text, x + 28, y + 43)
+// Plain and editorial: flat charcoal, a clean crop, a small gold label, left-aligned type. No glows, blurs or fades.
+const X = 80 // the left margin everything lines up on
+
+function label(ctx, text, y) {
+  ctx.textAlign = 'left'; ctx.fillStyle = GOLD; ctx.font = font(700, 30)
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '3px'
+  ctx.fillText(text, X, y)
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'
 }
 function footer(ctx, link) {
-  ctx.textAlign = 'left'
-  ctx.fillStyle = GOLD; ctx.font = font(900, 40)
-  ctx.fillText('Wanda', 72, H - 72)
-  ctx.textAlign = 'right'
-  ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.font = font(500, 28)
-  ctx.fillText(new URL(link).host, W - 72, H - 76, 640)
+  ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(X, H - 150, W - X * 2, 2)
+  ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = font(800, 38)
+  ctx.fillText('Wanda', X, H - 80)
+  ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = font(500, 28)
+  ctx.fillText(new URL(link).host, W - X, H - 82, 600)
 }
+const KIND = { pass: 'GOT MY PASS', going: 'I’M GOING', interested: 'ON MY LIST' }
 
 async function drawEvent(ctx, m) {
   const e = m.event
-  const artH = 760
   ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H)
   const art = e.image_url ? await loadImage(img(e.image_url, 1080)).catch(() => null) : null
-  if (art) {
-    // blurred poster tints the page, the sharp poster sits on top
-    if ('filter' in ctx) {
-      ctx.save(); ctx.filter = 'blur(70px) saturate(1.4)'; cover(ctx, art, -100, -100, W + 200, H + 200); ctx.restore()
-      ctx.fillStyle = 'rgba(15,20,25,0.78)'; ctx.fillRect(0, 0, W, H)
-    }
-    // the poster melts into the page: no hard edge
-    const o = document.createElement('canvas')
-    o.width = W; o.height = artH
-    const ox = o.getContext('2d')
-    cover(ox, art, 0, 0, W, artH)
-    ox.globalCompositeOperation = 'destination-in'
-    const g = ox.createLinearGradient(0, artH * 0.5, 0, artH)
-    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)')
-    ox.fillStyle = g; ox.fillRect(0, 0, W, artH)
-    ctx.drawImage(o, 0, 0)
-  }
   const when = whenText(e, true)
   const place = e.venue_type === 'virtual' ? 'Online' : e.venue_name?.split(',')[0]
-  // no poster: a soft gold glow and bigger type, the words centred on the card
-  const size = art ? 72 : 88, lh = art ? 84 : 100
-  ctx.font = font(800, size)
-  const t = lines(ctx, e.title, W - 144, art ? 2 : 3)
   let y
-  if (art) y = artH - 60
-  else {
-    const g = ctx.createRadialGradient(W / 2, 520, 40, W / 2, 520, 700)
-    g.addColorStop(0, 'rgba(245,197,24,0.18)'); g.addColorStop(1, 'rgba(245,197,24,0)')
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
-    const block = 64 + 92 + (t.length - 1) * lh + 100 + (when ? 50 : 0) - (when || place ? 0 : 100)
-    y = Math.round((H - 120 - block) / 2)
-  }
-  badge(ctx, m.kind === 'pass' ? 'GOT MY PASS' : m.kind === 'going' ? 'I’M GOING' : 'ON MY LIST', 72, y)
-  y += 64 + (art ? 76 : 92)
-  ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = font(800, size)
-  t.forEach((l, i) => ctx.fillText(l, 72, y + i * lh))
-  y += (t.length - 1) * lh + 100
-  ctx.fillStyle = 'rgba(255,255,255,0.78)'; ctx.font = font(500, 36)
-  if (when) { ctx.fillText(when, 72, y, W - 144); y += 50 }
-  if (place) ctx.fillText(place, 72, y, W - 144)
+  if (art) {
+    // the poster, cropped clean across the top
+    const artH = 720
+    cover(ctx, art, 0, 0, W, artH)
+    y = artH + 100
+  } else y = 200
+  label(ctx, KIND[m.kind], y)
+  const size = art ? 68 : 96, lh = art ? 80 : 108
+  ctx.fillStyle = '#fff'; ctx.font = font(800, size)
+  const t = lines(ctx, e.title, W - X * 2, art ? 2 : 4)
+  y += art ? 92 : 124
+  t.forEach((l, i) => ctx.fillText(l, X, y + i * lh))
+  y += (t.length - 1) * lh + (art ? 84 : 110)
+  ctx.fillStyle = 'rgba(255,255,255,0.72)'; ctx.font = font(500, art ? 34 : 40)
+  if (when) { ctx.fillText(when, X, y, W - X * 2); y += art ? 48 : 56 }
+  if (place) ctx.fillText(place, X, y, W - X * 2)
   footer(ctx, momentLink(m))
 }
 
 function drawQuiz(ctx, m) {
   ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H)
-  // a soft gold glow behind the score
-  const g = ctx.createRadialGradient(W / 2, 560, 40, W / 2, 560, 620)
-  g.addColorStop(0, 'rgba(245,197,24,0.22)'); g.addColorStop(1, 'rgba(245,197,24,0)')
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
   const pct = Math.round((m.score / m.maxScore) * 100)
-  ctx.textAlign = 'center'
-  ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.font = font(600, 38)
-  ctx.fillText(String(m.label).toUpperCase(), W / 2, 260, W - 144)
-  ctx.fillStyle = GOLD; ctx.font = font(900, 300)
-  ctx.fillText(`${pct}%`, W / 2, 640, W - 120)
-  ctx.fillStyle = '#fff'; ctx.font = font(700, 48)
-  ctx.fillText(m.total ? `${m.correct} of ${m.total} right` : `${m.score.toLocaleString('en-NG')} points`, W / 2, 740)
-  ctx.fillStyle = 'rgba(255,255,255,0.78)'; ctx.font = font(500, 40)
-  ctx.fillText('How well do you know Naija?', W / 2, 900)
-  ctx.fillStyle = '#fff'; ctx.font = font(800, 56)
-  ctx.fillText('Can you beat me?', W / 2, 980)
+  label(ctx, String(m.label).toUpperCase(), 200)
+  ctx.textAlign = 'left'; ctx.fillStyle = GOLD; ctx.font = font(900, 320)
+  ctx.fillText(`${pct}%`, X - 12, 500, W - X * 2)
+  ctx.fillStyle = '#fff'; ctx.font = font(700, 52)
+  ctx.fillText(m.total ? `${m.correct} of ${m.total} right` : `${m.score.toLocaleString('en-NG')} points`, X, 600)
+  ctx.fillStyle = 'rgba(255,255,255,0.72)'; ctx.font = font(500, 44)
+  ctx.fillText('How well do you know Naija?', X, 800, W - X * 2)
+  ctx.fillStyle = '#fff'; ctx.font = font(800, 76)
+  ctx.fillText('Can you beat me?', X, 890, W - X * 2)
   footer(ctx, momentLink(m))
 }
 
