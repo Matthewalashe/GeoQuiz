@@ -120,7 +120,7 @@ export default function GameSettings({ open, onClose }) {
           {confirmReset ? (
             <div className="gs-item gs-confirm" role="alertdialog" aria-label="Start game levels over?">
               <b>Start every game from level 1?</b>
-              <small>GeoQuiz, PostCards and Trivia go back to the start. Your XP stays.</small>
+              <small>GeoQuiz and Trivia go back to the start. Your XP stays.</small>
               <div className="gs-confirm-btns">
                 <button type="button" className="gs-btn" onClick={() => setConfirmReset(false)}>Cancel</button>
                 <button type="button" className="gs-btn gs-btn--strong" onClick={resetLevels}>Start over</button>

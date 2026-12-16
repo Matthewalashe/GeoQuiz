@@ -156,7 +156,7 @@ export default function PostCards() {
     }
     const correct = results.filter((r) => r.correct).length
     setEarnedXP((x) => x + (addXP('POSTCARD_COMPLETE')?.xpAdded || 0))
-    finishGame({ game: 'postcards', score, maxScore: questions.length * POINTS, correct, total: questions.length, label: 'PostCards' })
+    finishGame({ game: 'postcards', score, maxScore: questions.length * POINTS, correct, total: questions.length, label: 'Trivia Photos' })
     addUsedIds(results.map((r) => r.id))
     syncLevel(level, correct)
     setPhase('end')
@@ -171,12 +171,12 @@ export default function PostCards() {
   }
 
   if (loading) return <GameLoading text="Loading postcards…" />
-  if (error) return <GameError message={error} onRetry={() => { setError(null); setLoading(true); fetchData() }} onBack={() => navigate('/play')} />
+  if (error) return <GameError message={error} onRetry={() => { setError(null); setLoading(true); fetchData() }} onBack={() => navigate('/trivia')} />
 
   if (!started) {
     return (
-      <GameLobby title="PostCards" subtitle="Name the place in the photo. Learn something new every card." accent="#F5C518" level={level}
-        cover="/images/postcards/olumo-rock.png" onBack={() => navigate('/play')}
+      <GameLobby title="Trivia · Photos" subtitle="Name the place in the photo. Learn something new every card." accent="#F5C518" level={level}
+        cover="/images/postcards/olumo-rock.png" onBack={() => navigate('/trivia')}
         footer={<button type="button" className="ui-btn ui-btn--gold" onClick={() => begin()}>Play level {level}</button>}>
         <h3>Choose a pack</h3>
         <div className="gk-choices">
@@ -193,11 +193,11 @@ export default function PostCards() {
     const correct = results.filter((r) => r.correct).length
     const passed = correct >= passThreshold(level)
     return (
-      <RoundEnd title="PostCards" passed={passed} level={level} score={score} maxScore={questions.length * POINTS}
+      <RoundEnd title="Trivia · Photos" passed={passed} level={level} score={score} maxScore={questions.length * POINTS}
         correct={correct} total={questions.length} passThreshold={passThreshold(level)} xp={earnedXP}
         onContinue={() => { const n = level + 1; setStoredLevel(n); begin(n) }}
         onReplay={() => begin(level)}
-        onExit={() => navigate('/play')} />
+        onExit={() => navigate('/trivia')} />
     )
   }
 
@@ -206,7 +206,7 @@ export default function PostCards() {
   const tag = PACKS[q.category]?.label || 'Postcard'
   return (
     <section className="gk-screen">
-      <GameHud title="PostCards" level={level} index={phase === 'answered' ? idx + 1 : idx} total={questions.length}
+      <GameHud title="Trivia · Photos" level={level} index={phase === 'answered' ? idx + 1 : idx} total={questions.length}
         score={score} streak={streak} onExit={() => setQuitting(true)} />
       <div className="gk-body">
         <div className={`gk-photo ${loaded ? 'loaded' : ''}`}>
@@ -224,7 +224,7 @@ export default function PostCards() {
         )}
       </div>
       <QuitDialog open={quitting} summary={`${results.length} of ${questions.length} cards, ${score} points. This round won’t count.`}
-        onStay={() => setQuitting(false)} onQuit={() => navigate('/play')} />
+        onStay={() => setQuitting(false)} onQuit={() => navigate('/trivia')} />
     </section>
   )
 }

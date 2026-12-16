@@ -54,14 +54,14 @@ export const SEO_PAGES = {
     },
   },
   play: {
-    fullTitle: 'Games About Lagos and Nigeria: GeoQuiz, PostCards, Trivia | Wanda',
-    description: "Free games about real Lagos and Nigeria: find places and landmarks on the map in GeoQuiz, name landmarks in PostCards and answer Trivia. Earn XP as you play.",
+    fullTitle: 'Games About Lagos and Nigeria: GeoQuiz and Trivia | Wanda',
+    description: "Free games about real Lagos and Nigeria: find places and landmarks on the map in GeoQuiz, and answer Trivia or name places from their photos. Earn XP as you play.",
     image: `${BASE_URL}/og/wanda-preview.jpg`,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
       name: 'Play Nigerian Geography Games',
-      description: 'Free games about real Lagos and Nigeria: GeoQuiz, PostCards and Trivia.',
+      description: 'Free games about real Lagos and Nigeria: GeoQuiz and Trivia.',
       url: `${BASE_URL}/play`,
       isPartOf: { '@type': 'WebSite', name: 'Wanda: Experience Nigeria', url: BASE_URL },
     },
@@ -107,7 +107,7 @@ export const SEO_PAGES = {
   },
   leaderboard: {
     title: 'Leaderboard',
-    description: "Top players on Wanda this week, this season and all time, across GeoQuiz, PostCards and Trivia.",
+    description: "Top players on Wanda this week, this season and all time, across GeoQuiz and Trivia.",
     image: `${BASE_URL}/og/wanda-preview.jpg`,
   },
   dashboard: {

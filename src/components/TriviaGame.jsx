@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  SparkleRegular, CityRegular, FlagRegular, EarthRegular, GlobeRegular, LightbulbRegular, BeakerRegular, HistoryRegular, BookOpenRegular,
+  SparkleRegular, CityRegular, CameraRegular, FlagRegular, EarthRegular, GlobeRegular, LightbulbRegular, BeakerRegular, HistoryRegular, BookOpenRegular,
 } from '@fluentui/react-icons'
 import { LANDMARK_TRIVIA, LAGOS_PLACES } from '../lib/lagosPlaces.js'
 import { unlockCards } from '../data/landmarks/album.js'
@@ -231,7 +231,7 @@ export default function TriviaGame() {
 
   if (!started) {
     return (
-      <GameLobby title="Trivia" subtitle="Beat the clock. Faster answers score more." accent="#F5C518" level={level}
+      <GameLobby title="Trivia" subtitle="Beat the clock, or name the place in the photo." accent="#F5C518" level={level}
         cover="/images/postcards/egungun-festival.png" onBack={() => navigate('/play')}
         footer={packList.length > 0 && (
           <button type="button" className="ui-btn ui-btn--gold" disabled={!source?.pack || fetching} onClick={() => begin(source)}>
@@ -240,6 +240,7 @@ export default function TriviaGame() {
         )}>
         <h3>Quick play</h3>
         <div className="gk-choices">
+          <ChoiceCard icon={<CameraRegular />} label="Photos" desc="Name the place in the picture" disabled={fetching} onClick={() => navigate('/postcards')} />
           {QUICK.map((c) => (
             <ChoiceCard key={c.id} icon={c.icon} label={c.label} desc={c.desc} disabled={fetching} onClick={() => begin({ quick: c.id })} />
           ))}

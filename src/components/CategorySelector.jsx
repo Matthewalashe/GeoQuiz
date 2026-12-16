@@ -12,7 +12,7 @@ import {
   getStreak, getGameProgress, processDailyLogin, getUserRank,
 } from '../lib/gameService.js'
 import {
-  MapRegular, CameraRegular, BrainCircuitRegular, TargetRegular, PlayRegular, SettingsRegular,
+  MapRegular, BrainCircuitRegular, TargetRegular, PlayRegular, SettingsRegular,
   CalendarLtrRegular, FlashRegular, TrophyRegular, ArrowLeftRegular, ArrowRightRegular, ImageMultipleRegular, FireRegular, StarRegular,
 } from '@fluentui/react-icons'
 import { toast } from '../lib/share.js'
@@ -32,8 +32,7 @@ const TIMER_OPTIONS = [
 // blitz, and Landmarks (a named place, levels and postcards, at /pindrop).
 const GAMES = [
   { id: 'quiz', name: 'GeoQuiz', tagline: 'Find places on the map', icon: <MapRegular />, image: '/images/world/postcards/tbs.jpg', engineSlug: 'map_quiz', route: null },
-  { id: 'postcards', name: 'PostCards', tagline: 'Name the place in the photo', icon: <CameraRegular />, image: '/images/world/postcards/national-theatre.jpg', engineSlug: 'postcards', route: '/postcards' },
-  { id: 'trivia', name: 'Trivia', tagline: 'Beat the clock on Naija knowledge', icon: <BrainCircuitRegular />, image: '/images/world/postcards/eyo.jpg', engineSlug: 'trivia', route: '/trivia' },
+  { id: 'trivia', name: 'Trivia', tagline: 'Naija knowledge and photos', icon: <BrainCircuitRegular />, image: '/images/world/postcards/eyo.jpg', engineSlug: 'trivia', route: '/trivia' },
 ]
 
 export default function CategorySelector({ session }) {

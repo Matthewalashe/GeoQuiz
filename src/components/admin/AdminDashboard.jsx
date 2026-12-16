@@ -56,7 +56,7 @@ const SECTIONS = [
   { id: 'bank', label: 'Question bank', icon: <BookQuestionMarkRegular /> },
   // ─── Game Content CMS ───
   { id: '_divider_content', label: '── Game Content ──', divider: true },
-  { id: 'postcards', label: 'PostCards', icon: <ImageRegular />, table: 'cms_postcards' },
+  { id: 'postcards', label: 'Trivia Photos', icon: <ImageRegular />, table: 'cms_postcards' },
   { id: 'trivia_packs', label: 'Trivia Packs', icon: <BookQuestionMarkRegular />, table: 'cms_trivia_packs' },
   { id: 'pinpoint', label: 'GeoQuiz Landmarks', icon: <LocationRegular />, table: 'cms_pinpoint' },
   // ─── Other ───

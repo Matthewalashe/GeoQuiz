@@ -30,7 +30,7 @@ const QUIZ = {
   experience: { path: '/trivia', label: 'Lagos quiz' },
   park: { path: '/trivia', label: 'Nature quiz' },
   nightlife: { path: '/trivia', label: 'Lagos nightlife quiz' },
-  hotel: { path: '/postcards', label: 'Landmark postcards' },
+  hotel: { path: '/postcards', label: 'Landmark photo quiz' },
   restaurant: { path: '/trivia', label: 'Naija food quiz' },
   shopping: { path: '/trivia', label: 'Markets quiz' },
 }

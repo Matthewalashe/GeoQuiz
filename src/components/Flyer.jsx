@@ -34,7 +34,7 @@ function Fold({ id, icon, title, hint, open, onToggle, children }) {
 }
 const FEATURES = [
   [<CompassNorthwestRegular key="1" />, 'Explore Nigeria', 'Restaurants, hotels, beaches and hidden gems, on a map and in lists.'],
-  [<GamesRegular key="2" />, 'Games that teach', 'GeoQuiz, PostCards and Trivia about Nigeria and Africa.'],
+  [<GamesRegular key="2" />, 'Games that teach', 'GeoQuiz and Trivia about Nigeria and Africa.'],
   [<CalendarRegular key="4" />, 'Events', 'RSVP, buy tickets and keep a calendar of what’s on.'],
   [<StoreMicrosoftRegular key="5" />, 'Shops', 'Find local businesses, chat with them and pay on Wanda.'],
   [<WrenchRegular key="6" />, 'Services', 'Plumbers, electricians, tailors and more near you.'],

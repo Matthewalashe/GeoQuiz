@@ -17,7 +17,7 @@ const GAME_FILTERS = [
   { id: 'all', label: 'Overall' },
   { id: 'map_quiz', label: 'GeoQuiz' },
   { id: 'trivia', label: 'Trivia' },
-  { id: 'postcards', label: 'PostCards' },
+  { id: 'postcards', label: 'Trivia Photos' },
   { id: 'pinpoint', label: 'GeoQuiz Landmarks' },
 ]
 

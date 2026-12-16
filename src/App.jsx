@@ -279,7 +279,7 @@ export default function App() {
         try {
           createNotification(user.id, { type: 'info', title: 'Welcome to Wanda!', body: 'You just joined Nigeria\'s most exciting exploration platform. Let\'s get started!', link: '/' }).catch(() => {})
           setTimeout(() => createNotification(user.id, { type: 'info', title: 'Explore Nigeria', body: 'Discover restaurants, hotels, attractions across Nigeria with interactive maps.', link: '/explore' }).catch(() => {}), 500)
-          setTimeout(() => createNotification(user.id, { type: 'info', title: 'Play and Win', body: 'GeoQuiz, Trivia and PostCards. Earn XP and climb the leaderboard.', link: '/play' }).catch(() => {}), 1000)
+          setTimeout(() => createNotification(user.id, { type: 'info', title: 'Play and Win', body: 'GeoQuiz and Trivia. Earn XP and climb the leaderboard.', link: '/play' }).catch(() => {}), 1000)
           setTimeout(() => createNotification(user.id, { type: 'info', title: 'Events and Passes', body: 'RSVP to events, download your event pass, and connect with other attendees.', link: '/pass' }).catch(() => {}), 1500)
           setTimeout(() => createNotification(user.id, { type: 'info', title: 'Sell on Wanda', body: 'Businesses, experiences and events. Get found and get paid.', link: '/list-your-business' }).catch(() => {}), 2000)
         } catch { /* welcome notifications are never critical */ }
@@ -494,7 +494,7 @@ export default function App() {
             <Route path="/privacy" element={<><SEO title="Privacy policy" description="What Wanda collects when you use it, why, who handles it, and how to get it changed or removed." /><Privacy /></>} />
             <Route path="/challenge" element={<><SEO title="Daily Challenge" description="Take on today's geography challenge and compete with other players." /><Challenge /></>} />
             <Route path="/dashboard" element={<><SEO {...SEO_PAGES.dashboard} /><Dashboard session={session} profile={profile} /></>} />
-            <Route path="/postcards" element={<><SEO title="Postcards" description="Collect beautiful digital postcards of Nigerian landmarks and places." /><PostCards /></>} />
+            <Route path="/postcards" element={<><SEO title="Trivia Photos" description="Name Nigerian landmarks and places from their photos and collect postcards." /><PostCards /></>} />
             <Route path="/trivia" element={<><SEO {...SEO_PAGES.trivia} /><TriviaGame /></>} />
             {/* Wanda World was removed (Dec 2026): old links open the games */}
             <Route path="/world" element={<Navigate to="/play" replace />} />
