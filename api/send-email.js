@@ -419,7 +419,7 @@ async function sendAccessCard(req, res, body, mode) {
 
 // ─── Premium events: the organiser messages everyone going (the database checks who may) ───
 var BROADCAST_ERRORS = { not_allowed: 'Only the organiser or a co-admin can message guests', not_premium: 'Messaging guests is part of Premium', empty: 'Write your message first', limit: 'You’ve sent the 5 messages this event includes', not_found: 'We couldn’t find this event' };
-function resendBatch(emails) {
+export function resendBatch(emails) {
   return fetch('https://api.resend.com/emails/batch', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + RESEND_API_KEY, 'Content-Type': 'application/json' },

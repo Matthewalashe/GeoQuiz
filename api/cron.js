@@ -3,8 +3,9 @@
 // Scheduled in vercel.json; Vercel sends Authorization: Bearer <CRON_SECRET>.
 import { supabaseConfigured, serviceRpc, anonRpc } from './_supabase.js'
 import { harvest } from './_wikidata.js'
-import { postResend, buildJoinInvite } from './send-email.js'
+import { postResend, resendBatch, buildJoinInvite } from './send-email.js'
 import { birthdayEmail } from './_birthday.js'
+import { giftEmail } from './_gift.js'
 import { pingIndexNow } from './_sitemap.js'
 
 const FROM = 'Wanda <hello@visitnaija.online>'
@@ -119,6 +120,20 @@ export default async function handler(req, res) {
   } catch (e) {
     console.error('cron birthdays', e.message)
     out.birthdays = { error: e.message }
+  }
+  try {
+    // inaugural members' thank you gift: 40 emails a day until all are sent (see update-2026-12-16c-inaugural-gift.sql)
+    const due = process.env.RESEND_API_KEY ? (await serviceRpc('gift_emails_due', { p_limit: 40 })) || [] : []
+    // one batch call (the email service takes up to 100 at a go)
+    const ok = due.length ? await resendBatch(due.map((g) => {
+      const m = giftEmail(g.name, g.naira)
+      return { from: FROM, to: [g.email], reply_to: 'hello@visitnaija.online', subject: m.subject, html: m.html, text: m.text }
+    })) : false
+    if (ok) await serviceRpc('gift_emails_sent', { p_users: due.map((g) => g.user_id) })
+    out.gifts = { due: due.length, emailed: ok ? due.length : 0 }
+  } catch (e) {
+    console.error('cron gifts', e.message)
+    out.gifts = { error: e.message }
   }
   try {
     // films people asked to be reminded about: a notification on release day (see update-2026-12-09-movie-reminders.sql)
