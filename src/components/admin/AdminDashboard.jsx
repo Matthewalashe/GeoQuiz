@@ -19,6 +19,7 @@ const MAIL_ROLES = ['admin', 'super_admin', 'moderator']
 const BrandReview = lazy(() => import('./BrandReview.jsx'))
 const ExperienceReview = lazy(() => import('./ExperienceReview.jsx'))
 const ClaimsReview = lazy(() => import('./ClaimsReview.jsx'))
+const GiftWithdrawals = lazy(() => import('./GiftWithdrawals.jsx'))
 const Activity = lazy(() => import('./Activity.jsx'))
 const QuestionBank = lazy(() => import('./QuestionBank.jsx'))
 const Verifications = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.Verifications })))
@@ -68,6 +69,7 @@ const SECTIONS = [
   { id: 'checkups', label: 'Shop check-ups', icon: <ImageRegular /> },
   { id: 'brands', label: 'Brands', icon: <ShieldCheckmarkRegular /> },
   { id: 'claims', label: 'Claims', icon: <ShieldCheckmarkRegular /> },
+  { id: 'gifts', label: 'Gift withdrawals', icon: <MoneyRegular /> },
   { id: 'prices', label: 'Prices', icon: <MoneyRegular /> },
   { id: 'hero_page', label: 'Hero Page', icon: <ImageRegular /> },
   { id: 'seo_og', label: 'SEO / OG Images', icon: <GlobeRegular /> },
@@ -1338,6 +1340,17 @@ function ClaimsSection() {
   )
 }
 
+function GiftsSection() {
+  const [toast, setToast] = useState(null)
+  const onToast = useCallback((msg, type) => setToast({ msg, type }), [])
+  return (
+    <>
+      {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
+      <Suspense fallback={null}><GiftWithdrawals onToast={onToast} /></Suspense>
+    </>
+  )
+}
+
 function SubmissionsSection({ session }) {
   const [submissions, setSubmissions] = useState([])
   const [loading, setLoading] = useState(true)
@@ -1968,6 +1981,7 @@ export default function AdminDashboard({ session, profile }) {
   const visibleSections = devMode ? DEV_SECTIONS : ordered.filter(s => {
     if (s.id === 'mail' && !MAIL_ROLES.includes(userRole)) return false
     if (s.id === 'my_tasks') return userRole === 'moderator' // tasks admins give them
+    if (s.id === 'gifts') return userRole === 'admin' // money leaves Wanda: admins only
     if (s.id === 'developers') return userRole === 'admin' || userRole === 'moderator' // moderators lead them; payouts stay with admins
     if (userRole === 'admin') return true
     if (userRole === 'moderator') return s.id !== 'settings'
@@ -2047,6 +2061,7 @@ export default function AdminDashboard({ session, profile }) {
           {active === 'brands' && <BrandsSection />}
           {active === 'experiences' && <ExperiencesSection />}
           {active === 'claims' && <ClaimsSection />}
+          {active === 'gifts' && <GiftsSection />}
           {active === 'activity' && <Suspense fallback={null}><Activity /></Suspense>}
           {active === 'prices' && <PricesSection />}
           {active === 'seo_og' && <SEOSection session={session} />}

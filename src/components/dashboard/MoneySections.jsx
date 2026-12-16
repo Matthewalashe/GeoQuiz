@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ChatRegular, CheckmarkRegular, ReceiptRegular, WalletRegular } from '@fluentui/react-icons'
+import { ChatRegular, CheckmarkRegular, ReceiptRegular, WalletRegular, GiftRegular, ShareRegular } from '@fluentui/react-icons'
+import { shareLink, toast } from '../../lib/share.js'
 import { supabase } from '../../lib/supabase.js'
 import { getNaira, getServerBalance } from '../../engine/coinEconomy.js'
 import { openTopUp } from '../../lib/topup.js'
@@ -12,6 +13,57 @@ import './money.css'
 const naira = (n) => `₦${Number(n || 0).toLocaleString('en-NG')}`
 const when = (d) => new Date(d).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 const STATUS = { paid: 'Paid', fulfilled: 'Completed', failed: 'Failed', cancelled: 'Cancelled', pending: 'Awaiting payment' }
+
+/** The inaugural members' gift: bring 5 friends who use Wanda, then take the gift to your bank. */
+function GiftChallenge({ onChanged }) {
+  const [g, setG] = useState(undefined)
+  const [form, setForm] = useState({ bank: '', account: '', name: '' })
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const load = () => supabase?.rpc('my_gift_challenge').then(({ data, error }) => setG(error ? null : data || null), () => setG(null))
+  useEffect(() => { load() }, [])
+  if (!g) return null
+  const done = Math.min(g.active, g.needed)
+  const url = `${window.location.origin}/i/${g.code}`
+  async function ask(e) {
+    e.preventDefault()
+    setBusy(true); setErr('')
+    const { data, error } = await supabase.rpc('request_gift_withdrawal', { p_bank: form.bank, p_account: form.account, p_name: form.name })
+    setBusy(false)
+    if (error || !data?.success) { setErr(error?.message || data?.reason || 'That didn’t work. Try again.'); return }
+    toast('Request sent')
+    load(); onChanged?.()
+  }
+  const status = g.request?.status
+  return (
+    <div className="mo-card mo-gift">
+      <small><GiftRegular /> Inaugural member gift</small>
+      <b>{naira(g.gift)}</b>
+      {status === 'pending' ? <p>{naira(g.request.naira)} is on its way to your bank. We’ll let you know once it’s sent.</p>
+        : status === 'paid' ? <p>{naira(g.request.naira)} was sent to your bank.</p>
+          : g.active >= g.needed ? (
+              g.available > 0 ? (
+                <form className="mo-gift-form" onSubmit={ask}>
+                  {status === 'rejected' && <p className="mo-gift-err">Your last request wasn’t approved{g.request.note ? `: ${g.request.note}` : ''}. Check your details and try again.</p>}
+                  <p>Challenge done. Withdraw {naira(g.available)} to your bank.</p>
+                  <input required placeholder="Bank" value={form.bank} onChange={(e) => setForm({ ...form, bank: e.target.value })} aria-label="Bank" />
+                  <input required inputMode="numeric" maxLength={10} placeholder="Account number" value={form.account} onChange={(e) => setForm({ ...form, account: e.target.value.replace(/\D/g, '') })} aria-label="Account number" />
+                  <input required placeholder="Name on the account" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} aria-label="Name on the account" />
+                  {err && <p className="mo-gift-err">{err}</p>}
+                  <button className="ui-btn ui-btn--gold" disabled={busy}>{busy ? 'Sending…' : 'Withdraw'}</button>
+                </form>
+              ) : <p>Your gift has been used on Wanda.</p>
+            ) : (
+              <>
+                <p>Invite 5 friends who use Wanda to withdraw it to your bank.</p>
+                <div className="mo-gift-bar" aria-label={`${done} of ${g.needed} friends`}>{Array.from({ length: g.needed }).map((_, i) => <i key={i} className={i < done ? 'on' : ''} />)}</div>
+                <span className="mo-gift-count">{done} of {g.needed} friends{g.joined > g.active ? ` · ${g.joined - g.active} joined, not active yet` : ''}</span>
+                <button type="button" className="ui-btn ui-btn--gold" onClick={() => shareLink({ title: 'Join me on Wanda', text: 'Discover places, events and games across Nigeria on Wanda.', url })}><ShareRegular /> Share your invite link</button>
+              </>
+            )}
+    </div>
+  )
+}
 
 /** Your Naira balance, with recent activity from the server ledger. */
 export function WalletSection({ session }) {
@@ -41,6 +93,7 @@ export function WalletSection({ session }) {
           <b>{naira(nairaBal)}</b>
           <button className="ui-btn ui-btn--primary" onClick={() => openTopUp()}>Add money</button>
         </div>
+        <GiftChallenge onChanged={() => getServerBalance()} />
       </div>
 
       <h3 className="mo-h">Recent activity</h3>
