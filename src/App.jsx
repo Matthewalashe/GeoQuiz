@@ -539,7 +539,7 @@ export default function App() {
             <Route path="/pass" element={<><SEO {...SEO_PAGES.pass} /><PassLanding /></>} />
             <Route path="/list-your-business" element={<><SEO {...SEO_PAGES.listBusiness} /><ListBusinessLanding /></>} />
             <Route path="/list-your-business/form" element={<><SEO title="Business Registration" description="Submit your business details to get listed on Wanda." noIndex /><ListBusiness /></>} />
-            <Route path="/handymen" element={<Navigate to="/explore?category=services" replace />} />
+            <Route path="/handymen" element={<Navigate to="/market?tab=services" replace />} />
             <Route path="/sell" element={<Navigate to="/list-your-business" replace />} />
             <Route path="/business/:id" element={<><SEO title="Business" description="View business details, ratings, and contact info on Wanda." /><BusinessDetail /></>} />
             <Route path="/brand/:slug" element={<><SEO title="Brand" description="An official, verified brand on Wanda." /><BusinessDetail /></>} />
@@ -569,7 +569,7 @@ export default function App() {
         <footer className="app-footer">
           <div className="af-brand"><img src="/wanda-logo.png?v=2" alt="" width="28" height="28" /><b>Wanda</b><span>Discover Nigeria</span></div>
           <nav className="af-links" aria-label="Footer">
-            <Link to="/explore">Explore</Link><Link to="/pass">Events</Link><Link to="/market">Marketplace</Link><Link to="/explore?tab=map">Map</Link>
+            <Link to="/explore">Explore</Link><Link to="/pass">Events</Link><Link to="/market">Market</Link><Link to="/explore?tab=map">Map</Link>
             <Link to="/list-your-business">Sell on Wanda</Link><Link to="/invite">Invite &amp; win</Link><Link to="/about">About</Link><Link to="/privacy">Privacy</Link>
           </nav>
           <p className="af-by">By <a href="https://wa.me/2348184495633" target="_blank" rel="noopener noreferrer">WhiteArts Technologies</a> &middot; <a href="mailto:donghinny91@gmail.com">Contact</a></p>

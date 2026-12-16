@@ -11,7 +11,7 @@ const DO = [
   { to: '/explore', icon: <CompassNorthwestRegular />, title: 'Explore Nigeria', text: 'Places to eat, stay, see and have fun, with what each one offers and how to get there.' },
   { to: '/pass', icon: <TicketDiagonalRegular />, title: 'Find events', text: 'What’s on near you. RSVP or buy a ticket and your pass is on your phone.' },
   { to: '/market', icon: <ShoppingBagRegular />, title: 'Shop Nigerian-made', text: 'Products from Nigerian makers and shops. Message the seller and pay on Wanda.' },
-  { to: '/explore?category=services', icon: <WrenchRegular />, title: 'Find a service', text: 'Plumbers, electricians, tailors, hair stylists and more. See their work, then message.' },
+  { to: '/market?tab=services', icon: <WrenchRegular />, title: 'Find a service', text: 'Plumbers, electricians, tailors, hair stylists and more. See their work, then message.' },
   { to: '/play', icon: <PlayCircleRegular />, title: 'Play', text: 'Games about real Lagos and Nigeria.' },
   { to: '/updates', icon: <ChatRegular />, title: 'Follow along', text: 'Updates from shops and people around the city.' },
 ]

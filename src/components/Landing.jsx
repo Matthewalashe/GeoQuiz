@@ -166,7 +166,7 @@ const PLAN = [
   { id: 'brands', label: 'Brands', icon: <CheckmarkStarburstFilled />, to: '/explore?category=brands', extra: true },
   { id: 'beauty', label: 'Fashion & beauty', icon: <SparkleRegular />, to: '/explore?category=beauty', ask: 'where', extra: true },
   { id: 'health', label: 'Health', icon: <HeartPulseRegular />, to: '/explore?category=health', ask: 'where', extra: true },
-  { id: 'services', label: 'Services', icon: <BriefcaseRegular />, to: '/explore?category=services', ask: 'where', extra: true },
+  { id: 'services', label: 'Services', icon: <BriefcaseRegular />, to: '/market?tab=services', ask: 'where', extra: true },
 ]
 const ASK = {
   when: { label: 'When?', options: [['today', 'Today'], ['weekend', 'This weekend'], ['all', 'Any time']], go: (to, v) => (v === 'all' ? to : `${to}?when=${v}`) },

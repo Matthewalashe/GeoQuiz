@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { SearchRegular, DismissRegular, CheckmarkStarburstFilled, StoreMicrosoftRegular, AppsRegular } from '@fluentui/react-icons'
 import { loadMarket, shopPath } from '../lib/market.js'
 import { supabase } from '../lib/supabase.js'
 import { isLive, isVerified } from '../lib/plans.js'
-import { GROUPS, matches } from '../lib/categories.js'
+import { GROUPS, matches, groupsOf, searchText } from '../lib/categories.js'
+import { businessKind } from '../lib/places.js'
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { naira } from '../lib/plans.js'
 import { trackFeature } from '../lib/analytics.js'
-import { EmptyState } from './ui/index.jsx'
+import { EmptyState, Segmented } from './ui/index.jsx'
 import ProductPhotos from './ProductPhotos.jsx'
 import { FullscreenViewer } from './PhotoGallery.jsx'
 import { photosOf } from '../lib/completeness.js'
@@ -52,8 +53,73 @@ function ProductSheet({ item, onClose }) {
   </>)
 }
 
-/** The Marketplace: Nigerian-made products from shops on Wanda. */
+const TABS = [['products', 'Products'], ['shops', 'Shops'], ['services', 'Services']]
+const boosted = (l) => !!(l.boost_until && new Date(l.boost_until) > new Date())
+
+/** Shops or Services: businesses on Wanda, sponsored and verified first. */
+function Businesses({ kind }) {
+  const [list, setList] = useState(supabase ? null : [])
+  const [q, setQ] = useState('')
+  useEffect(() => {
+    let live = true
+    if (!supabase) return
+    supabase.from('business_listings').select('*').eq('status', 'approved').order('created_at', { ascending: false }).limit(400)
+      .then(({ data }) => {
+        if (!live) return
+        const rows = (data || []).filter(isLive).map((l) => ({ ...l, groups: groupsOf(l) }))
+        setList(rows)
+      }, () => { if (live) setList([]) })
+    return () => { live = false }
+  }, [])
+  const shown = useMemo(() => (list || [])
+    .filter((l) => (kind === 'services' ? l.groups.includes('services') && !l.groups.includes('shop') : l.groups.some((g) => g === 'shop' || g === 'beauty') || l.made_in_nigeria))
+    .filter((l) => !q.trim() || matches(searchText(l), q, l.groups))
+    .sort((a, b) => (boosted(b) - boosted(a)) || (isVerified(b) - isVerified(a))), [list, kind, q])
+  return (
+    <>
+      <label className="mk-search">
+        <SearchRegular />
+        <input type="search" placeholder={kind === 'services' ? 'Search services, e.g. plumber, photographer' : 'Search shops, e.g. fashion, bags'} value={q} onChange={(e) => setQ(e.target.value)} aria-label={`Search ${kind}`} />
+        {q && <button type="button" aria-label="Clear" onClick={() => setQ('')}><DismissRegular /></button>}
+      </label>
+      {list === null ? (
+        <div className="mk-shop-grid" aria-busy="true">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="mk-skel mk-skel--row" />)}</div>
+      ) : shown.length ? (
+        <div className="mk-shop-grid">
+          {shown.map((s) => (
+            <Link key={s.id} to={shopPath(s)} className="mk-shop">
+              <span className="mk-shop-logo">{isImageUrl(s.logo_url) ? <img src={img(s.logo_url, 96)} alt="" loading="lazy" /> : s.name.charAt(0).toUpperCase()}</span>
+              <span className="mk-shop-text"><b><span>{s.name}</span>{isVerified(s) && <CheckmarkStarburstFilled className="vmark" aria-label="Verified" />}</b><small>{[businessKind(s), s.area].filter(Boolean).join(' · ')}</small></span>
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <EmptyState icon={<StoreMicrosoftRegular />} title={q ? 'Nothing matches yet' : kind === 'services' ? 'No services yet' : 'No shops yet'}
+          action={<Link to="/list-your-business" className="ui-btn ui-btn--primary">Sell on Wanda</Link>} />
+      )}
+    </>
+  )
+}
+
+/** The Market: products, shops and services on Wanda. */
 export default function Marketplace() {
+  const [params, setParams] = useSearchParams()
+  const tab = TABS.some(([t]) => t === params.get('tab')) ? params.get('tab') : 'products'
+  const setTab = (t) => { const p = new URLSearchParams(params); if (t === 'products') p.delete('tab'); else p.set('tab', t); setParams(p, { replace: true }) }
+  if (tab !== 'products') {
+    return (
+      <section className="mk">
+        <header className="mk-head"><h1>Market</h1></header>
+        <div className="mk-tabs"><Segmented value={tab} onChange={setTab} options={TABS} label="Market" /></div>
+        <Businesses key={tab} kind={tab} />
+      </section>
+    )
+  }
+  return <Products tabs={<div className="mk-tabs"><Segmented value={tab} onChange={setTab} options={TABS} label="Market" /></div>} />
+}
+
+/** Products: Nigerian-made products from shops on Wanda. */
+function Products({ tabs }) {
   const [items, setItems] = useState(null)
   const [error, setError] = useState(null)
   const [q, setQ] = useState('')
@@ -93,9 +159,9 @@ export default function Marketplace() {
   return (
     <section className="mk">
       <header className="mk-head">
-        <h1>Marketplace</h1>
-        <p>Made in Nigeria, by Nigerians. Fashion, food, beauty, art, crafts and more from makers on Wanda.</p>
+        <h1>Market</h1>
       </header>
+      {tabs}
       <label className="mk-search">
         <SearchRegular />
         <input type="search" placeholder="Search products, e.g. leather bag, shea butter" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search products" />
