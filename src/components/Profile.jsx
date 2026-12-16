@@ -257,7 +257,7 @@ function GamesTab({ profile, isMe, name }) {
       <div className="pf-games-actions">
         {isMe ? <Link className="ui-btn" to="/play#rewards"><TrophyRegular /> Daily rewards</Link>
           : <Link className="ui-btn" to="/play"><PlayRegular /> Play against {name.split(' ')[0]}</Link>}
-        <Link className="ui-btn" to="/leaderboard">Leaderboard</Link>
+        <Link className="ui-btn" to="/play#leaderboard">Leaderboard</Link>
       </div>
     </section>
   )

@@ -76,7 +76,6 @@ import { lazy, Suspense } from 'react'
 const CategorySelector = lazy(() => import('./components/CategorySelector.jsx'))
 const GameScreen = lazy(() => import('./components/GameScreen.jsx'))
 const ResultsScreen = lazy(() => import('./components/ResultsScreen.jsx'))
-const Leaderboard = lazy(() => import('./components/Leaderboard.jsx'))
 const About = lazy(() => import('./components/About.jsx'))
 const Privacy = lazy(() => import('./components/Privacy.jsx'))
 const Challenge = lazy(() => import('./components/Challenge.jsx'))
@@ -489,7 +488,7 @@ export default function App() {
             <Route path="/game" element={<><SEO title="GeoQuiz" description="Read the clue and pin the place on the map. Test your Lagos and Nigeria geography." noIndex /><GameScreen /></>} />
             <Route path="/quiz" element={<Navigate to="/play?game=geoquiz" replace />} />
             <Route path="/results" element={<><SEO title="Results" description="See how you scored on the quiz!" noIndex /><ResultsScreen /></>} />
-            <Route path="/leaderboard" element={<><SEO {...SEO_PAGES.leaderboard} /><Leaderboard /></>} />
+            <Route path="/leaderboard" element={<Navigate to="/play#leaderboard" replace />} />
             <Route path="/about" element={<><SEO {...SEO_PAGES.about} /><About /></>} />
             <Route path="/privacy" element={<><SEO title="Privacy policy" description="What Wanda collects when you use it, why, who handles it, and how to get it changed or removed." /><Privacy /></>} />
             <Route path="/challenge" element={<><SEO title="Daily Challenge" description="Take on today's geography challenge and compete with other players." /><Challenge /></>} />

@@ -1053,6 +1053,9 @@ a:hover { text-decoration: underline; }
    LEADERBOARD - Premium and Exquisite
    ================================================ */
 .lb-page { max-width: 600px; margin: 0 auto; padding: 1.5rem 1rem; }
+.lb-page.lb-page--in { max-width: none; min-width: 0; margin: 28px 0 0; padding: 0; }
+.lb-page--in .lb2-game-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.lb-page--in .lb-header h2 { font-size: 1.15rem; }
 .lb-header { margin-bottom: 1rem; }
 .lb-header h2, .lb-header h1 { font-family: var(--font-head); font-size: 1.5rem; margin: 0 0 0.2rem; }
 .lb-subtitle { color: var(--text-secondary); font-size: 0.9rem; }

@@ -285,7 +285,7 @@ export default function ResultsScreen() {
 
       <div style={{ textAlign: 'center', padding: '0.5rem', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
         {signedIn
-          ? <><CheckmarkCircleRegular style={{ verticalAlign: 'middle', marginRight: '0.3rem' }} /> Your XP counts on the <Link to="/leaderboard">Wanda leaderboard</Link>.</>
+          ? <><CheckmarkCircleRegular style={{ verticalAlign: 'middle', marginRight: '0.3rem' }} /> Your XP counts on the <Link to="/play#leaderboard">Wanda leaderboard</Link>.</>
           : <><Link to="/auth?redirect=/play">Sign in</Link> to keep your XP and join the leaderboard.</>}
       </div>
 
@@ -322,7 +322,7 @@ export default function ResultsScreen() {
           const nextConfig = { ...data.config, seed: Math.floor(Math.random() * 99999) }
           navigate('/game', { state: nextConfig })
         }}><ArrowRightRegular /> Play another round</button>
-        <Link to="/leaderboard" className="btn btn-outline"><TrophyRegular /> Leaderboard</Link>
+        <Link to="/play#leaderboard" className="btn btn-outline"><TrophyRegular /> Leaderboard</Link>
         <Link to="/" className="btn btn-outline"><HomeRegular /> Home</Link>
         
         {challengeUserId && !scoreSent && (

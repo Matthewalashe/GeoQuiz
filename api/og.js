@@ -32,7 +32,6 @@ const STATIC_ROUTES = {
   '/about': { key: 'about', title: 'About Wanda', description: "Wanda is Nigeria's city experience app, built by WhiteArts Technologies." },
   '/privacy': { key: 'about', title: 'Privacy policy | Wanda', description: 'What Wanda collects when you use it, why, who handles it, and how to get it changed or removed.' },
   '/updates': { key: 'home', title: 'Updates | Wanda', description: 'New stock, promos and news from shops and people around Lagos.' },
-  '/leaderboard': { key: 'leaderboard', title: 'Leaderboard | Wanda', description: 'Top explorers on Wanda this week and all time.' },
 }
 
 // every guide gets its own preview: its title and description

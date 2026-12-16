@@ -7,6 +7,7 @@ import { getXPData } from '../engine/xp.js'
 import { cardCount, POSTCARDS } from '../data/landmarks/album.js'
 import GameSettings from './games/GameSettings.jsx'
 import DailyRewards from './games/DailyRewards.jsx'
+import Leaderboard from './Leaderboard.jsx'
 import './play.css'
 import {
   getStreak, getGameProgress, processDailyLogin, getUserRank,
@@ -75,6 +76,17 @@ export default function CategorySelector({ session }) {
       setUserRank(rank)
     } catch { /* keep what we have */ }
   }, [userId])
+
+  // /play#leaderboard (old /leaderboard links) lands on the board
+  useEffect(() => {
+    if (window.location.hash !== '#leaderboard') return
+    let n = 0
+    const t = setInterval(() => {
+      const el = document.getElementById('leaderboard')
+      if (el || ++n > 20) { clearInterval(t); el?.scrollIntoView({ block: 'start' }) }
+    }, 150)
+    return () => clearInterval(t)
+  }, [])
 
   // the streak counts today, then the stats load
   useEffect(() => {
@@ -173,6 +185,8 @@ export default function CategorySelector({ session }) {
         <h2 className="gq-h">Timer per question</h2>
         <div className="gq-seg">{TIMER_OPTIONS.map((o) => <button key={o.id} type="button" className={timer === o.id ? 'on' : ''} onClick={() => setTimer(o.id)}>{o.label}</button>)}</div>
 
+        <Leaderboard isEmbedded game="map_quiz" />
+
         <div className="gq-go">
           <button type="button" className="ui-btn ui-btn--gold" disabled={available.length < 5} onClick={startGame}>
             <PlayRegular /> {available.length < 5 ? 'Not enough questions here' : `Start · ${n} questions`}
@@ -193,7 +207,7 @@ export default function CategorySelector({ session }) {
           <p>Games about real Lagos and Nigeria. Earn XP as you learn.</p>
         </div>
         <div className="pz-top-actions">
-          <Link to="/leaderboard" className="gk-icon" aria-label="Leaderboard" title="Leaderboard"><TrophyRegular /></Link>
+          <a href="#leaderboard" className="gk-icon" aria-label="Leaderboard" title="Leaderboard"><TrophyRegular /></a>
           <button type="button" className="gk-icon" aria-label="Game settings" title="Sound, music and vibration" onClick={() => setSettingsOpen(true)}><SettingsRegular /></button>
         </div>
       </header>
@@ -202,8 +216,8 @@ export default function CategorySelector({ session }) {
       {userId ? (
         <div className="pz-stats">
           <a href="#rewards" className="pz-stat"><FireRegular /><b>{streakDays}</b><small>day streak</small></a>
-          <Link to="/leaderboard" className="pz-stat"><StarRegular /><b>{(xpNow.totalXP || 0).toLocaleString('en-NG')}</b><small>XP</small></Link>
-          <Link to="/leaderboard" className="pz-stat"><TrophyRegular /><b>{userRank?.rank ? `#${userRank.rank}` : '-'}</b><small>rank</small></Link>
+          <a href="#leaderboard" className="pz-stat"><StarRegular /><b>{(xpNow.totalXP || 0).toLocaleString('en-NG')}</b><small>XP</small></a>
+          <a href="#leaderboard" className="pz-stat"><TrophyRegular /><b>{userRank?.rank ? `#${userRank.rank}` : '-'}</b><small>rank</small></a>
         </div>
       ) : (
         <Link to="/auth?redirect=%2Fplay" className="pz-join"><span><b>Sign in to keep your progress</b><small>Your XP, levels and postcards follow you to every device.</small></span><ArrowRightRegular /></Link>
@@ -243,6 +257,8 @@ export default function CategorySelector({ session }) {
         <div><ImageMultipleRegular /><b>Collect</b><span>Find Lagos landmarks to fill your postcard album.</span></div>
         <div><MapRegular /><b>Go for real</b><span>Every place is real. Find it on Explore and visit.</span></div>
       </div>
+
+      <Leaderboard isEmbedded />
     </section>
   )
 }

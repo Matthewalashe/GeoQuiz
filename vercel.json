@@ -98,6 +98,11 @@
       "source": "/sell",
       "destination": "/list-your-business",
       "permanent": false
+    },
+    {
+      "source": "/leaderboard",
+      "destination": "/play#leaderboard",
+      "permanent": true
     }
   ],
   "rewrites": [

@@ -1654,7 +1654,6 @@ const SEO_ROUTES = [
   { path: '/pass', label: 'Wanda Pass', key: 'pass' },
   { path: '/list-your-business', label: 'Sell on Wanda', key: 'listBusiness' },
   { path: '/about', label: 'About', key: 'about' },
-  { path: '/leaderboard', label: 'Leaderboard', key: 'leaderboard' },
   { path: '/trivia', label: 'Trivia', key: 'trivia' },
   { path: '/challenge', label: 'Challenge', key: 'challenge' },
 ]

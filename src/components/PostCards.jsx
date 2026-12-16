@@ -14,6 +14,7 @@ import { LAGOS_PLACES } from '../lib/lagosPlaces.js'
 import { orderRound } from '../lib/rounds.js'
 import { unlockCards } from '../data/landmarks/album.js'
 import { toast } from '../lib/share.js'
+import Leaderboard from './Leaderboard.jsx'
 
 function shuffle(arr) {
   const a = [...arr]
@@ -185,6 +186,7 @@ export default function PostCards() {
             <ChoiceCard key={id} icon={p.icon} label={p.label} meta={`${counts[id]} cards`} active={pack === id} onClick={() => setPack(id)} />
           ))}
         </div>
+        <Leaderboard isEmbedded game="postcards" />
       </GameLobby>
     )
   }

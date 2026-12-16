@@ -13,6 +13,7 @@ import { LAGOS_PLACES } from '../lib/lagosPlaces.js'
 import { unlockCards } from '../data/landmarks/album.js'
 import { useGameMusic } from '../engine/useGameMusic.js'
 import { GameHud, QuitDialog, NextBar, GameLobby, ChoiceCard, RoundEnd } from './games/kit.jsx'
+import Leaderboard from './Leaderboard.jsx'
 
 // ── Places across Nigeria (CMS "PinPoint Places" join these) ──
 const NIGERIA = [
@@ -239,6 +240,7 @@ export default function PinPointGame() {
           <ChoiceCard icon={<TargetRegular />} label={`${PER_ROUND} places a round`} desc={`${cfg.timeLimit} seconds each. Find ${cfg.passThreshold} within ${FOUND_WITHIN[region]} to pass.`} />
           <ChoiceCard icon={<ImageRegular />} label="Stuck? See a photo" desc="A real photo of the place." />
         </div>
+        <Leaderboard isEmbedded game="pinpoint" />
       </GameLobby>
     )
   }

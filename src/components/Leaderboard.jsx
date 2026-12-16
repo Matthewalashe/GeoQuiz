@@ -29,13 +29,15 @@ const TIME_FILTERS = [
 
 // ═══════════════════════════════════════════
 // LEADERBOARD COMPONENT
+// Lives inside the games: the full board on the Play page, and each game's own
+// top 10 (pass `game`) in that game's start screen.
 // ═══════════════════════════════════════════
-export default function Leaderboard({ isEmbedded = false }) {
+export default function Leaderboard({ isEmbedded = false, game = null }) {
   const navigate = useNavigate()
   const [entries, setEntries] = useState([])
   const [loading, setLoading] = useState(true)
   const [fetchError, setFetchError] = useState(null)
-  const [gameFilter, setGameFilter] = useState('all')
+  const [gameFilter, setGameFilter] = useState(game || 'all')
   const [timeFilter, setTimeFilter] = useState('all')
   const [currentUserId, setCurrentUserId] = useState(null)
 
@@ -57,9 +59,9 @@ export default function Leaderboard({ isEmbedded = false }) {
   function loadLeaderboard() { setLoading(true); setFetchError(null); load(timeFilter, gameFilter) }
   function pick(period, game) { setTimeFilter(period); setGameFilter(game); setLoading(true); load(period, game) }
 
-  useEffect(() => { load('all', 'all') }, []) // filters reload through pick()
+  useEffect(() => { load('all', game || 'all') }, []) // eslint-disable-line react-hooks/exhaustive-deps -- filters reload through pick()
 
-  const filtered = useMemo(() => entries.slice(0, 30), [entries])
+  const filtered = useMemo(() => entries.slice(0, game ? 10 : 30), [entries, game])
   const unit = gameFilter === 'all' ? 'XP' : 'pts'
 
   // Find current user's position
@@ -71,14 +73,14 @@ export default function Leaderboard({ isEmbedded = false }) {
   }, [filtered, currentUserId])
 
   // Top 3 for podium
-  const podium = filtered.slice(0, 3)
-  const rest = filtered.slice(3)
+  const podium = game ? [] : filtered.slice(0, 3)
+  const rest = game ? filtered : filtered.slice(3)
 
   return (
-    <section className="lb-page">
+    <section className={`lb-page ${isEmbedded ? 'lb-page--in' : ''}`} id={isEmbedded && !game ? 'leaderboard' : undefined}>
       {/* Header */}
       <div className="lb-header">
-        <h1>Leaderboard</h1>
+        {isEmbedded ? <h2>Leaderboard</h2> : <h1>Leaderboard</h1>}
         <p className="lb-subtitle">{gameFilter === 'all' ? 'XP from every game' : 'Best scores in this game'}</p>
       </div>
 
@@ -102,7 +104,7 @@ export default function Leaderboard({ isEmbedded = false }) {
       )}
 
       {/* Game filter */}
-      <div className="lb2-game-filters">
+      {!game && <div className="lb2-game-filters">
         {GAME_FILTERS.map(g => (
           <button
             key={g.id}
@@ -112,7 +114,7 @@ export default function Leaderboard({ isEmbedded = false }) {
             <span>{g.label}</span>
           </button>
         ))}
-      </div>
+      </div>}
 
       {/* Time filter */}
       <div className="lb-tabs">
@@ -184,7 +186,7 @@ export default function Leaderboard({ isEmbedded = false }) {
               <span className="lb-col-pct">Level</span>
             </div>
             {rest.map((entry, i) => {
-              const rank = 4 + i
+              const rank = (game ? 1 : 4) + i
               const isMe = entry.id === currentUserId
               return (
                 <div key={entry.id || rank} className={`lb-table-row ${isMe ? 'lb-row-me' : ''}`} onClick={() => navigate(`/profile/${entry.id}`)} style={{ cursor: 'pointer' }}>

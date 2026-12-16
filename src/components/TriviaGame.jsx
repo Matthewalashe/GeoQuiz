@@ -19,6 +19,7 @@ import { syncSeen, markSeen, pickFresh } from '../lib/seen.js'
 import { bankPick } from '../lib/bank.js'
 import { img } from '../lib/imageOptimizer.js'
 import { GameHud, QuitDialog, AnswerOptions, NextBar, GameLobby, ChoiceCard, GameLoading, GameError, RoundEnd } from './games/kit.jsx'
+import Leaderboard from './Leaderboard.jsx'
 
 function shuffle(arr) {
   const a = [...arr]
@@ -258,6 +259,7 @@ export default function TriviaGame() {
             </div>
           </>
         )}
+        <Leaderboard isEmbedded game="trivia" />
       </GameLobby>
     )
   }

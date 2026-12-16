@@ -10,7 +10,7 @@ export const SITE_URL = SITE
 const STATIC = [
   ['/', 'daily', '1.0'], ['/explore', 'daily', '0.9'], ['/pass', 'daily', '0.9'], ['/experiences', 'daily', '0.9'], ['/movies', 'daily', '0.8'], ['/sports', 'daily', '0.8'],['/guide', 'weekly', '0.8'], ...GUIDES.map((g) => [`/guide/${g.slug}`, 'daily', '0.9']), ['/pass/calendar', 'weekly', '0.7'],
   ['/play', 'weekly', '0.8'], ['/updates', 'hourly', '0.8'],
-  ['/list-your-business', 'monthly', '0.6'], ['/leaderboard', 'daily', '0.5'], ['/about', 'monthly', '0.5'], ['/privacy', 'yearly', '0.3'],
+  ['/list-your-business', 'monthly', '0.6'], ['/about', 'monthly', '0.5'], ['/privacy', 'yearly', '0.3'],
   ['/postcards', 'monthly', '0.5'], ['/trivia', 'monthly', '0.5'], ['/pindrop', 'monthly', '0.5'],
   ['/market', 'daily', '0.8'],
   // Explore's groups are landing pages for what people search ("fun places in Lagos", "food in Lagos")
