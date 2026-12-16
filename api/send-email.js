@@ -122,7 +122,7 @@ function buildApproval(data) {
     '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0">',
     _fRow('Add Photos', 'Upload photos of your work or business to attract more customers'),
     _fRow('Share Your Profile', 'Send your Wanda listing link to friends and customers'),
-    _fRow('Play Games & Earn Rewards', 'Geography quizzes, trivia and puzzles: earn XP and coins'),
+    _fRow('Play Games & Earn Rewards', 'Geography quizzes, trivia and puzzles: earn XP'),
     _fRow('Explore Lagos', 'Discover restaurants, hotels, beaches & hidden gems near you'),
     _fRow('Join the Community', 'Connect with fellow Nigerians: share tips, post reviews, chat'),
     '</table>',

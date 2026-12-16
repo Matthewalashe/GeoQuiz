@@ -54,14 +54,14 @@ export const SEO_PAGES = {
     },
   },
   play: {
-    fullTitle: 'Games About Lagos and Nigeria: GeoQuiz, PostCards, Pin Drop, Trivia | Wanda',
-    description: "Free games about real Lagos and Nigeria: find places on the map in GeoQuiz and Pin Drop, name landmarks in PostCards, answer Trivia, and explore Lagos in 3D in Wanda World. Earn XP and Wanda Coins as you play.",
+    fullTitle: 'Games About Lagos and Nigeria: GeoQuiz, PostCards, Trivia | Wanda',
+    description: "Free games about real Lagos and Nigeria: find places and landmarks on the map in GeoQuiz, name landmarks in PostCards and answer Trivia. Earn XP as you play.",
     image: `${BASE_URL}/og/wanda-preview.jpg`,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
       name: 'Play Nigerian Geography Games',
-      description: 'Free games about real Lagos and Nigeria: GeoQuiz, PostCards, Pin Drop, Trivia and Wanda World.',
+      description: 'Free games about real Lagos and Nigeria: GeoQuiz, PostCards and Trivia.',
       url: `${BASE_URL}/play`,
       isPartOf: { '@type': 'WebSite', name: 'Wanda: Experience Nigeria', url: BASE_URL },
     },
@@ -92,11 +92,6 @@ export const SEO_PAGES = {
       isPartOf: { '@type': 'WebSite', name: 'Wanda: Experience Nigeria', url: BASE_URL },
     },
   },
-  deals: {
-    title: 'Deals & Offers',
-    description: "Find the best deals and exclusive offers from restaurants, hotels, beaches, and entertainment venues across Lagos.",
-    image: `${BASE_URL}/og/wanda-preview.jpg`,
-  },
   about: {
     title: 'About Wanda',
     description: "Learn about Wanda: Nigeria's all-in-one city experience platform built by WhiteArts Technologies. Our mission, team, and vision for Nigerian tourism.",
@@ -112,17 +107,12 @@ export const SEO_PAGES = {
   },
   leaderboard: {
     title: 'Leaderboard',
-    description: "Top players on Wanda this week, this season and all time, across GeoQuiz, PostCards, Pin Drop, Trivia and Wanda World.",
+    description: "Top players on Wanda this week, this season and all time, across GeoQuiz, PostCards and Trivia.",
     image: `${BASE_URL}/og/wanda-preview.jpg`,
   },
   dashboard: {
     title: 'My Dashboard',
     description: "View your Wanda profile, game stats, XP progress, achievements, and rewards. Track your journey through Nigeria.",
-    image: `${BASE_URL}/og/wanda-preview.jpg`,
-  },
-  rewards: {
-    title: 'Rewards & Store',
-    description: "Spend your earned coins on exclusive themes, map skins, and power-ups. Unlock rewards as you play and explore Nigeria.",
     image: `${BASE_URL}/og/wanda-preview.jpg`,
   },
   achievements: {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  CopyRegular, ArrowDownloadRegular, ShareRegular, ChatRegular, LinkRegular, ImageRegular, QrCodeRegular, CompassNorthwestRegular, GlobeRegular, GamesRegular,
+  CopyRegular, ArrowDownloadRegular, ShareRegular, ChatRegular, LinkRegular, ImageRegular, QrCodeRegular, CompassNorthwestRegular, GamesRegular,
   CalendarRegular, StoreMicrosoftRegular, WrenchRegular, ImageMultipleRegular, MegaphoneRegular,
   VideoClipRegular, QuestionCircleRegular, TrophyRegular, PrintRegular, AppsRegular, ChevronDownRegular,
 } from '@fluentui/react-icons'
@@ -34,8 +34,7 @@ function Fold({ id, icon, title, hint, open, onToggle, children }) {
 }
 const FEATURES = [
   [<CompassNorthwestRegular key="1" />, 'Explore Nigeria', 'Restaurants, hotels, beaches and hidden gems, on a map and in lists.'],
-  [<GamesRegular key="2" />, 'Games that teach', 'GeoQuiz, PostCards, Pin Drop and Trivia about Nigeria and Africa. Earn Wanda Coins.'],
-  [<GlobeRegular key="3" />, 'Wanda World', 'Real Lagos in 3D: drive a danfo, hunt landmarks, collect postcards.'],
+  [<GamesRegular key="2" />, 'Games that teach', 'GeoQuiz, PostCards and Trivia about Nigeria and Africa.'],
   [<CalendarRegular key="4" />, 'Events', 'RSVP, buy tickets and keep a calendar of what’s on.'],
   [<StoreMicrosoftRegular key="5" />, 'Shops', 'Find local businesses, chat with them and pay on Wanda.'],
   [<WrenchRegular key="6" />, 'Services', 'Plumbers, electricians, tailors and more near you.'],

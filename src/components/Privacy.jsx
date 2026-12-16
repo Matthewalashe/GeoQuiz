@@ -26,7 +26,7 @@ export default function Privacy() {
           <div><dt>How Wanda is used</dt><dd>Which pages are opened, for how long, the kind of device, a random ID for the device, the city and country your network reports, and where the visit came from (the name of the site or app that sent you, such as Google or Instagram, never the full address). We do not store your IP address. We run this ourselves; it is not shared with advertisers.</dd></div>
           <div><dt>Your location</dt><dd>If you tap “Near me”, your phone’s location is used on your device to sort places by distance. It is not saved to your account.</dd></div>
           <div><dt>Notifications</dt><dd>If you turn on phone notifications, we keep the address your browser gives us for sending them to that device.</dd></div>
-          <div><dt>Games</dt><dd>Your scores, XP, coins and streak, which show on leaderboards with your name and photo.</dd></div>
+          <div><dt>Games</dt><dd>Your scores, XP and streak, which show on leaderboards with your name and photo.</dd></div>
         </dl>
       </section>
 

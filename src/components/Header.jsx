@@ -52,13 +52,11 @@ const MENU_GROUPS = [
     { to: '/pass', label: 'What’s on' },
     { to: '/pass?tab=movies', label: 'Nollywood movies' },
     { to: '/pass?tab=sports', label: 'Nigerian football' },
-    { to: '/learn', label: 'Scholarships and training' },
-    { to: '/pass/calendar', label: 'Calendar' },
+    { to: '/pass?tab=calendar', label: 'Calendar' },
   ] },
   { id: 'discover', label: 'Discover', icon: <CompassNorthwestRegular />, items: [
-    { to: '/explore?tab=experiences', label: 'Experiences' },
-    { to: '/explore?tab=getaways', label: 'Getaways and Wanda Pass' },
-    { to: '/guide', label: 'Lagos guides' },
+    { to: '/explore?tab=todo', label: 'Things to do' },
+    { to: '/explore?tab=getaways', label: 'Plan a getaway' },
     { to: '/updates', label: 'Updates' },
     { to: '/explore?tab=map', label: 'Map' },
     { to: '/invite', label: 'Invite & win' },
@@ -327,7 +325,7 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
           ) : (
             <div className="mx-guest">
               <b>Welcome to Wanda</b>
-              <small>Sign in to keep your coins, message shops and get your passes.</small>
+              <small>Sign in to message shops and get your passes.</small>
               <button type="button" className="ui-btn ui-btn--primary" onClick={() => handleMenuNav({ to: '/auth' })}>Sign in</button>
             </div>
           )}

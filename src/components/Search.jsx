@@ -33,8 +33,6 @@ export default function Search() {
   
   const [query, setQuery] = useState(initialQuery);
   const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
-  const [signedIn, setSignedIn] = useState(false);
-  useEffect(() => { supabase?.auth.getSession().then(({ data }) => setSignedIn(!!data?.session?.user?.id)) }, []);
   const [activeTab, setActiveTab] = useState('all');
   const [loading, setLoading] = useState(false);
   
@@ -121,7 +119,7 @@ export default function Search() {
         const byRank = (list) => list.map((l, i) => [rank(l), i, l]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
         const businessData = byRank(businessRows.filter(isLive).filter(found)).slice(0, 20);
         const shops = businessData;
-        const eventsData = eventsRows;
+        const eventsData = (eventsRows || []).filter((e) => !isLearning(e));
         // places: the live listings only (the old Discovery list duplicated them with stale details)
         const places = byRank((Array.isArray(listingsResult?.data) ? listingsResult.data : []).filter(found)).slice(0, 15);
 
@@ -205,7 +203,7 @@ export default function Search() {
 
       {/* ─── Content ─── */}
       <div className="srch-body">
-        {debouncedQuery && <Suspense fallback={null}><FastFact query={debouncedQuery} signedIn={signedIn} /></Suspense>}
+        {debouncedQuery && <Suspense fallback={null}><FastFact query={debouncedQuery} /></Suspense>}
 
         {/* Loading */}
         {loading && (
@@ -316,7 +314,7 @@ export default function Search() {
                 <h3 className="srch-section-title"><CalendarRegular fontSize={18} /> Events</h3>
                 <div className="srch-list">
                   {results.events.map(e => (
-                    <Link to={isLearning(e) ? `/learn/${e.slug}` : `/pass/${e.slug}`} key={e.id} className="srch-card srch-card-row">
+                    <Link to={`/pass/${e.slug}`} key={e.id} className="srch-card srch-card-row">
                       <div className="srch-event-img" style={{ backgroundImage: e.image_url ? `url(${e.image_url})` : undefined }}>
                         {!e.image_url && <CalendarRegular fontSize={22} />}
                       </div>

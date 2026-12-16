@@ -53,7 +53,7 @@ const placeLine = (l) => `${link(`/explore/${l.id}`, l.name)}${[l.subcategory, l
 const eventLine = (e) => `${link(`/pass/${e.slug}`, e.title)}: ${esc([fmtDate(e.start_date), e.venue_name].filter(Boolean).join(', '))}`
 const breadcrumb = (items) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: abs(path) })) })
 
-const NAV = [['/', 'Wanda'], ['/explore', 'Places to visit in Nigeria'], ['/getaways', 'Getaways and festivals'], ['/pass', 'Events'], ['/experiences', 'Experiences'], ['/movies', 'Nollywood movies'], ['/learn', 'Scholarships and training'], ['/guide', 'Guides'], ['/sports', 'Nigerian football'], ['/market', 'Nigerian-made shops']]
+const NAV = [['/', 'Wanda'], ['/explore', 'Places to visit in Nigeria'], ['/getaways', 'Getaways and festivals'], ['/pass', 'Events'], ['/experiences', 'Experiences'], ['/movies', 'Nollywood movies'], ['/guide', 'Guides'], ['/sports', 'Nigerian football'], ['/market', 'Nigerian-made shops']]
 
 function page({ path, title, description, body, jsonLd = [], image }) {
   const url = `${SITE}${path === '/' ? '' : path}`
@@ -83,7 +83,6 @@ const PLACE_COLS = 'id,name,category,subcategory,area,state,address,lat,lng,desc
 // scholarships, fellowships and training: programmes, not events (same words as src/lib/events.js LEARNING)
 const LEARN = /bootcamp|graduate|trainee|scholarship|internship|fellowship|masterclass|course|academy|bursary/
 const isLearn = (e) => LEARN.test(String(e?.category || '').toLowerCase())
-const LEARN_OR = LEARN.source.split('|').map((w) => `category.ilike.*${w}*`).join(',')
 const upcomingEvents = async (limit = 60) => (await rest(`events?select=slug,title,category,start_date,end_date,start_time,venue_name,venue_address,price,is_free,description,image_url,links,curated,organizer_name&status=eq.published&visibility=eq.public&kind=eq.event&or=(end_date.gte.${today()},and(end_date.is.null,start_date.gte.${today()}))&order=start_date&limit=${limit}`)).filter((e) => !isLearn(e))
 const allPlaces = () => rest(`cms_listings?select=${PLACE_COLS}&status=eq.published&order=name&limit=2000`)
 const allExperiences = () => rest('experiences?select=slug,title,summary,description,category,area,price,price_note,hours,photos,website,meeting_point,lat,lng&status=eq.published&order=title')
@@ -161,7 +160,7 @@ async function events() {
 async function event(slug) {
   const e = await one(`events?select=slug,title,category,start_date,end_date,start_time,end_time,venue_name,venue_address,price,is_free,currency,description,image_url,links,curated,organizer_name,venue_type&slug=eq.${encodeURIComponent(slug)}&status=eq.published&visibility=eq.public`)
   if (!e) return null
-  if (isLearn(e)) return programme(slug)
+  if (isLearn(e)) return null
   const tickets = e.links?.tickets
   const startIso = `${String(e.start_date).slice(0, 10)}${e.start_time ? `T${e.start_time}:00+01:00` : ''}`
   const others = (await upcomingEvents(12)).filter((x) => x.slug !== e.slug).slice(0, 8)
@@ -182,33 +181,6 @@ ${others.length ? `<h2>More events</h2>${list(others.map(eventLine))}` : ''}`,
   }
 }
 
-const programmeLine = (e) => `${link(`/learn/${e.slug}`, e.title)}: ${esc([e.organizer_name, e.start_date && `apply by ${fmtDate(e.start_date)}`].filter(Boolean).join(', '))}`
-async function programmes() {
-  const rows = (await rest(`events?select=slug,title,category,start_date,organizer_name&status=eq.published&visibility=eq.public&or=(${LEARN_OR})&start_date=gte.${today()}&order=start_date&limit=200`)).filter(isLearn)
-  return {
-    title: 'Scholarships, Fellowships and Bootcamps for Nigerians | Wanda',
-    description: 'Open scholarships, fellowships, bootcamps and graduate training for Nigerians, with closing dates, who can apply and the official application form.',
-    jsonLd: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: 'Open scholarships and training for Nigerians', itemListElement: rows.slice(0, 100).map((e, i) => ({ '@type': 'ListItem', position: i + 1, name: e.title, url: `${SITE}/learn/${e.slug}` })) }],
-    body: `<h1>Scholarships, fellowships and training</h1><p>Programmes open for applications, each with its closing date and the organiser’s own application form.</p>${list(rows.map(programmeLine))}`,
-  }
-}
-
-async function programme(slug) {
-  const e = await one(`events?select=slug,title,category,start_date,start_time,venue_name,venue_address,venue_type,is_free,price,description,image_url,links,organizer_name&slug=eq.${encodeURIComponent(slug)}&status=eq.published&visibility=eq.public`)
-  if (!e || !isLearn(e)) return null
-  const forms = Array.isArray(e.links?.apply) && e.links.apply.length ? e.links.apply : e.links?.register ? [{ label: 'Apply', url: e.links.register }] : []
-  return {
-    title: `${e.title}: apply by ${fmtDate(e.start_date)} | Wanda`,
-    description: String(e.description || '').split('\n')[0].slice(0, 300),
-    image: e.image_url,
-    jsonLd: [{ '@context': 'https://schema.org', '@type': 'EducationalOccupationalProgram', name: e.title, url: `${SITE}/learn/${e.slug}`, applicationDeadline: String(e.start_date).slice(0, 10),
-      description: String(e.description || '').split('\n\n')[0], provider: { '@type': 'Organization', name: e.organizer_name || undefined, url: e.links?.website || undefined }, image: e.image_url ? [abs(e.image_url)] : undefined },
-    breadcrumb([['Learning', '/learn'], [e.title, `/learn/${e.slug}`]])],
-    body: `<h1>${esc(e.title)}</h1>
-${facts([['Organiser', esc(e.organizer_name)], ['Apply by', esc(`${fmtDate(e.start_date)}${e.start_time ? `, ${String(e.start_time).slice(0, 5)}` : ''}`)], ['Cost', e.is_free ? 'Free to apply' : ''], ['Where', esc(e.venue_type === 'virtual' ? 'Online' : [e.venue_name, e.venue_address].filter(Boolean).join(', '))], ['Apply', forms.map((f) => link(f.url, f.label)).join(' · ')]])}
-${prose(e.description)}`,
-  }
-}
 
 async function experiences() {
   const rows = await allExperiences()
@@ -350,8 +322,6 @@ async function route(path, query) {
   if ((m = path.match(/^\/pass\/([a-zA-Z0-9_-]+)$/))) return event(m[1])
   if (path === '/experiences') return experiences()
   if ((m = path.match(/^\/experiences\/([a-z0-9-]{3,80})$/))) return experience(m[1])
-  if (path === '/learn') return programmes()
-  if ((m = path.match(/^\/learn\/([a-zA-Z0-9_-]+)$/))) return programme(m[1])
   if (path === '/movies') return movies()
   if ((m = path.match(/^\/movies\/people\/([a-z0-9-]{2,80})$/))) return person(m[1])
   if ((m = path.match(/^\/movies\/([a-z0-9-]{2,80})$/))) return movie(m[1])

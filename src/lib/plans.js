@@ -1,7 +1,7 @@
 /**
  * What businesses can pay Wanda for, from the Naira wallet (supabase/update-2026-11-24-pricing.sql).
  * Listing is free. Verified: ₦5,000 a month or ₦50,000 a year, shown once the team has checked an RC or BN
- * number or the owner's ID. Boost ₦5,000 a week, deal ₦2,000 a week, premium event ₦30,000, and the
+ * number or the owner's ID. Boost ₦5,000 a week, premium event ₦30,000, and the
  * social media boost (Wanda runs ads for a shop or event): ₦25,000 or ₦60,000 a week.
  */
 import { supabase } from './supabase.js'
@@ -11,7 +11,6 @@ export const FALLBACK_PRICES = {
   verified: { label: 'Verified business (1 month)', naira: 5000, period_days: 30 },
   verified_year: { label: 'Verified business (1 year)', naira: 50000, period_days: 365 },
   boost: { label: 'Boost on Wanda (1 week)', naira: 5000, period_days: 7 },
-  deal: { label: 'Deal on Wanda (1 week)', naira: 2000, period_days: 7 },
   event_premium: { label: 'Premium event', naira: 30000, period_days: 365 },
   social: { label: 'Social media boost (1 week)', naira: 25000, period_days: 7 },
   social_plus: { label: 'Social media boost Plus (1 week)', naira: 60000, period_days: 7 },
@@ -33,21 +32,11 @@ export const isLive = (l) => shopStatus(l).state === 'live'
 export const isVerified = (l) => !!l?.verified_until && new Date(l.verified_until) > new Date()
 /** Shown first in Explore, marked "Sponsored". */
 export const isBoosted = (l) => !!l?.boost_until && new Date(l.boost_until) > new Date()
-/** A paid deal that's running, with its text. */
-export const dealActive = (l) => !!l?.deal?.title && !!l?.deal_until && new Date(l.deal_until) > new Date()
-
-/** Boost (p_trial: the free first week) or run a deal, paid from the wallet. Same results as buyService. */
+/** Boost (p_trial: the free first week), paid from the wallet. Same results as buyService. */
 export async function buyExtra(listingId, service, weeks = 1, trial = false) {
   const { data, error } = await supabase.rpc('buy_extra', { p_listing: listingId, p_service: service, p_weeks: weeks, p_trial: trial })
-  if (error) throw new Error(/function/i.test(error.message) ? 'Boosts and deals are not switched on yet.' : error.message)
+  if (error) throw new Error(/function/i.test(error.message) ? 'Boosts are not switched on yet.' : error.message)
   if (data?.success && !trial) getServerBalance()
-  return data
-}
-
-/** A customer's personal code for a shop's deal: { success, code, title } or { success: false, reason }. */
-export async function claimDeal(listingId) {
-  const { data, error } = await supabase.rpc('claim_deal', { p_listing: listingId })
-  if (error) throw new Error(error.message)
   return data
 }
 

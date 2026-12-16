@@ -1,5 +1,5 @@
 /**
- * Trips (private tours and holiday plans): /trips/new?place=… to plan one, /trip/:code to see it,
+ * Getaways (private tours and holiday plans): /getaways/plan?place=… to plan one, /getaway/:code to see it,
  * join with how many you're bringing, and pay towards your share little by little.
  */
 import { useEffect, useMemo, useState, useCallback } from 'react'

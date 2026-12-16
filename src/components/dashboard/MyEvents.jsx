@@ -85,7 +85,7 @@ export default function MyEvents({ session }) {
     <div className="mev">
       <div className="mev-row">
         <Link to="/pass/create" className="ui-btn ui-btn--primary"><AddRegular /> Create event</Link>
-        <Link to="/pass/calendar" className="ui-btn"><CalendarLtrRegular /> Calendar</Link>
+        <Link to="/pass?tab=calendar" className="ui-btn"><CalendarLtrRegular /> Calendar</Link>
       </div>
 
       {hosting.length > 0 && (

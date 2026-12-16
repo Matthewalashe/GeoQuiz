@@ -13,7 +13,7 @@ import { markExplored, getExplored } from '../engine/exploration.js'
 import { placeByName } from '../lib/lagosPlaces.js'
 import Mascot from './Mascot.jsx'
 import MascotLoader from './MascotLoader.jsx'
-import { unlockCards } from '../world/game/album.js'
+import { unlockCards } from '../data/landmarks/album.js'
 import { img } from '../lib/imageOptimizer.js'
 import { toast } from '../lib/share.js'
 import { useGameMusic } from '../engine/useGameMusic.js'
@@ -254,11 +254,11 @@ export default function GameScreen() {
       playCorrect(); vibrateSuccess()
       markExplored(currentQ.answer.lat, currentQ.answer.lng, currentQ.answer.name)
       setExploredSpots(getExplored())
-      // a close pin on a landmark collects its postcard (the same album as Wanda World)
+      // a close pin on a landmark collects its postcard (the postcard album)
       const place = placeByName(currentQ.answer.name)
       if (place?.card) {
         const fresh = unlockCards([place.card])
-        if (fresh.length) toast(`New postcard: ${place.name}${fresh.milestone ? ` · +${fresh.milestone} coins album bonus` : ''}`)
+        if (fresh.length) toast(`New postcard: ${place.name}`)
       }
       newStreak = streak + 1
       setStreak(prev => { const n = prev + 1; if (n > bestStreak) setBestStreak(n); if (n >= 3) { playStreak(); vibrateStreak() } return n })

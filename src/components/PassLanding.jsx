@@ -3,7 +3,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { ExperienceCard } from './Experiences.jsx'
 import Movies, { MovieCard } from './Movies.jsx'
 import Sports from './Sports.jsx'
-import Learning from './Learning.jsx'
+import EventCalendar from './EventCalendar.jsx'
 import { listMovies, isOut } from '../lib/movies.js'
 import { listExperiences } from '../lib/experiences.js'
 import { supabase } from '../lib/supabase.js'
@@ -118,7 +118,7 @@ function WeekStrip({ events }) {
     return Array.from({ length: 7 }, (_, i) => { const d = new Date(t); d.setDate(t.getDate() + i); return d })
   }, [])
   return (
-    <Link to="/pass/calendar" className="ev-week" aria-label="Open the calendar">
+    <Link to="/pass?tab=calendar" className="ev-week" aria-label="Open the calendar">
       <span className="ev-week-head"><CalendarLtrRegular /><b>Calendar</b><small>Plan events and appointments</small><ChevronRightRegular /></span>
       <span className="ev-week-days">
         {days.map((d, i) => {
@@ -141,7 +141,7 @@ export default function PassLanding() {
   const [params, setParams] = useSearchParams()
   // Experiences, Getaways and Wanda Pass live in Explore now: old links still land there
   const moved = { experiences: 'experiences', getaways: 'getaways', pass: 'getaways' }[params.get('tab')]
-  const tab = ['events', 'movies', 'sports', 'learning'].includes(params.get('tab')) ? params.get('tab') : 'events'
+  const tab = ['events', 'movies', 'sports', 'calendar'].includes(params.get('tab')) ? params.get('tab') : 'events'
   const setTab = (t) => setParams(t === 'events' ? {} : { tab: t }, { replace: true })
   // Home's planner sends ?when=today or ?when=weekend
   const [quick, setQuick] = useState(() => (['today', 'weekend', 'week', 'free'].includes(params.get('when')) ? params.get('when') : 'all'))
@@ -245,9 +245,9 @@ export default function PassLanding() {
           <Link to="/dashboard?tab=events" className="ui-btn"><DataBarVerticalRegular /> My events</Link>
           <Link to="/pass/create" className="ui-btn ui-btn--primary"><AddRegular /> Create event</Link>
         </>} />
-      <Segmented value={tab} onChange={setTab} label="Events, movies, sports or learning" options={[['events', 'Events'], ['movies', 'Movies'], ['sports', 'Sports'], ['learning', 'Learning']]} />
+      <Segmented value={tab} onChange={setTab} label="Events, movies, sports or calendar" options={[['events', 'Events'], ['movies', 'Movies'], ['sports', 'Sports'], ['calendar', 'Calendar']]} />
 
-      {tab === 'movies' ? <Movies embedded /> : tab === 'sports' ? <Sports embedded /> : tab === 'learning' ? <Learning embedded /> : (
+      {tab === 'movies' ? <Movies embedded /> : tab === 'sports' ? <Sports embedded /> : tab === 'calendar' ? <EventCalendar embedded /> : (
         <div className="ev-layout">
           <div className="ev-main">
             <WeekStrip events={events} />
@@ -313,7 +313,7 @@ export default function PassLanding() {
                 <h2 className="ev-h">On the calendar</h2>
                 <div className="ev-seeds">
                   {seeds.map((s) => (
-                    <Link key={s.id} to={`/pass/calendar?d=${dayKey(s.date)}`} className={`ev-seed ${s.kind}`}>
+                    <Link key={s.id} to={`/pass?tab=calendar&d=${dayKey(s.date)}`} className={`ev-seed ${s.kind}`}>
                       <span className="ev-seed-date"><small>{MONTHS[s.date.getMonth()].slice(0, 3)}</small><b>{s.date.getDate()}</b></span>
                       <span><b>{s.title}</b><small>{s.kind === 'holiday' ? 'Public holiday' : s.place || 'Nationwide'}</small></span>
                     </Link>
@@ -344,7 +344,7 @@ export default function PassLanding() {
                 const n = (events || []).filter((e) => sameDay(eventWindow(e).start, date)).length
                 const sd = seedsOn(date)
                 return (
-                  <Link key={day} to={`/pass/calendar?d=${dayKey(date)}`} className={`ev-day ${sameDay(date, today) ? 'ev-day--today' : ''} ${sd.some((s) => s.kind === 'holiday') ? 'ev-day--holiday' : ''}`}
+                  <Link key={day} to={`/pass?tab=calendar&d=${dayKey(date)}`} className={`ev-day ${sameDay(date, today) ? 'ev-day--today' : ''} ${sd.some((s) => s.kind === 'holiday') ? 'ev-day--holiday' : ''}`}
                     aria-label={`${day} ${MONTHS[month.m]}${n ? `, ${n} events` : ''}${sd.length ? `, ${sd.map((s) => s.title).join(', ')}` : ''}`}>
                     {day}
                     <span className="ev-marks">{n > 0 && <i className="ev-mark" />}{sd.some((s) => s.kind !== 'holiday') && <i className="ev-mark ev-mark--seed" />}</span>
@@ -353,7 +353,7 @@ export default function PassLanding() {
               })}
             </div>
             <div className="ev-legend"><span><i className="ev-mark" /> Events</span><span><i className="ev-mark ev-mark--seed" /> Festivals</span><span><i className="ev-swatch" /> Holiday</span></div>
-            <Link to="/pass/calendar" className="ui-btn ev-cal-open"><CalendarLtrRegular /> Open full calendar</Link>
+            <Link to="/pass?tab=calendar" className="ui-btn ev-cal-open"><CalendarLtrRegular /> Open full calendar</Link>
           </aside>
         </div>
       )}

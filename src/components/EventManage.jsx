@@ -662,7 +662,7 @@ function Premium({ event, setEvent, isOwner, canAdmin, price, prices, go }) {
     try {
       const r = await buyEventPremium(event.id)
       if (r?.success) { setEvent((e) => ({ ...e, premium: true })); toast('Your event is now Premium'); trackFeature('event.premium', { id: event.id }) }
-      else if (r?.reason === 'insufficient_naira') { toast(`You need ${naira(r.needed - r.naira)} more in your wallet`); openTopUp('naira') }
+      else if (r?.reason === 'insufficient_naira') { toast(`You need ${naira(r.needed - r.naira)} more in your wallet`); openTopUp() }
       else toast('That didn’t go through. Try again.')
     } catch (e) { toast(e.message) }
     setBusy(false)

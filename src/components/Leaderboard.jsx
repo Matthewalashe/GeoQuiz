@@ -15,11 +15,10 @@ function formatXP(n) {
 // Overall ranks everyone by XP from every game; a game ranks its best scores
 const GAME_FILTERS = [
   { id: 'all', label: 'Overall' },
-  { id: 'world', label: 'Wanda World' },
   { id: 'map_quiz', label: 'GeoQuiz' },
   { id: 'trivia', label: 'Trivia' },
   { id: 'postcards', label: 'PostCards' },
-  { id: 'pinpoint', label: 'Pin Drop' },
+  { id: 'pinpoint', label: 'GeoQuiz Landmarks' },
 ]
 
 const TIME_FILTERS = [
@@ -80,7 +79,7 @@ export default function Leaderboard({ isEmbedded = false }) {
       {/* Header */}
       <div className="lb-header">
         <h1>Leaderboard</h1>
-        <p className="lb-subtitle">{gameFilter === 'all' ? 'XP from every game and Wanda World' : 'Best scores in this game'}</p>
+        <p className="lb-subtitle">{gameFilter === 'all' ? 'XP from every game' : 'Best scores in this game'}</p>
       </div>
 
       {/* Your rank card */}

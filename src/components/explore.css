@@ -93,8 +93,6 @@
 .xp-card-img .xp-badges { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px; pointer-events: none; }
 .xp-card-img .xp-badges .xp-badge { position: static; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xp-card-img .xp-badge--top { top: 8px; bottom: auto; left: 8px; z-index: 2; background: rgba(255, 255, 255, 0.92); color: #0f1419; }
-.xp-card-img .xp-badge--deal { background: var(--wanda-gold); color: #0f1419; }
-.xp-card-img .xp-badge--deal svg { color: inherit; }
 .xp-card-img .xp-badge--gold svg { color: inherit; }
 
 /* near me: the neighbourhood, and how far to look */

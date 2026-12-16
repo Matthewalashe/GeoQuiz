@@ -141,7 +141,7 @@ export default function GetWanda({ signedIn, authReady, paused: held = false }) 
     ios: ['Put Wanda on your iPhone', 'Three quick taps, no App Store needed.', 'Show me how', () => { setSteps(true); trackFeature('getapp.ios_steps') }],
     inapp: ['Get the Wanda app', `${app} can’t add apps. Open Wanda in your browser, then add it in one tap.`, <><OpenRegular /> Open in {isIOS() ? 'Safari' : 'Chrome'}</>, () => { trackFeature('getapp.open_outside', { app }); openOutside() }],
     manual: ['Put Wanda on your phone', 'In your browser menu (⋮), tap “Install app” or “Add to Home screen”.', null, null],
-    signup: ['Welcome back', 'Sign up free to keep your streak, coins and saved places.', null, null],
+    signup: ['Welcome back', 'Sign up free to keep your streak and saved places.', null, null],
   }
   const [title, line, cta, act] = COPY[mode]
   return (

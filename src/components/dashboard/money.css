@@ -5,7 +5,6 @@
 .mo-card b { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; }
 .mo-card p { margin: 0 0 8px; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.45; }
 .mo-card .ui-btn { justify-self: start; }
-.mo-card--coins { background: linear-gradient(160deg, var(--wanda-gold-soft), transparent 70%), var(--surface); }
 .mo-note { margin: 0; color: var(--text-secondary); font-size: 0.85rem; }
 .mo-h { margin: 8px 0 0; font-size: 1rem; font-weight: 800; }
 .mo-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }

@@ -4,7 +4,7 @@ import {
   SparkleRegular, CityRegular, FlagRegular, EarthRegular, GlobeRegular, LightbulbRegular, BeakerRegular, HistoryRegular, BookOpenRegular,
 } from '@fluentui/react-icons'
 import { LANDMARK_TRIVIA, LAGOS_PLACES } from '../lib/lagosPlaces.js'
-import { unlockCards } from '../world/game/album.js'
+import { unlockCards } from '../data/landmarks/album.js'
 import { playCorrect, playWrong, playTick, vibrate } from '../engine/audio.js'
 import { addXP } from '../engine/xp.js'
 import { finishGame } from '../engine/gameRewards.js'
@@ -43,7 +43,7 @@ const POINTS_MAX = 150 // a fast right answer
 
 // Quick play pulls fresh questions from the question bank
 // Quick play: curated questions with a story behind every answer (questions-deep.js and the
-// Wanda World landmarks); "World" adds flags, capitals and general knowledge from the question bank.
+// Lagos landmarks); "World" adds flags, capitals and general knowledge from the question bank.
 const QUICK = [
   { id: 'mixed', label: 'Naija mix', desc: 'Every topic, from easy to hard', icon: <SparkleRegular />, cats: null },
   { id: 'lagos', label: 'Lagos landmarks', desc: 'Real photos. Win the postcard for your album', icon: <CityRegular /> },
@@ -92,7 +92,6 @@ export default function TriviaGame() {
   const [picked, setPicked] = useState(null)
   const [results, setResults] = useState([])
   const [earnedXP, setEarnedXP] = useState(0)
-  const [earnedCoins, setEarnedCoins] = useState(0)
   const [quitting, setQuitting] = useState(false)
   const [fetching, setFetching] = useState(false)
   const intervalRef = useRef(null)
@@ -133,7 +132,7 @@ export default function TriviaGame() {
       setSource(src)
       setQuestions(qs)
       setIdx(0); setScore(0); setStreak(0); setResults([]); setPicked(null)
-      setEarnedXP(0); setEarnedCoins(0)
+      setEarnedXP(0)
       setTimer(levelConfig(lvl).timerSecs)
       setPhase('playing'); setStarted(true)
     } catch (e) {
@@ -210,8 +209,7 @@ export default function TriviaGame() {
     const max = questions.length * POINTS_MAX
     const win = addXP('GAME_WIN', score > max * 0.6 ? 2 : score > max * 0.3 ? 1 : 0.5)
     setEarnedXP((x) => x + (win?.xpAdded || 0))
-    const { coins } = finishGame({ game: 'trivia', score, maxScore: max, correct, total: questions.length, label: 'Trivia' })
-    setEarnedCoins(coins)
+    finishGame({ game: 'trivia', score, maxScore: max, correct, total: questions.length, label: 'Trivia' })
     syncLevel(level, correct)
     setPhase('end')
   }
@@ -266,7 +264,7 @@ export default function TriviaGame() {
   if (phase === 'end') {
     return (
       <RoundEnd title="Trivia" passed={passed} level={level} score={score} maxScore={questions.length * POINTS_MAX}
-        correct={correctCount} total={questions.length} passThreshold={cfg.passThreshold} xp={earnedXP} coins={earnedCoins}
+        correct={correctCount} total={questions.length} passThreshold={cfg.passThreshold} xp={earnedXP}
         onContinue={() => { const n = level + 1; setStoredLevel(n); setLevel(n); begin(source, n) }}
         onReplay={() => begin(source, level)}
         onExit={() => navigate('/play')} />

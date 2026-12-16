@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import {
   SearchRegular, MapRegular, StarFilled, MyLocationRegular,
   FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular, BriefcaseRegular,
-  AppsRegular, CheckmarkCircleFilled, DismissRegular, SparkleRegular, HeartPulseRegular, CheckmarkStarburstFilled, TagRegular, MoviesAndTvRegular,
+  AppsRegular, CheckmarkCircleFilled, DismissRegular, SparkleRegular, HeartPulseRegular, CheckmarkStarburstFilled, MoviesAndTvRegular,
 } from '@fluentui/react-icons'
 import { areaPoint, areaName } from '../lib/areas.js'
 import { loadPlaces, haversineKm } from '../lib/places.js'
@@ -14,8 +14,7 @@ import { img } from '../lib/imageOptimizer.js'
 import { trackFeature } from '../lib/analytics.js'
 import { GROUPS as CATEGORY_GROUPS, groupOfCategory, matches } from '../lib/categories.js'
 import { EmptyState, Segmented } from './ui/index.jsx'
-import Experiences from './Experiences.jsx'
-import Getaways from './Getaways.jsx'
+import ThingsToDo from './ThingsToDo.jsx'
 // the map (Leaflet) loads only when the Map tab opens
 const Discovery = lazy(() => import('./Discovery.jsx'))
 import PlaceTile from './PlaceTile.jsx'
@@ -31,9 +30,9 @@ const ICONS = {
   food: <FoodRegular />, stay: <BedRegular />, see: <CameraRegular />, night: <DrinkMargaritaRegular />, fun: <MoviesAndTvRegular />, shop: <ShoppingBagRegular />,
   beauty: <SparkleRegular />, health: <HeartPulseRegular />, services: <BriefcaseRegular />, brands: <CheckmarkStarburstFilled />,
 }
-// All, then Brands and the Marketplace up front, then Deals and the rest
+// All, then Brands up front, then the rest
 const asChip = (g) => ({ id: g.id, label: g.label, icon: ICONS[g.id] })
-const GROUPS = [{ id: 'all', label: 'All', icon: <AppsRegular /> }, asChip(CATEGORY_GROUPS.find((g) => g.id === 'brands')), { id: 'deals', label: 'Deals', icon: <TagRegular /> }, ...CATEGORY_GROUPS.filter((g) => g.id !== 'brands').map(asChip)]
+const GROUPS = [{ id: 'all', label: 'All', icon: <AppsRegular /> }, asChip(CATEGORY_GROUPS.find((g) => g.id === 'brands')), ...CATEGORY_GROUPS.filter((g) => g.id !== 'brands').map(asChip)]
 // old links used raw categories (?category=attraction)
 const initialGroup = (param) => (!param || param === 'all' ? 'all' : GROUPS.some((g) => g.id === param) ? param : groupOfCategory(param))
 
@@ -95,7 +94,10 @@ export default function Explore() {
     setParams((p) => { const n = new URLSearchParams(p); if (id === 'all') n.delete('category'); else n.set('category', id); return n }, { replace: true })
   }
 
-  const tab = ['map', 'experiences', 'getaways'].includes(params.get('tab')) ? params.get('tab') : 'places'
+  // Things to do holds the guides, experiences and getaways; their old links land on their part of it
+  const rawTab = params.get('tab')
+  const part = ['experiences', 'getaways', 'guides'].includes(rawTab) ? rawTab : null
+  const tab = part ? 'todo' : ['map', 'todo'].includes(rawTab) ? rawTab : 'places'
   function pickTab(id) {
     trackFeature(`explore.tab.${id}`)
     setParams((p) => { const n = new URLSearchParams(p); if (id === 'places') n.delete('tab'); else n.set('tab', id); return n }, { replace: true })
@@ -177,8 +179,7 @@ export default function Explore() {
     let results = listings || []
     // near me looks around you wherever you are, so it ignores the state picker
     if (state && !(nearMe && userLoc)) results = results.filter((l) => l.state === state)
-    if (group === 'deals') results = results.filter((l) => l.deal)
-    else if (group !== 'all') results = results.filter((l) => l.groups.includes(group))
+    if (group !== 'all') results = results.filter((l) => l.groups.includes(group))
     if (search.trim()) results = results.filter((l) => matches(l.search, search, l.groups))
     // places with a photo first (a stable sort keeps each half in its order), so the grid opens on pictures
     if (!search.trim()) results = [...results].sort((x, y) => (y.photos?.length ? 1 : 0) - (x.photos?.length ? 1 : 0))
@@ -212,12 +213,12 @@ export default function Explore() {
         jsonLd={!search && filtered.length ? { '@context': 'https://schema.org', '@type': 'ItemList', name: `Places to visit in ${state ? stateInfo(state).label : 'Nigeria'}`, numberOfItems: filtered.length, itemListElement: filtered.slice(0, 30).map((l, i) => ({ '@type': 'ListItem', position: i + 1, name: l.name, url: `https://visitnaija.online${l.path}` })) } : undefined}
       />
       <h1 className="sr-only">{state ? `Things to do in ${stateInfo(state).label}` : 'Things to do in Nigeria'}</h1>
-      {/* Explore holds the places, the experiences to book and the getaways to plan (with Wanda Pass) */}
+      {/* Explore holds the places, the map, and things to do: guides, experiences to book and getaways to plan */}
       <div className="xp-tabs">
-        <Segmented value={tab} onChange={pickTab} label="Places, map, experiences or getaways" options={[['places', 'Places'], ['map', 'Map'], ['experiences', 'Experiences'], ['getaways', 'Getaways']]} />
+        <Segmented value={tab} onChange={pickTab} label="Places, map or things to do" options={[['places', 'Places'], ['map', 'Map'], ['todo', 'Things to do']]} />
       </div>
       {tab === 'map' ? <Suspense fallback={<div className="xp-map-wait" aria-busy="true" />}><Discovery embedded /></Suspense>
-        : tab === 'experiences' ? <Experiences embedded /> : tab === 'getaways' ? <Getaways embedded /> : (<>
+        : tab === 'todo' ? <ThingsToDo part={part} /> : (<>
       <div className="xp-bar">
         <label className="xp-search">
           <SearchRegular />
@@ -308,7 +309,6 @@ export default function Explore() {
               </div>
             </section>
           ))}
-          {group === 'deals' && <p className="xp-intro"><b>Deals</b> Offers from shops on Wanda. Open one and tap “Get this deal” for your code.</p>}
           {near ? (
             <div className="xp-near" role="group" aria-label="How far from you">
               <p className="xp-near-title">
@@ -338,7 +338,6 @@ export default function Explore() {
                       {l.photos?.[0] && <img src={img(l.photos[0], 320)} alt="" loading="lazy" decoding="async" />}
                       {l.boosted && <span className="xp-badge xp-badge--top">Sponsored</span>}
                       <span className="xp-badges">
-                        {l.deal && <span className="xp-badge xp-badge--deal"><TagRegular /> {l.deal.title}</span>}
                         {l.is_wanda_pick && <span className="xp-badge xp-badge--gold">Wanda pick</span>}
                         {l.accepts_payments && <span className="xp-badge"><CheckmarkCircleFilled /> Pays on Wanda</span>}
                       </span>

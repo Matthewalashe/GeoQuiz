@@ -36,24 +36,6 @@
       ]
     },
     {
-      "source": "/world/lagos.bin.gz",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
-        }
-      ]
-    },
-    {
-      "source": "/world/lagos.json",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=300, stale-while-revalidate=86400"
-        }
-      ]
-    },
-    {
       "source": "/(images|data|og)/(.*)",
       "headers": [
         {
@@ -82,10 +64,41 @@
     }
   ],
   "redirects": [
-    { "source": "/handymen", "destination": "/explore?category=services", "permanent": true },
-    { "source": "/discovery", "destination": "/explore?tab=map", "permanent": true },
-    { "source": "/map", "destination": "/explore?tab=map", "permanent": true },
-    { "source": "/sell", "destination": "/list-your-business", "permanent": false }
+    {
+      "source": "/handymen",
+      "destination": "/explore?category=services",
+      "permanent": true
+    },
+    {
+      "source": "/discovery",
+      "destination": "/explore?tab=map",
+      "permanent": true
+    },
+    {
+      "source": "/map",
+      "destination": "/explore?tab=map",
+      "permanent": true
+    },
+    {
+      "source": "/learn",
+      "destination": "/pass",
+      "permanent": true
+    },
+    {
+      "source": "/learn/:slug",
+      "destination": "/pass",
+      "permanent": true
+    },
+    {
+      "source": "/guide",
+      "destination": "/explore?tab=guides",
+      "permanent": true
+    },
+    {
+      "source": "/sell",
+      "destination": "/list-your-business",
+      "permanent": false
+    }
   ],
   "rewrites": [
     {

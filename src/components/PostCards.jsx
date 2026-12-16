@@ -12,7 +12,7 @@ import { useGameMusic } from '../engine/useGameMusic.js'
 import { GameHud, QuitDialog, AnswerOptions, NextBar, GameLobby, ChoiceCard, GameLoading, GameError, RoundEnd } from './games/kit.jsx'
 import { LAGOS_PLACES } from '../lib/lagosPlaces.js'
 import { orderRound } from '../lib/rounds.js'
-import { unlockCards } from '../world/game/album.js'
+import { unlockCards } from '../data/landmarks/album.js'
 import { toast } from '../lib/share.js'
 
 function shuffle(arr) {
@@ -50,7 +50,7 @@ const FALLBACK = [
   { id: 'fb-9', image: '/images/postcards/zuma-rock.png', question: 'Which rock is this?', options: ['Zuma Rock', 'Olumo Rock', 'Aso Rock', 'Kufena Hills'], correct: 0, category: 'nature', fact: 'Zuma Rock rises about 725 m and is printed on the ₦100 note.' },
 ]
 
-// Wanda World's landmark photos: name the place, collect its postcard for the album
+// Lagos landmark photos: name the place, collect its postcard for the album
 const LAGOS_CARDS = LAGOS_PLACES.filter((p) => p.postcard).map((p, i, all) => {
   const others = shuffle(all.filter((o) => o.id !== p.id)).slice(0, 3).map((o) => o.name)
   const options = shuffle([p.name, ...others])
@@ -105,7 +105,6 @@ export default function PostCards() {
   const [loaded, setLoaded] = useState(false)
   const [broken, setBroken] = useState(false)
   const [earnedXP, setEarnedXP] = useState(0)
-  const [earnedCoins, setEarnedCoins] = useState(0)
   const [quitting, setQuitting] = useState(false)
 
   // load the next picture early
@@ -122,7 +121,7 @@ export default function PostCards() {
     if (!picks.length) { setError('No postcards in this pack yet.'); return }
     setQuestions(picks)
     setIdx(0); setPicked(null); setPhase('playing'); setScore(0); setStreak(0); setResults([])
-    setLoaded(false); setBroken(false); setEarnedXP(0); setEarnedCoins(0)
+    setLoaded(false); setBroken(false); setEarnedXP(0)
     setLevel(lvl); setStarted(true)
   }
 
@@ -137,10 +136,10 @@ export default function PostCards() {
       setScore((s) => s + POINTS)
       setStreak((s) => s + 1)
       setEarnedXP((x) => x + (addXP('CORRECT_ANSWER')?.xpAdded || 0))
-      // naming a Wanda World landmark collects its postcard
+      // naming a Lagos landmark collects its postcard
       if (q.card) {
         const fresh = unlockCards([q.card])
-        if (fresh.length) toast(`Postcard collected: ${opts0(q)}${fresh.milestone ? ` · +${fresh.milestone} coins album bonus` : ''}`)
+        if (fresh.length) toast(`Postcard collected: ${opts0(q)}`)
       }
     } else {
       playWrong(); vibrate([30, 50, 30])
@@ -157,8 +156,7 @@ export default function PostCards() {
     }
     const correct = results.filter((r) => r.correct).length
     setEarnedXP((x) => x + (addXP('POSTCARD_COMPLETE')?.xpAdded || 0))
-    const { coins } = finishGame({ game: 'postcards', score, maxScore: questions.length * POINTS, correct, total: questions.length, label: 'PostCards' })
-    setEarnedCoins(coins)
+    finishGame({ game: 'postcards', score, maxScore: questions.length * POINTS, correct, total: questions.length, label: 'PostCards' })
     addUsedIds(results.map((r) => r.id))
     syncLevel(level, correct)
     setPhase('end')
@@ -196,7 +194,7 @@ export default function PostCards() {
     const passed = correct >= passThreshold(level)
     return (
       <RoundEnd title="PostCards" passed={passed} level={level} score={score} maxScore={questions.length * POINTS}
-        correct={correct} total={questions.length} passThreshold={passThreshold(level)} xp={earnedXP} coins={earnedCoins}
+        correct={correct} total={questions.length} passThreshold={passThreshold(level)} xp={earnedXP}
         onContinue={() => { const n = level + 1; setStoredLevel(n); begin(n) }}
         onReplay={() => begin(level)}
         onExit={() => navigate('/play')} />

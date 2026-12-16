@@ -79,30 +79,6 @@
 .mm-react { flex: none; animation: mm-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
 @keyframes mm-pop { from { transform: scale(0.3) rotate(-12deg); opacity: 0; } }
 
-/* coins earned or spent anywhere in the app */
-.coinfx { position: fixed; z-index: 13000; pointer-events: none; inset: 0; }
-.coinfx-coin {
-  position: absolute; left: var(--x); top: var(--y); width: 26px; height: 26px; border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ffe680, #F5C518 55%, #c99a0a); border: 2px solid #0f1419;
-  animation: coinfx-fly 0.9s cubic-bezier(0.5, -0.2, 0.7, 1) var(--d) both;
-}
-@keyframes coinfx-fly {
-  0% { transform: translate(0, 0) scale(0.4); opacity: 0; }
-  15% { opacity: 1; transform: translate(var(--sx), var(--sy)) scale(1.15); }
-  100% { transform: translate(var(--tx), var(--ty)) scale(0.5); opacity: 0.2; }
-}
-.coinfx-label {
-  position: absolute; left: 50%; top: 42%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px;
-  padding: 10px 18px; border-radius: 999px; background: #0f1419; color: #F5C518; font-weight: 800; font-size: 1.3rem;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3); animation: coinfx-label 1.6s ease both;
-}
-.coinfx-label.minus { color: #fff; background: #b91c1c; }
-@keyframes coinfx-label { 0% { opacity: 0; transform: translate(-50%, 20px) scale(0.7); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.08); } 25% { transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -40px); } }
-.coinfx-drop {
-  position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; border-radius: 50%; background: #F5C518; border: 2px solid #0f1419;
-  animation: coinfx-drop 1s ease-in var(--d) both;
-}
-@keyframes coinfx-drop { from { transform: translate(var(--sx), -30px); opacity: 1; } to { transform: translate(var(--sx), 220px) rotate(200deg); opacity: 0; } }
 
 /* level complete: confetti behind the end card */
 .mm-confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
@@ -110,7 +86,7 @@
 @keyframes mm-fall { to { transform: translateY(110vh) rotate(var(--r)); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .mascot-body, .mascot-sparks, .mm-intro .mascot, .mm-react, .coinfx-coin, .coinfx-drop, .mm-confetti i { animation: none !important; }
+  .mascot-body, .mascot-sparks, .mm-intro .mascot, .mm-react, .mm-confetti i { animation: none !important; }
   .mm-intro { animation: mm-intro-out 0.2s ease 0.8s forwards; }
   .mm-confetti { display: none; }
 }

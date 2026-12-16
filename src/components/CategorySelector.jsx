@@ -1,17 +1,15 @@
 import { useState, useEffect, useCallback } from 'react'
 import { img } from '../lib/imageOptimizer.js'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
-import { Coins, CoinIcon } from './Coins.jsx'
 import { CATEGORIES, REGIONS, getQuestionsByRegion } from '../data/questions.js'
-import { openTopUp } from '../lib/topup.js'
 import { trackFeature } from '../lib/analytics.js'
 import { getXPData } from '../engine/xp.js'
-import { cardCount, POSTCARDS } from '../world/game/album.js'
+import { cardCount, POSTCARDS } from '../data/landmarks/album.js'
 import GameSettings from './games/GameSettings.jsx'
 import DailyRewards from './games/DailyRewards.jsx'
 import './play.css'
 import {
-  getWallet, getStreak, getGameProgress, processDailyLogin, getUserRank,
+  getStreak, getGameProgress, processDailyLogin, getUserRank,
 } from '../lib/gameService.js'
 import {
   MapRegular, CameraRegular, BrainCircuitRegular, TargetRegular, PlayRegular, SettingsRegular,
@@ -30,11 +28,11 @@ const TIMER_OPTIONS = [
   { id: 0, label: 'Off' }, { id: 30, label: '30s' }, { id: 45, label: '45s' }, { id: 60, label: '60s' }, { id: 90, label: '90s' },
 ]
 
-// The four 2D games, with real Lagos photos.
+// The games, with real Lagos photos. GeoQuiz is the one map game: clues, the daily challenge,
+// blitz, and Landmarks (a named place, levels and postcards, at /pindrop).
 const GAMES = [
-  { id: 'quiz', name: 'GeoQuiz', tagline: 'Read the clue, pin the place on the map', icon: <MapRegular />, image: '/images/world/postcards/tbs.jpg', engineSlug: 'map_quiz', route: null },
+  { id: 'quiz', name: 'GeoQuiz', tagline: 'Find places on the map', icon: <MapRegular />, image: '/images/world/postcards/tbs.jpg', engineSlug: 'map_quiz', route: null },
   { id: 'postcards', name: 'PostCards', tagline: 'Name the place in the photo', icon: <CameraRegular />, image: '/images/world/postcards/national-theatre.jpg', engineSlug: 'postcards', route: '/postcards' },
-  { id: 'pinpoint', name: 'Pin Drop', tagline: 'Drop a pin on Lagos landmarks', icon: <TargetRegular />, image: '/images/world/postcards/link-bridge.jpg', engineSlug: 'pinpoint', route: '/pindrop' },
   { id: 'trivia', name: 'Trivia', tagline: 'Beat the clock on Naija knowledge', icon: <BrainCircuitRegular />, image: '/images/world/postcards/eyo.jpg', engineSlug: 'trivia', route: '/trivia' },
 ]
 
@@ -42,7 +40,8 @@ export default function CategorySelector({ session }) {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const preselected = searchParams.get('cat')
-  const [view, setView] = useState(preselected ? 'quiz-setup' : 'hub')
+  // ?cat=… opens GeoQuiz on a topic; ?game=geoquiz opens GeoQuiz (Landmarks comes back here)
+  const [view, setView] = useState(preselected || searchParams.get('game') === 'geoquiz' ? 'quiz-setup' : 'hub')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [xpNow, setXpNow] = useState(() => getXPData())
 
@@ -53,10 +52,8 @@ export default function CategorySelector({ session }) {
   const [timer, setTimer] = useState(0)
   const [region, setRegion] = useState('lagos')
 
-  const [wallet, setWallet] = useState(null)
   const [streak, setStreak] = useState(null)
   const [progress, setProgress] = useState([])
-  const [dailyResult, setDailyResult] = useState(null)
   const [userRank, setUserRank] = useState(null)
   // the account's streak, or this phone's if it's further along (it counts even where the server's can't)
   const streakDays = Math.max(streak?.current_streak || 0, xpNow.streakDays || 0)
@@ -73,31 +70,25 @@ export default function CategorySelector({ session }) {
   const refresh = useCallback(async () => {
     if (!userId) return
     try {
-      const [w, p, s, rank] = await Promise.all([getWallet(userId), getGameProgress(userId), getStreak(userId), getUserRank(userId).catch(() => null)])
-      if (w) setWallet(w)
+      const [p, s, rank] = await Promise.all([getGameProgress(userId), getStreak(userId), getUserRank(userId).catch(() => null)])
       if (p) setProgress(p)
       if (s) setStreak(s)
       setUserRank(rank)
     } catch { /* keep what we have */ }
   }, [userId])
 
+  // the streak counts today, then the stats load
   useEffect(() => {
-    let live = true
-    if (userId) {
-      processDailyLogin(userId).then((dr) => { if (live) setDailyResult(dr) }).catch(() => {}).then(refresh)
-    }
-    return () => { live = false }
+    if (userId) processDailyLogin(userId).catch(() => {}).then(refresh)
   }, [userId, refresh])
 
-  // stats follow the wallet and XP as games pay out, and when the page comes back into view
+  // stats follow XP as games pay out, and when the page comes back into view
   useEffect(() => {
     if (!userId) return
     const onVis = () => { if (!document.hidden) refresh() }
-    window.addEventListener('wanda:wallet-changed', refresh)
     window.addEventListener('wanda:xp-changed', refresh)
     document.addEventListener('visibilitychange', onVis)
     return () => {
-      window.removeEventListener('wanda:wallet-changed', refresh)
       window.removeEventListener('wanda:xp-changed', refresh)
       document.removeEventListener('visibilitychange', onVis)
     }
@@ -150,6 +141,9 @@ export default function CategorySelector({ session }) {
           <button type="button" className="gq-q" onClick={startBlitz}>
             <FlashRegular /><span><b>Blitz</b><small>As many as you can in 5 minutes</small></span>
           </button>
+          <button type="button" className="gq-q gq-q--wide" onClick={() => navigate('/pindrop')}>
+            <TargetRegular /><span><b>Landmarks</b><small>A place is named: find it. Levels and postcards</small></span>
+          </button>
         </div>
 
         <h2 className="gq-h">Where?</h2>
@@ -197,7 +191,7 @@ export default function CategorySelector({ session }) {
       <header className="pz-top">
         <div>
           <h1>Play</h1>
-          <p>Games about real Lagos and Nigeria. Earn XP and Wanda Coins as you learn.</p>
+          <p>Games about real Lagos and Nigeria. Earn XP as you learn.</p>
         </div>
         <div className="pz-top-actions">
           <Link to="/leaderboard" className="gk-icon" aria-label="Leaderboard" title="Leaderboard"><TrophyRegular /></Link>
@@ -208,16 +202,12 @@ export default function CategorySelector({ session }) {
 
       {userId ? (
         <div className="pz-stats">
-          <button type="button" className="pz-stat pz-stat--coins" onClick={() => openTopUp('coins')} title="Get coins"><CoinIcon /><b>{(wallet?.coins ?? 0).toLocaleString('en-NG')}</b><small>coins</small></button>
           <a href="#rewards" className="pz-stat"><FireRegular /><b>{streakDays}</b><small>day streak</small></a>
           <Link to="/leaderboard" className="pz-stat"><StarRegular /><b>{(xpNow.totalXP || 0).toLocaleString('en-NG')}</b><small>XP</small></Link>
           <Link to="/leaderboard" className="pz-stat"><TrophyRegular /><b>{userRank?.rank ? `#${userRank.rank}` : '-'}</b><small>rank</small></Link>
         </div>
       ) : (
-        <Link to="/auth?redirect=%2Fplay" className="pz-join"><span><b>Sign in to keep your coins</b><small>Your XP, levels and postcards follow you to every device.</small></span><ArrowRightRegular /></Link>
-      )}
-      {dailyResult && !dailyResult.already_logged_in && dailyResult.daily_coins?.awarded && (
-        <p className="pz-bonus">Daily login bonus: <Coins n={dailyResult.daily_coins.amount} sign="+" /></p>
+        <Link to="/auth?redirect=%2Fplay" className="pz-join"><span><b>Sign in to keep your progress</b><small>Your XP, levels and postcards follow you to every device.</small></span><ArrowRightRegular /></Link>
       )}
 
       <DailyRewards streak={streakDays} />
@@ -245,13 +235,13 @@ export default function CategorySelector({ session }) {
 
       <div className="pz-album">
         <ImageMultipleRegular />
-        <span><b>Postcard album · {album.have} of {album.all}</b><small>Name or find a Lagos landmark in any game to collect its postcard. Every 8 pay a coin bonus.</small></span>
+        <span><b>Postcard album · {album.have} of {album.all}</b><small>Name or find a Lagos landmark in any game to collect its postcard.</small></span>
         <span className="pz-album-bar"><i style={{ width: `${Math.round((album.have / Math.max(1, album.all)) * 100)}%` }} /></span>
       </div>
 
       <div className="pz-how">
-        <div><CoinIcon /><b>Earn</b><span>Right answers, finished rounds and album milestones pay Wanda Coins.</span></div>
-        <div><FlashRegular /><b>Spend</b><span>Photo hints in Pin Drop, and more ways to play.</span></div>
+        <div><StarRegular /><b>Earn XP</b><span>Right answers and finished rounds move you up the leaderboard.</span></div>
+        <div><ImageMultipleRegular /><b>Collect</b><span>Find Lagos landmarks to fill your postcard album.</span></div>
         <div><MapRegular /><b>Go for real</b><span>Every place is real. Find it on Explore and visit.</span></div>
       </div>
     </section>

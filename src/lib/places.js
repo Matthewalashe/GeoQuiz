@@ -10,7 +10,7 @@ export const businessKind = (b) => b?.subcategory
   || (b?.category && b.category !== 'handyman' ? b.category : null)
   || 'Business'
 import { parseStringArray } from './cms.js'
-import { isLive, isVerified, isBoosted, dealActive } from './plans.js'
+import { isLive, isVerified, isBoosted } from './plans.js'
 import { dailyShuffle } from './daily.js'
 import { groupsOf, searchText } from './categories.js'
 import { stateOf, stateInfo } from './states.js'
@@ -60,7 +60,7 @@ export async function loadPlaces() {
     const groups = groupsOf(l)
     const state = stateOf(l)
     // the state's name is searchable too ("abuja", "taraba")
-    return { ...l, state, groups, search: `${searchText(l)} ${state.toLowerCase()} ${stateInfo(state)?.label.toLowerCase() || ''}`, boosted: isBoosted(l), verified: isVerified(l), deal: dealActive(l) ? l.deal : null }
+    return { ...l, state, groups, search: `${searchText(l)} ${state.toLowerCase()} ${stateInfo(state)?.label.toLowerCase() || ''}`, boosted: isBoosted(l), verified: isVerified(l) }
   })
   // boosted shops first (a fresh order each day, so each gets the top spot), then verified ones,
   // then places with a photo, then the rest; within each, a fresh order every day rather than A to Z

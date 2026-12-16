@@ -1,65 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { DismissRegular, WalletRegular, CheckmarkCircleRegular, LockClosedRegular, ArrowRightRegular } from '@fluentui/react-icons'
+import { DismissRegular, WalletRegular, CheckmarkCircleRegular, LockClosedRegular } from '@fluentui/react-icons'
 import {
-  getBalance, getNaira, getServerBalance, topupAccount, confirmTopup, buyCoins,
-  TOPUP_MIN, TOPUP_MAX, COINS_PER_NAIRA,
+  getNaira, getServerBalance, topupAccount, confirmTopup,
+  TOPUP_MIN, TOPUP_MAX,
 } from '../engine/coinEconomy.js'
-import { Coins, CoinIcon } from './Coins.jsx'
 import { trackFeature } from '../lib/analytics.js'
 import { openCheckout, PAY_PUBLIC_KEY } from '../lib/flutterwave.js'
 import './WalletSheet.css'
 
 const NAIRA_PRESETS = [500, 1000, 2000, 5000]
-const COIN_PACKS = [100, 500, 1000, 2000] // ₦ → ×10 coins
 const naira = (n) => `₦${Number(n || 0).toLocaleString('en-NG')}`
-
-/** Buy Wanda Coins with Naira already in the wallet. */
-function CoinsTab({ account, nairaBal, onNeedNaira, onBought, onClose }) {
-  const [busy, setBusy] = useState(null)
-  const [msg, setMsg] = useState(null)
-
-  if (account === null) {
-    return (
-      <>
-        <p className="wt-note">Sign in to buy Wanda Coins.</p>
-        <Link to="/auth" className="btn-gold wt-pay" onClick={onClose}>Sign in</Link>
-      </>
-    )
-  }
-
-  async function buy(n) {
-    if (n > nairaBal) { onNeedNaira(Math.max(TOPUP_MIN, n - nairaBal)); return }
-    setBusy(n); setMsg(null)
-    try {
-      const r = await buyCoins(n)
-      trackFeature('wallet.buy_coins', { naira: n })
-      setMsg({ ok: true, text: `+${r.coinsAdded.toLocaleString('en-NG')} coins added` })
-      onBought(r)
-    } catch (e) {
-      setMsg({ ok: false, text: e.message })
-    }
-    setBusy(null)
-  }
-
-  return (
-    <>
-      <div className="wt-packs">
-        {COIN_PACKS.map((n) => (
-          <button key={n} className="wt-pack" disabled={!!busy || account === undefined} onClick={() => buy(n)}>
-            <span className="wt-pack-coins"><CoinIcon size="1.3em" /> {(n * COINS_PER_NAIRA).toLocaleString('en-NG')}</span>
-            <span className="wt-pack-price">{busy === n ? 'Buying…' : naira(n)}</span>
-          </button>
-        ))}
-      </div>
-      {msg && <p className={msg.ok ? 'wt-ok' : 'wt-err'}>{msg.text}</p>}
-      <p className="wt-fine">From your Naira balance · {COINS_PER_NAIRA} coins per ₦1</p>
-      {nairaBal < COIN_PACKS[0] && account && (
-        <button className="wt-linkbtn" onClick={() => onNeedNaira(1000)}>Add Naira to your wallet <ArrowRightRegular /></button>
-      )}
-    </>
-  )
-}
 
 /** Add real money with Flutterwave. Our server confirms with Flutterwave before anything is credited. */
 function NairaTab({ account, preset, onAdded, onClose }) {
@@ -138,20 +89,17 @@ function NairaTab({ account, preset, onAdded, onClose }) {
   )
 }
 
-/** The wallet: Wanda Coins (game money) and Naira (real money). */
-export default function WalletSheet({ tab: initialTab = 'naira', onClose }) {
-  const [tab, setTab] = useState(initialTab)
+/** The wallet: Naira only. */
+export default function WalletSheet({ onClose }) {
   const [account, setAccount] = useState(undefined) // undefined = checking, null = signed out
-  const [coins, setCoins] = useState(getBalance())
   const [nairaBal, setNairaBal] = useState(getNaira())
-  const [preset, setPreset] = useState(null)
 
   useEffect(() => {
     let live = true
     topupAccount().then((a) => { if (live) setAccount(a) })
-    getServerBalance().then(() => { if (live) { setCoins(getBalance()); setNairaBal(getNaira()) } })
+    getServerBalance().then(() => { if (live) setNairaBal(getNaira()) })
     const onKey = (e) => { if (e.key === 'Escape') onClose() }
-    const onWallet = () => { setCoins(getBalance()); setNairaBal(getNaira()) }
+    const onWallet = () => setNairaBal(getNaira())
     window.addEventListener('keydown', onKey)
     window.addEventListener('wanda:wallet-changed', onWallet)
     return () => { live = false; window.removeEventListener('keydown', onKey); window.removeEventListener('wanda:wallet-changed', onWallet) }
@@ -165,24 +113,8 @@ export default function WalletSheet({ tab: initialTab = 'naira', onClose }) {
           <h2 id="wt-title">Wallet</h2>
           <button className="wt-x" aria-label="Close" onClick={onClose}><DismissRegular /></button>
         </header>
-        <div className="wt-balances">
-          <button className={`wt-balance ${tab === 'coins' ? 'on' : ''}`} onClick={() => setTab('coins')}>
-            <small>Wanda Coins</small><b><Coins n={coins} /></b>
-          </button>
-          <button className={`wt-balance ${tab === 'naira' ? 'on' : ''}`} onClick={() => setTab('naira')}>
-            <small>Naira</small><b>{account ? naira(nairaBal) : '-'}</b>
-          </button>
-        </div>
-        <div className="wt-tabs" role="tablist">
-          <button role="tab" aria-selected={tab === 'coins'} className={tab === 'coins' ? 'on' : ''} onClick={() => setTab('coins')}>Buy coins</button>
-          <button role="tab" aria-selected={tab === 'naira'} className={tab === 'naira' ? 'on' : ''} onClick={() => setTab('naira')}>Add money</button>
-        </div>
-        {tab === 'coins'
-          ? <CoinsTab account={account} nairaBal={nairaBal} onClose={onClose}
-              onNeedNaira={(n) => { setPreset(n); setTab('naira') }}
-              onBought={(r) => { setCoins(r.coins); setNairaBal(r.naira) }} />
-          : <NairaTab key={preset || 'none'} account={account} preset={preset} onClose={onClose}
-              onAdded={() => setNairaBal(getNaira())} />}
+        <div className="wt-balance"><small>Balance</small><b>{account ? naira(nairaBal) : '-'}</b></div>
+        <NairaTab account={account} onClose={onClose} onAdded={() => setNairaBal(getNaira())} />
       </div>
     </div>
   )

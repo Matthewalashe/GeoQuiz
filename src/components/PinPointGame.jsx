@@ -6,15 +6,12 @@ import { TargetRegular, CityRegular, MapRegular, ImageRegular } from '@fluentui/
 import { playCorrect, playWrong, playCelebration, vibrateTap, vibrateSuccess } from '../engine/audio.js'
 import { addXP } from '../engine/xp.js'
 import { finishGame } from '../engine/gameRewards.js'
-import { spendCoins, getBalance } from '../engine/coinEconomy.js'
 import { completeLevel } from '../lib/gameService.js'
 import { supabase } from '../lib/supabase.js'
 import { img } from '../lib/imageOptimizer.js'
-import { toast } from '../lib/share.js'
 import { LAGOS_PLACES } from '../lib/lagosPlaces.js'
-import { unlockCards } from '../world/game/album.js'
+import { unlockCards } from '../data/landmarks/album.js'
 import { useGameMusic } from '../engine/useGameMusic.js'
-import { Coins } from './Coins.jsx'
 import { GameHud, QuitDialog, NextBar, GameLobby, ChoiceCard, RoundEnd } from './games/kit.jsx'
 
 // ── Places across Nigeria (CMS "PinPoint Places" join these) ──
@@ -45,7 +42,7 @@ const NIGERIA = [
   { name: 'Abuja National Mosque', lat: 9.0578, lng: 7.4891 },
 ]
 
-// Lagos: the Wanda World landmarks, with real photos and stories
+// Lagos: the Lagos landmarks, with real photos and stories
 const LAGOS = LAGOS_PLACES.map((p) => ({ ...p, hintPhoto: p.photos[0] || null }))
 
 const REGIONS = {
@@ -58,7 +55,6 @@ const SCORE = {
   nigeria: (km) => (km < 5 ? 1000 : km < 20 ? 800 : km < 50 ? 600 : km < 100 ? 400 : km < 200 ? 200 : 50),
 }
 const FOUND_WITHIN = { lagos: '5 km', nigeria: '100 km' }
-const HINT_COINS = 25
 
 const LEVEL_KEY = 'wanda_pinpoint_level'
 const REGION_KEY = 'wanda_pindrop_region'
@@ -113,7 +109,7 @@ function Reset({ round, region }) {
   return null
 }
 
-/** Pin Drop: a place is named, you drop a pin on the map. Lagos landmarks or places across Nigeria. */
+/** GeoQuiz Landmarks (/pindrop): a place is named, you drop a pin on the map. Lagos landmarks or places across Nigeria. */
 export default function PinPointGame() {
   const navigate = useNavigate()
   const [level, setLevel] = useState(() => getStoredLevel())
@@ -129,7 +125,6 @@ export default function PinPointGame() {
   const [phase, setPhase] = useState('playing') // playing | end
   const [streak, setStreak] = useState(0)
   const [earnedXP, setEarnedXP] = useState(0)
-  const [earnedCoins, setEarnedCoins] = useState(0)
   const [hint, setHint] = useState(false)
   const [cards, setCards] = useState(0)
   const [quitting, setQuitting] = useState(false)
@@ -155,7 +150,7 @@ export default function PinPointGame() {
     const pool = reg === 'lagos' ? LAGOS : [...NIGERIA, ...extra.filter((p) => !names.has(p.name))]
     setPlaces(pickPlaces(reg, pool))
     setQIndex(0); setYou(null); setRevealed(false); setResults([]); setStreak(0); setHint(false); setCards(0)
-    setTimeLeft(levelConfig(lvl).timeLimit); setEarnedXP(0); setEarnedCoins(0)
+    setTimeLeft(levelConfig(lvl).timeLimit); setEarnedXP(0)
     setPhase('playing'); setStarted(true)
   }
 
@@ -172,10 +167,8 @@ export default function PinPointGame() {
     return () => clearInterval(timerRef.current)
   }, [qIndex, phase, revealed, started])
 
-  function buyHint() {
+  function showHint() {
     if (hint || !current?.hintPhoto) return
-    const r = spendCoins(HINT_COINS, `Pin Drop: photo of ${current.name}`)
-    if (!r.success) { toast(`A photo hint costs ${HINT_COINS} coins. You have ${getBalance()}.`); return }
     setHint(true)
   }
 
@@ -194,10 +187,10 @@ export default function PinPointGame() {
     if (score >= 400) {
       setStreak((s) => s + 1)
       setEarnedXP((x) => x + (addXP('CORRECT_ANSWER')?.xpAdded || 0))
-      // finding a Lagos landmark collects its postcard (the same album as Wanda World)
+      // finding a Lagos landmark collects its postcard (the postcard album)
       if (current.card) {
         const fresh = unlockCards([current.card])
-        if (fresh.length) { setCards((n) => n + 1); if (fresh.milestone) toast(`Album milestone: +${fresh.milestone} coins`) }
+        if (fresh.length) setCards((n) => n + 1)
       }
       try { playCorrect(); if (score >= 800) vibrateSuccess() } catch { /* optional */ }
     } else {
@@ -215,8 +208,7 @@ export default function PinPointGame() {
     const correct = results.filter((r) => r.score >= 400).length
     const max = places.length * POINTS_MAX
     setEarnedXP((x) => x + (addXP('GAME_WIN')?.xpAdded || 0))
-    const { coins } = finishGame({ game: 'pinpoint', score: total, maxScore: max, correct, total: places.length, label: `Pin Drop ${R.label}` })
-    setEarnedCoins(coins)
+    finishGame({ game: 'pinpoint', score: total, maxScore: max, correct, total: places.length, label: `GeoQuiz ${R.label}` })
     addUsed(region, places.map((p) => p.name))
     syncLevel(level, correct)
     try { if (total / max >= 0.7) playCelebration() } catch { /* optional */ }
@@ -234,18 +226,18 @@ export default function PinPointGame() {
 
   if (!started) {
     return (
-      <GameLobby title="Pin Drop" subtitle="A place is named. Drop a pin where it is. The closer, the more you score." level={level}
-        cover={LAGOS.find((p) => p.id === 'national-theatre')?.postcard?.src || '/images/postcards/zuma-rock.png'} onBack={() => navigate('/play')}
+      <GameLobby title="GeoQuiz · Landmarks" subtitle="A place is named. Drop a pin where it is. The closer, the more you score." level={level}
+        cover={LAGOS.find((p) => p.id === 'national-theatre')?.postcard?.src || '/images/postcards/zuma-rock.png'} onBack={() => navigate('/play?game=geoquiz')}
         footer={<button type="button" className="ui-btn ui-btn--gold" onClick={() => begin()}>Play {REGIONS[region].label} · level {level}</button>}>
         <h3>Where?</h3>
         <div className="gk-choices">
-          <ChoiceCard icon={<CityRegular />} label="Lagos landmarks" desc={`${LAGOS.length} places from Wanda World, with real photos. Find one and its postcard joins your album.`} active={region === 'lagos'} onClick={() => setRegion('lagos')} />
+          <ChoiceCard icon={<CityRegular />} label="Lagos landmarks" desc={`${LAGOS.length} places, with real photos. Find one and its postcard joins your album.`} active={region === 'lagos'} onClick={() => setRegion('lagos')} />
           <ChoiceCard icon={<MapRegular />} label="Across Nigeria" desc="Rocks, falls, parks and cities from Lagos to Calabar." active={region === 'nigeria'} onClick={() => setRegion('nigeria')} />
         </div>
         <h3>How it works</h3>
         <div className="gk-choices">
           <ChoiceCard icon={<TargetRegular />} label={`${PER_ROUND} places a round`} desc={`${cfg.timeLimit} seconds each. Find ${cfg.passThreshold} within ${FOUND_WITHIN[region]} to pass.`} />
-          <ChoiceCard icon={<ImageRegular />} label="Stuck? Buy a photo" desc={<>A real photo of the place for <Coins n={HINT_COINS} />.</>} />
+          <ChoiceCard icon={<ImageRegular />} label="Stuck? See a photo" desc="A real photo of the place." />
         </div>
       </GameLobby>
     )
@@ -254,8 +246,8 @@ export default function PinPointGame() {
   if (phase === 'end') {
     const correct = results.filter((r) => r.score >= 400).length
     return (
-      <RoundEnd title={`Pin Drop · ${R.label}`} passed={correct >= cfg.passThreshold} level={level} score={total} maxScore={places.length * POINTS_MAX}
-        correct={correct} total={places.length} passThreshold={cfg.passThreshold} xp={earnedXP} coins={earnedCoins}
+      <RoundEnd title={`GeoQuiz · ${R.label}`} passed={correct >= cfg.passThreshold} level={level} score={total} maxScore={places.length * POINTS_MAX}
+        correct={correct} total={places.length} passThreshold={cfg.passThreshold} xp={earnedXP}
         extra={cards > 0 ? `${cards} new postcard${cards > 1 ? 's' : ''} in your album` : null}
         onContinue={() => { const n = level + 1; setStoredLevel(n); begin(n) }}
         onReplay={() => begin(level)}
@@ -296,12 +288,12 @@ export default function PinPointGame() {
           )}
         </MapContainer>
       </div>
-      <GameHud floating title="Pin Drop" level={level} index={revealed ? qIndex + 1 : qIndex} total={places.length}
+      <GameHud floating title="GeoQuiz" level={level} index={revealed ? qIndex + 1 : qIndex} total={places.length}
         score={total} streak={streak} timeLeft={revealed ? null : timeLeft} timeMax={cfg.timeLimit} onExit={() => setQuitting(true)} />
       <div className="gk-prompt">
         <TargetRegular />
         <span>Where is <b>{current.name}</b>?{current.blurb && !revealed && <small>{current.blurb}</small>}</span>
-        {!revealed && current.hintPhoto && !hint && <button type="button" className="gk-hint-btn" onClick={buyHint}><ImageRegular /> Photo <Coins n={HINT_COINS} /></button>}
+        {!revealed && current.hintPhoto && !hint && <button type="button" className="gk-hint-btn" onClick={showHint}><ImageRegular /> Photo</button>}
       </div>
       {hint && !revealed && current.hintPhoto && <img className="gk-hint-photo" src={img(current.hintPhoto.src, 480)} alt={`A clue to ${current.name}`} />}
       <div className="gk-bottom">

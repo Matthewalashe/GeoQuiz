@@ -17,8 +17,7 @@ const STATIC_ROUTES = {
   '/': { key: 'home', title: 'Wanda (VisitNaija): Discover Nigeria', description: 'Places to visit in every state, festivals and getaways, events, Nigerian-made shops and games, in one free app.' },
   '/explore': { key: 'explore', title: 'Explore Nigeria | Wanda', description: 'Places to visit across Nigeria: sights, museums, waterfalls, parks, beaches, hotels, food and nightlife, from Lagos and Abuja to Calabar and Kano.' },
   '/getaways': { key: 'explore', title: 'Getaways in Nigeria: festivals, seasons and trips | Wanda', description: 'Plan a family trip, a getaway with friends or a private tour, around festivals like Osun-Osogbo, Ojude Oba, Argungu and the Calabar Carnival. Wanda works out the cost and each person’s share.' },
-  '/play': { key: 'play', title: 'Play on Wanda | Games and Wanda World', description: 'Quizzes, word games, trivia and Wanda World: real Lagos in 3D. Earn Wanda Coins as you play.' },
-  '/world': { key: 'play', title: 'Wanda World | Real Lagos in 3D', description: 'Walk, drive a danfo or fly over 170,000 real buildings. Quiz stations, postcards and real businesses on every street.' },
+  '/play': { key: 'play', title: 'Play on Wanda | Games about Nigeria', description: 'Quizzes, trivia and map games about real Lagos and Nigeria.' },
   '/guide': { key: 'pass', title: 'Guides to Nigeria | Wanda', description: 'Things to do and places to visit across Nigeria: Lagos, Abuja, Ibadan, waterfalls, beaches, history, concerts, Nollywood and Detty December.' },
   '/guide/detty-december-lagos': { key: 'pass', title: 'Detty December in Lagos | Wanda', description: 'Concerts, festivals, films and things to do in Lagos this December, with dates and where to get tickets.' },
   '/guide/things-to-do-in-lagos-this-weekend': { key: 'pass', title: 'Things to do in Lagos this weekend | Wanda', description: 'What’s on in Lagos this weekend, plus beaches, galleries, nature and live music.' },
@@ -28,7 +27,6 @@ const STATIC_ROUTES = {
   '/sports': { key: 'pass', title: 'Nigerian football: NPFL fixtures, results and table | Wanda', description: 'NPFL fixtures with kick-off times in Lagos, results and the table. Ikorodu City, Inter Lagos and Sporting Lagos at Onikan Stadium.' },
   '/movies': { key: 'pass', title: 'Nollywood movies | Wanda', description: 'Nigerian films in cinemas and on streaming: who’s in them, when they’re out, where to watch in Lagos and what people think.' },
   '/experiences': { key: 'pass', title: 'Experiences in Lagos | Wanda', description: 'Beach days, tours, art, live music and adventures in Lagos: what each costs, when it is open and how to go.' },
-  '/learn': { key: 'pass', title: 'Scholarships, fellowships and training | Wanda', description: 'Open scholarships, fellowships, bootcamps and graduate training for Nigerians, with closing dates and the official application form.' },
   '/pass': { key: 'pass', title: 'Events in Nigeria | Wanda', description: 'Concerts, festivals, food fairs and meetups across Nigeria. Create events and sell tickets.' },
   '/list-your-business': { key: 'listBusiness', title: 'Sell on Wanda', description: 'Businesses, experiences and events. Get found by people across Nigeria and get paid on Wanda.' },
   '/about': { key: 'about', title: 'About Wanda', description: "Wanda is Nigeria's city experience app, built by WhiteArts Technologies." },
@@ -171,15 +169,6 @@ async function dynamicRoute(path, query) {
       const when = e.start_date ? new Date(e.start_date).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Lagos' }) : ''
       const lead = m[2] === 'team' ? 'You’re invited to help run this event. ' : m[2] === 'ticket' ? 'Your pass. ' : ''
       return { title: `${m[2] === 'team' ? 'Join the team: ' : ''}${e.title} | Wanda`, description: clip(lead + [when, e.venue_name].filter(Boolean).join(' · ') + (e.description ? `. ${e.description}` : '')), image: e.image_url, large: true }
-    }
-  }
-  // scholarships, fellowships and training
-  m = path.match(/^\/learn\/([a-zA-Z0-9_-]+)$/)
-  if (m) {
-    const e = await one(`events?slug=eq.${encodeURIComponent(m[1])}&select=title,description,image_url,organizer_name,start_date`)
-    if (e) {
-      const by = e.start_date ? new Date(e.start_date).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', timeZone: 'Africa/Lagos' }) : ''
-      return { title: `${e.title} | Wanda`, description: clip([e.organizer_name, by && `Apply by ${by}`].filter(Boolean).join(' · ') + (e.description ? `. ${e.description}` : '')), image: e.image_url, large: true }
     }
   }
   // bookable appointments

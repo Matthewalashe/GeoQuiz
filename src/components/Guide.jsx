@@ -58,21 +58,6 @@ function PlaceCard({ l }) {
 /** Where an item in a guide lives on Wanda, and its name. */
 const itemLink = (s, x) => s.places ? [x.name, x.path] : s.movies ? [x.title, `/movies/${x.slug}`] : s.events ? [x.title, `/pass/${x.slug}`] : s.matches ? null : [x.title, `/experiences/${x.slug}`]
 
-/** /guide: every guide. */
-export function GuideIndex() {
-  return (
-    <article className="gd">
-      <SEO fullTitle="Guides to Nigeria: Things to Do, Places to Visit, Events and Films | Wanda" jsonLd={{ '@context': 'https://schema.org', '@type': 'ItemList', name: 'Guides to Nigeria', itemListElement: GUIDES.map((g, i) => ({ '@type': 'ListItem', position: i + 1, name: g.title, url: `${SITE}/guide/${g.slug}` })) }} description="Guides to Nigeria built from real places and events: tourist attractions, things to do in Lagos, Abuja, Ibadan and Abeokuta, waterfalls, beaches, history, nature, hotels, restaurants, concerts, Nollywood and Detty December. Also: what’s on this weekend, beaches, culture and free things to do." />
-      <header className="gd-head"><h1>Guides to Nigeria</h1><p>Where to go and what’s on, kept up to date from Wanda’s places, events and films.</p></header>
-      <div className="gd-list">
-        {GUIDES.map((g) => (
-          <Link key={g.slug} to={`/guide/${g.slug}`} className="gd-item"><span><b>{g.title}</b><small>{g.description}</small></span><ChevronRightRegular aria-hidden="true" /></Link>
-        ))}
-      </div>
-    </article>
-  )
-}
-
 /** /guide/:slug */
 export default function Guide() {
   const { slug } = useParams()
@@ -108,7 +93,7 @@ export default function Guide() {
     return () => { live = false }
   }, [guide, needsEvents, needsMovies, needsMatches, needsPlaces, range])
 
-  if (!guide) return <EmptyState mark title="We couldn’t find that guide" action={<Link to="/guide" className="ui-btn ui-btn--primary">See all guides</Link>} />
+  if (!guide) return <EmptyState mark title="We couldn’t find that guide" action={<Link to="/explore?tab=guides" className="ui-btn ui-btn--primary">See all guides</Link>} />
 
   const loading = experiences === null || (needsEvents && events === null) || (needsMovies && movies === null) || (needsMatches && football === null) || (needsPlaces && places === null)
   const sections = guide.sections.map((s) => ({
@@ -121,7 +106,7 @@ export default function Guide() {
   const faq = loading ? [] : (guide.faq || []).map(({ q, a }) => ({ q, a: typeof a === 'function' ? a(all) : a })).filter((f) => f.a && !/include \.$|: \.$/.test(f.a))
   const links = sections.flatMap((s) => s.items.map((x) => itemLink(s, x)).filter(Boolean))
   const jsonLd = [
-    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [['Guides', '/guide'], [guide.title, `/guide/${guide.slug}`]].map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${SITE}${path}` })) },
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [['Guides', '/explore?tab=guides'], [guide.title, `/guide/${guide.slug}`]].map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${SITE}${path}` })) },
     ...(links.length ? [{ '@context': 'https://schema.org', '@type': 'ItemList', name: guide.title, numberOfItems: links.length, itemListElement: links.slice(0, 50).map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, url: `${SITE}${path}` })) }] : []),
     ...(faq.length ? [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }] : []),
   ]
@@ -130,7 +115,7 @@ export default function Guide() {
   return (
     <article className="gd">
       <SEO fullTitle={`${guide.seoTitle} | Wanda`} description={guide.description} jsonLd={jsonLd} />
-      <nav className="gd-crumbs" aria-label="Breadcrumb"><Link to="/guide">Guides</Link></nav>
+      <nav className="gd-crumbs" aria-label="Breadcrumb"><Link to="/explore?tab=guides">Guides</Link></nav>
       <header className="gd-head">
         <h1>{guide.title}</h1>
         <p>{guide.intro}</p>

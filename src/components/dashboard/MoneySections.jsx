@@ -2,11 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ChatRegular, CheckmarkRegular, ReceiptRegular, WalletRegular } from '@fluentui/react-icons'
 import { supabase } from '../../lib/supabase.js'
-import { getBalance, getNaira, getServerBalance } from '../../engine/coinEconomy.js'
+import { getNaira, getServerBalance } from '../../engine/coinEconomy.js'
 import { openTopUp } from '../../lib/topup.js'
 import { getOrders, setOrderStatus } from '../../lib/payments.js'
 import { getOrCreateConversation } from '../../lib/messaging.js'
-import { Coins } from '../Coins.jsx'
 import { EmptyState, Segmented } from '../ui/index.jsx'
 import './money.css'
 
@@ -14,30 +13,22 @@ const naira = (n) => `₦${Number(n || 0).toLocaleString('en-NG')}`
 const when = (d) => new Date(d).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 const STATUS = { paid: 'Paid', fulfilled: 'Completed', failed: 'Failed', cancelled: 'Cancelled', pending: 'Awaiting payment' }
 
-/** Wanda Coins (game money) and Naira (real money), with recent activity from the server ledgers. */
+/** Your Naira balance, with recent activity from the server ledger. */
 export function WalletSection({ session }) {
-  const [coins, setCoins] = useState(getBalance())
   const [nairaBal, setNairaBal] = useState(getNaira())
   const [activity, setActivity] = useState(null)
 
   useEffect(() => {
     let live = true
-    const sync = () => { if (live) { setCoins(getBalance()); setNairaBal(getNaira()) } }
+    const sync = () => { if (live) setNairaBal(getNaira()) }
     getServerBalance().then(sync)
     window.addEventListener('wanda:wallet-changed', sync)
     ;(async () => {
       const uid = session?.user?.id
       if (!supabase || !uid) return
-      const [n, c] = await Promise.all([
-        supabase.from('naira_transactions').select('id, amount, kind, description, created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(20),
-        supabase.from('coin_transactions').select('id, amount, type, description, source, created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(20),
-      ])
+      const n = await supabase.from('naira_transactions').select('id, amount, kind, description, created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(25)
       if (!live) return
-      const rows = [
-        ...(n.data || []).map((r) => ({ id: `n${r.id}`, money: 'naira', amount: r.amount, label: r.description || r.kind, at: r.created_at })),
-        ...(c.data || []).map((r) => ({ id: `c${r.id}`, money: 'coins', amount: r.amount, label: r.description || r.source, at: r.created_at })),
-      ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 25)
-      setActivity(rows)
+      setActivity((n.data || []).map((r) => ({ id: `n${r.id}`, amount: r.amount, label: r.description || r.kind, at: r.created_at })))
     })()
     return () => { live = false; window.removeEventListener('wanda:wallet-changed', sync) }
   }, [session])
@@ -45,15 +36,10 @@ export function WalletSection({ session }) {
   return (
     <div className="mo">
       <div className="mo-cards">
-        <div className="mo-card mo-card--coins">
-          <small>Wanda Coins</small>
-          <b><Coins n={coins} /></b>
-          <button className="ui-btn ui-btn--gold" onClick={() => openTopUp('coins')}>Buy coins</button>
-        </div>
         <div className="mo-card">
           <small>Naira</small>
           <b>{naira(nairaBal)}</b>
-          <button className="ui-btn ui-btn--primary" onClick={() => openTopUp('naira')}>Add money</button>
+          <button className="ui-btn ui-btn--primary" onClick={() => openTopUp()}>Add money</button>
         </div>
       </div>
 
@@ -66,7 +52,7 @@ export function WalletSection({ session }) {
             <li key={r.id}>
               <span><b>{r.label}</b><small>{when(r.at)}</small></span>
               <span className={r.amount >= 0 ? 'mo-in' : 'mo-out'}>
-                {r.money === 'naira' ? `${r.amount >= 0 ? '+' : '−'}${naira(Math.abs(r.amount))}` : <Coins n={Math.abs(r.amount)} sign={r.amount >= 0 ? '+' : '−'} />}
+                {`${r.amount >= 0 ? '+' : '−'}${naira(Math.abs(r.amount))}`}
               </span>
             </li>
           ))}

@@ -826,7 +826,7 @@ export default function ListBusiness({ embedded = false }) {
             </div>
 
             <div className="lb-label">
-              Pin your exact location <span style={{ fontWeight: 400, opacity: 0.7 }}>(optional: puts you on the Wanda map and in Wanda World)</span>
+              Pin your exact location <span style={{ fontWeight: 400, opacity: 0.7 }}>(optional: puts you on the Wanda map)</span>
               <Suspense fallback={<div style={{ height: 240 }} />}>
                 <LocationPicker value={{ lat: form.lat, lng: form.lng }} onChange={onPin}
                   hint="Tap where customers can find you." />

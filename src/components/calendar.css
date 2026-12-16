@@ -100,3 +100,6 @@ li.cal-row { cursor: default; }
 .cal-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .cal-wide { width: 100%; min-height: 50px; justify-content: center; }
 .cal-muted { color: var(--text-secondary); text-align: center; }
+/* inside Events (the Calendar tab) */
+.cal--embedded { padding: 4px 0 32px; }
+.cal-title { flex: 1; margin: 0; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }

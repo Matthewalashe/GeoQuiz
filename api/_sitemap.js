@@ -8,8 +8,8 @@ const KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY 
 
 export const SITE_URL = SITE
 const STATIC = [
-  ['/', 'daily', '1.0'], ['/explore', 'daily', '0.9'], ['/pass', 'daily', '0.9'], ['/experiences', 'daily', '0.9'], ['/movies', 'daily', '0.8'], ['/learn', 'daily', '0.8'], ['/sports', 'daily', '0.8'],['/guide', 'weekly', '0.8'], ...GUIDES.map((g) => [`/guide/${g.slug}`, 'daily', '0.9']), ['/pass/calendar', 'weekly', '0.7'],
-  ['/play', 'weekly', '0.8'], ['/world', 'monthly', '0.8'], ['/updates', 'hourly', '0.8'],
+  ['/', 'daily', '1.0'], ['/explore', 'daily', '0.9'], ['/pass', 'daily', '0.9'], ['/experiences', 'daily', '0.9'], ['/movies', 'daily', '0.8'], ['/sports', 'daily', '0.8'],['/guide', 'weekly', '0.8'], ...GUIDES.map((g) => [`/guide/${g.slug}`, 'daily', '0.9']), ['/pass/calendar', 'weekly', '0.7'],
+  ['/play', 'weekly', '0.8'], ['/updates', 'hourly', '0.8'],
   ['/list-your-business', 'monthly', '0.6'], ['/leaderboard', 'daily', '0.5'], ['/about', 'monthly', '0.5'], ['/privacy', 'yearly', '0.3'],
   ['/postcards', 'monthly', '0.5'], ['/trivia', 'monthly', '0.5'], ['/pindrop', 'monthly', '0.5'],
   ['/market', 'daily', '0.8'],
@@ -56,9 +56,10 @@ export async function sitemapUrls() {
     ...(Array.isArray(moviePeople) ? moviePeople : []).map((p) => ({ loc: `${SITE}/movies/people/${p.slug}`, mod: day(p.updated_at), freq: 'monthly', pri: '0.5' })),
     ...(Array.isArray(movies) ? movies : []).map((f) => ({ loc: `${SITE}/movies/${f.slug}`, mod: day(f.updated_at), freq: 'weekly', pri: '0.7' })),
     // upcoming events first and often; past ones stay findable but quieter
-    ...(events || []).filter((e) => e.slug).map((e) => {
+    // scholarships and training aren't on Wanda any more: only events
+    ...(events || []).filter((e) => e.slug && !/bootcamp|graduate|trainee|scholarship|internship|fellowship|masterclass|course|academy|bursary/.test(String(e.category || '').toLowerCase())).map((e) => {
       const past = String(e.end_date || e.start_date || '9999').slice(0, 10) < today
-      return { loc: `${SITE}/${/bootcamp|graduate|trainee|scholarship|internship|fellowship|masterclass|course|academy|bursary/.test(String(e.category || '').toLowerCase()) ? 'learn' : 'pass'}/${e.slug}`, mod: day(e.updated_at || e.created_at), freq: past ? 'monthly' : 'daily', pri: past ? '0.4' : '0.8' }
+      return { loc: `${SITE}/pass/${e.slug}`, mod: day(e.updated_at || e.created_at), freq: past ? 'monthly' : 'daily', pri: past ? '0.4' : '0.8' }
     }),
     // football: every club, and this season's matches
     ...(Array.isArray(teams) ? teams : []).filter((t) => t.slug).map((t) => ({ loc: `${SITE}/sports/team/${t.slug}`, mod: day(t.updated_at), freq: 'weekly', pri: '0.6' })),

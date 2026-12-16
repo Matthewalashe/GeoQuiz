@@ -1,10 +1,10 @@
-// Lagos landmarks shared by Wanda World and the 2D games (GeoQuiz, PostCards, Pin Drop, Trivia):
+// Lagos landmarks shared by the games (GeoQuiz, PostCards, Pin Drop, Trivia):
 // real coordinates, a one-line blurb, credited Wikimedia photos and two quiz questions each.
 // Pure data: importing this never pulls in the 3D engine.
-import { LANDMARKS } from '../world/game/landmarks.js'
-import { STORIES } from '../world/game/stories.js'
-import POSTCARD_CREDITS from '../world/game/postcardCredits.json'
-import HINT_CREDITS from '../world/game/hintCredits.json'
+import { LANDMARKS } from '../data/landmarks/landmarks.js'
+import { STORIES } from '../data/landmarks/stories.js'
+import POSTCARD_CREDITS from '../data/landmarks/postcardCredits.json'
+import HINT_CREDITS from '../data/landmarks/hintCredits.json'
 
 /** Up to four real photos of a landmark, the least telling first (they double as hints). */
 export function landmarkPhotos(id) {

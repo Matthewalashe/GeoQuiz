@@ -133,7 +133,7 @@ export default function ListingDetail() {
     ? `From ${naira(listing.price_min)}${listing.price_max ? ` – ${naira(listing.price_max)}` : ''}`
     : listing.price_min === 0 ? 'Free entry' : null
 
-  // always the public page (it has a preview), even when opened inside Wanda World
+  // always the public page (it has a preview), wherever it was opened
   function share() {
     shareLink({ title: listing.name, text: listing.description ? listing.description.slice(0, 140) : `${listing.name} on Wanda`, url: `${window.location.origin}/explore/${listing.id}` })
   }
@@ -233,7 +233,7 @@ export default function ListingDetail() {
           {quiz && (
             <Link to={quiz.path} className="bz-card bz-ownercard bz-quiz">
               <PlayCircleRegular className="bz-bank" />
-              <span className="bz-ownercard-text"><b>Play the {quiz.label}</b><small>Earn Wanda Coins while you learn about Lagos</small></span>
+              <span className="bz-ownercard-text"><b>Play the {quiz.label}</b><small>Learn about Lagos as you play</small></span>
               <ChevronRightRegular />
             </Link>
           )}

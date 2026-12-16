@@ -10,7 +10,7 @@
 .pz-top-actions .gk-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 20px; cursor: pointer; text-decoration: none; }
 .pz-top-actions .gk-icon:hover { background: var(--wanda-gold-soft); }
 
-.pz-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.pz-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .pz-stat {
   display: grid; justify-items: center; gap: 2px; padding: 10px 6px; border-radius: 16px; border: 1px solid var(--border);
   background: var(--surface); color: var(--text) !important; text-decoration: none !important; font: inherit; cursor: pointer;
@@ -18,8 +18,6 @@
 .pz-stat svg { font-size: 18px; color: var(--text-secondary); }
 .pz-stat b { font-size: 1.1rem; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
 .pz-stat small { color: var(--text-secondary); font-size: 0.75rem; font-weight: 700; }
-.pz-stat--coins { background: var(--wanda-gold-soft); border-color: var(--wanda-gold); }
-.pz-stat--coins svg { color: inherit; }
 .pz-join {
   display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: var(--surface-container);
   color: var(--text) !important; text-decoration: none !important;
@@ -123,3 +121,4 @@
 .pz .pz-daily-text b { font-size: 1rem; font-weight: 700; line-height: 1.25; }
 .pz .pz-daily-text span { font-size: 0.82rem; }
 .pz .pz-daily-go { padding: 9px 18px; font-weight: 700; }
+.gq-q--wide { grid-column: 1 / -1; }

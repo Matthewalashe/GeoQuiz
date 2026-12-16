@@ -58,7 +58,7 @@ const SECTIONS = [
   { id: '_divider_content', label: '── Game Content ──', divider: true },
   { id: 'postcards', label: 'PostCards', icon: <ImageRegular />, table: 'cms_postcards' },
   { id: 'trivia_packs', label: 'Trivia Packs', icon: <BookQuestionMarkRegular />, table: 'cms_trivia_packs' },
-  { id: 'pinpoint', label: 'Pin Drop Places', icon: <LocationRegular />, table: 'cms_pinpoint' },
+  { id: 'pinpoint', label: 'GeoQuiz Landmarks', icon: <LocationRegular />, table: 'cms_pinpoint' },
   // ─── Other ───
   { id: '_divider_other', label: '── Other ──', divider: true },
   { id: 'submissions', label: 'Submissions', icon: <MailInboxRegular />, },
@@ -501,7 +501,7 @@ function CrudSection({ table, profile }) {
                         {form[f.key] ? 'Yes' : 'No'}
                       </label>
                     ) : f.type === 'location' ? (
-                      <LocationPicker value={{ lat: form.lat, lng: form.lng }} onChange={({ lat, lng }) => setForm(prev => ({ ...prev, lat, lng }))} hint="Tap the map to place it in Wanda World." />
+                      <LocationPicker value={{ lat: form.lat, lng: form.lng }} onChange={({ lat, lng }) => setForm(prev => ({ ...prev, lat, lng }))} hint="Tap the map to place it on the Wanda map." />
                     ) : f.type === 'color' ? (
                       <input type="color" value={form[f.key] || '#0ea5e9'} onChange={e => setForm(prev => ({ ...prev, [f.key]: e.target.value }))} />
                     ) : f.type === 'image' ? (
@@ -674,7 +674,7 @@ function Overview() {
           <h3 style={{ color: '#0F1419', marginBottom: '0.75rem' }}>Welcome to Wanda CMS</h3>
           <p style={{ color: '#64748b', marginBottom: '1rem' }}>
             You have <strong style={{ color: '#0F1419' }}>{totalContent}</strong> content items in your database.
-            Use the sidebar to manage listings, deals, sponsors, discovery POIs, quiz questions, and users.
+            Use the sidebar to manage listings, sponsors, quiz questions and users.
           </p>
           <p style={{ fontSize: '0.75rem', color: '#64748b' }}>
             All changes go live immediately when status is "published". Set to "draft" to hide content.
@@ -1668,7 +1668,6 @@ const DEFAULT_OG_IMAGES = {
   about: '/wanda-logo.png?v=2',
   leaderboard: '/wanda-logo.png?v=2',
   community: '/wanda-logo.png?v=2',
-  deals: '/wanda-logo.png?v=2',
   rewards: '/wanda-logo.png?v=2',
   wordGame: '/wanda-logo.png?v=2',
   trivia: '/wanda-logo.png?v=2',

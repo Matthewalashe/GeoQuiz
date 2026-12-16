@@ -76,7 +76,7 @@ export function verticalFor(path = '/') {
   const top = path.split('/')[1]
   if (['explore', 'map', 'discovery', 'search'].includes(top)) return 'explore'
   if (top === 'pass') return 'events'
-  if (top === 'world') return 'world'
+  if (top === 'world') return 'games'
   if (top === 'handymen') return 'explore'
   if (['business', 'list-your-business', 'sell'].includes(top)) return 'business'
   if (top === 'messages') return 'messages'

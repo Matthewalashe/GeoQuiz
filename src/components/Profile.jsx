@@ -15,16 +15,15 @@ import { businessKind } from '../lib/places.js'
 import { UserProgress } from './ProfileProgress.jsx'
 import { getOrCreateConversation } from '../lib/messaging.js'
 import { getLevel, getLevelProgress, getCurrentLeague } from '../engine/xp.js'
-import { cardCount, POSTCARDS } from '../world/game/album.js'
+import { cardCount, POSTCARDS } from '../data/landmarks/album.js'
 import Mascot from './Mascot.jsx'
 import { parseStringArray } from '../lib/cms.js'
 import { getProfilePosts, getLikedIds } from '../lib/sellerPosts.js'
 import { PostCard } from './SellerPosts.jsx'
 import { shareLink } from '../lib/share.js'
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
-import { getBalance, getNaira, getServerBalance } from '../engine/coinEconomy.js'
+import { getNaira, getServerBalance } from '../engine/coinEconomy.js'
 import { openTopUp } from '../lib/topup.js'
-import { Coins } from './Coins.jsx'
 import { EmptyState, Segmented } from './ui/index.jsx'
 import './profile.css'
 import SEO from './SEO.jsx'
@@ -33,22 +32,17 @@ const naira = (n) => `₦${Number(n || 0).toLocaleString('en-NG')}`
 
 /** Your money at a glance, only on your own profile. */
 function WalletCard() {
-  const [coins, setCoins] = useState(getBalance())
   const [nairaBal, setNairaBal] = useState(getNaira())
   useEffect(() => {
-    const sync = () => { setCoins(getBalance()); setNairaBal(getNaira()) }
+    const sync = () => setNairaBal(getNaira())
     getServerBalance().then(sync)
     window.addEventListener('wanda:wallet-changed', sync)
     return () => window.removeEventListener('wanda:wallet-changed', sync)
   }, [])
   return (
     <section className="pf-wallet">
-      <button className="pf-wallet-item" onClick={() => openTopUp('coins')}>
-        <small>Wanda Coins</small>
-        <b><Coins n={coins} /></b>
-      </button>
-      <button className="pf-wallet-item" onClick={() => openTopUp('naira')}>
-        <small>Naira</small>
+      <button className="pf-wallet-item" onClick={() => openTopUp()}>
+        <small>Wallet</small>
         <b>{naira(nairaBal)}</b>
       </button>
       <Link to="/dashboard?tab=wallet" className="pf-wallet-more" aria-label="Open wallet"><ChevronRightRegular /></Link>

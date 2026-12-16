@@ -13,7 +13,7 @@ const INTERESTS = [
   { id: 'explore', label: 'Explore Nigeria', icon: <CompassNorthwestRegular />, color: '#00c853' },
   { id: 'play', label: 'Play Games', icon: <GamesRegular />, color: '#8b5cf6' },
   { id: 'discover', label: 'Discover Places', icon: <MapRegular />, color: '#0ea5e9' },
-  { id: 'deals', label: 'Find Deals', icon: <GiftRegular />, color: '#f59e0b' },
+  { id: 'shop', label: 'Shop Nigerian-made', icon: <GiftRegular />, color: '#f59e0b' },
 ]
 
 export default function SignUpOnboarding({ username: initialUsername, session, onComplete }) {
@@ -104,7 +104,7 @@ export default function SignUpOnboarding({ username: initialUsername, session, o
               <div className="onboard-features">
                 <div className="onboard-feature"><MapRegular /> Explore 50+ real locations</div>
                 <div className="onboard-feature"><GamesRegular /> 8 unique game modes</div>
-                <div className="onboard-feature"><GiftRegular /> Earn coins & unlock rewards</div>
+                <div className="onboard-feature"><GiftRegular /> Earn XP and climb the leaderboard</div>
               </div>
             </div>
           )}

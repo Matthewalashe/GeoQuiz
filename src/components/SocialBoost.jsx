@@ -38,7 +38,7 @@ export default function SocialBoost({ kind, id, name, prices, onBoosted }) {
         if (kind === 'listing') onBoosted?.()
       } else if (r?.reason === 'insufficient_naira') {
         toast(`You need ${naira(r.needed - r.naira)} more in your wallet`)
-        openTopUp('naira')
+        openTopUp()
       } else toast('That didn’t go through. Try again.')
     } catch (err) { toast(err.message) }
     setBusy(false)

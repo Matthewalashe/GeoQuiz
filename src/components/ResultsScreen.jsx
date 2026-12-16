@@ -78,7 +78,6 @@ export default function ResultsScreen() {
   const [signedIn, setSignedIn] = useState(false)
   const [showConfetti, setShowConfetti] = useState(false)
   const [xpResult, setXpResult] = useState(null)
-  const [coinsEarned, setCoinsEarned] = useState(0)
 
   async function sendScoreToDM() {
     if (scoreSent || !data) return
@@ -154,7 +153,7 @@ export default function ResultsScreen() {
     loadProfile()
   }, [])
 
-  // award XP and coins once for this result (the guard stops a second award if the effect re-runs)
+  // award XP once for this result (the guard stops a second award if the effect re-runs)
   const awarded = useRef(false)
   useEffect(() => {
     if (!data) { navigate('/', { replace: true }); return }
@@ -163,12 +162,11 @@ export default function ResultsScreen() {
     if (data?.results) {
       const xp = awardGameXP(data.results, data.config)
       setXpResult(xp) // eslint-disable-line react-hooks/set-state-in-effect -- shows the XP just awarded
-      // coins and the score on the shared leaderboard, like every other game
-      const { coins } = finishGame({
+      // the score on the shared leaderboard, like every other game
+      finishGame({
         game: 'map_quiz', score: data.totalScore, maxScore: data.results.length * 100,
         correct: data.results.filter((r) => r.score >= 60).length, total: data.results.length, label: 'GeoQuiz',
       })
-      setCoinsEarned(coins)
       // Sound effects
       setTimeout(() => { playXPGain(); vibrateSuccess() }, 600)
       if (xp.leveledUp) {
@@ -271,7 +269,6 @@ export default function ResultsScreen() {
             {xpResult.perfectXP > 0 && <span className="results-xp-chip"><TargetRegular /> Perfect: +{xpResult.perfectXP}</span>}
             <span className="results-xp-chip"><PlayRegular /> Complete: +{xpResult.completionXP}</span>
             {xpResult.bonusXP > 0 && <span className="results-xp-chip"><StarRegular /> Bonus: +{xpResult.bonusXP}</span>}
-            {coinsEarned > 0 && <span className="results-xp-chip" style={{ color: '#a16207' }}>Coins: +{coinsEarned}</span>}
           </div>
           <div className="results-xp-level-row">
             <span>Lv.{xpLevel} {xpTitle.title}</span>
@@ -289,7 +286,7 @@ export default function ResultsScreen() {
       <div style={{ textAlign: 'center', padding: '0.5rem', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
         {signedIn
           ? <><CheckmarkCircleRegular style={{ verticalAlign: 'middle', marginRight: '0.3rem' }} /> Your XP counts on the <Link to="/leaderboard">Wanda leaderboard</Link>.</>
-          : <><Link to="/auth?redirect=/play">Sign in</Link> to keep your XP and coins and join the leaderboard.</>}
+          : <><Link to="/auth?redirect=/play">Sign in</Link> to keep your XP and join the leaderboard.</>}
       </div>
 
       {/* Map */}

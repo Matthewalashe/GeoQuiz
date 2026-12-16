@@ -13,7 +13,6 @@ import { ListingPostFeed } from './SellerPosts.jsx'
 import PayBusiness from './PayBusiness.jsx'
 import PayoutSetup from './PayoutSetup.jsx'
 import ShopPlan from './ShopPlan.jsx'
-import DealBox from './DealBox.jsx'
 import { ShopProgress } from './ProfileProgress.jsx'
 import CatalogManager from './CatalogManager.jsx'
 import PlaceTile from './PlaceTile.jsx'
@@ -39,7 +38,7 @@ import './business.css'
 
 /**
  * Business page. Routed at /business/:id, and at /brand/:slug for verified brands (which get a
- * cover, their logo and a priced catalogue). Wanda World also renders it as an overlay on top
+ * cover, their logo and a priced catalogue). It used to open as an overlay in the 3D game too
  * of the paused game by passing `id` and `onBack`.
  * Contact order: Message on Wanda first, Pay when the business takes payments, then the
  * phone, WhatsApp and directions as secondary options.
@@ -98,7 +97,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
   function handleShare() {
     if (!listing) return
     trackFeature('business.share', { id: listing.id })
-    // the public link (with a rich preview), never the Wanda World overlay URL
+    // the public link (with a rich preview), never an overlay URL
     const path = listing.verified_brand && listing.brand_slug ? `/brand/${listing.brand_slug}` : `/business/${listing.id}`
     shareLink({ title: listing.name, text: listing.description ? listing.description.slice(0, 140) : `${listing.name} on Wanda`, url: window.location.origin + path })
   }
@@ -227,7 +226,6 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
           </div>
         </header>
 
-        <DealBox listing={listing} signedIn={!!currentUserId} isOwner={isOwner} />
 
         {!isOwner && (
           <>

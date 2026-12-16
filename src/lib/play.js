@@ -52,7 +52,3 @@ export async function answerDrop(q, correct) {
   const { data, error } = await supabase.rpc('daily_drop', { p_question: q.id, p_correct: correct })
   return error ? { ok: false, reason: 'unavailable' } : data
 }
-export async function answerFact(q, correct) {
-  const { data, error } = await supabase.rpc('fast_fact_answer', { p_question: q.id, p_correct: correct })
-  return error ? { ok: false, reason: 'unavailable' } : data
-}

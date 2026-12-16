@@ -1,7 +1,6 @@
-// One way to finish any game: GeoQuiz, PostCards, Pin Drop, Trivia and Wanda World rounds all
-// pay coins and post scores the same way, so they share one wallet and one leaderboard.
+// One way to finish any game: GeoQuiz, PostCards and Trivia rounds all post scores
+// the same way, so they share one leaderboard.
 // (XP is added while playing with addXP; it syncs to the same account total.)
-import { addCoins, calculateGameReward } from './coinEconomy.js'
 
 /** Post a finished game to the shared score log (signed-in players only). */
 export async function recordScore({ game, score, maxScore = null, correct = null, total = null }) {
@@ -20,15 +19,9 @@ export async function recordScore({ game, score, maxScore = null, correct = null
   }
 }
 
-/**
- * Finish a round: coins from the score (credited by the server, which keeps a daily cap) and the
- * score on the leaderboard. Returns the coins shown to the player.
- */
+/** Finish a round: the score on the leaderboard, and a picture to share after a good one. */
 export function finishGame({ game, score, maxScore, correct = null, total = null, label, url }) {
-  const coins = calculateGameReward(score, maxScore)
-  if (coins > 0) addCoins(coins, `${label || game} reward`)
   recordScore({ game, score, maxScore, correct, total })
   // a good score: offer a picture and a starter post
   import('../lib/moments.js').then((m) => m.celebrateGame({ game, label: label || game, score, maxScore, correct, total, url })).catch(() => {})
-  return { coins }
 }

@@ -1,43 +1,19 @@
 /**
  * Game Service: Client-side interface to the Wanda Game Engine
  * 
- * CRITICAL: This service NEVER writes directly to wallets, coin_transactions,
- * user_lives, or user_streaks. ALL writes go through Supabase RPC calls to
+ * CRITICAL: This service NEVER writes directly to user_lives or user_streaks. ALL writes go through Supabase RPC calls to
  * SECURITY DEFINER functions that run server-side.
  * 
- * ALL coin amounts, game config, store prices, and level config are fetched
+ * Game config and level config are fetched
  * from the database at runtime, ZERO hardcoded values.
  */
 
 import { supabase } from './supabase.js'
 
 // ═══════════════════════════════════════════════════════════
-// GAME PROFILE: Wallet, Lives, Streaks
+// GAME PROFILE: Lives, Streaks
 // ═══════════════════════════════════════════════════════════
 
-/** Get current wallet state */
-export async function getWallet(userId) {
-  if (!supabase || !userId) return null
-  const { data, error } = await supabase
-    .from('wallets')
-    .select('*')
-    .eq('user_id', userId)
-    .maybeSingle()
-  if (error) { console.warn('getWallet:', error.message); return null }
-  return data
-}
-
-/** Get coin transaction history */
-export async function getTransactions(userId, limit = 50) {
-  if (!supabase || !userId) return []
-  const { data } = await supabase
-    .from('coin_transactions')
-    .select('*')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
-    .limit(limit)
-  return data || []
-}
 
 
 // ═══════════════════════════════════════════════════════════
@@ -49,7 +25,7 @@ export async function getTransactions(userId, limit = 50) {
 // STREAKS & DAILY LOGIN
 // ═══════════════════════════════════════════════════════════
 
-/** Process daily login, updates streak + awards daily coins (server-side).
+/** Process daily login, updates the streak (server-side).
  *  Silently skips if the RPC function doesn't exist yet. */
 export async function processDailyLogin(userId) {
   if (!supabase || !userId) return null
@@ -83,7 +59,7 @@ export async function getStreak(userId) {
 
 /**
  * Complete a level: THE main game action.
- * Server validates everything, awards coins, deducts lives if failed.
+ * Server validates everything and deducts lives if failed.
  * @param {string} userId
  * @param {string} gameType - 'map_quiz', 'trivia', etc.
  * @param {number} level - current level number
@@ -127,31 +103,15 @@ export async function getGameProgress(userId) {
 
 
 // ═══════════════════════════════════════════════════════════
-// COIN AWARDS (via server RPC: never direct writes)
-// ═══════════════════════════════════════════════════════════
-
-
-// ═══════════════════════════════════════════════════════════
 // LEADERBOARDS (read-only)
 // ═══════════════════════════════════════════════════════════
 
-/** Get user's rank in all-time leaderboard */
+/** The signed-in player's place on the all-time leaderboard (by XP). */
 export async function getUserRank(userId) {
   if (!supabase || !userId) return null
-  // other people's wallets are private, so the server works out the rank
-  const { data: ranked, error } = await supabase.rpc('my_coin_rank')
-  if (!error) return ranked || null
-  const { data: wallet } = await supabase
-    .from('wallets')
-    .select('lifetime_coins')
-    .eq('user_id', userId)
-    .maybeSingle()
-  if (!wallet) return null
-  const { count } = await supabase
-    .from('wallets')
-    .select('*', { count: 'exact', head: true })
-    .gt('lifetime_coins', wallet.lifetime_coins)
-  return { rank: (count || 0) + 1, lifetime_coins: wallet.lifetime_coins }
+  // other people's totals stay private, so the server works out the rank
+  const { data, error } = await supabase.rpc('my_xp_rank')
+  return error ? null : data || null
 }
 
 

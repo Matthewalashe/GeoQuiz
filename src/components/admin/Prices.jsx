@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
 
-/** CMS → Prices: what verification, boosts, deals, premium events and social media boosts cost (paid from the Naira wallet). */
+/** CMS → Prices: what verification, boosts, premium events and social media boosts cost (paid from the Naira wallet). */
 export default function Prices({ onToast }) {
   const [rows, setRows] = useState(null)
   const [busy, setBusy] = useState(null)

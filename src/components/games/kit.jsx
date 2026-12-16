@@ -6,7 +6,6 @@ import {
   DismissRegular, FireFilled, SettingsRegular, ArrowLeftRegular, ArrowClockwiseRegular, ArrowRightRegular,
   CheckmarkCircleFilled, DismissCircleFilled, StarFilled, 
 } from '@fluentui/react-icons'
-import { CoinIcon } from '../Coins.jsx'
 import { img } from '../../lib/imageOptimizer.js'
 import GameSettings from './GameSettings.jsx'
 import Mascot from '../Mascot.jsx'
@@ -168,7 +167,7 @@ export function GameError({ message, onRetry, onBack }) {
 }
 
 /** End of a round: result, rewards, and what to do next. */
-export function RoundEnd({ passed, level, score, maxScore, correct, total, passThreshold, xp = 0, coins = 0, title, extra = null, onContinue, onReplay, onExit }) {
+export function RoundEnd({ passed, level, score, maxScore, correct, total, passThreshold, xp = 0, title, extra = null, onContinue, onReplay, onExit }) {
   const pct = maxScore > 0 ? Math.round((score / maxScore) * 100) : 0
   const stars = pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 40 ? 1 : 0
   return (
@@ -186,10 +185,9 @@ export function RoundEnd({ passed, level, score, maxScore, correct, total, passT
           <div><b><CountUp to={score} /></b><small>points</small></div>
           <div><b>{pct}%</b><small>score</small></div>
         </div>
-        {(xp > 0 || coins > 0) && (
+        {xp > 0 && (
           <div className="gk-end-rewards">
-            {xp > 0 && <span className="gk-reward"><StarFilled /> +{xp} XP</span>}
-            {coins > 0 && <span className="gk-reward gk-reward--coin"><CoinIcon /> +<CountUp to={coins} /></span>}
+            <span className="gk-reward"><StarFilled /> +{xp} XP</span>
           </div>
         )}
         {extra && <p className="gk-end-extra">{extra}</p>}
@@ -205,7 +203,7 @@ export function RoundEnd({ passed, level, score, maxScore, correct, total, passT
           {passed && onContinue && <button type="button" className="ui-btn" onClick={onReplay}><ArrowClockwiseRegular /> Replay</button>}
           <button type="button" className="ui-btn ui-btn--ghost" onClick={onExit}>Back to games</button>
         </div>
-        <p className="gk-end-foot">Points add to your XP on the Wanda leaderboard. Coins go to your wallet.</p>
+        <p className="gk-end-foot">Points add to your XP on the Wanda leaderboard.</p>
       </div>
     </section>
   )

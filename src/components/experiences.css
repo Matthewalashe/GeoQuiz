@@ -366,3 +366,9 @@ html.kb-open .xe-foot, html.kb-open .xd-bar { position: static; margin-top: 24px
 .gd-faq details[open] summary::after { content: '–'; }
 .gd-faq details p { margin: 0 0 16px; color: var(--text-secondary); line-height: 1.55; }
 .gd .xp-grid { margin-top: 0; }
+
+/* Explore → Things to do: guides, experiences and getaways */
+.ttd { display: grid; gap: 36px; }
+.ttd-sec { scroll-margin-top: 72px; min-width: 0; }
+.ttd-h { margin: 0 0 4px; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
+.ttd-sec .gd-list { margin-top: 8px; }

@@ -4,7 +4,7 @@ import { rememberDeveloperCode } from './lib/developers.js'
 import { useState, useEffect, Component } from 'react'
 import {
   HomeRegular, HomeFilled, CompassNorthwestRegular, CompassNorthwestFilled, PlayCircleRegular, PlayCircleFilled,
-  TicketDiagonalRegular, TicketDiagonalFilled, ShoppingBagRegular, ShoppingBagFilled, StoreMicrosoftRegular, HatGraduationRegular, HatGraduationFilled
+  TicketDiagonalRegular, TicketDiagonalFilled, ShoppingBagRegular, ShoppingBagFilled, StoreMicrosoftRegular
 } from '@fluentui/react-icons'
 import { getUnreadCount as getUnreadMsgCount } from './lib/messaging.js'
 import { createNotification, broadcastToBusinessUsers } from './lib/push.js'
@@ -86,7 +86,6 @@ const WalletSheet = lazy(() => import('./components/WalletSheet.jsx'))
 const ShareMoment = lazy(() => import('./components/ShareMoment.jsx'))
 const NotFound = lazy(() => import('./components/NotFound.jsx'))
 import { Toaster } from './components/ui/index.jsx'
-import CoinFx from './components/CoinFx.jsx'
 import MascotLoader from './components/MascotLoader.jsx'
 const TriviaGame = lazy(() => import('./components/TriviaGame.jsx'))
 const PinPointGame = lazy(() => import('./components/PinPointGame.jsx'))
@@ -102,11 +101,8 @@ const BookingPage = lazy(() => import('./components/BookingPage.jsx'))
 const PassLanding = lazy(() => import('./components/PassLanding.jsx'))
 const Experiences = lazy(() => import('./components/Experiences.jsx'))
 const Guide = lazy(() => import('./components/Guide.jsx'))
-const GuideIndex = lazy(() => import('./components/Guide.jsx').then((m) => ({ default: m.GuideIndex })))
 const Movies = lazy(() => import('./components/Movies.jsx'))
 const MovieDetail = lazy(() => import('./components/MovieDetail.jsx'))
-const Learning = lazy(() => import('./components/Learning.jsx'))
-const LearningDetail = lazy(() => import('./components/Learning.jsx').then((m) => ({ default: m.LearningDetail })))
 const MoviePerson = lazy(() => import('./components/MoviePerson.jsx'))
 const Sports = lazy(() => import('./components/Sports.jsx'))
 const SportMatch = lazy(() => import('./components/SportPages.jsx').then((m) => ({ default: m.SportMatch })))
@@ -124,6 +120,17 @@ const Flyer = lazy(() => import('./components/Flyer.jsx'))
 const CreateEvent = lazy(() => import('./components/CreateEvent.jsx'))
 const EventDetail = lazy(() => import('./components/EventDetail.jsx'))
 const EventPass = lazy(() => import('./components/EventPass.jsx'))
+/** Redirect, keeping the query string (?place=…&kind=…). */
+function KeepQuery({ to }) {
+  const location = useLocation()
+  const extra = location.search.replace(/^\?/, '')
+  return <Navigate to={extra ? `${to}${to.includes('?') ? '&' : '?'}${extra}` : to} replace />
+}
+function TripLink() {
+  const { code } = useParams()
+  return <Navigate to={`/getaway/${code}`} replace />
+}
+
 function InviteLink() {
   const { code } = useParams()
   return <Navigate to={`/auth?mode=signup&ref=${encodeURIComponent(String(code).toUpperCase())}`} replace />
@@ -138,7 +145,6 @@ const LinkUpPage = lazy(() => import('./components/LinkUp.jsx'))
 const LinkUpDP = lazy(() => import('./components/LinkUpDP.jsx'))
 const EventShort = lazy(() => import('./components/EventShort.jsx'))
 const Marketplace = lazy(() => import('./components/Marketplace.jsx'))
-const EventCalendar = lazy(() => import('./components/EventCalendar.jsx'))
 const Messages = lazy(() => import('./components/Messages.jsx'))
 const CallLayer = lazy(() => import('./components/CallLayer.jsx'))
 const Profile = lazy(() => import('./components/Profile.jsx'))
@@ -158,7 +164,7 @@ import ProfileCompletePrompt from './components/ProfileCompletePrompt.jsx'
 import { processDailyLogin } from './engine/xp.js'
 import { scheduleNotifChecks, getNotifPermission } from './engine/notifications.js'
 import { supabase, getProfile, ensureProfile, syncLocalProgress, repairSession } from './lib/supabase.js'
-import { getServerBalance, resetGuestWallet, claimGuestCoins } from './engine/coinEconomy.js'
+import { getServerBalance, resetWallet } from './engine/coinEconomy.js'
 import { toast } from './lib/share.js'
 import { trackPage, setAnalyticsToken } from './lib/analytics.js'
 import { newPage, useOffline } from './lib/network.js'
@@ -215,7 +221,7 @@ export default function App() {
     vv?.addEventListener('resize', update)
     return () => { document.removeEventListener('focusin', update); document.removeEventListener('focusout', later); vv?.removeEventListener('resize', update); root.classList.remove('kb-open') }
   }, [])
-  const GAME_ROUTES = ['/game', '/quiz', '/trivia', '/pinpoint', '/pindrop', '/postcards', '/world']
+  const GAME_ROUTES = ['/game', '/trivia', '/pinpoint', '/pindrop', '/postcards']
   const isGamePage = GAME_ROUTES.includes(location.pathname)
   const isAdminPage = location.pathname === '/admin'
   const isStandalonePage = isAdminPage // only admin has its own layout
@@ -237,11 +243,11 @@ export default function App() {
     return () => { live = false; window.removeEventListener('wanda:messages-changed', refresh); window.removeEventListener('wanda:messages-read', refresh) }
   }, [session?.user?.id, location.pathname])
   const [authReady, setAuthReady] = useState(false)
-  const [walletTab, setWalletTab] = useState(null) // null = closed, 'coins' | 'naira'
+  const [walletOpen, setWalletOpen] = useState(false)
 
-  // the wallet can be opened from anywhere via openTopUp(tab) (src/lib/topup.js)
+  // the wallet can be opened from anywhere via openTopUp() (src/lib/topup.js)
   useEffect(() => {
-    const open = (e) => setWalletTab(e.detail?.tab || 'naira')
+    const open = () => setWalletOpen(true)
     window.addEventListener('wanda:topup', open)
     return () => window.removeEventListener('wanda:topup', open)
   }, [])
@@ -256,8 +262,8 @@ export default function App() {
     try {
       // ensureProfile: checks if profile exists, creates it if not
       const p = await ensureProfile(user)
-      // the server wallet replaces the guest play balance, then coins won while signed out are added
-      getServerBalance().then(() => { const won = claimGuestCoins(); if (won > 0) toast(`${won} coins you won before signing in are now in your wallet`) })
+      // refresh the wallet balance
+      getServerBalance()
       setProfile(p)
       // a friend's invite code, saved at sign-up, is claimed once the account exists
       try {
@@ -273,7 +279,7 @@ export default function App() {
         try {
           createNotification(user.id, { type: 'info', title: 'Welcome to Wanda!', body: 'You just joined Nigeria\'s most exciting exploration platform. Let\'s get started!', link: '/' }).catch(() => {})
           setTimeout(() => createNotification(user.id, { type: 'info', title: 'Explore Nigeria', body: 'Discover restaurants, hotels, attractions across Nigeria with interactive maps.', link: '/explore' }).catch(() => {}), 500)
-          setTimeout(() => createNotification(user.id, { type: 'info', title: 'Play and Win', body: 'GeoQuiz, Trivia, PostCards, Pin Drop and Wanda World. Earn XP and coins and climb the leaderboard.', link: '/play' }).catch(() => {}), 1000)
+          setTimeout(() => createNotification(user.id, { type: 'info', title: 'Play and Win', body: 'GeoQuiz, Trivia and PostCards. Earn XP and climb the leaderboard.', link: '/play' }).catch(() => {}), 1000)
           setTimeout(() => createNotification(user.id, { type: 'info', title: 'Events and Passes', body: 'RSVP to events, download your event pass, and connect with other attendees.', link: '/pass' }).catch(() => {}), 1500)
           setTimeout(() => createNotification(user.id, { type: 'info', title: 'Sell on Wanda', body: 'Businesses, experiences and events. Get found and get paid.', link: '/list-your-business' }).catch(() => {}), 2000)
         } catch { /* welcome notifications are never critical */ }
@@ -374,7 +380,7 @@ export default function App() {
         handleAuthUser(session.user)
       } else {
         setProfile(null)
-        if (event === 'SIGNED_OUT') resetGuestWallet()
+        if (event === 'SIGNED_OUT') resetWallet()
       }
     })
 
@@ -440,7 +446,6 @@ export default function App() {
             <span className="tab-icon">{location.pathname.startsWith('/explore') ? <CompassNorthwestFilled fontSize={24} /> : <CompassNorthwestRegular fontSize={24} />}</span>
             <span className="tab-label">Explore</span>
           </Link>
-          {/* Games and Wanda World share one button; the Play hub opens both */}
           <Link to="/play" className={`tab-item tab-item--world ${location.pathname === '/play' ? 'active' : ''}`}>
             <span className="tab-icon">{location.pathname === '/play' ? <PlayCircleFilled fontSize={24} /> : <PlayCircleRegular fontSize={24} />}</span>
             <span className="tab-label">Games</span>
@@ -448,10 +453,6 @@ export default function App() {
           <Link to="/pass" className={`tab-item ${location.pathname === '/pass' || location.pathname.startsWith('/pass/') ? 'active' : ''}`}>
             <span className="tab-icon">{location.pathname === '/pass' || location.pathname.startsWith('/pass/') ? <TicketDiagonalFilled fontSize={24} /> : <TicketDiagonalRegular fontSize={24} />}</span>
             <span className="tab-label">Events</span>
-          </Link>
-          <Link to="/learn" className={`tab-item tab-desktop ${location.pathname.startsWith('/learn') ? 'active' : ''}`}>
-            <span className="tab-icon">{location.pathname.startsWith('/learn') ? <HatGraduationFilled fontSize={24} /> : <HatGraduationRegular fontSize={24} />}</span>
-            <span className="tab-label">Learning</span>
           </Link>
           {/* Marketplace has the tab; search and messages are icons in the top bar */}
           <Link to="/market" className={`tab-item ${location.pathname.startsWith('/market') ? 'active' : ''}`}>
@@ -464,8 +465,7 @@ export default function App() {
       {!isGamePage && !isStandalonePage && session && <Suspense fallback={null}><PushPrompt signedIn={!!session} /></Suspense>}
       <Toaster />
       <Suspense fallback={null}><ShareMoment userId={session?.user?.id || null} /></Suspense>
-      <CoinFx />
-      {walletTab && <Suspense fallback={null}><WalletSheet tab={walletTab} onClose={() => setWalletTab(null)} /></Suspense>}
+      {walletOpen && <Suspense fallback={null}><WalletSheet onClose={() => setWalletOpen(false)} /></Suspense>}
       {session && profile && <ProfileCompletePrompt session={session} profile={profile} />}
       {CALLS_ON && session?.user?.id && <Suspense fallback={null}><CallLayer session={session} /></Suspense>}
       <main className={isGamePage ? 'app-main-full' : isStandalonePage ? '' : 'app-main'}>
@@ -486,8 +486,8 @@ export default function App() {
             <Route path="/explore/:id/claim" element={<><SEO title="Claim this business" description="Run this place? Claim it on Wanda to manage it, reply to customers and take payments." noIndex /><ClaimPlace /></>} />
             <Route path="/explore/:id" element={<><SEO title="Explore" description="Discover this listing on Wanda." /><ListingDetail /></>} />
             <Route path="/play" element={<><SEO {...SEO_PAGES.play} /><CategorySelector session={session} /></>} />
-            <Route path="/game" element={<><SEO title="GeoQuiz" description="Read the clue and pin the place on the map. Test your Lagos and Nigeria geography and earn Wanda Coins." noIndex /><GameScreen /></>} />
-            <Route path="/quiz" element={<><SEO title="Quiz" description="Answer geography questions about Nigeria." noIndex /><GameScreen /></>} />
+            <Route path="/game" element={<><SEO title="GeoQuiz" description="Read the clue and pin the place on the map. Test your Lagos and Nigeria geography." noIndex /><GameScreen /></>} />
+            <Route path="/quiz" element={<Navigate to="/play?game=geoquiz" replace />} />
             <Route path="/results" element={<><SEO title="Results" description="See how you scored on the quiz!" noIndex /><ResultsScreen /></>} />
             <Route path="/leaderboard" element={<><SEO {...SEO_PAGES.leaderboard} /><Leaderboard /></>} />
             <Route path="/about" element={<><SEO {...SEO_PAGES.about} /><About /></>} />
@@ -496,19 +496,19 @@ export default function App() {
             <Route path="/dashboard" element={<><SEO {...SEO_PAGES.dashboard} /><Dashboard session={session} profile={profile} /></>} />
             <Route path="/postcards" element={<><SEO title="Postcards" description="Collect beautiful digital postcards of Nigerian landmarks and places." /><PostCards /></>} />
             <Route path="/trivia" element={<><SEO {...SEO_PAGES.trivia} /><TriviaGame /></>} />
-            {/* Wanda World is shelved (24 Nov 2026): its questions now live in Trivia. The code stays in src/world. */}
+            {/* Wanda World was removed (Dec 2026): old links open the games */}
             <Route path="/world" element={<Navigate to="/play" replace />} />
-            <Route path="/pindrop" element={<><SEO title="Pin Drop" description="Drop a pin on Lagos landmarks and places across Nigeria. Find them, collect their postcards and earn Wanda Coins." /><PinPointGame /></>} />
+            <Route path="/pindrop" element={<><SEO title="GeoQuiz Landmarks" description="A Lagos landmark or a place in Nigeria is named: drop a pin where it is. Find them and collect their postcards." /><PinPointGame /></>} />
             <Route path="/pinpoint" element={<Navigate to="/pindrop" replace />} />
             {/* every map lives in Explore's Map tab now */}
             <Route path="/discovery" element={<Navigate to="/explore?tab=map" replace />} />
             <Route path="/map" element={<Navigate to="/explore?tab=map" replace />} />
-            <Route path="/pass/calendar" element={<><SEO title="Events calendar" description="What's on in Lagos and Nigeria: events, public holidays and festivals. Plan events and appointments." /><EventCalendar /></>} />
-            <Route path="/guide" element={<GuideIndex />} />
+            <Route path="/pass/calendar" element={<KeepQuery to="/pass?tab=calendar" />} />
+            {/* scholarships and training are no longer on Wanda */}
+            <Route path="/learn/*" element={<Navigate to="/pass" replace />} />
+            <Route path="/guide" element={<Navigate to="/explore?tab=guides" replace />} />
             <Route path="/guide/:slug" element={<Guide />} />
             <Route path="/movies" element={<Movies />} />
-            <Route path="/learn" element={<Learning />} />
-            <Route path="/learn/:slug" element={<LearningDetail />} />
             <Route path="/sports" element={<Sports />} />
             <Route path="/sports/match/:id" element={<SportMatch />} />
             <Route path="/sports/team/:slug" element={<SportTeam />} />
@@ -516,8 +516,9 @@ export default function App() {
             <Route path="/movies/:slug" element={<MovieDetail />} />
             <Route path="/getaways/plan" element={<><SEO title="Plan a getaway" description="Plan a family trip, a getaway with friends, a couple’s escape, a solo trip or a private tour in Nigeria: dates, how many are coming and the cost, with everyone paying their share bit by bit." noIndex /><TripNew /></>} />
             <Route path="/getaway/:code" element={<><SEO title="Getaway" description="A getaway planned on Wanda: join, see the plan and pay your share bit by bit." noIndex /><TripView /></>} />
-            <Route path="/trips/new" element={<><SEO title="Plan a trip" description="Plan a trip to a place in Nigeria: dates, how many are coming and what it costs, with everyone paying their share bit by bit." noIndex /><TripNew /></>} />
-            <Route path="/trip/:code" element={<><SEO title="Trip" description="A trip planned on Wanda: join, see the plan and pay your share bit by bit." noIndex /><TripView /></>} />
+            {/* trips and getaways are one thing: the old trip links open the getaway pages */}
+            <Route path="/trips/new" element={<KeepQuery to="/getaways/plan" />} />
+            <Route path="/trip/:code" element={<TripLink />} />
             <Route path="/getaways" element={<Getaways />} />
             <Route path="/experiences" element={<><SEO fullTitle="Experiences in Lagos: Beach Days, Tours, Art, Live Music & Adventures | Wanda" description="Things to do in Lagos: Tarkwa Bay, the Lekki canopy walk, Nike Art Gallery, Kalakuta Museum, Badagry and more, with what each costs, when it's open and how to go." /><Experiences /></>} />
             <Route path="/experiences/new" element={<><SEO title="List an experience" description="Take bookings for your boat cruise, tour, class or beach day on Wanda." noIndex /><ExperienceEdit /></>} />

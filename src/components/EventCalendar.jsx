@@ -66,7 +66,8 @@ function AppointmentSheet({ date, initial, onClose, onSave, busy }) {
 }
 
 /** Events calendar: public events, your plans and appointments, holidays and yearly festivals. */
-export default function EventCalendar() {
+/** The Calendar tab on Events (/pass?tab=calendar): events, holidays and your own appointments. */
+export default function EventCalendar({ embedded = false }) {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const today = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d }, [])
@@ -231,10 +232,10 @@ export default function EventCalendar() {
   const when = (e) => (e.start_time ? timeLabel(e.start_time) : 'All day')
 
   return (
-    <section className="cal">
+    <section className={`cal ${embedded ? 'cal--embedded' : ''}`}>
       <header className="cal-top">
-        <button className="cal-icon" aria-label="Back to events" onClick={() => goBack(navigate, '/pass')}><ArrowLeftRegular /></button>
-        <h1>Calendar</h1>
+        {!embedded && <button className="cal-icon" aria-label="Back to events" onClick={() => goBack(navigate, '/pass')}><ArrowLeftRegular /></button>}
+        {embedded ? <h2 className="cal-title">Calendar</h2> : <h1>Calendar</h1>}
         <button className="cal-today" onClick={goToday}>Today</button>
       </header>
 
