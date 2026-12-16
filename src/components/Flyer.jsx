@@ -38,7 +38,7 @@ const FEATURES = [
   [<GlobeRegular key="3" />, 'Wanda World', 'Real Lagos in 3D: drive a danfo, hunt landmarks, collect postcards.'],
   [<CalendarRegular key="4" />, 'Events', 'RSVP, buy tickets and keep a calendar of what’s on.'],
   [<StoreMicrosoftRegular key="5" />, 'Shops', 'Find local businesses, chat with them and pay on Wanda.'],
-  [<WrenchRegular key="6" />, 'Artisans', 'Plumbers, electricians, tailors and more near you.'],
+  [<WrenchRegular key="6" />, 'Services', 'Plumbers, electricians, tailors and more near you.'],
   [<MegaphoneRegular key="7" />, 'Updates', 'New stock, promos and news from people and shops around you.'],
   [<ImageMultipleRegular key="8" />, 'Postcard album', 'Collect Nigeria’s landmarks as you play.'],
 ]

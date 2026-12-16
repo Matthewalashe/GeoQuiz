@@ -1,8 +1,14 @@
 /**
  * Every place on Wanda, the same list Explore and Discovery show: published places (cms_listings)
- * and approved shops and artisans (business_listings), each with its groups and search text.
+ * and approved businesses (business_listings), each with its groups and search text.
  */
 import { supabase } from './supabase.js'
+
+/** What a business does, in a few words: its sub-category, else its trade ("Wig maker"), else its category. */
+export const businessKind = (b) => b?.subcategory
+  || (b?.trade ? b.trade.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()) : null)
+  || (b?.category && b.category !== 'handyman' ? b.category : null)
+  || 'Business'
 import { parseStringArray } from './cms.js'
 import { isLive, isVerified, isBoosted, dealActive } from './plans.js'
 import { dailyShuffle } from './daily.js'
@@ -22,7 +28,7 @@ export async function loadPlaces() {
   const [cms, biz] = await Promise.all([
     supabase.from('cms_listings').select('*').eq('status', 'published')
       .order('is_featured', { ascending: false, nullsFirst: false }).order('sort_order', { ascending: true, nullsFirst: false }).order('name'),
-    supabase.from('business_listings').select('*').eq('status', 'approved').order('name'), // shops and artisans
+    supabase.from('business_listings').select('*').eq('status', 'approved').order('name'),
   ])
   if (cms.error) throw cms.error
   const places = (cms.data || []).map((d) => ({
@@ -40,8 +46,7 @@ export async function loadPlaces() {
     return {
       ...b,
       path: b.verified_brand && b.brand_slug ? `/brand/${b.brand_slug}` : `/business/${b.id}`,
-      // artisans show their trade ("Wig maker"), not "handyman"
-      subcategory: b.subcategory || (b.trade ? b.trade.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()) : b.category),
+      subcategory: businessKind(b),
       price_min: null,
       lat: b.lat ? parseFloat(b.lat) : null,
       lng: b.lng ? parseFloat(b.lng) : null,

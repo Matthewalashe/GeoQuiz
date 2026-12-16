@@ -1,9 +1,8 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, lazy, Suspense } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { MapContainer, TileLayer, CircleMarker, Tooltip } from 'react-leaflet'
 import {
-  SearchRegular, MapRegular, GridRegular, StarFilled, VehicleBusRegular, VehicleSubwayRegular, MyLocationRegular,
-  FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular, BriefcaseRegular, WrenchRegular,
+  SearchRegular, MapRegular, StarFilled, MyLocationRegular,
+  FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular, BriefcaseRegular,
   AppsRegular, CheckmarkCircleFilled, DismissRegular, SparkleRegular, HeartPulseRegular, CheckmarkStarburstFilled, TagRegular, MoviesAndTvRegular,
 } from '@fluentui/react-icons'
 import { areaPoint, areaName } from '../lib/areas.js'
@@ -13,16 +12,16 @@ import { STATES, stateInfo } from '../lib/states.js'
 import { allGetaways, untilLabel } from '../lib/getaways.js'
 import { img } from '../lib/imageOptimizer.js'
 import { trackFeature } from '../lib/analytics.js'
-import TransitLayers from './TransitLayers.jsx'
 import { GROUPS as CATEGORY_GROUPS, groupOfCategory, matches } from '../lib/categories.js'
 import { EmptyState, Segmented } from './ui/index.jsx'
 import Experiences from './Experiences.jsx'
 import Getaways from './Getaways.jsx'
+// the map (Leaflet) loads only when the Map tab opens
+const Discovery = lazy(() => import('./Discovery.jsx'))
 import PlaceTile from './PlaceTile.jsx'
 import SEO from './SEO.jsx'
 import './explore.css'
 
-const NIGERIA_CENTER = [8.6, 7.4]
 // the state picked last time, so Abuja people land on Abuja
 const STATE_KEY = 'wanda.explore.state'
 const savedState = () => { try { return localStorage.getItem(STATE_KEY) || '' } catch { return '' } }
@@ -30,7 +29,7 @@ const savedState = () => { try { return localStorage.getItem(STATE_KEY) || '' } 
 // what people look for (see lib/categories.js: a listing can be in several)
 const ICONS = {
   food: <FoodRegular />, stay: <BedRegular />, see: <CameraRegular />, night: <DrinkMargaritaRegular />, fun: <MoviesAndTvRegular />, shop: <ShoppingBagRegular />,
-  beauty: <SparkleRegular />, health: <HeartPulseRegular />, services: <BriefcaseRegular />, artisans: <WrenchRegular />, brands: <CheckmarkStarburstFilled />,
+  beauty: <SparkleRegular />, health: <HeartPulseRegular />, services: <BriefcaseRegular />, brands: <CheckmarkStarburstFilled />,
 }
 // All, then Brands and the Marketplace up front, then Deals and the rest
 const asChip = (g) => ({ id: g.id, label: g.label, icon: ICONS[g.id] })
@@ -70,9 +69,6 @@ export default function Explore() {
   const [params, setParams] = useSearchParams()
   const [search, setSearch] = useState('')
   const [group, setGroup] = useState(() => initialGroup(params.get('category')))
-  const [view, setView] = useState('list')
-  const [showBRT, setShowBRT] = useState(true)
-  const [showRail, setShowRail] = useState(true)
   const [listings, setListings] = useState(null)
   const [error, setError] = useState(null)
   const [retry, setRetry] = useState(0)
@@ -99,7 +95,7 @@ export default function Explore() {
     setParams((p) => { const n = new URLSearchParams(p); if (id === 'all') n.delete('category'); else n.set('category', id); return n }, { replace: true })
   }
 
-  const tab = ['experiences', 'getaways'].includes(params.get('tab')) ? params.get('tab') : 'places'
+  const tab = ['map', 'experiences', 'getaways'].includes(params.get('tab')) ? params.get('tab') : 'places'
   function pickTab(id) {
     trackFeature(`explore.tab.${id}`)
     setParams((p) => { const n = new URLSearchParams(p); if (id === 'places') n.delete('tab'); else n.set('tab', id); return n }, { replace: true })
@@ -111,6 +107,12 @@ export default function Explore() {
     trackFeature('explore.state', { state: id || 'all' })
     setParams((p) => { const n = new URLSearchParams(p); if (id) n.set('state', id.toLowerCase()); else n.delete('state'); return n }, { replace: true })
   }
+
+  // bring the chosen category into view (a link like ?category=services may pick one off to the right)
+  useEffect(() => {
+    if (tab !== 'places') return
+    document.querySelector('.xp-chips .on')?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }, [group, tab])
 
   // bring the chosen state's card into view (from a link or a remembered choice it may be off to the right)
   useEffect(() => {
@@ -196,7 +198,7 @@ export default function Explore() {
     const hood = withDist[0]?.dist <= 10 ? Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] : null
     return { filtered: inside, near: { km, auto, widened: auto && km > 5, hood, total: withDist.length, closest: withDist[0]?.dist ?? null } }
   }, [listings, search, group, nearMe, userLoc, radius, state])
-  const page = view === 'list' ? filtered.slice(0, shown) : filtered
+  const page = filtered.slice(0, shown)
 
   return (
     <section className="xp">
@@ -212,9 +214,10 @@ export default function Explore() {
       <h1 className="sr-only">{state ? `Things to do in ${stateInfo(state).label}` : 'Things to do in Nigeria'}</h1>
       {/* Explore holds the places, the experiences to book and the getaways to plan (with Wanda Pass) */}
       <div className="xp-tabs">
-        <Segmented value={tab} onChange={pickTab} label="Places, experiences or getaways" options={[['places', 'Places'], ['experiences', 'Experiences'], ['getaways', 'Getaways']]} />
+        <Segmented value={tab} onChange={pickTab} label="Places, map, experiences or getaways" options={[['places', 'Places'], ['map', 'Map'], ['experiences', 'Experiences'], ['getaways', 'Getaways']]} />
       </div>
-      {tab === 'experiences' ? <Experiences embedded /> : tab === 'getaways' ? <Getaways embedded /> : (<>
+      {tab === 'map' ? <Suspense fallback={<div className="xp-map-wait" aria-busy="true" />}><Discovery embedded /></Suspense>
+        : tab === 'experiences' ? <Experiences embedded /> : tab === 'getaways' ? <Getaways embedded /> : (<>
       <div className="xp-bar">
         <label className="xp-search">
           <SearchRegular />
@@ -224,8 +227,8 @@ export default function Explore() {
         <button className={`xp-icon ${nearMe ? 'on' : ''}`} onClick={toggleNearMe} disabled={locating} aria-pressed={nearMe} title={nearMe ? 'Show every place' : 'Show places near me'} aria-label={nearMe ? 'Show every place' : 'Show places near me'}>
           <MyLocationRegular />
         </button>
-        <button className="xp-icon" onClick={() => setView((v) => (v === 'list' ? 'map' : 'list'))} title={view === 'list' ? 'Map view' : 'Grid view'} aria-label={view === 'list' ? 'Show map' : 'Show grid'}>
-          {view === 'list' ? <MapRegular /> : <GridRegular />}
+        <button className="xp-icon" onClick={() => pickTab('map')} title="Map" aria-label="Show the map">
+          <MapRegular />
         </button>
       </div>
 
@@ -288,7 +291,7 @@ export default function Explore() {
               </span>
             </button>
           )}
-          {group === 'all' && !search.trim() && !near && view === 'list' && rows.map((r) => (
+          {group === 'all' && !search.trim() && !near && rows.map((r) => (
             <section key={r.id} className="xp-row" aria-label={r.title}>
               <div className="xp-row-head">
                 <h2>{r.title}</h2>
@@ -306,7 +309,6 @@ export default function Explore() {
             </section>
           ))}
           {group === 'deals' && <p className="xp-intro"><b>Deals</b> Offers from shops on Wanda. Open one and tap “Get this deal” for your code.</p>}
-          {group === 'artisans' && <p className="xp-intro"><b>Artisans</b> Skilled tradespeople across Lagos. Message them on Wanda and compare. <Link to="/handymen">Browse by trade</Link></p>}
           {near ? (
             <div className="xp-near" role="group" aria-label="How far from you">
               <p className="xp-near-title">
@@ -325,25 +327,7 @@ export default function Explore() {
               : <div className="xp-meta">{filtered.length} {filtered.length === 1 ? 'place' : 'places'}</div>
           )}
 
-          {view === 'map' && (
-            <div className="xp-map">
-              {(!state || state === 'Lagos') && <div className="xp-map-toggles">
-                <button className={showBRT ? 'on' : ''} onClick={() => setShowBRT((v) => !v)}><VehicleBusRegular /> BRT</button>
-                <button className={showRail ? 'on' : ''} onClick={() => setShowRail((v) => !v)}><VehicleSubwayRegular /> Rail</button>
-              </div>}
-              <MapContainer key={state || 'all'} center={stateInfo(state)?.center || NIGERIA_CENTER} zoom={stateInfo(state)?.zoom || 6} style={{ width: '100%', height: '100%' }} attributionControl={false}>
-                <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />
-                {(!state || state === 'Lagos') && <TransitLayers showBRT={showBRT} showRail={showRail} />}
-                {page.filter((l) => Number.isFinite(l.lat) && Number.isFinite(l.lng)).map((l) => (
-                  <CircleMarker key={l.id} center={[l.lat, l.lng]} radius={7} pathOptions={{ color: '#fff', weight: 2, fillColor: l.isBusiness ? '#D9A900' : '#0F1419', fillOpacity: 1 }}>
-                    <Tooltip direction="top" offset={[0, -6]}><strong>{l.name}</strong><br />{l.subcategory}{l.rating ? ` · ★ ${l.rating}` : ''}</Tooltip>
-                  </CircleMarker>
-                ))}
-              </MapContainer>
-            </div>
-          )}
-
-          {view === 'list' && (
+          {(
             filtered.length ? (
               <>
               <div className="xp-grid">

@@ -1,19 +1,25 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
-import { ArrowRightRegular, SearchRegular, ChatRegular, ArrowTrendingRegular, CheckmarkStarburstFilled } from '@fluentui/react-icons'
+import { ArrowRightRegular, SearchRegular, ChatRegular, ArrowTrendingRegular, CheckmarkStarburstFilled, StoreMicrosoftRegular, CompassNorthwestRegular, TicketDiagonalRegular, ChevronRightRegular } from '@fluentui/react-icons'
 import './onboard.css'
 
+// one place to sell anything on Wanda: a business (shops and services alike), an experience or an event
+const CHOICES = [
+  { id: 'business', icon: <StoreMicrosoftRegular />, title: 'A business', text: 'Shops, food, salons, repairs, any service' },
+  { id: 'experience', icon: <CompassNorthwestRegular />, title: 'An experience', text: 'Tours, classes, boat rides', to: '/experiences/new' },
+  { id: 'event', icon: <TicketDiagonalRegular />, title: 'An event', text: 'Concerts, parties, meetups. Sell tickets', to: '/pass/create' },
+]
 const PERKS = [
-  [<SearchRegular key="i" />, 'Get found', 'Your shop shows on Home, in Explore, in search and on the map, to people deciding where to go and what to buy.'],
-  [<ChatRegular key="i" />, 'Chat and get paid', 'Customers message you on Wanda and pay by card, transfer or USSD, straight to your bank. A 5% fee applies only when you are paid.'],
-  [<ArrowTrendingRegular key="i" />, 'Grow when you want', 'The verified badge, boosts, deals and social media ads we run for you, a week at a time.'],
+  [<SearchRegular key="i" />, 'Get found', 'On Home, in Explore, in search and on the map.'],
+  [<ChatRegular key="i" />, 'Chat and get paid', 'Customers message you and pay on Wanda, straight to your bank.'],
+  [<ArrowTrendingRegular key="i" />, 'Grow when you want', 'The verified badge, boosts and social media ads, a week at a time.'],
 ]
 const FAQ = [
-  ['What can I sell?', 'Products made in Nigeria or by Nigerians, and services and crafts: fashion, food, beauty, art, furniture, leather, tech, repairs and more.'],
-  ['Is it really free?', 'Yes. Listing is free. Extras such as the verified badge, boosts, deals and social media ads are optional. When customers pay you on Wanda, 5% of that payment is the only fee.'],
-  ['How soon does my shop go live?', 'We review every shop within 24 to 48 hours. Once approved, it shows to everyone on Wanda straight away.'],
-  ['Can I change my shop later?', 'Yes. Edit your details, photos, cover and products any time from your dashboard.'],
+  ['What can I sell?', 'Products made in Nigeria or by Nigerians, services of every kind, experiences and event tickets.'],
+  ['Is it free to list?', 'Yes. Extras such as the verified badge and boosts are optional.'],
+  ['How soon does it go live?', 'We review every business within 24 to 48 hours.'],
+  ['Can I change it later?', 'Yes. Edit your details, photos and products any time from your dashboard.'],
   ['Do I need a physical shop?', 'No. If you deliver or work from home, add the areas you serve.'],
 ]
 export default function ListBusinessLanding() {
@@ -48,24 +54,34 @@ export default function ListBusinessLanding() {
     }
   }
 
-  const cta = checking ? 'Loading…' : session ? 'Open my shop' : 'Sign up and open a shop'
+  const cta = checking ? 'Loading…' : session ? 'List my business' : 'Sign up and list my business'
+  const pick = (c) => (c.to ? navigate(c.to) : handleContinue())
   return (
     <section className="ob">
       <header className="ob-hero">
         <img src="/images/sites/balogun-market_image_2.jpg" alt="" fetchPriority="high" />
         <div className="ob-hero-text">
           <span className="ob-eyebrow">Free to list</span>
-          <h1>Open your shop on Wanda</h1>
-          <p>Get found by people across Nigeria, chat with customers and get paid straight to your bank.</p>
-          <div className="ob-hero-cta">
-            <button type="button" className="ob-btn ob-btn--gold" onClick={handleContinue} disabled={checking}>{cta} <ArrowRightRegular /></button>
-            <Link to="/list-your-business/form?type=handyman" className="ob-btn ob-btn--ghost">I’m an artisan</Link>
-          </div>
+          <h1>Sell on Wanda</h1>
+          <p>Get found by people across Nigeria, chat with customers and get paid.</p>
         </div>
       </header>
 
+      <section className="ob-sec ob-sec--first" aria-label="What do you want to sell?">
+        <h2>What are you selling?</h2>
+        <div className="ob-choices">
+          {CHOICES.map((c) => (
+            <button key={c.id} type="button" className="ob-choice" onClick={() => pick(c)} disabled={!c.to && checking}>
+              <span className="ob-choice-ic">{c.icon}</span>
+              <span className="ob-choice-text"><b>{c.title}</b><small>{c.text}</small></span>
+              <ChevronRightRegular className="ob-choice-go" />
+            </button>
+          ))}
+        </div>
+      </section>
+
       <div className="ob-stats">
-        <span><b>{listed ?? '…'}</b>places and shops</span>
+        <span><b>{listed ?? '…'}</b>places and businesses</span>
         <span><b>3 min</b>to set up</span>
         <span><b>₦0</b>to list</span>
       </div>
@@ -75,7 +91,7 @@ export default function ListBusinessLanding() {
           <div className="ob-phone-cover"><img src="/images/explore/restaurant.png" alt="" loading="lazy" /></div>
           <div className="ob-phone-body">
             <span className="ob-phone-logo">Y</span>
-            <b className="ob-phone-name">Your shop <CheckmarkStarburstFilled /></b>
+            <b className="ob-phone-name">Your business <CheckmarkStarburstFilled /></b>
             <small>Fashion · Lekki · Open now</small>
             <span className="ob-phone-btns"><i>Message</i><i>WhatsApp</i></span>
             <span className="ob-phone-grid">
@@ -95,9 +111,9 @@ export default function ListBusinessLanding() {
       <section className="ob-sec">
         <h2>Three steps</h2>
         <ol className="ob-steps">
-          <li><b>Add your details</b><small>Name, category, area and how to reach you. Add your logo, cover and photos.</small></li>
-          <li><b>We check it</b><small>Every shop is reviewed within 24 to 48 hours.</small></li>
-          <li><b>Go live</b><small>Your shop shows in Explore, search and on the map, ready for messages and orders.</small></li>
+          <li><b>Add your details</b><small>Name, category, area, photos and how to reach you.</small></li>
+          <li><b>We check it</b><small>Within 24 to 48 hours.</small></li>
+          <li><b>Go live</b><small>In Explore, search and on the map, ready for messages and orders.</small></li>
         </ol>
       </section>
 

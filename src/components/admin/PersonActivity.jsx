@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
 
 const VERTICALS = {
-  home: 'Home', explore: 'Explore', events: 'Events', games: 'Games', world: 'Wanda World', artisans: 'Artisans',
+  home: 'Home', explore: 'Explore', events: 'Events', games: 'Games', world: 'Wanda World', artisans: 'Businesses',
   business: 'Businesses', messages: 'Messages', deals: 'Deals', account: 'Account', admin: 'Admin', other: 'Other',
 }
 const fmt = (n) => Number(n || 0).toLocaleString('en-NG')

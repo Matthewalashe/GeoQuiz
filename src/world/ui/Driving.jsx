@@ -116,7 +116,7 @@ export function CrashCard() {
             ? <button className="ww-action" onClick={() => engine.mode?.tow?.()}><WrenchRegular /><span><b>Call a tow truck</b><small>{TOW_FEE} coins · straight to the nearest mechanic</small></span></button>
             : c.health < 100 && <button className="ww-action" onClick={() => engine.mode?.goTo?.('mechanic')}><WrenchRegular /><span><b>Find a mechanic</b><small>Fix the damage before it gets worse</small></span></button>}
           {c.wahala >= 30 && <button className="ww-action" onClick={() => engine.mode?.goTo?.('cool')}><FoodRegular /><span><b>Cool off</b><small>Grab food or a drink nearby, resets your wahala</small></span></button>}
-          {c.kind === 'property' && <button className="ww-action" onClick={() => openPage('handymen')}><PersonWrenchRegular /><span><b>Hire an artisan on Wanda</b><small>Masons, welders and painters near you</small></span></button>}
+          {c.kind === 'property' && <button className="ww-action" onClick={() => openPage('explore')}><PersonWrenchRegular /><span><b>Find services on Wanda</b><small>Masons, welders and painters near you</small></span></button>}
           <button className="ww-action" onClick={() => engine.mode?.goTo?.('showroom')}><VehicleCarRegular /><span><b>Visit a car showroom</b><small>Upgrade to a sturdier ride</small></span></button>
         </div>
         <div className="ww-card-foot"><span /><button className="ww-btn ww-btn--primary" onClick={close}>Keep driving</button></div>
@@ -155,7 +155,7 @@ export function ServiceCard() {
           </div>
         )}
         <WandaPicks kind="mechanic" title="Real mechanics on Wanda" />
-        <button className="ww-linkbtn" style={{ marginTop: 10 }} onClick={() => openPage('handymen')}>Browse all artisans on Wanda →</button>
+        <button className="ww-linkbtn" style={{ marginTop: 10 }} onClick={() => openPage('explore')}>Browse services on Wanda →</button>
       </>
     )
   } else if (svc.kind === 'cool') {

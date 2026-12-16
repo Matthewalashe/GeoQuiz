@@ -65,3 +65,16 @@
 .ob-final p { margin: 0 0 8px; color: rgba(255, 255, 255, 0.75); }
 .ob-final small { color: rgba(255, 255, 255, 0.7); }
 .ob-final small a { color: var(--wanda-gold, #F5C518) !important; }
+
+/* Sell on Wanda: what are you selling? (a business, an experience or an event) */
+.ob-sec--first { margin-top: 28px; }
+.ob-choices { display: grid; gap: 10px; }
+@media (min-width: 760px) { .ob-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ob-choice { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface, #fff); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.ob-choice:hover { border-color: var(--text); }
+.ob-choice:disabled { opacity: 0.6; cursor: default; }
+.ob-choice-ic { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: #0f1419; color: var(--wanda-gold, #F5C518); font-size: 22px; }
+.ob-choice-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ob-choice-text b { font-size: 1.02rem; font-weight: 700; }
+.ob-choice-text small { color: var(--text-secondary); font-size: 0.86rem; line-height: 1.35; }
+.ob-choice-go { flex: none; color: var(--text-secondary); font-size: 20px; }

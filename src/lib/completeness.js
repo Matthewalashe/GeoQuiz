@@ -10,10 +10,9 @@ const list = (v) => (Array.isArray(v) ? v : [])
 /** Catalogue items that are ready to sell: a name, a price and a photo. */
 export const readyProducts = (catalog) => list(catalog).filter((c) => c?.name && Number(c.price) > 0 && isImageUrl(c.image))
 
-/** A shop's, artisan's or brand's checklist. `to`: where to fix it (edit form, or a section of the shop page). */
+/** A business's or brand's checklist. `to`: where to fix it (edit form, or a section of the shop page). */
 export function shopChecklist(l) {
   const edit = `/list-your-business/form?edit=${l.id}`
-  const artisan = l.listing_type === 'handyman'
   const brand = !!l.verified_brand
   return [
     { key: 'logo', label: 'Add your logo', done: isImageUrl(l.logo_url), to: edit },
@@ -23,11 +22,9 @@ export function shopChecklist(l) {
     { key: 'map', label: 'Put your shop on the map', done: l.lat != null && l.lng != null, to: edit },
     { key: 'hours', label: 'Add your opening hours', done: has(l.hours) && JSON.stringify(l.hours) !== '{}', to: edit },
     { key: 'social', label: 'Add your Instagram or website', done: has(l.instagram) || has(l.website), to: edit },
-    artisan
-      ? { key: 'experience', label: 'Add your years of experience', done: Number(l.experience_years) > 0, to: edit }
-      : { key: 'catalogue', label: 'Add 3 products with photos and prices', done: readyProducts(l.catalog).length >= 3, to: '#catalogue' },
+    { key: 'catalogue', label: 'Add 3 products with photos and prices', done: readyProducts(l.catalog).length >= 3, to: '#catalogue' },
     { key: 'nigerian', label: 'Confirm what you sell is made in Nigeria', done: !!l.made_in_nigeria, to: edit },
-    ...(artisan ? [] : [{ key: 'payments', label: 'Take payments on Wanda', done: !!l.accepts_payments, to: '#payouts' }]),
+    { key: 'payments', label: 'Take payments on Wanda', done: !!l.accepts_payments, to: '#payouts' },
     ...(brand ? [{ key: 'cover', label: 'Add a wide cover photo for your brand page', done: isImageUrl(l.cover_url), to: edit }] : []),
   ]
 }

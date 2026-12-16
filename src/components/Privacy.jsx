@@ -19,7 +19,7 @@ export default function Privacy() {
         <dl>
           <div><dt>Your account</dt><dd>Your email address and password (the password is stored scrambled; we can’t read it), or your name, email and picture from Google if you sign in with Google.</dd></div>
           <div><dt>Your profile</dt><dd>What you choose to add: name, username, photo, cover, bio, location and website. These are public. Your phone number and birthday are private: only you see them.</dd></div>
-          <div><dt>What you post</dt><dd>Updates, comments, likes, shop and artisan listings, products, events you create, and photos you upload. These are public unless the page says otherwise.</dd></div>
+          <div><dt>What you post</dt><dd>Updates, comments, likes, business listings, products, events you create, and photos you upload. These are public unless the page says otherwise.</dd></div>
           <div><dt>Events and bookings</dt><dd>When you RSVP, buy a ticket or book a time, the name, email, phone number and answers you give go to that event’s organiser or that host, so they can run it.</dd></div>
           <div><dt>Messages</dt><dd>Chats are stored so you and the person you’re talking to can read them. Other people on Wanda can’t.</dd></div>
           <div><dt>Payments</dt><dd>Payments are handled by Flutterwave. We never see or store your card number, PIN or bank password. We keep the amount, what it was for, the payment reference and whether it succeeded. If you receive payments, we keep the bank account you connect, so Flutterwave can pay you.</dd></div>

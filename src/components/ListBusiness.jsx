@@ -8,7 +8,7 @@ import DeveloperCodeField from './DeveloperCodeField.jsx'
 import { reverseGeocode, searchAddress } from '../lib/geocode.js'
 import { editImage } from '../lib/editImage.jsx'
 import { useAccountDraft, loadAccountDraft, clearAccountDraft } from '../lib/accountDrafts.js'
-import { ArrowLeftRegular, SaveRegular, StoreMicrosoftRegular, ImageAddRegular, AddRegular, DismissRegular, CheckmarkCircleFilled, WrenchRegular, EditRegular, CallRegular, GlobeRegular, CameraRegular, ClockRegular, LocationRegular,
+import { ArrowLeftRegular, SaveRegular, StoreMicrosoftRegular, ImageAddRegular, AddRegular, DismissRegular, CheckmarkCircleFilled, EditRegular, CallRegular, GlobeRegular, CameraRegular, ClockRegular, LocationRegular,
 } from '@fluentui/react-icons'
 import BrandSection from './BrandSection.jsx'
 import './brand.css'
@@ -40,8 +40,6 @@ const CATS = [
  { value: 'event', label: 'Events / Venue', emoji: '' },
  { value: 'art', label: 'Art / Gallery', emoji: '' },
   // Services & Informal Sector
- { value: 'artisan', label: 'Artisan / Craftsperson', emoji: '' },
- { value: 'handyman', label: 'Artisan / Repairs', emoji: '' },
  { value: 'tour-guide', label: 'Tour Guide', emoji: '' },
  { value: 'trader', label: 'Trader / Vendor', emoji: '' },
  { value: 'tailor', label: 'Tailor / Seamstress', emoji: '' },
@@ -51,6 +49,22 @@ const CATS = [
  { value: 'logistics', label: 'Logistics / Delivery', emoji: '' },
  { value: 'transport', label: 'Transport / Driver', emoji: '' },
  { value: 'cleaning', label: 'Cleaning / Laundry', emoji: '' },
+ { value: 'plumber', label: 'Plumber', emoji: '' },
+ { value: 'electrician', label: 'Electrician', emoji: '' },
+ { value: 'carpenter', label: 'Carpenter', emoji: '' },
+ { value: 'painter', label: 'Painter', emoji: '' },
+ { value: 'welder', label: 'Welder', emoji: '' },
+ { value: 'mechanic', label: 'Mechanic', emoji: '' },
+ { value: 'bricklayer', label: 'Bricklayer / Mason', emoji: '' },
+ { value: 'tiler', label: 'Tiler', emoji: '' },
+ { value: 'ac-technician', label: 'AC / Refrigerator repair', emoji: '' },
+ { value: 'generator-repairer', label: 'Generator repair', emoji: '' },
+ { value: 'vulcanizer', label: 'Vulcanizer', emoji: '' },
+ { value: 'phone-repairer', label: 'Phone / Laptop repair', emoji: '' },
+ { value: 'cobbler', label: 'Cobbler / Shoemaker', emoji: '' },
+ { value: 'furniture-maker', label: 'Furniture maker', emoji: '' },
+ { value: 'interior-decorator', label: 'POP / Interior', emoji: '' },
+ { value: 'pest-control', label: 'Pest control', emoji: '' },
  { value: 'catering', label: 'Catering / Food Service', emoji: '' },
   // Professional
  { value: 'tech', label: 'Tech / Digital', emoji: '' },
@@ -63,31 +77,6 @@ const CATS = [
  { value: 'entertainment', label: 'Entertainment', emoji: '' },
  { value: 'services', label: 'Other Services', emoji: '' },
   // Custom
- { value: '__custom__', label: 'Other (type your own)', emoji: '' },
-]
-
-// ─── Handyman trade categories ───
-const TRADES = [
- { value: 'plumber', label: 'Plumber', emoji: '' },
- { value: 'electrician', label: 'Electrician', emoji: '' },
- { value: 'carpenter', label: 'Carpenter', emoji: '' },
- { value: 'painter', label: 'Painter', emoji: '' },
- { value: 'welder', label: 'Welder', emoji: '' },
- { value: 'mechanic', label: 'Mechanic', emoji: '' },
- { value: 'tailor', label: 'Tailor / Seamstress', emoji: '' },
- { value: 'wig-maker', label: 'Wig Maker / Hair', emoji: '' },
- { value: 'bricklayer', label: 'Bricklayer / Mason', emoji: '' },
- { value: 'tiler', label: 'Tiler', emoji: '' },
- { value: 'ac-technician', label: 'AC / Refrigerator', emoji: '' },
- { value: 'generator-repairer', label: 'Generator Repairer', emoji: '' },
- { value: 'vulcanizer', label: 'Vulcanizer', emoji: '' },
- { value: 'barber', label: 'Barber / Hairstylist', emoji: '' },
- { value: 'phone-repairer', label: 'Phone / Laptop', emoji: '' },
- { value: 'cobbler', label: 'Cobbler', emoji: '' },
- { value: 'furniture-maker', label: 'Furniture Maker', emoji: '' },
- { value: 'interior-decorator', label: 'POP / Interior', emoji: '' },
- { value: 'pest-control', label: 'Pest Control', emoji: '' },
- { value: 'arts-crafts', label: 'Arts & Crafts', emoji: '' },
  { value: '__custom__', label: 'Other (type your own)', emoji: '' },
 ]
 
@@ -112,14 +101,6 @@ const draftKey = (uid, editId) => `wanda_listing_draft_${uid}_${editId || 'new'}
 const readDraft = (key) => { try { return JSON.parse(localStorage.getItem(key) || 'null') } catch { return null } }
 const MAX_PHOTOS = 10
 
-const HANDYMAN_STEPS = [
- { id: 'info', title: 'Shop Details', emoji: '', desc: 'Tell us about your shop' },
- { id: 'media', title: 'Photos', emoji: '', desc: 'Show off your work' },
- { id: 'contact', title: 'Contact', emoji: '', desc: 'How can customers reach you?' },
- { id: 'details', title: 'Details', emoji: '', desc: 'Experience and description' },
- { id: 'review', title: 'Review', emoji: '', desc: 'Preview and submit' },
-]
-
 export default function ListBusiness({ embedded = false }) {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -133,17 +114,15 @@ export default function ListBusiness({ embedded = false }) {
   const isEditMode = Boolean(editId)
   const [editLoading, setEditLoading] = useState(isEditMode)
 
-  // Listing type: 'business' or 'handyman'
-  const [listingType, setListingType] = useState(() => searchParams.get('type') || 'business')
-  const STEPS = listingType === 'handyman' ? HANDYMAN_STEPS : BUSINESS_STEPS
+  // every listing is a business (older trade listings open as businesses, their trade as the category)
+  const STEPS = BUSINESS_STEPS
 
   const [form, setForm] = useState({
     name: '', category: '', subcategory: '', area: '', address: '', lat: null, lng: null,
     phone: '', whatsapp: '', website: '', instagram: '',
     hours: '', priceRange: '', description: '',
     products: [''], // array of product/service strings
-    // Handyman fields
-    trade: '', experienceYears: '', serviceAreas: [''],
+    serviceAreas: [''],
   })
 
   // Registered business / brand (CAC), see BrandSection
@@ -156,7 +135,6 @@ export default function ListBusiness({ embedded = false }) {
 
   // Custom category/trade input for when user picks "Other"
   const [customCategory, setCustomCategory] = useState('')
-  const [customTrade, setCustomTrade] = useState('')
 
   // Logo and photos upload as soon as they're picked; only their links are kept (and saved in the draft)
   const [logoUrl, setLogoUrl] = useState(null)
@@ -225,17 +203,14 @@ export default function ListBusiness({ embedded = false }) {
         if (typeof serviceAreas === 'string') try { serviceAreas = JSON.parse(serviceAreas) } catch { serviceAreas = [''] }
         if (!Array.isArray(serviceAreas) || serviceAreas.length === 0) serviceAreas = ['']
 
-        // Set listing type
-        setListingType(data.listing_type || 'business')
+        // an older trade listing: its trade is its category
+        if (data.listing_type === 'handyman' || data.category === 'handyman') data.category = data.trade || 'services'
+        if (data.category === 'artisan') data.category = 'arts-crafts'
 
         // Check if category is custom (not in CATS list)
-        const isCustomCat = data.category && !CATS.find(c => c.value === data.category) && data.category !== 'handyman'
+        const isCustomCat = data.category && !CATS.find(c => c.value === data.category)
         if (isCustomCat) {
           setCustomCategory(data.category)
-        }
-        const isCustomTrade = data.trade && !TRADES.find(t => t.value === data.trade)
-        if (isCustomTrade) {
-          setCustomTrade(data.trade)
         }
 
         setForm({
@@ -254,8 +229,6 @@ export default function ListBusiness({ embedded = false }) {
           priceRange: data.price_range || '',
           description: data.description || '',
           products,
-          trade: isCustomTrade ? '__custom__' : (data.trade || ''),
-          experienceYears: data.experience_years ? String(data.experience_years) : '',
           serviceAreas,
         })
 
@@ -301,9 +274,7 @@ export default function ListBusiness({ embedded = false }) {
     const apply = (d) => {
     if (d.form) setForm((f) => ({ ...f, ...d.form }))
     if (d.brand) setBrand((b) => ({ ...b, ...d.brand, docBusy: false, coverBusy: false }))
-    if (d.listingType) setListingType(d.listingType)
     if (typeof d.customCategory === 'string') setCustomCategory(d.customCategory)
-    if (typeof d.customTrade === 'string') setCustomTrade(d.customTrade)
     if (d.logoUrl !== undefined) setLogoUrl(d.logoUrl)
     if (Array.isArray(d.photos)) setPhotos(d.photos.map((url, i) => ({ id: `d${i}`, url })))
     if (Number.isInteger(d.step)) setStep(Math.min(d.step, 4))
@@ -319,7 +290,7 @@ export default function ListBusiness({ embedded = false }) {
   const listingStarted = draftReady && !done && !!uid && (isEditMode ? touched || draftNote === 'restored' : !!(form.name || form.description || step))
   const brandKept = { ...brand, docBusy: undefined, coverBusy: undefined }
   const saveNow = useAccountDraft('listing', editId || '', listingStarted
-    ? { form, brand: brandKept, listingType, customCategory, customTrade, logoUrl, photos: photos.filter((p) => p.url).map((p) => p.url), step }
+    ? { form, brand: brandKept, customCategory, logoUrl, photos: photos.filter((p) => p.url).map((p) => p.url), step }
     : null, form.name || 'Your listing')
   async function later() {
     if (!listingStarted) { toast('Nothing to save yet'); return }
@@ -333,11 +304,11 @@ export default function ListBusiness({ embedded = false }) {
     if (!uid || !restored.current || done) return
     const brandSaved = { ...brand }
     delete brandSaved.docBusy; delete brandSaved.coverBusy
-    const data = JSON.stringify({ form, brand: brandSaved, listingType, customCategory, customTrade, logoUrl, photos: photos.filter((p) => p.url).map((p) => p.url), step })
+    const data = JSON.stringify({ form, brand: brandSaved, customCategory, logoUrl, photos: photos.filter((p) => p.url).map((p) => p.url), step })
     if (baseline.current === null) baseline.current = data
     if (data === baseline.current) return
     try { localStorage.setItem(draftKey(uid, editId), JSON.stringify({ ...JSON.parse(data), at: Date.now() })) } catch { /* storage full or blocked */ }
-  }, [uid, editId, form, brand, listingType, customCategory, customTrade, logoUrl, photos, step, done])
+  }, [uid, editId, form, brand, customCategory, logoUrl, photos, step, done])
 
   function startOver() {
     if (!window.confirm(isEditMode ? 'Discard your unsaved changes?' : 'Clear this form and start again?')) return
@@ -533,7 +504,7 @@ export default function ListBusiness({ embedded = false }) {
 
   // ─── Navigation ───
   function goNext() {
-    if (step === 0 && listingType === 'business' && brand.isBrand && brandStatus !== 'approved') {
+    if (step === 0 && brand.isBrand && brandStatus !== 'approved') {
       if (brand.docBusy) { setError('Your document is still uploading. One moment.'); return }
       if (brand.method === 'registration') {
         if (brand.cacNumber.length < 4) { setError('Enter your registration number.'); return }
@@ -547,12 +518,8 @@ export default function ListBusiness({ embedded = false }) {
         setError('Please fill in your name and area.')
         return
       }
-      if (listingType === 'business' && !form.category) {
+      if (!form.category) {
         setError('Please select a category.')
-        return
-      }
-      if (listingType === 'handyman' && !form.trade) {
-        setError('Please select your trade.')
         return
       }
     }
@@ -590,7 +557,7 @@ export default function ListBusiness({ embedded = false }) {
 
       // Brand documents and cover
       let brandFields = null
-      if (listingType === 'business' && (brand.isBrand || brandStatus === 'approved')) {
+      if ((brand.isBrand || brandStatus === 'approved')) {
         const docUrl = brand.docUrl, coverUrl = brand.coverUrl
         // the catalogue (with photos) is managed on the shop page, not here
         brandFields = { cover_url: coverUrl || null }
@@ -610,9 +577,9 @@ export default function ListBusiness({ embedded = false }) {
       const serviceAreas = form.serviceAreas.map(a => a.trim()).filter(Boolean)
 
       const rowData = {
-        listing_type: listingType,
+        listing_type: 'business',
         name: form.name.trim(),
-        category: listingType === 'handyman' ? 'handyman' : (form.category === '__custom__' ? customCategory.trim() : form.category),
+        category: form.category === '__custom__' ? customCategory.trim() : form.category,
         subcategory: form.subcategory.trim() || null,
         area: form.area.trim(),
         address: form.address.trim() || null,
@@ -626,9 +593,6 @@ export default function ListBusiness({ embedded = false }) {
         logo_url: logoUrl || null,
         photos: photoUrls.length > 0 ? photoUrls : null,
         products: products.length > 0 ? products : null,
-        // Handyman-specific fields
-        trade: listingType === 'handyman' ? (form.trade === '__custom__' ? customTrade.trim() : form.trade) : null,
-        experience_years: listingType === 'handyman' && form.experienceYears ? parseInt(form.experienceYears, 10) : null,
         service_areas: serviceAreas.length > 0 ? serviceAreas : null,
         made_in_nigeria: true,
       }
@@ -673,9 +637,6 @@ export default function ListBusiness({ embedded = false }) {
       if (form.category === '__custom__' && finalCat) {
         supabase.from('business_categories').upsert({ name: finalCat }, { onConflict: 'name' }).then(() => {})
       }
-      if (listingType === 'handyman' && form.trade === '__custom__' && customTrade.trim()) {
-        supabase.from('business_categories').upsert({ name: customTrade.trim(), type: 'trade' }, { onConflict: 'name' }).then(() => {})
-      }
 
       try { localStorage.removeItem(draftKey(uid, editId)) } catch { /* blocked */ }
       clearAccountDraft('listing', editId || '').catch(() => {})
@@ -710,8 +671,7 @@ export default function ListBusiness({ embedded = false }) {
             {!isEditMode && (
               <button className="lb-another-btn" onClick={() => {
                 setDone(false); setStep(0)
-                setForm({ name: '', category: '', subcategory: '', area: '', address: '', lat: null, lng: null, phone: '', whatsapp: '', website: '', instagram: '', hours: '', priceRange: '', description: '', products: [''], trade: '', experienceYears: '', serviceAreas: [''] })
-                setListingType('business')
+                setForm({ name: '', category: '', subcategory: '', area: '', address: '', lat: null, lng: null, phone: '', whatsapp: '', website: '', instagram: '', hours: '', priceRange: '', description: '', products: [''], serviceAreas: [''] })
                 setLogoUrl(null); setPhotos([])
               }}>Submit another listing</button>
             )}
@@ -766,13 +726,12 @@ export default function ListBusiness({ embedded = false }) {
 
   // ═══ WIZARD ═══
   const catObj = CATS.find(c => c.value === form.category)
-  const tradeObj = TRADES.find(t => t.value === form.trade)
 
   return (
     <section className="lb-form-page">
       <div className="lb-form-header">
         {!embedded && <Link to="/list-your-business" className="lb-backlink"><ArrowLeftRegular /> Back</Link>}
-        <h1>{listingType === 'handyman' ? 'List your trade' : 'List your business'}</h1>
+        <h1>List your business</h1>
         <p>Get found by people across Nigeria, then chat and get paid on Wanda. Listing is free; once approved, your shop goes live.</p>
       </div>
 
@@ -792,7 +751,7 @@ export default function ListBusiness({ embedded = false }) {
       {error && <div className="lb-error" role="alert">{error}</div>}
 
       {/* ─── Step Content ─── */}
-      <div className={`lb-step-content lb-anim-${animDir}`} key={`${listingType}-${step}`}>
+      <div className={`lb-step-content lb-anim-${animDir}`} key={step}>
         <div className="lb-step-header">
           <h2 className="lb-step-title">{isEditMode ? `Edit: ${STEPS[step].title}` : STEPS[step].title}</h2>
           <p className="lb-step-desc">{STEPS[step].desc}</p>
@@ -801,33 +760,13 @@ export default function ListBusiness({ embedded = false }) {
         {/* ═══ STEP 1: Info ═══ */}
         {step === 0 && (
           <div className="lb-fields">
-            {/* Listing type toggle */}
-            <div className="lb-type-toggle">
-              <button
-                type="button"
-                className={`lb-type-btn ${listingType === 'business' ? 'active' : ''}`}
-                onClick={() => { setListingType('business'); update('trade', '') }}
-              >
-                <StoreMicrosoftRegular /> Business or shop
-              </button>
-              <button
-                type="button"
-                className={`lb-type-btn ${listingType === 'handyman' ? 'active' : ''}`}
-                onClick={() => { setListingType('handyman'); update('category', '') }}
-              >
-                <WrenchRegular /> Artisan
-              </button>
-            </div>
-
             <label className="lb-label">
-              {listingType === 'handyman' ? 'Your name / business name *' : 'Business name *'}
+              Business name *
               <input type="text" value={form.name} onChange={e => update('name', e.target.value)}
-                placeholder={listingType === 'handyman' ? 'e.g. Emeka Plumbing, Ade the Electrician' : 'e.g. Mama Cass Restaurant'} />
+                placeholder="e.g. Mama Cass Restaurant, Emeka Plumbing" />
             </label>
 
-            {/* ── Business-specific fields ── */}
-            {listingType === 'business' && (
-              <>
+            <>
                 <label className="lb-label">
                   Category *
                   <select className="lb-select"
@@ -850,36 +789,7 @@ export default function ListBusiness({ embedded = false }) {
                   <input type="text" value={form.subcategory} onChange={e => update('subcategory', e.target.value)}
                     placeholder="e.g. Fine Dining, Boutique" />
                 </label>
-              </>
-            )}
-
-            {/* ── Handyman-specific fields ── */}
-            {listingType === 'handyman' && (
-              <>
-                <label className="lb-label">
-                  Your trade *
-                  <select className="lb-select"
-                    value={form.trade}
-                    onChange={e => { update('trade', e.target.value); if (e.target.value !== '__custom__') setCustomTrade('') }}>
-                    <option value="">Select your trade</option>
-                    {TRADES.map(t => (
-                      <option key={t.value} value={t.value}>{t.label}</option>
-                    ))}
-                  </select>
-                  {form.trade === '__custom__' && (
-                    <input type="text" value={customTrade} onChange={e => setCustomTrade(e.target.value)}
-                      placeholder="Type your trade, e.g. Wig Maker, Cake Baker, DJ..."
-                      style={{ marginTop: '0.5rem' }} />
-                  )}
-                </label>
-
-                <label className="lb-label">
-                  Years of experience
-                  <input type="number" value={form.experienceYears} onChange={e => update('experienceYears', e.target.value)}
-                    placeholder="e.g. 5" min="0" max="50" />
-                </label>
-              </>
-            )}
+            </>
 
             <div className="lb-row">
               <label className="lb-label">
@@ -887,7 +797,6 @@ export default function ListBusiness({ embedded = false }) {
                 <input type="text" value={form.area} onChange={e => update('area', e.target.value)}
                   placeholder="e.g. Victoria Island, Lekki" />
               </label>
-              {listingType === 'business' && (
                 <label className="lb-label">
                   Price range
                   <select value={form.priceRange} onChange={e => update('priceRange', e.target.value)}>
@@ -895,7 +804,6 @@ export default function ListBusiness({ embedded = false }) {
                     {PRICE_OPTIONS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
                   </select>
                 </label>
-              )}
             </div>
 
             <div className="lb-label lb-addr">
@@ -921,14 +829,13 @@ export default function ListBusiness({ embedded = false }) {
               Pin your exact location <span style={{ fontWeight: 400, opacity: 0.7 }}>(optional: puts you on the Wanda map and in Wanda World)</span>
               <Suspense fallback={<div style={{ height: 240 }} />}>
                 <LocationPicker value={{ lat: form.lat, lng: form.lng }} onChange={onPin}
-                  hint={listingType === 'handyman' ? 'Tap where your workshop or base is.' : 'Tap where customers can find you.'} />
+                  hint="Tap where customers can find you." />
               </Suspense>
             </div>
 
-            {/* Service areas (handyman) */}
-            {listingType === 'handyman' && (
+            {/* areas served, for businesses that come to you */}
               <div className="lb-products-section">
-                <label className="lb-label">Areas you serve</label>
+                <label className="lb-label">Areas you serve <span style={{ fontWeight: 400, opacity: 0.7 }}>(optional)</span></label>
                 <p className="lb-products-hint">Add neighborhoods or areas you cover (up to 5)</p>
                 {form.serviceAreas.map((area, i) => (
                   <div key={i} className="lb-product-row">
@@ -949,10 +856,8 @@ export default function ListBusiness({ embedded = false }) {
                   </button>
                 )}
               </div>
-            )}
 
-            {/* Products / Services (business) */}
-            {listingType === 'business' && (
+            {/* Products / Services */}
               <div className="lb-products-section">
                 <label className="lb-label">Products / Services you offer</label>
                 <p className="lb-products-hint">Add what you sell or services you provide (up to 10)</p>
@@ -975,16 +880,15 @@ export default function ListBusiness({ embedded = false }) {
                   </button>
                 )}
               </div>
-            )}
 
-            {listingType === 'business' && <BrandSection brand={brand} setBrand={setBrand} status={brandStatus} onPickDoc={pickDoc} onPickCover={pickCover} />}
+            {<BrandSection brand={brand} setBrand={setBrand} status={brandStatus} onPickDoc={pickDoc} onPickCover={pickCover} />}
           </div>
         )}
 
         {/* ═══ STEP 2: Logo & Photos ═══ */}
         {step === 1 && (
           <div className="lb-fields">
-            <label className="lb-label">{listingType === 'handyman' ? 'Profile picture or logo' : 'Business logo'}</label>
+            <label className="lb-label">Business logo</label>
             <div className="lb-logo-row">
               <button type="button" className={`lb-logo-pick ${logoUrl ? 'has' : ''}`} onClick={() => logoInputRef.current?.click()} disabled={logoBusy} aria-label={logoUrl ? 'Change logo' : 'Add logo'}>
                 {logoUrl ? <img src={logoUrl} alt="Your logo" /> : <ImageAddRegular />}
@@ -1104,24 +1008,17 @@ export default function ListBusiness({ embedded = false }) {
               {/* Info */}
               <div className="lb-review-info">
                 <div className="lb-review-cat">
-                  {listingType === 'handyman' && tradeObj && <span className="lb-review-cat-badge">{tradeObj.emoji} {tradeObj.label}</span>}
-                  {listingType === 'business' && catObj && <span className="lb-review-cat-badge">{catObj.emoji} {catObj.label}</span>}
+                  {catObj && <span className="lb-review-cat-badge">{catObj.emoji} {catObj.label}</span>}
                   {form.priceRange && <span className="lb-review-price">{form.priceRange}</span>}
- {listingType === 'handyman' && <span className="lb-review-cat-badge" style={{ background: 'var(--primary)', color: '#fff' }}>Handyman</span>}
                 </div>
-                <h3 className="lb-review-name">{form.name || (listingType === 'handyman' ? 'Your Name' : 'Business Name')}</h3>
+                <h3 className="lb-review-name">{form.name || 'Business Name'}</h3>
                 {form.subcategory && <p className="lb-review-sub">{form.subcategory}</p>}
  <p className="lb-review-area"><LocationRegular /> {form.area || 'Area'}{form.address ? ` · ${form.address}` : ''}</p>
 
                 {form.description && <p className="lb-review-desc">{form.description}</p>}
 
-                {/* Experience (handyman) */}
-                {listingType === 'handyman' && form.experienceYears && (
- <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>{form.experienceYears}+ years experience</p>
-                )}
-
-                {/* Service areas (handyman) */}
-                {listingType === 'handyman' && form.serviceAreas.some(a => a.trim()) && (
+                {/* Areas served */}
+                {form.serviceAreas.some(a => a.trim()) && (
                   <div className="lb-review-products">
                     <strong>Areas Served</strong>
                     <div className="lb-review-product-list">
@@ -1132,8 +1029,8 @@ export default function ListBusiness({ embedded = false }) {
                   </div>
                 )}
 
-                {/* Products (business) */}
-                {listingType === 'business' && form.products.some(p => p.trim()) && (
+                {/* Products */}
+                {form.products.some(p => p.trim()) && (
                   <div className="lb-review-products">
                     <strong>Products & Services</strong>
                     <div className="lb-review-product-list">

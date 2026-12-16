@@ -7,6 +7,7 @@ import { supabase } from '../../lib/supabase.js'
 import { img, isImageUrl } from '../../lib/imageOptimizer.js'
 import { isPrivateDoc, openPrivateDoc } from '../../lib/upload.js'
 import { createNotification } from '../../lib/push.js'
+import { businessKind } from '../../lib/places.js'
 import './listing-review.css'
 
 // private certificates open through a short-lived link (the tab opens first so it isn't blocked)
@@ -138,7 +139,7 @@ export default function ListingReview({ listing: l, onClose, onApprove, onReject
           {l.logo_url && isImageUrl(l.logo_url) ? <img className="lr-logo" src={img(l.logo_url, 120)} alt="" /> : <span className="lr-logo lr-logo--empty"><ImageRegular /></span>}
           <div className="lr-title">
             <h2>{l.name || 'Untitled listing'}</h2>
-            <p>{[l.listing_type === 'handyman' ? 'Artisan' : 'Business', l.category, l.area].filter(Boolean).join(' · ')}</p>
+            <p>{[businessKind(l), l.area].filter(Boolean).join(' · ')}</p>
           </div>
           <span className={`admin-badge admin-badge-${l.status}`}>{l.status}</span>
           <button type="button" className="lr-x" onClick={onClose} aria-label="Close"><DismissRegular /></button>

@@ -7,7 +7,7 @@ import FirstVisits from './FirstVisits.jsx'
 
 const RANGES = [[1, 'Today'], [7, '7 days'], [30, '30 days'], [90, '90 days']]
 const VERTICAL_NAMES = {
-  home: 'Home', explore: 'Explore', events: 'Events', games: 'Games', world: 'Wanda World', artisans: 'Artisans',
+  home: 'Home', explore: 'Explore', events: 'Events', games: 'Games', world: 'Wanda World', artisans: 'Businesses',
   business: 'Businesses', messages: 'Messages', deals: 'Deals', account: 'Account', admin: 'Admin', other: 'Other',
 }
 const EVENT_NAMES = {

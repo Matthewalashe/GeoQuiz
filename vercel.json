@@ -81,6 +81,12 @@
       ]
     }
   ],
+  "redirects": [
+    { "source": "/handymen", "destination": "/explore?category=services", "permanent": true },
+    { "source": "/discovery", "destination": "/explore?tab=map", "permanent": true },
+    { "source": "/map", "destination": "/explore?tab=map", "permanent": true },
+    { "source": "/sell", "destination": "/list-your-business", "permanent": false }
+  ],
   "rewrites": [
     {
       "source": "/api/geo",

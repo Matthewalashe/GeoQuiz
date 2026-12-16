@@ -11,12 +11,12 @@ const DO = [
   { to: '/explore', icon: <CompassNorthwestRegular />, title: 'Explore Nigeria', text: 'Places to eat, stay, see and have fun, with what each one offers and how to get there.' },
   { to: '/pass', icon: <TicketDiagonalRegular />, title: 'Find events', text: 'What’s on near you. RSVP or buy a ticket and your pass is on your phone.' },
   { to: '/market', icon: <ShoppingBagRegular />, title: 'Shop Nigerian-made', text: 'Products from Nigerian makers and shops. Message the seller and pay on Wanda.' },
-  { to: '/handymen', icon: <WrenchRegular />, title: 'Hire an artisan', text: 'Plumbers, electricians, tailors, hair stylists and more. See their work, then call or message.' },
+  { to: '/explore?category=services', icon: <WrenchRegular />, title: 'Find a service', text: 'Plumbers, electricians, tailors, hair stylists and more. See their work, then message.' },
   { to: '/play', icon: <PlayCircleRegular />, title: 'Play', text: 'Games about real Lagos and Nigeria, and Wanda World: the city in 3D.' },
   { to: '/updates', icon: <ChatRegular />, title: 'Follow along', text: 'Updates from shops and people around the city.' },
 ]
 const RUN = [
-  { to: '/list-your-business', icon: <StoreMicrosoftRegular />, title: 'Open a shop', text: 'List your business or trade for free. Chat with customers and get paid to your bank.' },
+  { to: '/list-your-business', icon: <StoreMicrosoftRegular />, title: 'Sell on Wanda', text: 'Businesses, experiences and events. Free to list. Get paid to your bank.' },
   { to: '/pass/create', icon: <CalendarAddRegular />, title: 'Create an event', text: 'A page, a guest list, tickets and check-in at the door.' },
 ]
 
@@ -51,7 +51,7 @@ export default function About() {
       <header className="ab-hero">
         <img src="/wanda-logo.png?v=2" alt="" width="56" height="56" />
         <h1>Nigeria, in one app</h1>
-        <p>Wanda helps you find places, events, Nigerian-made shops and artisans across all 36 states and the FCT, and play games about Nigeria. It’s free.</p>
+        <p>Wanda helps you find places, events, Nigerian-made shops and services across all 36 states and the FCT, and play games about Nigeria. It’s free.</p>
       </header>
 
       <section>
@@ -92,7 +92,6 @@ export default function About() {
                 <option value="">Choose one (optional)</option>
                 <option value="shopper">Exploring Nigeria</option>
                 <option value="business_owner">A business owner</option>
-                <option value="handyman">An artisan</option>
                 <option value="event_organizer">An event organiser</option>
                 <option value="other">Something else</option>
               </select>

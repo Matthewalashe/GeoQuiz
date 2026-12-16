@@ -323,11 +323,10 @@ function MyListingsSection({ session }) {
       hours: listing.hours || '',
       area: listing.area || '',
       address: listing.address || '',
-      trade: listing.trade || '',
-      category: listing.category || '',
+      // an older trade listing: its trade is its category
+      category: (listing.category === 'handyman' ? listing.trade : listing.category) || '',
       subcategory: listing.subcategory || '',
       price_range: listing.price_range || '',
-      experience_years: listing.experience_years || '',
       products: (listing.products || []).join(', '),
     })
   }
@@ -347,11 +346,10 @@ function MyListingsSection({ session }) {
           hours: editForm.hours.trim() || null,
           area: editForm.area.trim(),
           address: editForm.address.trim() || null,
-          trade: editForm.trade.trim() || null,
+          listing_type: 'business',
           category: editForm.category.trim() || null,
           subcategory: editForm.subcategory.trim() || null,
           price_range: editForm.price_range.trim() || null,
-          experience_years: editForm.experience_years ? parseInt(editForm.experience_years) : null,
           products: editForm.products ? editForm.products.split(',').map(s => s.trim()).filter(Boolean) : [],
           updated_at: new Date().toISOString(),
         })
@@ -393,7 +391,6 @@ function MyListingsSection({ session }) {
           {listings.map(listing => {
             const isEditing = editingId === listing.id
             const photo = listing.logo_url || (Array.isArray(listing.photos) ? listing.photos[0] : null)
-            const isHandyman = listing.listing_type === 'handyman'
             return (
               <div key={listing.id} className="my-listing-card">
                 <div className="my-listing-header">
@@ -406,35 +403,19 @@ function MyListingsSection({ session }) {
                     <span className="my-listing-status" style={{ color: statusColors[listing.status] || '#888' }}>
                       {listing.status?.charAt(0).toUpperCase() + listing.status?.slice(1)}
                     </span>
-                    <span className="my-listing-type">{isHandyman ? 'Handyman' : 'Business'}</span>
                   </div>
                 </div>
 
                 {isEditing ? (
                   <div className="my-listing-edit-form">
                     <div className="user-edit-field">
-                      <label>{isHandyman ? 'Full Name' : 'Business Name'}</label>
+                      <label>Business Name</label>
                       <input value={editForm.name} onChange={e => setEditForm(p => ({ ...p, name: e.target.value }))} />
                     </div>
                     <div className="user-edit-field">
                       <label>Description</label>
                       <textarea value={editForm.description} onChange={e => setEditForm(p => ({ ...p, description: e.target.value }))} rows={3} maxLength={500} />
                     </div>
-                    {isHandyman && (
-                      <>
-                        <div className="user-edit-row">
-                          <div className="user-edit-field">
-                            <label>Trade / Skill</label>
-                            <input value={editForm.trade} onChange={e => setEditForm(p => ({ ...p, trade: e.target.value }))} placeholder="e.g. Plumber, Electrician" />
-                          </div>
-                          <div className="user-edit-field">
-                            <label>Years of Experience</label>
-                            <input type="number" value={editForm.experience_years} onChange={e => setEditForm(p => ({ ...p, experience_years: e.target.value }))} />
-                          </div>
-                        </div>
-                      </>
-                    )}
-                    {!isHandyman && (
                       <div className="user-edit-row">
                         <div className="user-edit-field">
                           <label>Category</label>
@@ -445,7 +426,6 @@ function MyListingsSection({ session }) {
                           <input value={editForm.price_range} onChange={e => setEditForm(p => ({ ...p, price_range: e.target.value }))} placeholder="e.g. ₦5,000, ₦15,000" />
                         </div>
                       </div>
-                    )}
                     <div className="user-edit-row">
                       <div className="user-edit-field">
                         <label>Phone</label>
@@ -480,12 +460,10 @@ function MyListingsSection({ session }) {
                       <label>Full Address</label>
                       <input value={editForm.address} onChange={e => setEditForm(p => ({ ...p, address: e.target.value }))} />
                     </div>
-                    {!isHandyman && (
                       <div className="user-edit-field">
                         <label>Products / Services (comma-separated)</label>
                         <input value={editForm.products} onChange={e => setEditForm(p => ({ ...p, products: e.target.value }))} placeholder="e.g. Jollof Rice, Suya, Small Chops" />
                       </div>
-                    )}
                     <div className="user-edit-actions">
                       <button className="btn btn-primary btn-sm" onClick={() => saveEdit(listing.id)} disabled={saving}>
                         {saving ? 'Saving...' : 'Save Changes'}
@@ -505,8 +483,7 @@ function MyListingsSection({ session }) {
                   <div className="my-listing-info">
                     <h4 className="my-listing-name">{listing.name}</h4>
                     <p className="my-listing-area">{listing.area}{listing.address ? ` · ${listing.address}` : ''}</p>
-                    {listing.trade && <p className="my-listing-trade">{listing.trade}{listing.experience_years ? ` · ${listing.experience_years}yrs exp` : ''}</p>}
-                    {listing.category && <p className="my-listing-trade">{listing.category}</p>}
+                    {(listing.category === 'handyman' ? listing.trade : listing.category) && <p className="my-listing-trade">{listing.category === 'handyman' ? listing.trade : listing.category}</p>}
                     {listing.description && <p className="my-listing-desc">{listing.description}</p>}
                     <div className="my-listing-actions">
                       <button className="btn btn-outline btn-sm" onClick={() => startEdit(listing)}>

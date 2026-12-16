@@ -1,12 +1,17 @@
 import { addressState } from '../lib/states.js'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { MapContainer, TileLayer, CircleMarker, Tooltip } from 'react-leaflet'
+import { MapContainer, TileLayer, CircleMarker, Tooltip, Popup } from 'react-leaflet'
 import {
   MyLocationRegular, NavigationRegular, CheckmarkCircleFilled, LocationRegular, StarFilled, MapRegular, GridRegular,
   FoodRegular, CameraRegular, MoviesAndTvRegular, DrinkMargaritaRegular, BedRegular, ShoppingBagRegular, AppsRegular,
+  BuildingRegular, CalendarRegular, VehicleShipRegular, VehicleBusRegular, VehicleSubwayRegular,
 } from '@fluentui/react-icons'
 import { loadPlaces, haversineKm } from '../lib/places.js'
+import { supabase } from '../lib/supabase.js'
+import { eventStatus, isLearning } from '../lib/events.js'
+import { FERRY_TERMINALS } from '../data/ferries.js'
+import TransitLayers from './TransitLayers.jsx'
 import { areaPoint, areaName } from '../lib/areas.js'
 import { saveCheckIn, hasCheckedIn } from '../engine/exploration.js'
 import { addXP } from '../engine/xp.js'
@@ -25,6 +30,13 @@ const KINDS = [
   { id: 'night', label: 'Nightlife', icon: <DrinkMargaritaRegular /> }, { id: 'stay', label: 'Stay', icon: <BedRegular /> },
   { id: 'shop', label: 'Shopping', icon: <ShoppingBagRegular /> },
 ]
+// what the map can show, each on or off
+const LAYERS = [
+  { id: 'places', label: 'Places', icon: <BuildingRegular /> }, { id: 'events', label: 'Events', icon: <CalendarRegular /> },
+  { id: 'ferries', label: 'Ferries', icon: <VehicleShipRegular /> }, { id: 'brt', label: 'BRT', icon: <VehicleBusRegular /> },
+  { id: 'rail', label: 'Rail', icon: <VehicleSubwayRegular /> },
+]
+const dayLabel = (d) => (d ? new Date(`${String(d).slice(0, 10)}T12:00:00`).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' }) : '')
 const fmt = (km) => (km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(km < 10 ? 1 : 0)} km`)
 const directions = (l) => (Number.isFinite(l.lat) && Number.isFinite(l.lng)
   ? `https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}`
@@ -61,17 +73,19 @@ function Place({ l, onCheckIn, checked }) {
 }
 
 /**
- * Discovery: what's around you right now, with directions, and a check-in (+50 XP) when you
- * visit. The same places as Explore; without your location it shows the best-rated ones.
+ * Discovery, the Map tab of Explore: what's around you, on a map with places, events, ferries,
+ * BRT and rail, or as a list with directions and a check-in (+50 XP) when you visit.
  */
-export default function Discovery() {
+export default function Discovery({ embedded = false }) {
   const [places, setPlaces] = useState(null)
   const [error, setError] = useState(null)
   const [me, setMe] = useState(null)
   const [locating, setLocating] = useState(false)
   const [locMsg, setLocMsg] = useState('')
   const [kind, setKind] = useState('all')
-  const [view, setView] = useState('list')
+  const [view, setView] = useState(embedded ? 'map' : 'list')
+  const [layers, setLayers] = useState({ places: true, events: true, ferries: false, brt: false, rail: false })
+  const [events, setEvents] = useState([])
   const [checked, setChecked] = useState(() => new Set())
 
   useEffect(() => {
@@ -79,6 +93,17 @@ export default function Discovery() {
     loadPlaces().then((l) => live && setPlaces(l)).catch((e) => { if (live) { setPlaces([]); setError(e.message || 'Couldn’t load places.') } })
     return () => { live = false }
   }, [])
+
+  // upcoming events with a pin, for the Events layer
+  useEffect(() => {
+    if (!supabase) return undefined
+    let live = true
+    supabase.from('events').select('id,title,slug,venue_name,start_date,end_date,start_time,end_time,lat,lng')
+      .eq('visibility', 'public').eq('status', 'published').not('lat', 'is', null).order('start_date').limit(100)
+      .then(({ data }) => { if (live) setEvents((data || []).filter((e) => Number.isFinite(+e.lat) && Number.isFinite(+e.lng) && !isLearning(e) && !eventStatus(e, Date.now()).ended)) }, () => {})
+    return () => { live = false }
+  }, [])
+  const toggleLayer = (id) => { setLayers((l) => ({ ...l, [id]: !l[id] })); trackFeature('map.layer', { layer: id }) }
 
   function locate() {
     if (!navigator.geolocation) { setLocMsg('This browser can’t share your location.'); return }
@@ -97,7 +122,7 @@ export default function Discovery() {
   }, [])
 
   const { list, hood, wide } = useMemo(() => {
-    const all = (places || []).filter((l) => !l.isBusiness || l.photos?.length) // places to go, not every artisan
+    const all = (places || []).filter((l) => !l.isBusiness || l.photos?.length) // places you can picture
     const byKind = kind === 'all' ? all : all.filter((l) => l.groups.includes(kind))
     if (!me) {
       // no location yet: the best-rated places with a photo
@@ -134,22 +159,29 @@ export default function Discovery() {
     toast(`Checked in at ${l.name}. +50 XP`)
   }
   const isChecked = (id) => checked.has(id) || hasCheckedIn(id)
-  const pinned = list.filter((l) => Number.isFinite(l.lat) && Number.isFinite(l.lng))
+  // the map shows every pinned place of the chosen kind, not just the list
+  const pinned = useMemo(() => (places || []).filter((l) => Number.isFinite(l.lat) && Number.isFinite(l.lng) && (kind === 'all' || l.groups.includes(kind))), [places, kind])
 
   return (
-    <section className="dsc">
+    <section className={`dsc ${embedded ? 'dsc--embedded' : ''}`}>
       <header className="dsc-top">
-        <div>
+        {!embedded && <div>
           <h1>Discovery</h1>
           <p>Places around you. Visit one and check in for +50 XP.</p>
-        </div>
+        </div>}
+        {/* on the map, finding you is one small button; the list has the full card */}
+        {view === 'map' && (
+          <button type="button" className={`dsc-near ${me ? 'on' : ''}`} onClick={locate} disabled={locating} aria-pressed={!!me}>
+            <MyLocationRegular /><span>{locating ? 'Finding you…' : me ? (hood ? `Around ${hood}` : 'Near you') : 'Near me'}</span>
+          </button>
+        )}
         <div className="dsc-views" role="group" aria-label="View">
           <button type="button" aria-pressed={view === 'list'} className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}><GridRegular /> List</button>
           <button type="button" aria-pressed={view === 'map'} className={view === 'map' ? 'on' : ''} onClick={() => setView('map')}><MapRegular /> Map</button>
         </div>
       </header>
 
-      {!me ? (
+      {view === 'map' ? (locMsg && <p className="dsc-msg">{locMsg}</p>) : !me ? (
         <div className="dsc-locate">
           <span className="dsc-locate-ic" aria-hidden="true"><MyLocationRegular /></span>
           <span className="dsc-locate-text"><b>See what’s around you</b><small>{locMsg || 'Share your location to find places nearby and check in when you visit.'}</small></span>
@@ -162,37 +194,54 @@ export default function Discovery() {
         </div>
       )}
 
-      <div className="dsc-chips" role="group" aria-label="What kind of place">
+      {view === 'list' && <div className="dsc-chips" role="group" aria-label="What kind of place">
         {KINDS.map((k) => <button key={k.id} type="button" aria-pressed={kind === k.id} className={kind === k.id ? 'on' : ''} onClick={() => setKind(k.id)}>{k.icon}{k.label}</button>)}
-      </div>
+      </div>}
 
-      {!me && <h2 className="dsc-h">Top rated in Lagos</h2>}
+      {view === 'map' && (
+        <div className="dsc-layers" role="group" aria-label="Show on the map">
+          {LAYERS.map((l) => <button key={l.id} type="button" aria-pressed={layers[l.id]} className={layers[l.id] ? 'on' : ''} onClick={() => toggleLayer(l.id)}>{l.icon}{l.label}</button>)}
+        </div>
+      )}
+
+      {!me && view === 'list' && <h2 className="dsc-h">Top rated in Lagos</h2>}
 
       {error ? (
         <EmptyState mark title="Couldn’t load places" action={<button className="ui-btn" onClick={() => window.location.reload()}>Try again</button>}>{error}</EmptyState>
       ) : places === null ? (
         <div className="dsc-grid" aria-busy="true">{Array.from({ length: 6 }, (_, i) => <div key={i} className="dsc-card dsc-skel"><div className="dsc-img" /><div className="dsc-body"><i /><i /></div></div>)}</div>
-      ) : list.length === 0 ? (
-        <EmptyState icon={<LocationRegular />} title="Nothing here yet" action={<button className="ui-btn" onClick={() => setKind('all')}>Show everything</button>}>No places of this kind near you yet. Try another kind.</EmptyState>
       ) : view === 'map' ? (
         <div className="dsc-map">
           <MapContainer center={me ? [me.lat, me.lng] : [6.52, 3.4]} zoom={me ? 13 : 11} style={{ width: '100%', height: '100%' }} attributionControl={false}>
             <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-            {me && <CircleMarker center={[me.lat, me.lng]} radius={9} pathOptions={{ color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }}><Tooltip direction="top">You are here</Tooltip></CircleMarker>}
-            {pinned.map((l) => (
-              <CircleMarker key={l.id} center={[l.lat, l.lng]} radius={7} pathOptions={{ color: '#fff', weight: 2, fillColor: '#0F1419', fillOpacity: 1 }}>
-                <Tooltip direction="top" offset={[0, -6]}><strong>{l.name}</strong><br />{l.subcategory || l.category}{l.dist != null ? ` · ${fmt(l.dist)}` : ''}</Tooltip>
+            <TransitLayers showBRT={layers.brt} showRail={layers.rail} />
+            {layers.ferries && FERRY_TERMINALS.map((f) => (
+              <CircleMarker key={f.name} center={[f.lat, f.lng]} radius={7} pathOptions={{ color: '#fff', weight: 2, fillColor: '#0078D4', fillOpacity: 1 }}>
+                <Tooltip direction="top" offset={[0, -6]}><strong>{f.name}</strong><br />{f.desc}</Tooltip>
               </CircleMarker>
             ))}
+            {layers.places && pinned.map((l) => (
+              <CircleMarker key={`${l.isBusiness ? 'b' : 'p'}-${l.id}`} center={[l.lat, l.lng]} radius={7} pathOptions={{ color: '#fff', weight: 2, fillColor: '#0F1419', fillOpacity: 1 }}>
+                <Popup><Link to={l.path} className="dsc-pop"><b>{l.name}</b><small>{[l.subcategory || l.category, l.area].filter(Boolean).join(' · ')}</small></Link></Popup>
+              </CircleMarker>
+            ))}
+            {layers.events && events.map((e) => (
+              <CircleMarker key={`e-${e.id}`} center={[+e.lat, +e.lng]} radius={8} pathOptions={{ color: '#0F1419', weight: 2, fillColor: '#F5C518', fillOpacity: 1 }}>
+                <Popup><Link to={`/pass/${e.slug}`} className="dsc-pop"><b>{e.title}</b><small>{[dayLabel(e.start_date), e.venue_name].filter(Boolean).join(' · ')}</small></Link></Popup>
+              </CircleMarker>
+            ))}
+            {me && <CircleMarker center={[me.lat, me.lng]} radius={9} pathOptions={{ color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }}><Tooltip direction="top">You are here</Tooltip></CircleMarker>}
           </MapContainer>
         </div>
+      ) : list.length === 0 ? (
+        <EmptyState icon={<LocationRegular />} title="Nothing here yet" action={<button className="ui-btn" onClick={() => setKind('all')}>Show everything</button>}>No places of this kind near you yet. Try another kind.</EmptyState>
       ) : (
         <div className="dsc-grid">
           {list.map((l) => <Place key={`${l.isBusiness ? 'b' : 'p'}-${l.id}`} l={l} onCheckIn={checkIn} checked={isChecked(l.id)} />)}
         </div>
       )}
 
-      <p className="dsc-foot">Looking for something specific? <Link to="/explore">Search every place on Explore</Link></p>
+      {!embedded && <p className="dsc-foot">Looking for something specific? <Link to="/explore">Search every place on Explore</Link></p>}
     </section>
   )
 }

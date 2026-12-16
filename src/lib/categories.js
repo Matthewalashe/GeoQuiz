@@ -21,16 +21,16 @@ export const GROUPS = [
     words: ['library', 'reading room', 'coworking', 'co-working', 'workspace', 'innovation hub', 'tech hub', 'incubator', 'incubation', 'accelerator', 'bootcamp'] },
   { id: 'night', label: 'Nightlife', cats: ['nightlife'],
     words: ['bar', 'lounge', 'club', 'nightclub', 'pub', 'rooftop', 'cocktail', 'party', 'karaoke'] },
-  { id: 'shop', label: 'Shopping', cats: ['shopping', 'market', 'trader', 'fashion', 'shoemaker', 'dealership'],
-    words: ['shop', 'store', 'boutique', 'market', 'trader', 'vendor', 'mall', 'perfume', 'fragrance', 'shoe', 'footwear', 'bag', 'leather', 'jewelry', 'jewellery', 'accessories', 'gadget', 'phone', 'furniture', 'wholesale', 'retail', 'supermarket', 'provisions', 'deals', 'honey', 'wallet', 'belt'] },
+  { id: 'shop', label: 'Shopping', cats: ['shopping', 'market', 'trader', 'fashion', 'shoemaker', 'dealership', 'arts-crafts'],
+    words: ['shop', 'store', 'boutique', 'market', 'trader', 'vendor', 'mall', 'perfume', 'fragrance', 'shoe', 'footwear', 'bag', 'leather', 'jewelry', 'jewellery', 'accessories', 'gadget', 'phone', 'furniture', 'wholesale', 'retail', 'supermarket', 'provisions', 'deals', 'honey', 'wallet', 'belt', 'craft', 'crafts', 'handmade'] },
   { id: 'beauty', label: 'Fashion & beauty', cats: ['fashion', 'tailor', 'salon', 'wigs', 'spa', 'shoemaker'],
     words: ['fashion', 'tailor', 'seamstress', 'apparel', 'clothing', 'clothes', 'garment', 'abaya', 'ankara', 'aso ebi', 'fabric', 'fashion designer', 'salon', 'barber', 'hair', 'wig', 'braid', 'nail', 'makeup', 'make up', 'lash', 'spa', 'skincare', 'skin care', 'cosmetic', 'perfume', 'glamour', 'beauty', 'shoe', 'footwear', 'leather'] },
   { id: 'health', label: 'Health & wellness', cats: ['healthcare', 'fitness', 'spa', 'veterinary service'],
     words: ['health', 'healthcare', 'clinic', 'hospital', 'pharmacy', 'herbal', 'herb', 'wellness', 'fitness', 'gym', 'yoga', 'spa', 'veterinary', 'vet', 'dental', 'dentist', 'optical', 'therapy', 'massage', 'nutrition'] },
-  { id: 'services', label: 'Services', cats: ['tech', 'insurance', 'logistics', 'transport', 'cleaning', 'photography', 'education', 'real-estate', 'coworking', 'services', 'veterinary service', 'event', 'tour-guide'],
+  { id: 'services', label: 'Services', cats: ['tech', 'insurance', 'logistics', 'transport', 'cleaning', 'photography', 'education', 'real-estate', 'coworking', 'services', 'veterinary service', 'event', 'tour-guide', 'handyman', 'artisan', 'plumber', 'electrician', 'carpenter', 'painter', 'welder', 'mechanic', 'bricklayer', 'tiler', 'ac-technician', 'generator-repairer', 'vulcanizer', 'phone-repairer', 'cobbler', 'furniture-maker', 'interior-decorator', 'pest-control'],
+    // trades are services like any other: plumbers, electricians, mechanics and the rest
+    trades: ['plumber', 'electrician', 'carpenter', 'painter', 'welder', 'mechanic', 'bricklayer', 'mason', 'tiler', 'refrigerator', 'fridge', 'generator', 'vulcanizer', 'cobbler', 'pest control', 'upholstery', 'aluminium', 'aluminum', 'repair', 'repairs', 'repairer'],
     words: ['service', 'tech', 'digital', 'graphics', 'graphic', 'design', 'printing', 'branding', 'insurance', 'logistics', 'delivery', 'dispatch', 'cleaning', 'laundry', 'photography', 'photographer', 'video', 'education', 'tutor', 'tutoring', 'lesson', 'school', 'real estate', 'property', 'event', 'events', 'event planning', 'decor', 'rental', 'consulting', 'legal', 'lawyer', 'accounting', 'transport', 'driver', 'coworking', 'agency', 'agro', 'agric', 'veterinary', 'repair', 'installation', 'web', 'website', 'software'] },
-  { id: 'artisans', label: 'Artisans', cats: ['artisan', 'handyman', 'arts-crafts', 'tailor', 'shoemaker'],
-    words: ['artisan', 'handyman', 'plumber', 'electrician', 'carpenter', 'painter', 'welder', 'mechanic', 'tailor', 'bricklayer', 'mason', 'tiler', 'ac', 'refrigerator', 'fridge', 'generator', 'vulcanizer', 'cobbler', 'furniture', 'interior', 'pop', 'pest control', 'craft', 'crafts', 'craftsman', 'handmade', 'leather', 'upholstery', 'aluminium', 'aluminum'] },
   { id: 'facilities', label: 'Community & facilities', cats: ['industry', 'datacentre', 'charity', 'headquarters', 'airport', 'port', 'tankfarm'],
     words: ['data centre', 'data center', 'abattoir', 'refinery', 'seaport', 'power station', 'industrial estate', 'free zone', 'headquarters', 'airport', 'tank farm', 'orphanage', 'children\'s home', 'teaching hospital'] },
   { id: 'brands', label: 'Brands', cats: [], words: ['brand', 'brands', 'verified'] },
@@ -38,7 +38,10 @@ export const GROUPS = [
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 // whole word, or the word plus "s"/"es" ("cake" finds "cakes", "bar" doesn't find "barber")
-const WORD_RE = Object.fromEntries(GROUPS.map((g) => [g.id, new RegExp(`(^|[^a-z])(${g.words.map(esc).join('|')})(e?s)?(?![a-z])`)]))
+const wordRe = (words) => new RegExp(`(^|[^a-z])(${words.map(esc).join('|')})(e?s)?(?![a-z])`)
+const WORD_RE = Object.fromEntries(GROUPS.map((g) => [g.id, wordRe(g.words)]))
+// trade words only count for people and businesses listed on Wanda: an imported place is never a plumber by its description
+const TRADE_RE = Object.fromEntries(GROUPS.filter((g) => g.trades).map((g) => [g.id, wordRe(g.trades)]))
 
 const text = (l) => [l.name, l.category, l.subcategory, l.description, l.trade, ...(l.tags || [])]
   .filter(Boolean).join(' ').toLowerCase().replace(/[_/-]+/g, ' ')
@@ -51,10 +54,8 @@ export function groupsOf(l) {
   const t = 'listing_type' in l ? text(l) : text({ ...l, description: '' })
   const out = GROUPS.filter((g) => {
     if (g.id === 'brands') return !!(l.verified_brand && l.brand_slug && l.verified_until && new Date(l.verified_until) > new Date())
-    if (g.id === 'artisans' && l.listing_type === 'handyman') return true
-    // artisans are people and businesses listed on Wanda: an imported place ("Artisan Bakery") only by its category
-    if (g.id === 'artisans' && !('listing_type' in l)) return g.cats.includes(cat)
-    return g.cats.includes(cat) || WORD_RE[g.id].test(t)
+    if (g.id === 'services' && l.listing_type === 'handyman') return true
+    return g.cats.includes(cat) || WORD_RE[g.id].test(t) || (!!TRADE_RE[g.id] && 'listing_type' in l && TRADE_RE[g.id].test(t))
   }).map((g) => g.id)
   return out.length ? out : ['services']
 }
@@ -62,7 +63,7 @@ export function groupsOf(l) {
 /** The main group for a raw category (old ?category= links). */
 export const groupOfCategory = (category) => groupsOf({ category, name: '' })[0]
 
-// broad words that mean "this group" in search ("food Lekki", "artisans Yaba")
+// broad words that mean "this group" in search ("food Lekki", "plumber Yaba")
 const ALIASES = {
   food: ['food', 'eat', 'eating', 'drink', 'drinks', 'restaurant', 'restaurants'],
   stay: ['stay', 'hotel', 'hotels', 'sleep', 'accommodation', 'apartment', 'apartments', 'shortlet'],
@@ -72,8 +73,7 @@ const ALIASES = {
   shop: ['shopping', 'shop', 'shops', 'store', 'stores', 'buy'],
   beauty: ['fashion', 'beauty', 'style'],
   health: ['health', 'wellness', 'medical'],
-  services: ['services', 'service'],
-  artisans: ['artisan', 'artisans', 'handyman', 'handymen', 'repair', 'repairs', 'trades'],
+  services: ['services', 'service', 'handyman', 'handymen', 'repair', 'repairs', 'trades', 'artisan', 'artisans'],
   brands: ['brand', 'brands', 'verified'],
 }
 const stem = (w) => (w.length > 3 ? w.replace(/(es|s)$/, '') : w)

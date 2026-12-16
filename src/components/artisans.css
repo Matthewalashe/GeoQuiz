@@ -1,4 +1,4 @@
-/* Artisans list (uses explore.css for the search bar and chips) */
+/* business rows (Profile): avatar and text */
 .ar .ui-page-head { margin-top: 12px; }
 .ar-count { font-size: 0.75rem; opacity: 0.6; font-weight: 700; }
 .ar-list { display: grid; gap: 0; border-top: 1px solid var(--border); }

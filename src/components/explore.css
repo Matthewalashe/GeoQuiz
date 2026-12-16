@@ -85,13 +85,7 @@
 .xp-skel i + i { width: 60%; }
 @keyframes bz-pulse { 50% { opacity: 0.55; } }
 
-.xp-map { position: relative; height: calc(100vh - 230px); min-height: 420px; border-radius: 18px; overflow: hidden; border: 1px solid var(--border); }
-.xp-map-toggles { position: absolute; top: 12px; right: 12px; z-index: 500; display: flex; gap: 6px; }
-.xp-map-toggles button {
-  display: inline-flex; align-items: center; gap: 4px; padding: 7px 12px; border-radius: 999px; border: 0; cursor: pointer;
-  background: #fff; color: #0f1419; font: inherit; font-weight: 700; font-size: 0.82rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
-}
-.xp-map-toggles button.on { background: #0f1419; color: #fff; }
+.xp-map-wait { height: min(70vh, 620px); border-radius: 20px; background: var(--surface-container); }
 .xp-intro { margin: 0 0 12px; padding: 14px 16px; border-radius: 16px; background: var(--surface-container); color: var(--text-secondary); font-size: 0.9rem; line-height: 1.5; }
 .xp-intro b { display: block; margin-bottom: 2px; color: var(--text); font-size: 1rem; }
 .xp-intro a { color: var(--text); font-weight: 800; }
@@ -168,4 +162,5 @@
 
 /* Places / Experiences / Getaways switcher */
 .xp-tabs { display: flex; justify-content: center; margin: 4px 0 18px; }
+@media (max-width: 480px) { .xp-tabs .ui-seg { width: 100%; } .xp-tabs .ui-seg button { flex: 1; padding: 8px 6px; } }
 button.xp-getaway { width: 100%; border: 0; padding: 0; font: inherit; text-align: left; cursor: pointer; }

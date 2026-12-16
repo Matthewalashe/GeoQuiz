@@ -272,7 +272,7 @@ export function buildJoinInvite(g) {
     '<img src="' + SITE_URL + '/wanda-logo.png" alt="Wanda" style="height:32px;margin-bottom:16px">',
     '<p style="margin:0 0 12px;font-size:15px;line-height:1.6">Hi ' + esc(g.name || 'there') + ',</p>',
     '<p style="margin:0 0 12px;font-size:15px;line-height:1.6">You’re on the list for <b>' + esc(g.title) + '</b>. Your pass is in your earlier email, and you can keep it safe in a free Wanda account.</p>',
-    '<p style="margin:0;font-size:15px;line-height:1.6">On Wanda you can also find events, places to eat and stay, shops and artisans across Lagos, book appointments and host your own events.</p>',
+    '<p style="margin:0;font-size:15px;line-height:1.6">On Wanda you can also find events, places to eat and stay, shops and services across Lagos, book appointments and host your own events.</p>',
     joinBlock(g.email, '/pass/' + g.slug + '/ticket?t=' + g.rsvp_id),
     '</div>',
     '<p style="text-align:center;color:#9ca3af;font-size:12px;margin:18px 0 0">Wanda · Experience Nigeria. We send this once.</p>',
@@ -294,7 +294,7 @@ export function joinBlock(email, back) {
 }
 
 // the rest of Wanda, linked from transactional emails as one plain line
-var MORE_ON_WANDA = [['Explore places', '/explore'], ['Events', '/pass'], ['Create an event', '/pass/create'], ['Open a shop', '/list-your-business'], ['Book a service', '/handymen'], ['Play', '/play']];
+var MORE_ON_WANDA = [['Explore places', '/explore'], ['Events', '/pass'], ['Create an event', '/pass/create'], ['Sell on Wanda', '/list-your-business'], ['Play', '/play']];
 
 function buildAccessCard(ev, rsvp, name, mode) {
   var approved = mode === 'approved';

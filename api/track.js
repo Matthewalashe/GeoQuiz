@@ -7,7 +7,7 @@ import { geo as geoLookup } from './_geo.js'
 const EVENTS = new Set(['session_start', 'page_view', 'page_time', 'feature', 'install_prompt', 'install', 'launch', 'error', 'engaged'])
 // robots aren't visitors (keep in step with BOT_UA in src/lib/analytics.js)
 const BOT_UA = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|embedly|whatsapp|telegram|discord|vercel|python|curl|wget|phantom|puppeteer|playwright|selenium|chrome-lighthouse|gtmetrix|pingdom|uptime/i
-const VERTICALS = new Set(['home', 'explore', 'events', 'games', 'world', 'artisans', 'business', 'messages', 'deals', 'account', 'admin', 'other'])
+const VERTICALS = new Set(['home', 'explore', 'events', 'games', 'world', 'business', 'messages', 'deals', 'account', 'admin', 'other'])
 const ID = /^[A-Za-z0-9_-]{8,64}$/
 const MAX_BATCH = 60
 

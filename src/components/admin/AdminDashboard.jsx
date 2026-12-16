@@ -32,7 +32,7 @@ const DeveloperEarnings = lazy(() => import('../DeveloperEarnings.jsx'))
 const DeveloperPerformance = lazy(() => import('./DeveloperPerformance.jsx'))
 const ModeratorTasks = lazy(() => import('./ModeratorTasks.jsx'))
 import {
-  DataBarVerticalRegular, LocationRegular, DiamondRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular, DismissCircleRegular, MailInboxRegular, WrenchRegular, PeopleRegular, PersonRegular, ShieldCheckmarkRegular, EditRegular, MegaphoneRegular, BookQuestionMarkRegular, ImageRegular, GlobeRegular, ChatRegular, PulseRegular, DismissRegular, ReceiptRegular, MoneyRegular, MailRegular, BriefcaseRegular, HomeRegular, TaskListLtrRegular,
+  DataBarVerticalRegular, LocationRegular, DiamondRegular, QuestionRegular, SettingsRegular, CheckmarkCircleRegular, DismissCircleRegular, MailInboxRegular, PeopleRegular, PersonRegular, ShieldCheckmarkRegular, EditRegular, MegaphoneRegular, BookQuestionMarkRegular, ImageRegular, GlobeRegular, ChatRegular, PulseRegular, DismissRegular, ReceiptRegular, MoneyRegular, MailRegular, BriefcaseRegular, HomeRegular, TaskListLtrRegular,
 } from '@fluentui/react-icons'
 import { sendEmail } from '../../lib/email.js'
 
@@ -69,7 +69,6 @@ const SECTIONS = [
   { id: 'brands', label: 'Brands', icon: <ShieldCheckmarkRegular /> },
   { id: 'claims', label: 'Claims', icon: <ShieldCheckmarkRegular /> },
   { id: 'prices', label: 'Prices', icon: <MoneyRegular /> },
-  { id: 'handymen', label: 'Handymen', icon: <WrenchRegular />, },
   { id: 'hero_page', label: 'Hero Page', icon: <ImageRegular /> },
   { id: 'seo_og', label: 'SEO / OG Images', icon: <GlobeRegular /> },
   { id: 'users', label: 'Users', icon: <PeopleRegular /> },
@@ -697,9 +696,9 @@ const SETTINGS_DEFAULTS = {
  { title: 'Explore Places', subtitle: 'Attractions, restaurants, hotels & hidden gems', cta: 'Explore Now', link: '/explore', img: '/images/sites/nike-art_image_1.jpg', emoji: '' },
  { title: 'Events & Experiences', subtitle: 'Tours, concerts, cultural experiences near you', cta: 'Browse Events', link: '/explore?category=experience', img: '/images/sites/freedom-park_image_1.jpg', emoji: '' },
  { title: 'Join Wanda App', subtitle: 'Save places, earn points & compete, for free', cta: 'Join Free', link: '/auth', img: '/images/sites/lekki-conservation_image_1.jpg', emoji: '' },
- { title: 'List Your Business', subtitle: 'Get discovered by thousands of users', cta: 'Get Started', link: '/list-your-business', img: '/images/sites/balogun-market_image_1.jpg', emoji: '' },
+ { title: 'Sell on Wanda', subtitle: 'Get found and get paid', cta: 'Get Started', link: '/list-your-business', img: '/images/sites/balogun-market_image_1.jpg', emoji: '' },
  { title: 'Play & Win', subtitle: 'Quizzes, trivia games & daily rewards', cta: 'Play Now', link: '/play', img: '/images/sites/new-afrika-shrine_image_1.jpg', emoji: '' },
- { title: 'Find a Service', subtitle: 'Artisans, plumbers, electricians & more', cta: 'Find Now', link: '/handymen', img: '/images/sites/craft-gourmet_image_1.jpg', emoji: '' },
+ { title: 'Find a Service', subtitle: 'Plumbers, electricians, tailors and more', cta: 'Find Now', link: '/explore?category=services', img: '/images/sites/craft-gourmet_image_1.jpg', emoji: '' },
   ], null, 2),
 }
 
@@ -794,9 +793,9 @@ const HERO_DEFAULT_SLIDES = [
  { title: 'Explore Places', subtitle: 'Attractions, restaurants, hotels & hidden gems', cta: 'Explore Now', link: '/explore', img: '/images/sites/nike-art_image_1.jpg', emoji: '' },
  { title: 'Events & Experiences', subtitle: 'Tours, concerts, cultural experiences near you', cta: 'Browse Events', link: '/explore?category=experience', img: '/images/sites/freedom-park_image_1.jpg', emoji: '' },
  { title: 'Join Wanda App', subtitle: 'Save places, earn points & compete, for free', cta: 'Join Free', link: '/auth', img: '/images/sites/lekki-conservation_image_1.jpg', emoji: '' },
- { title: 'List Your Business', subtitle: 'Get discovered by thousands of users', cta: 'Get Started', link: '/list-your-business', img: '/images/sites/balogun-market_image_1.jpg', emoji: '' },
+ { title: 'Sell on Wanda', subtitle: 'Get found and get paid', cta: 'Get Started', link: '/list-your-business', img: '/images/sites/balogun-market_image_1.jpg', emoji: '' },
  { title: 'Play & Win', subtitle: 'Quizzes, trivia games & daily rewards', cta: 'Play Now', link: '/play', img: '/images/sites/new-afrika-shrine_image_1.jpg', emoji: '' },
- { title: 'Find a Service', subtitle: 'Artisans, plumbers, electricians & more', cta: 'Find Now', link: '/handymen', img: '/images/sites/craft-gourmet_image_1.jpg', emoji: '' },
+ { title: 'Find a Service', subtitle: 'Plumbers, electricians, tailors and more', cta: 'Find Now', link: '/explore?category=services', img: '/images/sites/craft-gourmet_image_1.jpg', emoji: '' },
 ]
 
 function HeroPageSection({ session }) {
@@ -1372,7 +1371,7 @@ function SubmissionsSection({ session }) {
     try {
       if (!supabase) throw new Error('Supabase client not initialized')
 
-      // For handyman listings: just approve in business_listings (they are browsed from there)
+      // older trade listings live only in business_listings: approve them there
       if (sub.listing_type === 'handyman') {
         const { error: updateError } = await supabase
           .from('business_listings')
@@ -1380,13 +1379,13 @@ function SubmissionsSection({ session }) {
           .eq('id', sub.id)
         if (updateError) throw updateError
         clearCache()
-        setToast({ msg: `Handyman "${sub.name}" approved!`, type: 'success' })
+        setToast({ msg: `"${sub.name}" approved!`, type: 'success' })
         // Notify the submitter
         if (sub.submitted_by) notifyListingApproved(sub.submitted_by, sub.name)
         // Broadcast to all users
         broadcastNotification({
           type: 'new_listing',
-           title: 'New artisan on Wanda',
+           title: 'New business on Wanda',
           body: `${sub.name} (${sub.trade || 'Handyman'}) in ${sub.area} is now available`,
  icon: '',
           link: `/business/${sub.id}`,
@@ -1574,18 +1573,10 @@ function SubmissionsSection({ session }) {
                     </div>
                   </td>
                   <td>
-                    {sub.listing_type === 'handyman' ? (
-                      <>
- <span className="admin-badge" style={{ background: 'rgba(34,197,94,0.15)', color: '#15803d', border: '1px solid rgba(34,197,94,0.3)' }}> Handyman</span>
-                        {sub.trade && <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>{sub.trade}</div>}
-                        {sub.experience_years && <div style={{ fontSize: '0.7rem', color: '#64748b' }}>{sub.experience_years}+ yrs</div>}
-                      </>
-                    ) : (
-                      <>
-                        <span className="admin-badge admin-badge-info">{sub.category || 'business'}</span>
+                    <>
+                        <span className="admin-badge admin-badge-info">{sub.category === 'handyman' ? (sub.trade || 'services') : (sub.category || 'business')}</span>
                         {sub.subcategory && <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{sub.subcategory}</div>}
-                      </>
-                    )}
+                    </>
                   </td>
                   <td>
  <div> <strong>{sub.area}</strong></div>
@@ -1651,340 +1642,6 @@ function SubmissionsSection({ session }) {
     </>
   )
 }
-// ─── HANDYMEN CMS SECTION ───────────────────────────────────────────
-// Dedicated CMS panel for managing handyman listings from business_listings.
-// Supports editing, approving, rejecting, and searching/filtering.
-
-const TRADE_OPTIONS = [
-  'plumber', 'electrician', 'carpenter', 'painter', 'welder', 'mechanic',
-  'tailor', 'wig-maker', 'bricklayer', 'tiler', 'ac-technician',
-  'generator-repairer', 'vulcanizer', 'barber', 'phone-repairer',
-  'cobbler', 'furniture-maker', 'interior-decorator', 'pest-control', 'arts-crafts'
-]
-
-function HandymenCMSSection() {
-  const [handymen, setHandymen] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [search, setSearch] = useState('')
-  const [filterTrade, setFilterTrade] = useState('all')
-  const [filterStatus, setFilterStatus] = useState('all')
-  const [toast, setToast] = useState(null)
-  const [actioning, setActioning] = useState(null)
-  const [editing, setEditing] = useState(null) // id of row being edited
-  const [editData, setEditData] = useState({})
-
-  const loadHandymen = useCallback(async () => {
-    try {
-      if (!supabase) throw new Error('Supabase client not initialized')
-      const { data, error } = await supabase
-        .from('business_listings')
-        .select('*')
-        .eq('listing_type', 'handyman')
-        .order('created_at', { ascending: false })
-      if (error) throw error
-      setHandymen(data || [])
-    } catch (e) {
-      setToast({ msg: 'Failed to load handymen: ' + e.message, type: 'error' })
-    }
-    setLoading(false)
-  }, [])
-
-  useEffect(() => { loadHandymen() }, [loadHandymen]) // eslint-disable-line react-hooks/set-state-in-effect -- state is set only after the request resolves
-
-  const filtered = handymen.filter(h => {
-    if (filterTrade !== 'all' && h.trade !== filterTrade) return false
-    if (filterStatus !== 'all' && h.status !== filterStatus) return false
-    if (search.trim()) {
-      const q = search.toLowerCase()
-      return (h.name?.toLowerCase().includes(q) || h.trade?.toLowerCase().includes(q) ||
-        h.area?.toLowerCase().includes(q) || h.phone?.includes(q) || h.email?.toLowerCase().includes(q))
-    }
-    return true
-  })
-
-  // Count by status
-  const counts = { pending: 0, approved: 0, rejected: 0 }
-  handymen.forEach(h => { if (counts[h.status] !== undefined) counts[h.status]++ })
-
-  async function handleApprove(item) {
-    setActioning(item.id)
-    try {
-      const { error } = await supabase
-        .from('business_listings')
-        .update({ status: 'approved' })
-        .eq('id', item.id)
-      if (error) throw error
-      clearCache()
-      setToast({ msg: `"${item.name}" approved!`, type: 'success' })
-      // Notify the submitter
-      if (item.submitted_by) notifyListingApproved(item.submitted_by, item.name)
-      // Broadcast to all users
-      broadcastNotification({
-        type: 'new_listing',
-           title: 'New artisan on Wanda',
-        body: `${item.name} (${item.trade || 'Handyman'}) in ${item.area} is now available`,
- icon: '',
-        link: `/business/${item.id}`,
-      })
-      // Approval email
-      if (item.email) {
-        sendEmail({ type: 'listing_approved', to: item.email, data: { name: item.name, listingType: 'handyman', listingId: item.id } }).catch(() => {})
-      }
-      loadHandymen()
-    } catch (e) { setToast({ msg: 'Error: ' + e.message, type: 'error' }) }
-    setActioning(null)
-  }
-
-  async function handleReject(id) {
-    setActioning(id)
-    try {
-      const { error } = await supabase
-        .from('business_listings')
-        .update({ status: 'rejected' })
-        .eq('id', id)
-      if (error) throw error
-      setToast({ msg: 'Listing rejected.', type: 'success' })
-      loadHandymen()
-    } catch (e) { setToast({ msg: 'Error: ' + e.message, type: 'error' }) }
-    setActioning(null)
-  }
-
-  function startEdit(h) {
-    setEditing(h.id)
-    setEditData({
-      name: h.name || '', trade: h.trade || '', area: h.area || '',
-      address: h.address || '', phone: h.phone || '', whatsapp: h.whatsapp || '',
-      email: h.email || '', description: h.description || '',
-      experience_years: h.experience_years || '', status: h.status || 'pending',
-    })
-  }
-
-  async function saveEdit() {
-    if (!editing) return
-    setActioning(editing)
-    try {
-      const updates = { ...editData, experience_years: editData.experience_years ? parseInt(editData.experience_years, 10) : null }
-      const { error } = await supabase
-        .from('business_listings')
-        .update(updates)
-        .eq('id', editing)
-      if (error) throw error
-      clearCache()
-      setToast({ msg: 'Handyman updated!', type: 'success' })
-      setEditing(null)
-      loadHandymen()
-    } catch (e) { setToast({ msg: 'Error: ' + e.message, type: 'error' }) }
-    setActioning(null)
-  }
-
-  async function handleDelete(id, name) {
-    if (!confirm(`Delete "${name}" permanently?`)) return
-    setActioning(id)
-    try {
-      const { error } = await supabase.from('business_listings').delete().eq('id', id)
-      if (error) throw error
-      clearCache()
-      setToast({ msg: `"${name}" deleted.`, type: 'success' })
-      loadHandymen()
-    } catch (e) { setToast({ msg: 'Error: ' + e.message, type: 'error' }) }
-    setActioning(null)
-  }
-
-  const editField = (field, value) => setEditData(prev => ({ ...prev, [field]: value }))
-
-  return (
-    <>
-      {/* Status summary bar */}
-      <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
-        <div style={{ background: 'rgba(234,179,8,0.1)', border: '1px solid rgba(234,179,8,0.2)', borderRadius: '10px', padding: '0.75rem 1.25rem', flex: '1', minWidth: '120px', textAlign: 'center' }}>
-          <div style={{ fontSize: '1.5rem', fontWeight: 700, color: '#a16207' }}>{counts.pending}</div>
-          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Pending Review</div>
-        </div>
-        <div style={{ background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.2)', borderRadius: '10px', padding: '0.75rem 1.25rem', flex: '1', minWidth: '120px', textAlign: 'center' }}>
-          <div style={{ fontSize: '1.5rem', fontWeight: 700, color: '#15803d' }}>{counts.approved}</div>
-          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Approved</div>
-        </div>
-        <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: '10px', padding: '0.75rem 1.25rem', flex: '1', minWidth: '120px', textAlign: 'center' }}>
-          <div style={{ fontSize: '1.5rem', fontWeight: 700, color: '#b91c1c' }}>{counts.rejected}</div>
-          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Rejected</div>
-        </div>
-      </div>
-
-      {/* Toolbar */}
-      <div className="admin-toolbar" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
-        <input
-          className="admin-search"
-          placeholder="Search by name, trade, area, phone, email..."
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          style={{ flex: '1', minWidth: '180px' }}
-        />
-        <select value={filterTrade} onChange={e => setFilterTrade(e.target.value)}
-          style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#1f2937', border: '1px solid rgba(15, 20, 25, 0.10)', borderRadius: '0.5rem', padding: '0.5rem 0.75rem', fontSize: '0.8rem' }}>
-          <option value="all">All Trades</option>
-          {TRADE_OPTIONS.map(t => <option key={t} value={t}>{t.replace(/-/g, ' ')}</option>)}
-        </select>
-        <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
-          style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#1f2937', border: '1px solid rgba(15, 20, 25, 0.10)', borderRadius: '0.5rem', padding: '0.5rem 0.75rem', fontSize: '0.8rem' }}>
-          <option value="all">All Status</option>
-          <option value="pending">Pending</option>
-          <option value="approved">Approved</option>
-          <option value="rejected">Rejected</option>
-        </select>
-        <span style={{ color: '#64748b', fontSize: '0.85rem', whiteSpace: 'nowrap' }}>{filtered.length} of {handymen.length}</span>
-      </div>
-
-      {/* Table */}
-      <div className="admin-table-wrap">
-        {loading ? (
-          <div style={{ padding: '3rem', textAlign: 'center', color: '#64748b' }}>Loading handymen...</div>
-        ) : filtered.length === 0 ? (
-          <div className="admin-empty">
-            <div className="admin-empty-icon"><WrenchRegular fontSize={48} /></div>
-            <p>No handymen found.</p>
-          </div>
-        ) : (
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Trade</th>
-                <th>Area</th>
-                <th>Contact</th>
-                <th>Experience</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map(h => {
-                const isEditing = editing === h.id
-                return (
-                  <tr key={h.id} style={{ background: isEditing ? 'rgba(200,150,62,0.05)' : undefined }}>
-                    <td>
-                      {isEditing ? (
-                        <input value={editData.name} onChange={e => editField('name', e.target.value)}
-                          style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#1f2937', border: '1px solid rgba(15, 20, 25, 0.15)', borderRadius: '4px', padding: '4px 6px', width: '100%', fontSize: '0.8rem' }} />
-                      ) : (
-                        <div>
-                          <strong>{h.name}</strong>
-                          {h.description && <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '3px', maxWidth: '220px', whiteSpace: 'normal' }}>{h.description.slice(0, 80)}{h.description.length > 80 ? '...' : ''}</div>}
-                        </div>
-                      )}
-                    </td>
-                    <td>
-                      {isEditing ? (
-                        <select value={editData.trade} onChange={e => editField('trade', e.target.value)}
-                          style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#1f2937', border: '1px solid rgba(15, 20, 25, 0.15)', borderRadius: '4px', padding: '4px', fontSize: '0.8rem' }}>
-                          <option value="">Select trade</option>
-                          {TRADE_OPTIONS.map(t => <option key={t} value={t}>{t.replace(/-/g, ' ')}</option>)}
-                        </select>
-                      ) : (
-                        <span className="admin-badge" style={{ background: 'rgba(34,197,94,0.15)', color: '#15803d', border: '1px solid rgba(34,197,94,0.3)' }}>
- {h.trade || 'N/A'}
-                        </span>
-                      )}
-                    </td>
-                    <td>
-                      {isEditing ? (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                          <input placeholder="Area" value={editData.area} onChange={e => editField('area', e.target.value)}
-                            style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#1f2937', border: '1px solid rgba(15, 20, 25, 0.15)', borderRadius: '4px', padding: '4px 6px', fontSize: '0.8rem' }} />
-                          <input placeholder="Address" value={editData.address} onChange={e => editField('address', e.target.value)}
-                            style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#1f2937', border: '1px solid rgba(15, 20, 25, 0.15)', borderRadius: '4px', padding: '4px 6px', fontSize: '0.8rem' }} />
-                        </div>
-                      ) : (
-                        <div>
- <div> <strong>{h.area}</strong></div>
-                          {h.address && <div style={{ fontSize: '0.72rem', color: '#64748b' }}>{h.address}</div>}
-                        </div>
-                      )}
-                    </td>
-                    <td>
-                      {isEditing ? (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                          <input placeholder="Phone" value={editData.phone} onChange={e => editField('phone', e.target.value)}
-                            style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#1f2937', border: '1px solid rgba(15, 20, 25, 0.15)', borderRadius: '4px', padding: '4px 6px', fontSize: '0.8rem' }} />
-                          <input placeholder="WhatsApp" value={editData.whatsapp} onChange={e => editField('whatsapp', e.target.value)}
-                            style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#1f2937', border: '1px solid rgba(15, 20, 25, 0.15)', borderRadius: '4px', padding: '4px 6px', fontSize: '0.8rem' }} />
-                          <input placeholder="Email" value={editData.email} onChange={e => editField('email', e.target.value)}
-                            style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#1f2937', border: '1px solid rgba(15, 20, 25, 0.15)', borderRadius: '4px', padding: '4px 6px', fontSize: '0.8rem' }} />
-                        </div>
-                      ) : (
-                        <div style={{ fontSize: '0.8rem', lineHeight: '1.4' }}>
- {h.phone && <div> {h.phone}</div>}
-                          {h.whatsapp && <div><svg width="14" height="14" viewBox="0 0 24 24" fill="#25D366" style={{verticalAlign:'middle',marginRight:'4px'}}><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg> {h.whatsapp}</div>}
- {h.email && <div> {h.email}</div>}
-                        </div>
-                      )}
-                    </td>
-                    <td>
-                      {isEditing ? (
-                        <input type="number" placeholder="Years" value={editData.experience_years} onChange={e => editField('experience_years', e.target.value)}
-                          style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#1f2937', border: '1px solid rgba(15, 20, 25, 0.15)', borderRadius: '4px', padding: '4px 6px', width: '60px', fontSize: '0.8rem' }} />
-                      ) : (
-                        h.experience_years ? `${h.experience_years}+ yrs` : '-'
-                      )}
-                    </td>
-                    <td>
-                      {isEditing ? (
-                        <select value={editData.status} onChange={e => editField('status', e.target.value)}
-                          style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#1f2937', border: '1px solid rgba(15, 20, 25, 0.15)', borderRadius: '4px', padding: '4px', fontSize: '0.8rem' }}>
-                          <option value="pending">Pending</option>
-                          <option value="approved">Approved</option>
-                          <option value="rejected">Rejected</option>
-                        </select>
-                      ) : (
-                        <span className={`admin-badge admin-badge-${h.status}`}>{h.status}</span>
-                      )}
-                    </td>
-                    <td>
-                      {isEditing ? (
-                        <div style={{ display: 'flex', gap: '0.4rem' }}>
-                          <button className="admin-btn admin-btn-primary admin-btn-sm" onClick={saveEdit} disabled={actioning !== null}>Save</button>
-                          <button className="admin-btn admin-btn-sm" onClick={() => setEditing(null)} style={{ background: 'rgba(15, 20, 25, 0.06)', color: '#64748b', border: '1px solid rgba(15, 20, 25, 0.10)' }}>Cancel</button>
-                        </div>
-                      ) : (
-                        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                          <button className="admin-btn admin-btn-sm" onClick={() => startEdit(h)} disabled={actioning !== null}
-                            style={{ background: 'rgba(59,130,246,0.15)', color: '#3b82f6', border: '1px solid rgba(59,130,246,0.3)' }}>
-                            <EditRegular fontSize={12} /> Edit
-                          </button>
-                          {h.status === 'pending' && (
-                            <>
-                              <button className="admin-btn admin-btn-primary admin-btn-sm" onClick={() => handleApprove(h)} disabled={actioning !== null}>
-                                <CheckmarkCircleRegular fontSize={12} /> Approve
-                              </button>
-                              <button className="admin-btn admin-btn-danger admin-btn-sm" onClick={() => handleReject(h.id)} disabled={actioning !== null}>
-                                Reject
-                              </button>
-                            </>
-                          )}
-                          {h.status === 'rejected' && (
-                            <button className="admin-btn admin-btn-primary admin-btn-sm" onClick={() => handleApprove(h)} disabled={actioning !== null}>
-                              Re-approve
-                            </button>
-                          )}
-                          <button className="admin-btn admin-btn-danger admin-btn-sm" onClick={() => handleDelete(h.id, h.name)} disabled={actioning !== null}
-                            style={{ background: 'rgba(239,68,68,0.1)', color: '#b91c1c', border: '1px solid rgba(239,68,68,0.2)' }}>
-                            <DismissCircleRegular fontSize={12} />
-                          </button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
-
-      {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
-    </>
-  )
-}
-
 // ─── SEO / OG IMAGE MANAGEMENT ──────────────────────────────────────
 // Stores OG image URLs per route in cms_config under the key 'seo_og_images'.
 // The OG images are referenced by the SEO.jsx component and served to crawlers
@@ -1995,11 +1652,9 @@ const SEO_ROUTES = [
   { path: '/explore', label: 'Explore', key: 'explore' },
   { path: '/play', label: 'Play Games', key: 'play' },
   { path: '/pass', label: 'Wanda Pass', key: 'pass' },
-  { path: '/list-your-business', label: 'List Your Business', key: 'listBusiness' },
-  { path: '/handymen', label: 'Handymen', key: 'handymen' },
+  { path: '/list-your-business', label: 'Sell on Wanda', key: 'listBusiness' },
   { path: '/about', label: 'About', key: 'about' },
   { path: '/leaderboard', label: 'Leaderboard', key: 'leaderboard' },
-  { path: '/discovery', label: 'Discovery', key: 'discovery' },
   { path: '/trivia', label: 'Trivia', key: 'trivia' },
   { path: '/challenge', label: 'Challenge', key: 'challenge' },
 ]
@@ -2010,12 +1665,10 @@ const DEFAULT_OG_IMAGES = {
   play: '/wanda-logo.png?v=2',
   pass: '/wanda-logo.png?v=2',
   listBusiness: '/wanda-logo.png?v=2',
-  handymen: '/wanda-logo.png?v=2',
   about: '/wanda-logo.png?v=2',
   leaderboard: '/wanda-logo.png?v=2',
   community: '/wanda-logo.png?v=2',
   deals: '/wanda-logo.png?v=2',
-  discovery: '/wanda-logo.png?v=2',
   rewards: '/wanda-logo.png?v=2',
   wordGame: '/wanda-logo.png?v=2',
   trivia: '/wanda-logo.png?v=2',
@@ -2398,7 +2051,6 @@ export default function AdminDashboard({ session, profile }) {
           {active === 'claims' && <ClaimsSection />}
           {active === 'activity' && <Suspense fallback={null}><Activity /></Suspense>}
           {active === 'prices' && <PricesSection />}
-          {active === 'handymen' && <HandymenCMSSection />}
           {active === 'seo_og' && <SEOSection session={session} />}
           {active === 'admin_messages' && <AdminMessagesSection session={session} />}
           {section?.table && <CrudSection key={section.table} table={section.table} profile={profile} />}

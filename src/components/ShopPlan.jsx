@@ -219,7 +219,7 @@ export default function ShopPlan({ listing, onChange }) {
 
       <SocialBoost kind="listing" id={listing.id} name={listing.name} prices={prices} onBoosted={() => onChange({ boost_until: new Date(Date.now() + 7 * 864e5).toISOString() })} />
 
-      {listing.listing_type !== 'handyman' && (
+      {(
         listing.verified_brand && listing.brand_slug && verified ? (
           <Link to={`/brand/${listing.brand_slug}`} className="bz-card bsp-card sp-link"><CheckmarkStarburstFilled className="bz-ok" /><div><b>Your brand page</b><small>wanda/brand/{listing.brand_slug}</small></div><ChevronRightRegular /></Link>
         ) : brandDetails ? null : (

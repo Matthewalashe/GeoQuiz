@@ -41,7 +41,7 @@ export function ProgressCard({ items, title }) {
   )
 }
 
-/** A shop's, artisan's or brand's progress (the owner's view of their page). */
+/** A business's or brand's progress (the owner's view of their page). */
 export function ShopProgress({ listing }) {
   return <ProgressCard items={shopChecklist(listing)} title={listing.name || 'Your shop'} />
 }

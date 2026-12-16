@@ -308,7 +308,7 @@ export default function ChatView({ conversationId, session, embedded = false }) 
       {business && (
         <div className="cv-biz">
           <StoreMicrosoftRegular />
-          <span><b>{business.name}</b><small>{business.listing_type === 'handyman' ? 'Artisan on Wanda' : 'Business on Wanda'}</small></span>
+          <span><b>{business.name}</b><small>Business on Wanda</small></span>
           <Link className="ui-btn" to={`/business/${business.id}`}>Visit</Link>
           {business.accepts_payments && <button className="ui-btn ui-btn--gold" onClick={() => setPaying(true)}><PaymentRegular /> Pay</button>}
         </div>

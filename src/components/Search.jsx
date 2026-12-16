@@ -6,6 +6,7 @@ import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 const FastFact = lazy(() => import('./FastFact.jsx'));
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { isLive } from '../lib/plans.js'
+import { businessKind } from '../lib/places.js'
 import { groupsOf, searchText, matches } from '../lib/categories.js'
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { goBack } from '../lib/nav.js'
@@ -22,7 +23,6 @@ import {
   DismissRegular,
   ClockRegular,
   StoreMicrosoftRegular,
-  WrenchRegular,
   MapRegular
 } from '@fluentui/react-icons';
 
@@ -43,7 +43,6 @@ export default function Search() {
     places: [],
     shops: [],
     events: [],
-    services: []
   });
   
   const [recentSearches, setRecentSearches] = useState(() => {
@@ -55,9 +54,8 @@ export default function Search() {
     { id: 'all', label: 'All', icon: <SearchRegular fontSize={16} /> },
     { id: 'people', label: 'People', icon: <PersonRegular fontSize={16} /> },
     { id: 'places', label: 'Places', icon: <MapRegular fontSize={16} /> },
-    { id: 'shops', label: 'Shops', icon: <StoreMicrosoftRegular fontSize={16} /> },
+    { id: 'shops', label: 'Businesses', icon: <StoreMicrosoftRegular fontSize={16} /> },
     { id: 'events', label: 'Events', icon: <CalendarRegular fontSize={16} /> },
-    { id: 'services', label: 'Services', icon: <WrenchRegular fontSize={16} /> },
   ];
 
   const saveRecentSearch = (term) => {
@@ -88,7 +86,7 @@ export default function Search() {
   useEffect(() => {
     const performSearch = async () => {
       if (!debouncedQuery.trim()) {
-        setResults({ people: [], places: [], shops: [], events: [], services: [] });
+        setResults({ people: [], places: [], shops: [], events: [] });
         setLoading(false);
         return;
       }
@@ -122,13 +120,12 @@ export default function Search() {
         };
         const byRank = (list) => list.map((l, i) => [rank(l), i, l]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
         const businessData = byRank(businessRows.filter(isLive).filter(found)).slice(0, 20);
-        const shops = businessData.filter(b => b.listing_type !== 'handyman');
-        const services = businessData.filter(b => b.listing_type === 'handyman');
+        const shops = businessData;
         const eventsData = eventsRows;
         // places: the live listings only (the old Discovery list duplicated them with stale details)
         const places = byRank((Array.isArray(listingsResult?.data) ? listingsResult.data : []).filter(found)).slice(0, 15);
 
-        setResults({ people: peopleData, places, shops, events: eventsData, services });
+        setResults({ people: peopleData, places, shops, events: eventsData });
 
         if (q.length > 2) saveRecentSearch(q);
       } catch (error) {
@@ -156,7 +153,7 @@ export default function Search() {
 
   const getTabCount = (tabId) => {
     if (tabId === 'all') return totalResults;
-    return results[tabId === 'people' ? 'people' : tabId === 'places' ? 'places' : tabId === 'shops' ? 'shops' : tabId === 'events' ? 'events' : 'services']?.length || 0;
+    return results[tabId === 'people' ? 'people' : tabId === 'places' ? 'places' : tabId === 'shops' ? 'shops' : 'events']?.length || 0;
   };
 
   return (
@@ -296,7 +293,7 @@ export default function Search() {
             {/* Shops */}
             {(activeTab === 'all' || activeTab === 'shops') && results.shops.length > 0 && (
               <div className="srch-section">
-                <h3 className="srch-section-title"><StoreMicrosoftRegular fontSize={18} /> Shops & Businesses</h3>
+                <h3 className="srch-section-title"><StoreMicrosoftRegular fontSize={18} /> Businesses</h3>
                 <div className="srch-list">
                   {results.shops.map(s => (
                     <Link to={`/business/${s.id}`} key={s.id} className="srch-card srch-card-row">
@@ -305,7 +302,7 @@ export default function Search() {
                       </div>
                       <div className="srch-card-info">
                         <h4>{s.name}</h4>
-                        <p>{s.category} · {s.area}</p>
+                        <p>{[businessKind(s), s.area].filter(Boolean).join(' · ')}</p>
                       </div>
                     </Link>
                   ))}
@@ -334,25 +331,6 @@ export default function Search() {
               </div>
             )}
 
-            {/* Services */}
-            {(activeTab === 'all' || activeTab === 'services') && results.services.length > 0 && (
-              <div className="srch-section">
-                <h3 className="srch-section-title"><WrenchRegular fontSize={18} /> Services & Artisans</h3>
-                <div className="srch-list">
-                  {results.services.map(s => (
-                    <Link to={`/business/${s.id}`} key={s.id} className="srch-card srch-card-row">
-                      <div className="srch-shop-logo srch-service">
-                        {isImageUrl(s.logo_url) ? <img src={img(s.logo_url, 96)} alt="" /> : <WrenchRegular fontSize={22} />}
-                      </div>
-                      <div className="srch-card-info">
-                        <h4>{s.name}</h4>
-                        <p>{s.trade || s.category} · {s.area}</p>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         )}
       </div>

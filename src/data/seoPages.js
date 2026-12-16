@@ -10,7 +10,7 @@ const BASE_URL = 'https://visitnaija.online'
 export const SEO_PAGES = {
   home: {
     fullTitle: "Wanda | VisitNaija: Things to Do in Nigeria, Events, Movies, Getaways & Games",
-    description: "Find things to do across Nigeria on Wanda: places to visit in every state, festivals and getaways, museums and waterfalls, events and tickets, Nollywood films, Nigerian-made shops, artisans and games. Free at visitnaija.online.",
+    description: "Find things to do across Nigeria on Wanda: places to visit in every state, festivals and getaways, museums and waterfalls, events and tickets, Nollywood films, Nigerian-made shops, services and games. Free at visitnaija.online.",
     image: `${BASE_URL}/og/wanda-preview.jpg`,
     jsonLd: [
       {
@@ -19,23 +19,23 @@ export const SEO_PAGES = {
         name: 'Wanda',
         alternateName: ['VisitNaija', 'Visit Naija', 'Wanda Nigeria', 'Wanda App'],
         url: BASE_URL,
-        description: 'Wanda (VisitNaija) is the free app for things to do across Nigeria: places to visit in every state, festivals and getaways, events and tickets, Nollywood films, Nigerian-made shops, artisans and games.',
+        description: 'Wanda (VisitNaija) is the free app for things to do across Nigeria: places to visit in every state, festivals and getaways, events and tickets, Nollywood films, Nigerian-made shops, services and games.',
         applicationCategory: 'TravelApplication',
         operatingSystem: 'Web',
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'NGN' },
         author: { '@type': 'Organization', name: 'WhiteArts Technologies', url: BASE_URL },
         areaServed: { '@type': 'Country', name: 'Nigeria' },
         inLanguage: 'en',
-        keywords: 'Wanda, Wanda Nigeria, Wanda Travels, Wanda artisans, sabilists, helpmeet, sabi, Wanda art, Wanda game, Wanda Pass, Visit Naija, Visit Nigeria, visitnaija, visit naija, detty december, detty december Lagos, Lagos restaurants, Nigeria hotels, Lagos events, Lagos attractions, explore Lagos, things to do in Lagos, artisans Lagos, handymen Lagos, fun places in Lagos, places to visit in Lagos, things to do in Lagos this weekend, cinemas in Lagos, movies showing in Lagos, Nollywood movies in cinemas, Jagun Jagun 2, The Four Funke Akindele, Dear Ajayi, comedy shows in Lagos, music festivals in Lagos, Detty December 2026, Detty December Fest, spa in Lagos, amusement parks in Lagos, go karting Lagos, made in Nigeria products, Nigerian brands, shops in Lagos, book appointment Lagos, Lagos events this week, Wanda app',
+        keywords: 'Wanda, Wanda Nigeria, Wanda Travels, sabilists, helpmeet, sabi, Wanda art, Wanda game, Wanda Pass, Visit Naija, Visit Nigeria, visitnaija, visit naija, detty december, detty december Lagos, Lagos restaurants, Nigeria hotels, Lagos events, Lagos attractions, explore Lagos, things to do in Lagos, plumbers Lagos, services Lagos, fun places in Lagos, places to visit in Lagos, things to do in Lagos this weekend, cinemas in Lagos, movies showing in Lagos, Nollywood movies in cinemas, Jagun Jagun 2, The Four Funke Akindele, Dear Ajayi, comedy shows in Lagos, music festivals in Lagos, Detty December 2026, Detty December Fest, spa in Lagos, amusement parks in Lagos, go karting Lagos, made in Nigeria products, Nigerian brands, shops in Lagos, book appointment Lagos, Lagos events this week, Wanda app',
         potentialAction: [{ '@type': 'SearchAction', target: `${BASE_URL}/search?q={search_term_string}`, 'query-input': 'required name=search_term_string' }],
       },
       {
         '@context': 'https://schema.org',
         '@type': 'SiteNavigationElement',
-        name: ['Explore Lagos', 'Games', 'Events in Lagos', 'Open a shop', 'Artisans in Lagos', 'Marketplace', 'Search', 'Updates'],
+        name: ['Explore Lagos', 'Games', 'Events in Lagos', 'Sell on Wanda', 'Marketplace', 'Search', 'Updates'],
         url: [
           `${BASE_URL}/explore`, `${BASE_URL}/play`, `${BASE_URL}/pass`, `${BASE_URL}/list-your-business`,
-          `${BASE_URL}/handymen`, `${BASE_URL}/market`, `${BASE_URL}/search`, `${BASE_URL}/updates`,
+          `${BASE_URL}/market`, `${BASE_URL}/search`, `${BASE_URL}/updates`,
         ],
       },
     ],
@@ -80,14 +80,14 @@ export const SEO_PAGES = {
     },
   },
   listBusiness: {
-    fullTitle: "Open a Shop on Wanda: List Your Business in Lagos Free",
-    description: "List your business, shop or trade on Wanda for free. Get found by people exploring Lagos, chat with customers and get paid straight to your bank.",
+    fullTitle: "Sell on Wanda: List Your Business, Experience or Event Free",
+    description: "Sell on Wanda for free: businesses, services, experiences and events. Get found by people across Nigeria, chat with customers and get paid straight to your bank.",
     image: `${BASE_URL}/og/wanda-preview.jpg`,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
-      name: 'List Your Business on Wanda',
-      description: 'List your business, shop or trade on Wanda for free. Chat with customers and get paid on Wanda.',
+      name: 'Sell on Wanda',
+      description: 'Sell on Wanda for free: businesses, services, experiences and events. Chat with customers and get paid on Wanda.',
       url: `${BASE_URL}/list-your-business`,
       isPartOf: { '@type': 'WebSite', name: 'Wanda: Experience Nigeria', url: BASE_URL },
     },
@@ -96,24 +96,6 @@ export const SEO_PAGES = {
     title: 'Deals & Offers',
     description: "Find the best deals and exclusive offers from restaurants, hotels, beaches, and entertainment venues across Lagos.",
     image: `${BASE_URL}/og/wanda-preview.jpg`,
-  },
-  discovery: {
-    title: 'Discovery',
-    description: "Places around you in Lagos: food, things to do, shops and more, on a list or a map. Visit one and check in for XP.",
-    image: `${BASE_URL}/og/wanda-preview.jpg`,
-  },
-  handymen: {
-    fullTitle: 'Artisans in Lagos: Plumbers, Electricians, Tailors, Hair & More | Wanda',
-    description: "Find artisans across Lagos: plumbers, electricians, tailors, hair and make-up, bakers, AC repair and more. See their work, call them or message them on Wanda.",
-    image: `${BASE_URL}/og/wanda-preview.jpg`,
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      name: 'Find Trusted Handymen in Lagos',
-      description: 'Find artisans across Lagos: plumbers, electricians, tailors, hair and make-up, bakers and more.',
-      url: `${BASE_URL}/handymen`,
-      isPartOf: { '@type': 'WebSite', name: 'Wanda: Experience Nigeria', url: BASE_URL },
-    },
   },
   about: {
     title: 'About Wanda',

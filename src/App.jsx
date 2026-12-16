@@ -4,7 +4,7 @@ import { rememberDeveloperCode } from './lib/developers.js'
 import { useState, useEffect, Component } from 'react'
 import {
   HomeRegular, HomeFilled, CompassNorthwestRegular, CompassNorthwestFilled, PlayCircleRegular, PlayCircleFilled,
-  TicketDiagonalRegular, TicketDiagonalFilled, ShoppingBagRegular, ShoppingBagFilled, WrenchRegular, WrenchFilled, StoreMicrosoftRegular, HatGraduationRegular, HatGraduationFilled
+  TicketDiagonalRegular, TicketDiagonalFilled, ShoppingBagRegular, ShoppingBagFilled, StoreMicrosoftRegular, HatGraduationRegular, HatGraduationFilled
 } from '@fluentui/react-icons'
 import { getUnreadCount as getUnreadMsgCount } from './lib/messaging.js'
 import { createNotification, broadcastToBusinessUsers } from './lib/push.js'
@@ -90,7 +90,6 @@ import CoinFx from './components/CoinFx.jsx'
 import MascotLoader from './components/MascotLoader.jsx'
 const TriviaGame = lazy(() => import('./components/TriviaGame.jsx'))
 const PinPointGame = lazy(() => import('./components/PinPointGame.jsx'))
-const Discovery = lazy(() => import('./components/Discovery.jsx'))
 const Explore = lazy(() => import('./components/Explore.jsx'))
 const ListingDetail = lazy(() => import('./components/ListingDetail.jsx'))
 const Getaways = lazy(() => import('./components/Getaways.jsx'))
@@ -117,7 +116,6 @@ const ExperienceEdit = lazy(() => import('./components/ExperienceEdit.jsx'))
 const ExperienceManage = lazy(() => import('./components/ExperienceManage.jsx'))
 const ListBusiness = lazy(() => import('./components/ListBusiness.jsx'))
 const ListBusinessLanding = lazy(() => import('./components/ListBusinessLanding.jsx'))
-const Handymen = lazy(() => import('./components/Handymen.jsx'))
 const BusinessDetail = lazy(() => import('./components/BusinessDetail.jsx'))
 const Notifications = lazy(() => import('./components/Notifications.jsx'))
 const Auth = lazy(() => import('./components/Auth.jsx'))
@@ -154,7 +152,6 @@ function MeRedirect({ session, ready }) {
 }
 const Updates = lazy(() => import('./components/Updates.jsx'))
 const Search = lazy(() => import('./components/Search.jsx'))
-const WandaMap = lazy(() => import('./components/WandaMap.jsx'))
 const LoginDrop = lazy(() => import('./components/LoginDrop.jsx'))
 const GetWanda = lazy(() => import('./components/GetWanda.jsx'))
 import ProfileCompletePrompt from './components/ProfileCompletePrompt.jsx'
@@ -278,7 +275,7 @@ export default function App() {
           setTimeout(() => createNotification(user.id, { type: 'info', title: 'Explore Nigeria', body: 'Discover restaurants, hotels, attractions across Nigeria with interactive maps.', link: '/explore' }).catch(() => {}), 500)
           setTimeout(() => createNotification(user.id, { type: 'info', title: 'Play and Win', body: 'GeoQuiz, Trivia, PostCards, Pin Drop and Wanda World. Earn XP and coins and climb the leaderboard.', link: '/play' }).catch(() => {}), 1000)
           setTimeout(() => createNotification(user.id, { type: 'info', title: 'Events and Passes', body: 'RSVP to events, download your event pass, and connect with other attendees.', link: '/pass' }).catch(() => {}), 1500)
-          setTimeout(() => createNotification(user.id, { type: 'info', title: 'Open a shop', body: 'Own a business? Open a shop on Wanda so people can find you, message you and pay you.', link: '/list-your-business' }).catch(() => {}), 2000)
+          setTimeout(() => createNotification(user.id, { type: 'info', title: 'Sell on Wanda', body: 'Businesses, experiences and events. Get found and get paid.', link: '/list-your-business' }).catch(() => {}), 2000)
         } catch { /* welcome notifications are never critical */ }
       }
 
@@ -452,10 +449,6 @@ export default function App() {
             <span className="tab-icon">{location.pathname === '/pass' || location.pathname.startsWith('/pass/') ? <TicketDiagonalFilled fontSize={24} /> : <TicketDiagonalRegular fontSize={24} />}</span>
             <span className="tab-label">Events</span>
           </Link>
-          <Link to="/handymen" className={`tab-item tab-desktop ${location.pathname === '/handymen' ? 'active' : ''}`}>
-            <span className="tab-icon">{location.pathname === '/handymen' ? <WrenchFilled fontSize={24} /> : <WrenchRegular fontSize={24} />}</span>
-            <span className="tab-label">Artisans</span>
-          </Link>
           <Link to="/learn" className={`tab-item tab-desktop ${location.pathname.startsWith('/learn') ? 'active' : ''}`}>
             <span className="tab-icon">{location.pathname.startsWith('/learn') ? <HatGraduationFilled fontSize={24} /> : <HatGraduationRegular fontSize={24} />}</span>
             <span className="tab-label">Learning</span>
@@ -465,7 +458,7 @@ export default function App() {
             <span className="tab-icon">{location.pathname.startsWith('/market') ? <ShoppingBagFilled fontSize={24} /> : <ShoppingBagRegular fontSize={24} />}</span>
             <span className="tab-label">Market</span>
           </Link>
-          <Link to="/list-your-business" className="tab-cta"><StoreMicrosoftRegular fontSize={20} /> List your business</Link>
+          <Link to="/list-your-business" className="tab-cta"><StoreMicrosoftRegular fontSize={20} /> Sell on Wanda</Link>
         </nav>
       )}
       {!isGamePage && !isStandalonePage && session && <Suspense fallback={null}><PushPrompt signedIn={!!session} /></Suspense>}
@@ -507,8 +500,9 @@ export default function App() {
             <Route path="/world" element={<Navigate to="/play" replace />} />
             <Route path="/pindrop" element={<><SEO title="Pin Drop" description="Drop a pin on Lagos landmarks and places across Nigeria. Find them, collect their postcards and earn Wanda Coins." /><PinPointGame /></>} />
             <Route path="/pinpoint" element={<Navigate to="/pindrop" replace />} />
-            <Route path="/discovery" element={<><SEO {...SEO_PAGES.discovery} /><Discovery /></>} />
-            <Route path="/map" element={<><SEO title="Wanda Map" description="Explore businesses, ferries, BRT and rail on the map" /><WandaMap /></>} />
+            {/* every map lives in Explore's Map tab now */}
+            <Route path="/discovery" element={<Navigate to="/explore?tab=map" replace />} />
+            <Route path="/map" element={<Navigate to="/explore?tab=map" replace />} />
             <Route path="/pass/calendar" element={<><SEO title="Events calendar" description="What's on in Lagos and Nigeria: events, public holidays and festivals. Plan events and appointments." /><EventCalendar /></>} />
             <Route path="/guide" element={<GuideIndex />} />
             <Route path="/guide/:slug" element={<Guide />} />
@@ -545,7 +539,8 @@ export default function App() {
             <Route path="/pass" element={<><SEO {...SEO_PAGES.pass} /><PassLanding /></>} />
             <Route path="/list-your-business" element={<><SEO {...SEO_PAGES.listBusiness} /><ListBusinessLanding /></>} />
             <Route path="/list-your-business/form" element={<><SEO title="Business Registration" description="Submit your business details to get listed on Wanda." noIndex /><ListBusiness /></>} />
-            <Route path="/handymen" element={<><SEO {...SEO_PAGES.handymen} /><Handymen /></>} />
+            <Route path="/handymen" element={<Navigate to="/explore?category=services" replace />} />
+            <Route path="/sell" element={<Navigate to="/list-your-business" replace />} />
             <Route path="/business/:id" element={<><SEO title="Business" description="View business details, ratings, and contact info on Wanda." /><BusinessDetail /></>} />
             <Route path="/brand/:slug" element={<><SEO title="Brand" description="An official, verified brand on Wanda." /><BusinessDetail /></>} />
             <Route path="/messages" element={<><SEO title="Messages" description="Your direct messages on Wanda." noIndex /><Messages session={session} /></>} />
@@ -574,8 +569,8 @@ export default function App() {
         <footer className="app-footer">
           <div className="af-brand"><img src="/wanda-logo.png?v=2" alt="" width="28" height="28" /><b>Wanda</b><span>Discover Nigeria</span></div>
           <nav className="af-links" aria-label="Footer">
-            <Link to="/explore">Explore</Link><Link to="/pass">Events</Link><Link to="/market">Marketplace</Link><Link to="/handymen">Find artisans</Link>
-            <Link to="/list-your-business">List your business</Link><Link to="/invite">Invite &amp; win</Link><Link to="/about">About</Link><Link to="/privacy">Privacy</Link>
+            <Link to="/explore">Explore</Link><Link to="/pass">Events</Link><Link to="/market">Marketplace</Link><Link to="/explore?tab=map">Map</Link>
+            <Link to="/list-your-business">Sell on Wanda</Link><Link to="/invite">Invite &amp; win</Link><Link to="/about">About</Link><Link to="/privacy">Privacy</Link>
           </nav>
           <p className="af-by">By <a href="https://wa.me/2348184495633" target="_blank" rel="noopener noreferrer">WhiteArts Technologies</a> &middot; <a href="mailto:donghinny91@gmail.com">Contact</a></p>
         </footer>

@@ -9,12 +9,12 @@ const KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY 
 export const SITE_URL = SITE
 const STATIC = [
   ['/', 'daily', '1.0'], ['/explore', 'daily', '0.9'], ['/pass', 'daily', '0.9'], ['/experiences', 'daily', '0.9'], ['/movies', 'daily', '0.8'], ['/learn', 'daily', '0.8'], ['/sports', 'daily', '0.8'],['/guide', 'weekly', '0.8'], ...GUIDES.map((g) => [`/guide/${g.slug}`, 'daily', '0.9']), ['/pass/calendar', 'weekly', '0.7'],
-  ['/play', 'weekly', '0.8'], ['/world', 'monthly', '0.8'], ['/updates', 'hourly', '0.8'], ['/handymen', 'weekly', '0.7'],
+  ['/play', 'weekly', '0.8'], ['/world', 'monthly', '0.8'], ['/updates', 'hourly', '0.8'],
   ['/list-your-business', 'monthly', '0.6'], ['/leaderboard', 'daily', '0.5'], ['/about', 'monthly', '0.5'], ['/privacy', 'yearly', '0.3'],
   ['/postcards', 'monthly', '0.5'], ['/trivia', 'monthly', '0.5'], ['/pindrop', 'monthly', '0.5'],
   ['/market', 'daily', '0.8'],
   // Explore's groups are landing pages for what people search ("fun places in Lagos", "food in Lagos")
-  ...['fun', 'see', 'food', 'stay', 'night', 'shop', 'beauty', 'health', 'artisans', 'learn', 'services'].map((g) => [`/explore?category=${g}`, 'weekly', '0.7']),
+  ...['fun', 'see', 'food', 'stay', 'night', 'shop', 'beauty', 'health', 'learn', 'services'].map((g) => [`/explore?category=${g}`, 'weekly', '0.7']),
   // a page per state ("things to do in Oyo"), and the getaways: festivals, seasons and trips to plan
   ['/getaways', 'daily', '0.9'],
   ...['lagos', 'fct', 'ogun', 'oyo', 'osun', 'taraba', 'niger', 'cross river', 'benue', 'kano', 'edo', 'plateau', 'kwara', 'anambra', 'adamawa', 'abia', 'akwa ibom', 'ondo', 'kaduna', 'kogi', 'bauchi', 'ekiti', 'enugu', 'kebbi', 'nasarawa', 'imo', 'katsina', 'delta', 'rivers', 'bayelsa', 'ebonyi', 'sokoto', 'gombe', 'borno', 'yobe', 'jigawa', 'zamfara'].map((st) => [`/explore?state=${encodeURIComponent(st)}`, 'weekly', '0.8']),

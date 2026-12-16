@@ -100,7 +100,7 @@
 }
 .ho-date b { font-size: 1.15rem; font-weight: 800; }
 
-/* shops and artisans */
+/* businesses */
 .ho-shops { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; padding: 0 16px; }
 .ho-shop {
   display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px 12px; border-radius: 16px;

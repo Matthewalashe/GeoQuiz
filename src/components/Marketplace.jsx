@@ -68,7 +68,7 @@ export default function Marketplace() {
       if (!uid) return
       supabase.from('business_listings').select('id, name, catalog, made_in_nigeria, listing_type, verified_brand, brand_slug').eq('submitted_by', uid).neq('status', 'rejected').limit(5)
         .then(({ data: mine }) => {
-          const shop = (mine || []).find((s) => s.listing_type !== 'handyman' && !(s.made_in_nigeria && (Array.isArray(s.catalog) ? s.catalog : []).some((p) => p?.image && Number(p.price) > 0)))
+          const shop = (mine || []).find((s) => !(s.made_in_nigeria && (Array.isArray(s.catalog) ? s.catalog : []).some((p) => p?.image && Number(p.price) > 0)))
           if (live && shop) setMyShop(shop)
         }, () => {})
     }, () => {})

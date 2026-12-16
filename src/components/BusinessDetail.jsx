@@ -19,6 +19,7 @@ import CatalogManager from './CatalogManager.jsx'
 import PlaceTile from './PlaceTile.jsx'
 import ProductPhotos from './ProductPhotos.jsx'
 import { photosOf } from '../lib/completeness.js'
+import { businessKind } from '../lib/places.js'
 import './catalog.css'
 import { isLive, isVerified, naira } from '../lib/plans.js'
 import { shareLink } from '../lib/share.js'
@@ -154,7 +155,6 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
   const hasLogo = isImageUrl(listing.logo_url)
   const viewerPhotos = [...photos, ...(hasLogo ? [listing.logo_url] : [])]
 
-  const isHandyman = listing.listing_type === 'handyman'
   const isBrand = !!listing.verified_brand && !!listing.brand_slug && isVerified(listing) // the brand page comes with the paid plan
   const catalog = (Array.isArray(listing.catalog) ? listing.catalog : []).filter((c) => c?.name)
   const off = (c) => c.in_stock === false || (!listing?.accepts_payments && !canMessage)
@@ -172,7 +172,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
     ? `https://www.google.com/maps/dir/?api=1&destination=${listing.lat},${listing.lng}`
     : listing.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${listing.address} ${listing.area || ''}`)}` : null
   const level = ownerProfile ? (ownerProfile.level || getLevel(ownerProfile.total_xp || 0)) : null
-  const kind = isHandyman ? (listing.trade || 'Artisan') : (listing.subcategory || listing.category || 'Business')
+  const kind = businessKind(listing)
   // the area once, even when the street address already ends with it
   const fullAddress = listing.address && listing.area && listing.address.toLowerCase().includes(listing.area.toLowerCase()) ? listing.address : [listing.address, listing.area].filter(Boolean).join(', ')
   const price = /[0-9A-Za-z]/.test(listing.price_range || '') ? listing.price_range : null
@@ -219,7 +219,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
             {listing.area && <span>{listing.area}</span>}
             {price && <span>{price}</span>}
           </p>
-          <p className="pl-meta"><OpenNow hours={listing.hours} />{isHandyman && listing.experience_years && <span>{listing.experience_years}+ yrs experience</span>}</p>
+          <p className="pl-meta"><OpenNow hours={listing.hours} /></p>
           <div className="pl-badges">
             {canMessage && !isBrand && <span className="pl-badge"><CheckmarkCircleFilled /> Claimed</span>}
             {listing.made_in_nigeria && <span className="ng-mark"><i aria-hidden="true" />Made in Nigeria</span>}
@@ -245,13 +245,13 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
 
         {isOwner && (
           <div className="bz-owner">
-            {!isHandyman && <MarketNudge listing={listing} onChange={(patch) => setListing((l) => ({ ...l, ...patch }))} />}
+            <MarketNudge listing={listing} onChange={(patch) => setListing((l) => ({ ...l, ...patch }))} />
             <ShopProgress listing={listing} />
             <button className="ui-btn" onClick={() => navigate(`/list-your-business/form?edit=${listing.id}`)}><EditRegular /> Edit listing</button>
             <ShopCard listing={listing} photos={photos} verified={isVerified(listing)} />
             <ShopPlan listing={listing} onChange={(patch) => setListing((l) => ({ ...l, ...patch }))} />
-            {!isHandyman && <CatalogManager listing={listing} userId={currentUserId} onChange={(patch) => setListing((l) => ({ ...l, ...patch }))} />}
-            {!isHandyman && <div id="payouts" className="bz-anchor"><PayoutSetup listingId={listing.id} accepting={listing.accepts_payments} onConnected={() => setListing((l) => ({ ...l, accepts_payments: true }))} /></div>}
+            <CatalogManager listing={listing} userId={currentUserId} onChange={(patch) => setListing((l) => ({ ...l, ...patch }))} />
+            <div id="payouts" className="bz-anchor"><PayoutSetup listingId={listing.id} accepting={listing.accepts_payments} onConnected={() => setListing((l) => ({ ...l, accepts_payments: true }))} /></div>
           </div>
         )}
 
@@ -289,11 +289,11 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
 
             {Array.isArray(listing.products) && listing.products.length > 0 && (
               <section className="pl-sec">
-                <h3>{isHandyman ? 'Services' : 'Products & services'}</h3>
+                <h3>Products & services</h3>
                 <div className="bz-tags">{listing.products.map((p, i) => <span key={i}>{p}</span>)}</div>
               </section>
             )}
-            {isHandyman && Array.isArray(listing.service_areas) && listing.service_areas.length > 0 && (
+            {Array.isArray(listing.service_areas) && listing.service_areas.length > 0 && (
               <section className="pl-sec">
                 <h3>Areas served</h3>
                 <div className="bz-tags">{listing.service_areas.map((a, i) => <span key={i}>{a}</span>)}</div>

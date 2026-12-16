@@ -99,7 +99,7 @@ export default function Messages({ session }) {
   if (!session) {
     return (
       <SignInPrompt title="Your messages live here" redirect="/messages">
-        Chat with businesses, artisans and friends on Wanda, orders and payments stay in the same place.
+        Chat with businesses and friends on Wanda, orders and payments stay in the same place.
       </SignInPrompt>
     )
   }
@@ -119,7 +119,7 @@ export default function Messages({ session }) {
             <Link className="ui-btn" to="/explore">Find a business</Link>
           </div>
         }>
-          Message any business or artisan from their page, or start a chat with a friend.
+          Message any business from its page, or start a chat with a friend.
         </EmptyState>
       ) : (
         <div className="ms-list">
@@ -159,7 +159,7 @@ export default function Messages({ session }) {
         {conversationId
           ? <ChatView key={conversationId} conversationId={conversationId} session={session} embedded />
           : <EmptyState icon={<ChatRegular />} title="Select a message" action={<button className="ui-btn ui-btn--primary" onClick={() => setComposing(true)}>New message</button>}>
-              Choose a conversation, or start a new one with a business, artisan or friend.
+              Choose a conversation, or start a new one with a business or a friend.
             </EmptyState>}
       </section>
     </div>

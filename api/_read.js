@@ -53,7 +53,7 @@ const placeLine = (l) => `${link(`/explore/${l.id}`, l.name)}${[l.subcategory, l
 const eventLine = (e) => `${link(`/pass/${e.slug}`, e.title)}: ${esc([fmtDate(e.start_date), e.venue_name].filter(Boolean).join(', '))}`
 const breadcrumb = (items) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: abs(path) })) })
 
-const NAV = [['/', 'Wanda'], ['/explore', 'Places to visit in Nigeria'], ['/getaways', 'Getaways and festivals'], ['/pass', 'Events'], ['/experiences', 'Experiences'], ['/movies', 'Nollywood movies'], ['/learn', 'Scholarships and training'], ['/guide', 'Guides'], ['/sports', 'Nigerian football'], ['/market', 'Nigerian-made shops'], ['/handymen', 'Artisans']]
+const NAV = [['/', 'Wanda'], ['/explore', 'Places to visit in Nigeria'], ['/getaways', 'Getaways and festivals'], ['/pass', 'Events'], ['/experiences', 'Experiences'], ['/movies', 'Nollywood movies'], ['/learn', 'Scholarships and training'], ['/guide', 'Guides'], ['/sports', 'Nigerian football'], ['/market', 'Nigerian-made shops']]
 
 function page({ path, title, description, body, jsonLd = [], image }) {
   const url = `${SITE}${path === '/' ? '' : path}`
@@ -71,7 +71,7 @@ ${[].concat(jsonLd).filter(Boolean).map((j) => `<script type="application/ld+jso
 ${body}
 </main>
 <footer>
-<p>Wanda (VisitNaija) is the free app for things to do across Nigeria: places to visit in every state, festivals and getaways, events and tickets, Nollywood films, Nigerian-made shops, artisans and games. Made in Lagos by WhiteArts Technologies and Services Limited. ${link('/about', 'About Wanda')}.</p>
+<p>Wanda (VisitNaija) is the free app for things to do across Nigeria: places to visit in every state, festivals and getaways, events and tickets, Nollywood films, Nigerian-made shops, services and games. Made in Lagos by WhiteArts Technologies and Services Limited. ${link('/about', 'About Wanda')}.</p>
 <p>Guides: ${GUIDES.map((g) => link(`/guide/${g.slug}`, g.title)).join(' · ')}</p>
 <p>By state: ${STATES.map((s) => link(`/explore?state=${encodeURIComponent(s.id.toLowerCase())}`, s.id === 'FCT' ? 'Abuja (FCT)' : s.label)).join(' · ')}</p>
 </footer>
@@ -96,11 +96,11 @@ async function home() {
   const outside = places.filter((l) => stateOf(l) !== 'Lagos' && arr(l.photos).length).slice(0, 20)
   return {
     title: 'Wanda (VisitNaija): Things to Do in Nigeria, Events, Places to Visit and Nollywood',
-    description: 'Wanda is the free app for things to do across Nigeria: places to visit in every state, festivals and getaways, events and tickets, Nollywood films, Nigerian-made shops, artisans and games.',
+    description: 'Wanda is the free app for things to do across Nigeria: places to visit in every state, festivals and getaways, events and tickets, Nollywood films, Nigerian-made shops, services and games.',
     jsonLd: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Wanda', alternateName: ['VisitNaija', 'Wanda Nigeria', 'Visit Naija'], url: SITE, potentialAction: { '@type': 'SearchAction', target: `${SITE}/search?q={search_term_string}`, 'query-input': 'required name=search_term_string' } },
       { '@context': 'https://schema.org', '@type': 'Organization', name: 'Wanda', legalName: 'WhiteArts Technologies and Services Limited', url: SITE, logo: `${SITE}/icon-512.png`, sameAs: ['https://www.instagram.com/wanda_official_ng/', 'https://www.tiktok.com/@wanda_official_ng'] }],
     body: `<h1>Wanda: discover Nigeria</h1>
-<p>Wanda (visitnaija.online) helps you find things to do across Nigeria: ${places.length} places to visit in all 36 states and the FCT, events with official ticket links, festivals and getaways, new Nollywood films, Nigerian-made shops and artisans. It is free, on the web and as an app.</p>
+<p>Wanda (visitnaija.online) helps you find things to do across Nigeria: ${places.length} places to visit in all 36 states and the FCT, events with official ticket links, festivals and getaways, new Nollywood films, Nigerian-made shops and services. It is free, on the web and as an app.</p>
 <h2>What’s on</h2>${list(events.map(eventLine))}
 <h2>Places to visit outside Lagos</h2>${list(outside.map(placeLine))}
 <h2>Guides</h2>${list(GUIDES.map((g) => `${link(`/guide/${g.slug}`, g.title)}: ${esc(g.description)}`))}`,

@@ -16,7 +16,6 @@ import WandaLogo from '../components/WandaLogo.jsx'
 const BusinessDetail = lazy(() => import('../components/BusinessDetail.jsx'))
 // Wanda pages that can open on top of the paused game (?page=…)
 const PAGES = {
-  handymen: { title: 'Artisans on Wanda', C: lazy(() => import('../components/Handymen.jsx')) },
   explore: { title: 'Places on Wanda', C: lazy(() => import('../components/Explore.jsx')) },
 }
 

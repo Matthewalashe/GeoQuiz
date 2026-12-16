@@ -6,12 +6,13 @@ import { eventStatus, isLearning } from '../lib/events.js'
 import { getRecentPosts } from '../lib/sellerPosts.js'
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { isLive, isVerified } from '../lib/plans.js'
+import { businessKind } from '../lib/places.js'
 import { dailyShuffle } from '../lib/daily.js'
 import {
   ChevronRightRegular, ChevronLeftRegular, ArrowRightRegular, StarFilled, LocationRegular, AddRegular,
-  FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular, WrenchRegular,
+  FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular,
   StoreMicrosoftRegular, CheckmarkStarburstFilled, ComposeRegular, SparkleRegular, HeartPulseRegular, BriefcaseRegular,
-  DismissRegular, CalendarAddRegular, CalendarClockRegular, MegaphoneRegular,
+  DismissRegular, CalendarAddRegular, MegaphoneRegular,
   TicketDiagonalRegular, SportSoccerRegular, GridRegular, LocationArrowRegular,
 } from '@fluentui/react-icons'
 import { trackFeature } from '../lib/analytics.js'
@@ -98,12 +99,12 @@ function Card({ to, image, title, meta, badge, category, logo = false }) {
   )
 }
 
-/** A shop or artisan as a picture card: their first photo, else their logo. */
+/** A business as a picture card: their first photo, else their logo. */
 function ShopCard({ s: l }) {
   const photos = parseStringArray(l.photos).filter(isImageUrl)
   const pic = photos[0] || (isImageUrl(l.logo_url) ? l.logo_url : null)
   const brand = l.verified_brand && l.brand_slug
-  const what = l.listing_type === 'handyman' ? (l.trade ? l.trade.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()) : 'Artisan') : l.subcategory || l.category
+  const what = businessKind(l)
   return (
     <Card to={brand ? `/brand/${l.brand_slug}` : `/business/${l.id}`} image={pic} category={l.category || 'shop'} logo={!photos[0] && !!pic}
       title={<>{l.name}{isVerified(l) && <CheckmarkStarburstFilled className="ho-verified" aria-label="Verified" />}</>}
@@ -116,13 +117,12 @@ const STORY_TONES = [
   { background: '#7c2d12', color: '#fff' }, { background: '#1e3a8a', color: '#fff' }, { background: '#581c87', color: '#fff' },
 ]
 
-// the compose button: tap it and four buttons of the same kind rise above it (share an update,
-// open a shop, create an event, book an appointment); tap again, the backdrop or Esc to close
+// the compose button: tap it and three buttons of the same kind rise above it (share an update,
+// sell on Wanda, create an event); tap again, the backdrop or Esc to close
 const COMPOSE = [
   { label: 'Share an update', to: '/updates?new=1', icon: <MegaphoneRegular />, auth: true },
-  { label: 'Open a shop', to: '/list-your-business', icon: <StoreMicrosoftRegular /> },
+  { label: 'Sell on Wanda', to: '/list-your-business', icon: <StoreMicrosoftRegular /> },
   { label: 'Create an event', to: '/pass/create', icon: <CalendarAddRegular />, auth: true },
-  { label: 'Book an appointment', to: '/handymen', icon: <CalendarClockRegular /> },
 ]
 function ComposeFab({ session }) {
   const [open, setOpen] = useState(false)
@@ -167,7 +167,6 @@ const PLAN = [
   { id: 'beauty', label: 'Fashion & beauty', icon: <SparkleRegular />, to: '/explore?category=beauty', ask: 'where', extra: true },
   { id: 'health', label: 'Health', icon: <HeartPulseRegular />, to: '/explore?category=health', ask: 'where', extra: true },
   { id: 'services', label: 'Services', icon: <BriefcaseRegular />, to: '/explore?category=services', ask: 'where', extra: true },
-  { id: 'artisans', label: 'Artisans', icon: <WrenchRegular />, to: '/explore?category=artisans', ask: 'where', extra: true },
 ]
 const ASK = {
   when: { label: 'When?', options: [['today', 'Today'], ['weekend', 'This weekend'], ['all', 'Any time']], go: (to, v) => (v === 'all' ? to : `${to}?when=${v}`) },
@@ -280,7 +279,6 @@ export default function Landing({ session, profile }) {
   const [slides, setSlides] = useState(null)
   const [events, setEvents] = useState(supabase ? null : [])
   const [shops, setShops] = useState(supabase ? null : [])
-  const [pros, setPros] = useState(supabase ? null : [])
   const [posts, setPosts] = useState(null)
 
   useEffect(() => {
@@ -313,8 +311,8 @@ export default function Landing({ session, profile }) {
 
   }, [])
 
-  // shops and artisans: "New on Wanda" is the newest shops their owners opened or claimed, newest
-  // first, so a shop shows up as soon as it's approved; artisans rotate daily so each gets a turn.
+  // "New on Wanda" is the newest businesses their owners opened or claimed, newest first,
+  // so a business shows up as soon as it's approved.
   // It loads again whenever you come back to the page.
   useEffect(() => {
     if (!supabase) return undefined
@@ -324,9 +322,8 @@ export default function Landing({ session, profile }) {
       .then(({ data }) => {
         if (!live) return
         const ok = (data || []).filter(isLive).map((d) => ({ ...d, photos: parseStringArray(d.photos) }))
-        setShops(ok.filter((d) => d.listing_type !== 'handyman' && d.submitted_by).slice(0, 10))
-        setPros(dailyShuffle(ok.filter((d) => d.listing_type === 'handyman'), 'pros').slice(0, 8))
-      }, () => { if (live) { setShops([]); setPros([]) } })
+        setShops(ok.filter((d) => d.submitted_by).slice(0, 10))
+      }, () => { if (live) setShops([]) })
     load()
     const again = () => { if (document.visibilityState === 'visible') load() }
     document.addEventListener('visibilitychange', again)
@@ -464,15 +461,9 @@ export default function Landing({ session, profile }) {
         </Section>
       )}
 
-      {pros?.length > 0 && (
-        <Section title="Artisans near you" link="/handymen">
-          <Rail className="ho-row" label="Artisans near you">{pros.map((s) => <ShopCard key={s.id} s={s} />)}</Rail>
-        </Section>
-      )}
-
       <Link to="/list-your-business" className="ho-sell">
         <StoreMicrosoftRegular />
-        <span><b>Run a business or a trade?</b><small>Open a shop on Wanda: get found, chat with customers and get paid.</small></span>
+        <span><b>Sell on Wanda</b><small>Businesses, experiences and events. Get found and get paid.</small></span>
         <ChevronRightRegular />
       </Link>
 

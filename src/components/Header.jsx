@@ -54,20 +54,18 @@ const MENU_GROUPS = [
     { to: '/pass?tab=sports', label: 'Nigerian football' },
     { to: '/learn', label: 'Scholarships and training' },
     { to: '/pass/calendar', label: 'Calendar' },
-    { to: '/pass/create', label: 'Create an event' },
   ] },
   { id: 'discover', label: 'Discover', icon: <CompassNorthwestRegular />, items: [
     { to: '/explore?tab=experiences', label: 'Experiences' },
     { to: '/explore?tab=getaways', label: 'Getaways and Wanda Pass' },
     { to: '/guide', label: 'Lagos guides' },
     { to: '/updates', label: 'Updates' },
-    { to: '/discovery', label: 'Places near you' },
+    { to: '/explore?tab=map', label: 'Map' },
     { to: '/invite', label: 'Invite & win' },
   ] },
   { id: 'business', label: 'For business', icon: <BriefcaseRegular />, items: [
-    { to: '/list-your-business', label: 'Open a shop' },
-    { to: '/experiences/new', label: 'List an experience' },
-    { to: '/dashboard?tab=listings', label: 'My shop', signedIn: true },
+    { to: '/list-your-business', label: 'Sell on Wanda' },
+    { to: '/dashboard?tab=listings', label: 'My business', signedIn: true },
     { to: '/admin', label: 'Developer dashboard', signedIn: true, developer: true },
   ] },
 ]
@@ -283,8 +281,8 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
           <Link to="/explore" className={pathname.startsWith('/explore') ? 'active' : ''}>Explore</Link>
           <Link to="/play" className={pathname === '/play' ? 'active' : ''}>Games</Link>
           <Link to="/pass" className={pathname === '/pass' ? 'active' : ''}>Events</Link>
-          <Link to="/handymen" className={pathname === '/handymen' ? 'active' : ''}>Services</Link>
-          <Link to="/list-your-business" className={pathname === '/list-your-business' ? 'active' : ''}>List Business</Link>
+          <Link to="/market" className={pathname.startsWith('/market') ? 'active' : ''}>Market</Link>
+          <Link to="/list-your-business" className={pathname === '/list-your-business' ? 'active' : ''}>Sell on Wanda</Link>
           {admin && <Link to="/admin" className={pathname === '/admin' ? 'active' : ''} style={{ color: '#a78bfa', display: 'flex', alignItems: 'center', gap: '0.2rem' }}><SettingsRegular fontSize={16} /> CMS</Link>}
         </nav>
 

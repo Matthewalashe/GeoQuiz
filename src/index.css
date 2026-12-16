@@ -4188,55 +4188,6 @@ button:disabled, .btn:disabled, [role="button"]:disabled {
   min-width: 0; overflow: hidden;
 }
 
-/* -- Wanda Map Page -- */
-.wmap-page {
-  display: flex; flex-direction: column; height: 100vh; height: 100dvh;
-  background: var(--bg);
-}
-.wmap-header {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 0.75rem 1rem; background: var(--surface);
-  border-bottom: 1px solid var(--border); z-index: 10;
-}
-.wmap-title {
-  font-family: var(--font-head); font-size: 1.1rem; font-weight: 800;
-  margin: 0; color: var(--text);
-}
-.wmap-filter-btn {
-  display: flex; align-items: center; gap: 0.35rem;
-  background: var(--surface-dim); border: 1px solid var(--border);
-  border-radius: 8px; padding: 0.4rem 0.75rem; cursor: pointer;
-  font-size: 0.75rem; font-weight: 600; color: var(--text);
-}
-.wmap-layers {
-  display: flex; flex-wrap: wrap; gap: 0.5rem;
-  padding: 0.6rem 1rem; background: var(--surface);
-  border-bottom: 1px solid var(--border); z-index: 10;
-}
-.wmap-layer {
-  display: flex; align-items: center; gap: 0.35rem;
-  font-size: 0.75rem; color: var(--text); cursor: pointer;
-  background: var(--surface-dim); padding: 0.3rem 0.6rem;
-  border-radius: 6px; border: 1px solid var(--border);
-  white-space: nowrap; user-select: none;
-}
-.wmap-layer input[type="checkbox"] { accent-color: var(--primary); width: 14px; height: 14px; }
-.wmap-container { flex: 1; position: relative; min-height: 0; }
-.wmap-container .leaflet-container { width: 100%; height: 100%; }
-.wmap-loading {
-  display: flex; align-items: center; justify-content: center;
-  height: 100%; font-size: 0.85rem; color: var(--text-secondary);
-}
-.wmap-legend {
-  display: flex; gap: 1rem; padding: 0.5rem 1rem;
-  background: var(--surface); border-top: 1px solid var(--border);
-  font-size: 0.75rem; color: var(--text-secondary); flex-wrap: wrap;
-}
-.wmap-legend span { display: flex; align-items: center; gap: 0.3rem; }
-.wmap-legend i {
-  display: inline-block; width: 10px; height: 10px; border-radius: 50%;
-}
-
 /* ═══════════════════════════════════════════════════════
 
 /* ═══════════════════════════════════════════════════════════════
