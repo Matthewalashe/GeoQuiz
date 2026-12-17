@@ -13,7 +13,7 @@ import { createNotification, broadcastToBusinessUsers } from './lib/push.js'
 // Catches ANY React rendering crash and shows a recovery UI
 // instead of a blank white page.
 // a code file from an older deploy that's gone, or a stylesheet that didn't load
-const STALE_FILE = /dynamically imported module|Importing a module script failed|error loading dynamically|Failed to fetch|ChunkLoadError|Load failed|Unable to preload|reading 'default'|_result\.default/i
+const STALE_FILE = /dynamically imported module|Importing a module script failed|is not a valid JavaScript MIME type|error loading dynamically|Failed to fetch|ChunkLoadError|Load failed|Unable to preload|reading 'default'|_result\.default/i
 
 class ErrorBoundary extends Component {
   constructor(props) {

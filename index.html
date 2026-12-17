@@ -12,6 +12,26 @@
     <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png?v=3" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <script>
+      // Some in-app browsers (Android WebViews) switch storage off: localStorage is null or throws.
+      // Give the app a memory-only stand-in for this visit so nothing crashes on getItem.
+      (function () {
+        function memory() {
+          var d = {};
+          return {
+            getItem: function (k) { return Object.prototype.hasOwnProperty.call(d, k) ? d[k] : null; },
+            setItem: function (k, v) { d[k] = String(v); },
+            removeItem: function (k) { delete d[k]; },
+            clear: function () { d = {}; },
+            key: function (i) { return Object.keys(d)[i] || null; },
+            get length() { return Object.keys(d).length; }
+          };
+        }
+        ['localStorage', 'sessionStorage'].forEach(function (name) {
+          var ok = false;
+          try { var s = window[name]; s.setItem('__wanda_t', '1'); s.removeItem('__wanda_t'); ok = true; } catch (e) { /* blocked */ }
+          if (!ok) { try { Object.defineProperty(window, name, { value: memory(), configurable: true }); } catch (e) { /* can't replace */ } }
+        });
+      })();
       // iPhones and iPads zoom the page in when a form box is tapped and don't zoom back out.
       // maximum-scale stops that there; iOS still allows pinch zoom. Android is left as it is.
       if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
