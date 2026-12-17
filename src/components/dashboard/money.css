@@ -36,7 +36,7 @@
 
 /* inaugural member gift */
 .mo-gift small { display: inline-flex; align-items: center; gap: 6px; }
-.mo-gift-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.mo-gift-bar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
 .mo-gift-bar i { height: 8px; border-radius: 4px; background: var(--surface-container); }
 .mo-gift-bar i.on { background: var(--wanda-gold); }
 .mo-gift-count { color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 6px; }

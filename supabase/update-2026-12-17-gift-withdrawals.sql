@@ -1,6 +1,6 @@
 -- ═══════════════════════════════════════════════════════════════
 -- 17 Dec 2026: the inaugural gift can be withdrawn to a bank account after a challenge.
---   • Challenge: 5 friends who joined with your invite link and used Wanda (played, RSVP'd,
+--   • Challenge: 10 friends who joined with your invite link and used Wanda (played, RSVP'd,
 --     bought, planned a visit, posted an update or created an event).
 --   • Then the whole gift (what's left of it in the wallet) can be withdrawn, once.
 --   • The money leaves the wallet when you ask; an admin checks the friends are real in the CMS
@@ -64,7 +64,7 @@ begin
     'available', least(g.naira, coalesce(bal, 0)),
     'joined', f.joined,
     'active', f.active,
-    'needed', 5,
+    'needed', 10,
     'code', (select referral_code from profiles where id = me),
     'request', case when w.status is null then null else jsonb_build_object('status', w.status, 'naira', w.naira, 'at', w.created_at, 'note', w.note) end);
 end $$;
@@ -84,7 +84,7 @@ begin
   if g.user_id is null then return jsonb_build_object('success', false, 'reason', 'There’s no gift on this account.'); end if;
   if exists (select 1 from gift_withdrawals where user_id = me and status <> 'rejected') then return jsonb_build_object('success', false, 'reason', 'You’ve already asked for your gift.'); end if;
   select * into f from gift_friends(me);
-  if f.active < 5 then return jsonb_build_object('success', false, 'reason', 'Invite 5 friends who use Wanda first.'); end if;
+  if f.active < 10 then return jsonb_build_object('success', false, 'reason', 'Invite 10 friends who use Wanda first.'); end if;
   p_account := regexp_replace(coalesce(p_account, ''), '\D', '', 'g');
   if p_account !~ '^[0-9]{10}$' then return jsonb_build_object('success', false, 'reason', 'Enter your 10-digit account number.'); end if;
   if length(btrim(coalesce(p_bank, ''))) < 2 or length(btrim(coalesce(p_name, ''))) < 3 then

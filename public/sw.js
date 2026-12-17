@@ -2,12 +2,10 @@
 // shell:  index.html, network-first (a deploy is picked up on the next navigation)
 // static: hashed /assets/* files, cache-first, kept across deploys (their names change when they change)
 // media:  /images, /data, icons — stale-while-revalidate
-// world:  Lagos city data (?v=content hash) — cache-first, only the newest version kept
-const SHELL = 'wanda-shell-v32'
+const SHELL = 'wanda-shell-v33'
 const STATIC = 'wanda-static'
-const MEDIA = 'wanda-media-v2'
-const WORLD = 'wanda-world'
-const KEEP = [SHELL, STATIC, MEDIA, WORLD]
+const MEDIA = 'wanda-media-v3' // v3: drops copies saved before only real files were kept
+const KEEP = [SHELL, STATIC, MEDIA]
 
 self.addEventListener('install', () => self.skipWaiting())
 
@@ -25,6 +23,9 @@ self.addEventListener('message', (e) => {
 })
 
 const OFFLINE = '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,sans-serif;background:#000;color:#fff;text-align:center;padding:24px"><img src="/wanda-logo.png?v=2" alt="" width="64" height="64" style="border-radius:14px;margin-bottom:20px"><h2 style="margin:0 0 8px">You are offline</h2><p style="color:#8b98a5;margin:0 0 20px">Check your connection and try again.</p><button onclick="location.reload()" style="padding:12px 28px;border-radius:999px;background:#F5C518;color:#0F1419;border:0;font-weight:800;font-size:16px">Retry</button></body>'
+
+// only keep the real thing: a missing file must never be saved as the app page (that showed as a blank image)
+const isMedia = (res) => /^(image|video|audio|font)\/|json|octet-stream|xml/.test(res.headers.get('content-type') || '')
 
 function put(cacheName, req, res, max) {
   const copy = res.clone()
@@ -44,7 +45,7 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== self.location.origin) return // Supabase, Flutterwave, fonts, maps: browser default
   // resized images: immutable per URL, so cache-first and keep them
   if (url.pathname === '/api/img') {
-    e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => { if (res.ok && res.type === 'basic') put(MEDIA, req, res, 400); return res })))
+    e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => { if (res.ok && res.type === 'basic' && isMedia(res)) put(MEDIA, req, res, 400); return res })))
     return
   }
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/@') || url.pathname.includes('node_modules') || url.pathname === '/version.json') return
@@ -59,21 +60,6 @@ self.addEventListener('fetch', (e) => {
     return
   }
 
-  // Lagos city data, versioned by content hash
-  if (url.pathname === '/world/lagos.bin.gz' && url.searchParams.has('v')) {
-    e.respondWith(caches.open(WORLD).then(async (c) => {
-      const hit = await c.match(req)
-      if (hit) return hit
-      const res = await fetch(req)
-      if (res.ok) {
-        for (const k of await c.keys()) await c.delete(k) // keep only the newest bake
-        await c.put(req, res.clone())
-      }
-      return res
-    }))
-    return
-  }
-
   // Hashed build output
   if (url.pathname.startsWith('/assets/')) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => { if (res.ok) put(STATIC, req, res, 300); return res })))
@@ -84,8 +70,8 @@ self.addEventListener('fetch', (e) => {
   if (/^\/(images|data|og)\//.test(url.pathname) || /^\/(icon-|favicon|apple-touch-icon|wanda-logo)/.test(url.pathname)) {
     e.respondWith(caches.open(MEDIA).then(async (c) => {
       const hit = await c.match(req)
-      const fresh = fetch(req).then((res) => { if (res.ok) put(MEDIA, req, res, 250); return res }).catch(() => hit)
-      return hit || fresh
+      const fresh = fetch(req).then((res) => { if (res.ok && isMedia(res)) put(MEDIA, req, res, 250); return res }).catch(() => hit)
+      return (hit && isMedia(hit)) ? hit : fresh
     }))
   }
 })

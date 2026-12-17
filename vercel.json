@@ -115,6 +115,10 @@
       "destination": "/api/sitemap"
     },
     {
+      "source": "/(images|data|og|assets|ads|events|people|stickers|video|onboarding)/(.*)",
+      "destination": "/__missing_file__"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

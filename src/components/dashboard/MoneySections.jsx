@@ -14,7 +14,7 @@ const naira = (n) => `₦${Number(n || 0).toLocaleString('en-NG')}`
 const when = (d) => new Date(d).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 const STATUS = { paid: 'Paid', fulfilled: 'Completed', failed: 'Failed', cancelled: 'Cancelled', pending: 'Awaiting payment' }
 
-/** The inaugural members' gift: bring 5 friends who use Wanda, then take the gift to your bank. */
+/** The inaugural members' gift: bring 10 friends who use Wanda, then take the gift to your bank. */
 function GiftChallenge({ onChanged }) {
   const [g, setG] = useState(undefined)
   const [form, setForm] = useState({ bank: '', account: '', name: '' })
@@ -55,7 +55,7 @@ function GiftChallenge({ onChanged }) {
               ) : <p>Your gift has been used on Wanda.</p>
             ) : (
               <>
-                <p>Invite 5 friends who use Wanda to withdraw it to your bank.</p>
+                <p>Invite {g.needed} friends who use Wanda to withdraw it to your bank.</p>
                 <div className="mo-gift-bar" aria-label={`${done} of ${g.needed} friends`}>{Array.from({ length: g.needed }).map((_, i) => <i key={i} className={i < done ? 'on' : ''} />)}</div>
                 <span className="mo-gift-count">{done} of {g.needed} friends{g.joined > g.active ? ` · ${g.joined - g.active} joined, not active yet` : ''}</span>
                 <button type="button" className="ui-btn ui-btn--gold" onClick={() => shareLink({ title: 'Join me on Wanda', text: 'Discover places, events and games across Nigeria on Wanda.', url })}><ShareRegular /> Share your invite link</button>

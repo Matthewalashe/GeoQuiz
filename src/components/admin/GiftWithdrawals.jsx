@@ -10,7 +10,7 @@ const DID = { game: 'played', rsvp: 'RSVP’d', purchase: 'bought', visit: 'plan
 const naira = (n) => `₦${Number(n || 0).toLocaleString('en-NG')}`
 
 /**
- * CMS → Gift withdrawals. Inaugural members who brought 5 active friends ask for their gift by
+ * CMS → Gift withdrawals. Inaugural members who brought 10 active friends ask for their gift by
  * bank transfer. Check the friends look real (different people, real activity), send the money
  * from the bank, then mark it paid. Rejecting puts the money back in their wallet.
  */
@@ -46,7 +46,7 @@ export default function GiftWithdrawals({ onToast }) {
   const rows = (all || []).filter((w) => w.status === filter)
   return (
     <div className="br">
-      <p className="br-hint">Check the 5 friends are real people who used Wanda. Send the money from the bank, then mark it paid.</p>
+      <p className="br-hint">Check the 10 friends are real people who used Wanda. Send the money from the bank, then mark it paid.</p>
       <div className="br-tabs" role="tablist">
         {FILTERS.map((f) => (
           <button key={f.id} role="tab" aria-selected={filter === f.id} className={filter === f.id ? 'on' : ''} onClick={() => setFilter(f.id)}>
