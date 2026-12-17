@@ -94,9 +94,9 @@ function buildWelcome(data) {
 
 function buildApproval(data) {
   var name = esc(data.name || 'Your listing');
-  var isHandyman = data.listingType === 'handyman';
-  var typeLabel = isHandyman ? 'handyman profile' : 'business listing';
-  var typeIcon = isHandyman ? 'Handyman' : 'Business';
+  // every listing is a business (trades are Services), so one wording for all
+  var typeLabel = 'business listing';
+  var typeIcon = 'Business';
   var subj = 'Your ' + typeLabel + ' "' + (data.name || '') + '" is now live on Wanda!';
   var listingUrl = SITE_URL + '/business/' + (data.listingId || '');
 

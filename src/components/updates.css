@@ -381,3 +381,7 @@
 .up-compose-photo video { width: 100%; height: 100%; object-fit: cover; display: block; background: #101317; }
 .up-compose-photos.n1 .up-compose-photo video { height: auto; max-height: 360px; border-radius: 16px; }
 .up-compose-photos.strip .up-compose-photo video { border-radius: 12px; }
+
+/* stories: the top row of the feed */
+.up-stories { margin: 0 0 14px; overflow-x: auto; scrollbar-width: none; }
+.up-stories .ho-stories { display: grid; grid-auto-flow: column; justify-content: start; }

@@ -693,13 +693,13 @@ const SETTINGS_DEFAULTS = {
   site_name: 'Wanda',
   site_tagline: 'Experience Nigeria',
   contact_email: '',
-  features: '{"deals":true,"discovery":true,"community":true,"explore":true}',
+  features: '{"discovery":true,"community":true,"explore":true}',
   hero_slides: JSON.stringify([
  { title: 'Explore Places', subtitle: 'Attractions, restaurants, hotels & hidden gems', cta: 'Explore Now', link: '/explore', img: '/images/sites/nike-art_image_1.jpg', emoji: '' },
  { title: 'Events & Experiences', subtitle: 'Tours, concerts, cultural experiences near you', cta: 'Browse Events', link: '/explore?category=experience', img: '/images/sites/freedom-park_image_1.jpg', emoji: '' },
- { title: 'Join Wanda App', subtitle: 'Save places, earn points & compete, for free', cta: 'Join Free', link: '/auth', img: '/images/sites/lekki-conservation_image_1.jpg', emoji: '' },
+ { title: 'Join Wanda App', subtitle: 'Save places, earn XP and compete, for free', cta: 'Join Free', link: '/auth', img: '/images/sites/lekki-conservation_image_1.jpg', emoji: '' },
  { title: 'Sell on Wanda', subtitle: 'Get found and get paid', cta: 'Get Started', link: '/list-your-business', img: '/images/sites/balogun-market_image_1.jpg', emoji: '' },
- { title: 'Play & Win', subtitle: 'Quizzes, trivia games & daily rewards', cta: 'Play Now', link: '/play', img: '/images/sites/new-afrika-shrine_image_1.jpg', emoji: '' },
+ { title: 'Play & Win', subtitle: 'GeoQuiz, Trivia and daily challenges', cta: 'Play Now', link: '/play', img: '/images/sites/new-afrika-shrine_image_1.jpg', emoji: '' },
  { title: 'Find a Service', subtitle: 'Plumbers, electricians, tailors and more', cta: 'Find Now', link: '/market?tab=services', img: '/images/sites/craft-gourmet_image_1.jpg', emoji: '' },
   ], null, 2),
 }
@@ -708,7 +708,7 @@ const SETTINGS_DESCRIPTIONS = {
   site_name: 'The display name of your platform shown in headers and metadata.',
   site_tagline: 'A short tagline or subtitle shown alongside the site name.',
   contact_email: 'Primary contact email for admin notifications and support.',
-  features: 'JSON object toggling platform features on/off (deals, discovery, community, explore).',
+  features: 'JSON object toggling platform features on/off (discovery, community, explore).',
   hero_slides: 'JSON array of homepage hero carousel cards. Each card: { title, subtitle, cta, link, img, emoji }. "link" is where the card navigates (internal path like /explore or external URL). "img" is the background image. "emoji" is optional decorative icon.',
 }
 
@@ -794,9 +794,9 @@ function SettingsSection({ session }) {
 const HERO_DEFAULT_SLIDES = [
  { title: 'Explore Places', subtitle: 'Attractions, restaurants, hotels & hidden gems', cta: 'Explore Now', link: '/explore', img: '/images/sites/nike-art_image_1.jpg', emoji: '' },
  { title: 'Events & Experiences', subtitle: 'Tours, concerts, cultural experiences near you', cta: 'Browse Events', link: '/explore?category=experience', img: '/images/sites/freedom-park_image_1.jpg', emoji: '' },
- { title: 'Join Wanda App', subtitle: 'Save places, earn points & compete, for free', cta: 'Join Free', link: '/auth', img: '/images/sites/lekki-conservation_image_1.jpg', emoji: '' },
+ { title: 'Join Wanda App', subtitle: 'Save places, earn XP and compete, for free', cta: 'Join Free', link: '/auth', img: '/images/sites/lekki-conservation_image_1.jpg', emoji: '' },
  { title: 'Sell on Wanda', subtitle: 'Get found and get paid', cta: 'Get Started', link: '/list-your-business', img: '/images/sites/balogun-market_image_1.jpg', emoji: '' },
- { title: 'Play & Win', subtitle: 'Quizzes, trivia games & daily rewards', cta: 'Play Now', link: '/play', img: '/images/sites/new-afrika-shrine_image_1.jpg', emoji: '' },
+ { title: 'Play & Win', subtitle: 'GeoQuiz, Trivia and daily challenges', cta: 'Play Now', link: '/play', img: '/images/sites/new-afrika-shrine_image_1.jpg', emoji: '' },
  { title: 'Find a Service', subtitle: 'Plumbers, electricians, tailors and more', cta: 'Find Now', link: '/market?tab=services', img: '/images/sites/craft-gourmet_image_1.jpg', emoji: '' },
 ]
 
@@ -1399,7 +1399,7 @@ function SubmissionsSection({ session }) {
         broadcastNotification({
           type: 'new_listing',
            title: 'New business on Wanda',
-          body: `${sub.name} (${sub.trade || 'Handyman'}) in ${sub.area} is now available`,
+          body: `${sub.name} (${sub.trade || 'Services'}) in ${sub.area} is now available`,
  icon: '',
           link: `/business/${sub.id}`,
         })
@@ -2080,23 +2080,6 @@ export default function AdminDashboard({ session, profile }) {
 // Reads/writes directly to Supabase (admin role has RLS write access).
 
 const GAME_TABLE_FIELDS = {
-  coin_config: [
-    { key: 'key', label: 'Config Key', type: 'text', required: true, readOnlyOnEdit: true },
-    { key: 'value', label: 'Value (integer)', type: 'number', required: true },
-    { key: 'description', label: 'Description', type: 'text', full: true },
-  ],
-  store_items: [
-    { key: 'slug', label: 'Slug', type: 'text', required: true, readOnlyOnEdit: true },
-    { key: 'name', label: 'Name', type: 'text', required: true },
-    { key: 'description', label: 'Description', type: 'text', full: true },
-    { key: 'category', label: 'Category', type: 'select', options: ['consumable','cosmetic','tangible'] },
-    { key: 'price_coins', label: 'Price (coins)', type: 'number', required: true },
-    { key: 'icon', label: 'Icon (emoji)', type: 'text' },
-    { key: 'is_available', label: 'Available', type: 'checkbox' },
-    { key: 'is_one_time', label: 'One-time purchase', type: 'checkbox' },
-    { key: 'sort_order', label: 'Sort Order', type: 'number' },
-    { key: 'saving_count', label: 'Users Saving', type: 'number' },
-  ],
   game_config: [
     { key: 'slug', label: 'Slug', type: 'text', required: true, readOnlyOnEdit: true },
     { key: 'name', label: 'Display Name', type: 'text', required: true },
@@ -2125,16 +2108,12 @@ const GAME_TABLE_FIELDS = {
 }
 
 const GAME_TABLE_COLS = {
-  coin_config: ['key', 'value', 'description'],
-  store_items: ['name', 'category', 'price_coins', 'is_available', 'sort_order'],
   game_config: ['name', 'slug', 'max_levels', 'is_enabled', 'sort_order'],
   level_config: ['level_min', 'level_max', 'difficulty', 'time_limit_secs'],
   seasons: ['name', 'starts_at', 'ends_at', 'is_active'],
 }
 
 const GAME_TABLE_PK = {
-  coin_config: 'key',
-  store_items: 'id',
   game_config: 'slug',
   level_config: 'id',
   seasons: 'id',
@@ -2160,7 +2139,7 @@ function GameConfigSection({ table }) {
       if (!supabase) throw new Error('Supabase not available')
       let query = supabase.from(table).select('*')
       // Order by sort_order if available, else by first column
-      if (['store_items', 'game_config'].includes(table)) query = query.order('sort_order')
+      if (table === 'game_config') query = query.order('sort_order')
       else if (table === 'level_config') query = query.order('level_min')
       else if (table === 'questions') query = query.order('created_at', { ascending: false }).limit(200)
       else if (table === 'seasons') query = query.order('starts_at', { ascending: false })

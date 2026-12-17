@@ -21,7 +21,7 @@ export default function WandaPass() {
       <div className="ev-pass-hero">
         <span className="ui-eyebrow">Wanda Pass · Coming soon</span>
         <h2>One pass. Many Lagos experiences.</h2>
-        <p>Pick a handful of attractions or go all-day, show one QR code at the door, and get partner deals on food and rides in between.</p>
+        <p>Pick a handful of attractions or go all day, and show one QR code at the door.</p>
       </div>
       <div className="ev-steps">
         {[[<TicketDiagonalRegular key="a" />, 'Pick a pass', 'Explorer (3, 5 or 7 places) or All-Day (1 to 3 days).'],

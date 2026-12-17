@@ -3,13 +3,13 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import { getListings, getConfig, parseStringArray } from '../lib/cms.js'
 import { supabase } from '../lib/supabase.js'
 import { eventStatus, isLearning } from '../lib/events.js'
-import { getRecentPosts } from '../lib/sellerPosts.js'
+import StoriesRow from './StoriesRow.jsx'
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { isLive, isVerified } from '../lib/plans.js'
 import { businessKind } from '../lib/places.js'
 import { dailyShuffle } from '../lib/daily.js'
 import {
-  ChevronRightRegular, ChevronLeftRegular, ArrowRightRegular, StarFilled, LocationRegular, AddRegular,
+  ChevronRightRegular, ChevronLeftRegular, ArrowRightRegular, StarFilled, LocationRegular,
   FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular,
   StoreMicrosoftRegular, CheckmarkStarburstFilled, ComposeRegular, SparkleRegular, HeartPulseRegular, BriefcaseRegular,
   DismissRegular, CalendarAddRegular, MegaphoneRegular,
@@ -112,10 +112,6 @@ function ShopCard({ s: l }) {
   )
 }
 
-const STORY_TONES = [
-  { background: '#0f1419', color: '#fff' }, { background: '#F5C518', color: '#0f1419' }, { background: '#14532d', color: '#fff' },
-  { background: '#7c2d12', color: '#fff' }, { background: '#1e3a8a', color: '#fff' }, { background: '#581c87', color: '#fff' },
-]
 
 // the compose button: tap it and three buttons of the same kind rise above it (share an update,
 // sell on Wanda, create an event); tap again, the backdrop or Esc to close
@@ -279,21 +275,12 @@ export default function Landing({ session, profile }) {
   const [slides, setSlides] = useState(null)
   const [events, setEvents] = useState(supabase ? null : [])
   const [shops, setShops] = useState(supabase ? null : [])
-  const [posts, setPosts] = useState(null)
 
   useEffect(() => {
     getListings().then(({ data }) => setPlaces(data || [])).catch(() => setPlaces([]))
     getConfig('hero_slides')
       .then((v) => setSlides(Array.isArray(v) && v.length ? v : DEFAULT_FEATURED))
       .catch(() => setSlides(DEFAULT_FEATURED))
-    // one story per person or shop: their latest update
-    getRecentPosts(30)
-      .then((ps) => {
-        const now = Date.now(), seen = new Set()
-        setPosts(ps.filter((p) => { const k = p.listing_id || p.user_id; if (seen.has(k)) return false; seen.add(k); return true })
-          .slice(0, 12).map((p) => ({ ...p, fresh: now - new Date(p.created_at).getTime() < DAY })))
-      })
-      .catch(() => setPosts([]))
     if (!supabase) return
     listExperiences().then((rows) => setExperiences(rows.slice(0, 8)))
     // the next matches involving a Lagos club
@@ -376,35 +363,7 @@ export default function Landing({ session, profile }) {
 
   const updates = (
     <Section title="Updates" link="/updates">
-      <div className="ho-stories">
-        <Link to={session ? '/updates?new=1' : '/auth?redirect=%2Fupdates%3Fnew%3D1'} className="ho-story">
-          <span className="ho-story-ring ho-story-ring--add">
-            {isImageUrl(profile?.avatar_url) ? <img src={img(profile.avatar_url, 96)} alt="" onError={hide} /> : <span>{name ? name.charAt(0) : ''}</span>}
-            <i aria-hidden="true"><AddRegular /></i>
-          </span>
-          <small>You</small>
-        </Link>
-        {posts === null ? <Skeletons n={4} className="ho-story" />
-          : posts.map((p) => {
-            const shop = p.business_listings?.id ? p.business_listings : null
-            const who = shop?.name || p.profiles?.full_name || p.profiles?.username || 'Someone'
-            // like a WhatsApp status: the photo that was posted, or the words on a colour
-            const hash = [...p.id].reduce((n, c) => n + c.charCodeAt(0), 0)
-            const tone = STORY_TONES[hash % STORY_TONES.length]
-            // each person keeps their own ring colour (by who posted), like a set of coloured beads
-            const ringNo = [...String(p.listing_id || p.user_id || p.id)].reduce((n, c) => n + c.charCodeAt(0), 0) % 6
-            return (
-              <Link key={p.id} to={`/updates/${p.id}`} className="ho-story" aria-label={`Update from ${who}`}>
-                <span className={`ho-story-ring ring-${ringNo} ${p.fresh ? 'fresh' : ''}`}>
-                  {isImageUrl(p.image_url)
-                    ? <img src={img(p.image_url, 240)} alt="" loading="lazy" onError={hide} />
-                    : <span className="ho-story-text" style={tone}><i>{(p.body || '').trim().slice(0, 60) || who}</i></span>}
-                </span>
-                <small>{who.split(' ')[0]}</small>
-              </Link>
-            )
-          })}
-      </div>
+      <StoriesRow session={session} profile={profile} />
     </Section>
   )
 
