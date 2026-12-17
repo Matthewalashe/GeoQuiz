@@ -5,16 +5,23 @@ import path from 'path'
 
 // every build stamps sw.js with its own id, so the service worker file changes on each deploy:
 // open apps (installed ones too) see the new version, switch to it and reload once
+// The same id goes into the page (index.html) and into /version.json: an open page whose id no
+// longer matches /version.json is an old Wanda, and reloads into the new one (with or without a service worker).
 function stampServiceWorker() {
   let outDir = 'dist'
+  const id = new Date().toISOString()
   return {
     name: 'wanda-stamp-sw',
     apply: 'build',
     configResolved(c) { outDir = c.build.outDir },
+    transformIndexHtml(html) { return html.replace(/__WANDA_BUILD__/g, id) },
     closeBundle() {
+      const ver = path.resolve(outDir, 'version.json')
+      let release = '7.0'
+      try { release = JSON.parse(fs.readFileSync(ver, 'utf8')).version || release } catch { /* default */ }
+      fs.writeFileSync(ver, JSON.stringify({ version: release, build: id }))
       const file = path.resolve(outDir, 'sw.js')
       if (!fs.existsSync(file)) return
-      const id = new Date().toISOString()
       const body = fs.readFileSync(file, 'utf8').replace(/^\/\/ build .*\n/, '')
       fs.writeFileSync(file, `// build ${id}\n${body}`)
     },

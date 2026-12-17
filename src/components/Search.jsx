@@ -12,7 +12,7 @@ import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { goBack } from '../lib/nav.js'
 import { supabase } from '../lib/supabase.js';
 import { getListings } from '../lib/cms.js';
-import { isLearning } from '../lib/events.js'
+import { isLearning, eventStatus } from '../lib/events.js'
 import { 
   SearchRegular, 
   ArrowLeftRegular, 
@@ -100,12 +100,12 @@ export default function Search() {
           searchUsers(q).catch(() => []),
           supabase ? supabase.from('business_listings').select('*').eq('status', 'approved').limit(1000).then((r) => r.data || [], () => []) : [],
           supabase ? supabase.from('events')
-            .select('id, slug, title, venue_name, category, start_date, image_url')
+            .select('id, slug, title, venue_name, category, start_date, end_date, start_time, end_time, image_url')
             .eq('visibility', 'public').eq('status', 'published')
             .or(`title.ilike.${searchStr},venue_name.ilike.${searchStr},category.ilike.${searchStr}`)
             // only events that aren't over (a multi-day one counts until its last day)
             .or(`end_date.gte.${new Date(Date.now() - 864e5).toISOString()},and(end_date.is.null,start_date.gte.${new Date(Date.now() - 864e5).toISOString()})`)
-            .order('start_date').limit(15).then((r) => r.data || [], () => []) : [],
+            .order('start_date').limit(15).then((r) => (r.data || []).filter((e) => !eventStatus(e, Date.now()).ended), () => []) : [],
           getListings().catch(() => null),
         ]);
         // businesses: every word typed, in any order, with everyday words ("hair" finds wig makers)

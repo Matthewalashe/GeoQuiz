@@ -337,6 +337,31 @@
           setTimeout(function () { try { sessionStorage.removeItem('wanda_sw_reloaded'); } catch (err) { /* ignore */ } }, 20000);
         });
       }
+
+      // Every device on the same Wanda: this page knows its own build; when /version.json names a newer
+      // one (a deploy since this page loaded), reload into it once. Works in in-app browsers with no
+      // service worker too. Never while someone is typing.
+      (function () {
+        var mine = '__WANDA_BUILD__';
+        if (mine.indexOf('WANDA_BUILD') !== -1) return; // dev server
+        var typingNow = false;
+        document.addEventListener('input', function () { typingNow = true; }, true);
+        var check = function () {
+          if (typingNow || document.visibilityState === 'hidden') return;
+          fetch('/version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
+            if (!v || !v.build || v.build === mine || typingNow) return;
+            try {
+              if (sessionStorage.getItem('wanda_build_reload') === v.build) return; // tried once already
+              sessionStorage.setItem('wanda_build_reload', v.build);
+            } catch (err) { return; }
+            location.reload();
+          }).catch(function () {});
+        };
+        window.addEventListener('load', function () { setTimeout(check, 4000); });
+        setInterval(check, 10 * 60 * 1000);
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
+        window.addEventListener('pageshow', function (e) { if (e.persisted) check(); }); // back/forward cache
+      })();
     </script>
   </body>
 </html>
