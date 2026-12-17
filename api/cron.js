@@ -61,6 +61,8 @@ export default async function handler(req, res) {
   const auth = String(req.headers.authorization || '')
   const job = String(req.query?.job || new URL(req.url, 'http://x').searchParams.get('job') || '')
   const cron = !!secret && auth === `Bearer ${secret}`
+  // a missing image or data file (vercel.json sends them here): a real 404, never the app page
+  if (job === 'missing') { res.setHeader('Cache-Control', 'no-store'); res.status(404).send('Not found'); return }
   if (job === 'questions') {
     // the daily schedule, or a signed-in admin
     const admin = !cron && auth.startsWith('Bearer ') && (await anonRpc('analytics_is_admin', {}, auth.slice(7)).catch(() => false)) === true
