@@ -52,7 +52,7 @@ const SECTIONS = [
   { id: 'activity', label: 'Activity', icon: <ReceiptRegular /> },
   { id: 'usage', label: 'Usage', icon: <PulseRegular /> },
   { id: 'mail', label: 'Mail', icon: <MailRegular /> },
-  { id: 'x', label: 'X', icon: <MegaphoneRegular /> },
+  { id: 'x', label: 'Social', icon: <MegaphoneRegular /> },
   { id: 'my_tasks', label: 'My tasks', icon: <TaskListLtrRegular /> },
   { id: 'listings', label: 'Listings', icon: <LocationRegular />, table: 'cms_listings' },
   { id: 'sponsors', label: 'Sponsors', icon: <DiamondRegular />, table: 'cms_sponsors' },

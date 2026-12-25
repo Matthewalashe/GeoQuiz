@@ -1,4 +1,7 @@
 {
+  "functions": {
+    "api/send-email.js": { "maxDuration": 60 }
+  },
   "headers": [
     {
       "source": "/(.*)",
@@ -113,6 +116,14 @@
     {
       "source": "/api/x/callback",
       "destination": "/api/send-email?x_callback=1"
+    },
+    {
+      "source": "/api/meta/callback",
+      "destination": "/api/send-email?social_callback=meta"
+    },
+    {
+      "source": "/api/threads/callback",
+      "destination": "/api/send-email?social_callback=threads"
     },
     {
       "source": "/sitemap.xml",

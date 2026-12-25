@@ -6,6 +6,7 @@ import { birthdayEmail } from './_birthday.js';
 import { NEWSLETTER, newsletterHtml, newsletterText } from './_newsletter.js';
 import { sendMail, inboundMail } from './_mail.js';
 import { xPost, xCallback } from './_x.js';
+import { socialPost, socialCallback } from './_social.js';
 
 var RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 var FROM_EMAIL = 'Wanda <hello@visitnaija.online>';
@@ -788,6 +789,13 @@ export default function handler(req, res) {
     return;
   }
 
+  // Facebook (with Instagram) and Threads send an admin back here (/api/meta/callback, /api/threads/callback rewrites)
+  if (req.method === 'GET' && req.query && req.query.social_callback) {
+    var provider = req.query.social_callback === 'threads' ? 'threads' : 'meta';
+    socialCallback(req, res, provider).catch(function(err) { console.error('[send-email] social_callback: ' + err.message); res.statusCode = 302; res.setHeader('Location', SITE_URL + '/admin?tab=x&' + provider + '=failed'); res.end(); });
+    return;
+  }
+
   if (req.method === 'GET' && req.query && req.query.unsub) {
     unsubscribe(req, res).catch(function(err) { console.error('[send-email] unsubscribe: ' + err.message); res.status(500).send('Something went wrong. Please try again.'); });
     return;
@@ -814,6 +822,11 @@ export default function handler(req, res) {
   // Wanda's X account: admins post approved drafts from the CMS
   if (type === 'x_post' || type === 'x_status' || type === 'x_connect') {
     xPost(req, res, body).catch(function(err) { console.error('[send-email] ' + type + ': ' + err.message); res.status(500).json({ error: 'Not posted. Try again.' }); });
+    return;
+  }
+  // Instagram, Facebook and Threads: the same approved drafts, posted free through Meta's APIs
+  if (type === 'social_post' || type === 'social_status' || type === 'social_connect') {
+    socialPost(req, res, body).catch(function(err) { console.error('[send-email] ' + type + ': ' + err.message); res.status(500).json({ error: 'Not posted. Try again.' }); });
     return;
   }
   if (type === 'mail_inbound') {

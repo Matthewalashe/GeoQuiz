@@ -24,3 +24,19 @@
 .xp-h { margin: 12px 0 0; font-size: 0.85rem; font-weight: 600; color: #6b7280; }
 .xp-empty { margin: 0; font-size: 0.85rem; color: #6b7280; }
 .xp-connect { margin-left: auto; }
+.xp-accounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 640px) { .xp-accounts { grid-template-columns: 1fr; } }
+.xp-acct { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid #e4e7eb; }
+.xp-acct b { font-size: 0.9rem; }
+.xp-acct small { color: #6b7280; font-size: 0.78rem; line-height: 1.35; }
+.xp-acct .xp-btn { margin-top: 6px; }
+.xp-photos { width: 100%; box-sizing: border-box; resize: vertical; padding: 9px 12px; border-radius: 10px; border: 1px solid #d6dadf; font: inherit; font-size: 0.82rem; color: inherit; }
+.xp-strip { display: flex; gap: 6px; overflow-x: auto; }
+.xp-strip img { flex: none; width: 86px; height: 108px; object-fit: cover; border-radius: 10px; background: #f2f3f5; }
+.xp-ticks { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.xp-tick { padding: 7px 12px; border-radius: 999px; border: 1px solid #d6dadf; background: #fff; color: #161b21; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.xp-tick.on { background: #161b21; border-color: #161b21; color: #fff; }
+.xp-nets { display: flex; gap: 6px; flex-wrap: wrap; }
+.xp-net { padding: 3px 10px; border-radius: 999px; background: #f2f3f5; color: #4b5563; font-size: 0.74rem; font-weight: 600; text-decoration: none; }
+.xp-net.ok { background: #e7f6ec; color: #1e6b3f; }
+.xp-net.bad { background: #fdecea; color: #b42318; }
