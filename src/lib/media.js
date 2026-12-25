@@ -41,7 +41,7 @@ export async function searchGifs(q = '', { signal, limit = 24 } = {}) {
 // body, so previews and notifications still read well. Before the 18 October update there's no
 // column, so the media goes into the text as "GIF: <url>" and is read back from there.
 // the words a message's media stands for in chat lists and notifications
-const MEDIA_WORDS = { gif: () => 'GIF', sticker: () => 'Sticker', image: () => 'Photo', video: () => 'Video', audio: () => 'Voice note',
+const MEDIA_WORDS = { gif: () => 'GIF', sticker: () => 'Sticker', card: (m) => m.label || 'Card', image: () => 'Photo', video: () => 'Video', audio: () => 'Voice note',
   file: (m) => `Document: ${m.name || 'file'}`, form: (m) => `Form: ${m.title || 'Untitled form'}`, form_reply: (m) => `Filled in: ${m.title || 'a form'}`, call: (m) => callWords(m) }
 const mins = (s) => (s >= 60 ? `${Math.round(s / 60)} min` : `${Math.max(1, Math.round(s || 0))} sec`)
 /** "Voice call · 4 min", "Missed voice call"… `mine` is true for the person who called. */

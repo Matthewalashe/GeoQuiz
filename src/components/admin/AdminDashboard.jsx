@@ -2382,7 +2382,7 @@ function AdminMessagesSection({ session }) {
   }, [])
 
   async function sendNews(mode) {
-    if (mode === 'all' && !window.confirm('Email the November newsletter to every user? This can’t be undone.')) return
+    if (mode === 'all' && !window.confirm('Email the Christmas card to every user? This can’t be undone.')) return
     setNewsBusy(true)
     setNewsStatus(null)
     try {
@@ -2505,9 +2505,9 @@ function AdminMessagesSection({ session }) {
 
       {/* Newsletter */}
       <div className="admin-card" style={{ marginBottom: '1.5rem' }}>
-        <h3 style={{ marginBottom: '0.75rem' }}>Email newsletter: December</h3>
+        <h3 style={{ marginBottom: '0.75rem' }}>Email: Christmas card</h3>
         <p style={{ fontSize: '0.82rem', color: 'var(--admin-text-sub)', marginBottom: '0.75rem' }}>
-          “Happy New Month! Detty December is here”, with the festive flyer. Send yourself a test first. It can only go to everyone once.
+          “Merry Christmas from Wanda”, with the card. Send yourself a test first. It can only go to everyone once.
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
           <button className="admin-btn" disabled={newsBusy} onClick={() => sendNews('test')}>{newsBusy ? 'Sending...' : 'Send test to me'}</button>

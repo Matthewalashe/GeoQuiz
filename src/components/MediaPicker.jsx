@@ -87,11 +87,12 @@ export default function MediaPicker({ onPick, onClose, only }) {
 export function MediaView({ media, max = 260 }) {
   if (!media?.url) return null
   const sticker = media.type === 'sticker'
+  const card = media.type === 'card' // a greeting card from Wanda: a picture, no GIF label
   const ratio = media.w && media.h ? `${media.w} / ${media.h}` : sticker ? '1' : '4 / 3'
   return (
-    <span className={`mdv ${sticker ? 'mdv--sticker' : 'mdv--gif'}`} style={{ aspectRatio: ratio, maxWidth: sticker ? Math.min(max, 150) : max }}>
-      <img src={media.url} alt={media.label || (sticker ? 'Sticker' : 'GIF')} loading="lazy" decoding="async" />
-      {!sticker && <i className="mdv-tag">GIF</i>}
+    <span className={`mdv ${sticker ? 'mdv--sticker' : card ? 'mdv--gif mdv--card' : 'mdv--gif'}`} style={{ aspectRatio: ratio, maxWidth: sticker ? Math.min(max, 150) : max }}>
+      <img src={media.url} alt={media.label || (sticker ? 'Sticker' : card ? 'Card' : 'GIF')} loading="lazy" decoding="async" />
+      {!sticker && !card && <i className="mdv-tag">GIF</i>}
     </span>
   )
 }

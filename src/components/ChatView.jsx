@@ -338,7 +338,7 @@ export default function ChatView({ conversationId, session, embedded = false }) 
               <div className={`cv-row ${mine ? 'cv-row--mine' : ''} ${tail ? 'cv-row--tail' : ''}`}>
                 <div className={`cv-bubble ${mine ? 'cv-bubble--mine' : ''} ${m.is_official ? 'cv-bubble--official' : ''} ${media && !own ? 'cv-bubble--media' : ''} ${bare ? 'cv-bubble--bare' : ''}${kindClass}`}>
                   {m.is_official && <div className="cv-official">Wanda team</div>}
-                  {media && !own && <MediaView media={media} max={media.type === 'sticker' ? 150 : 240} />}
+                  {media && !own && <MediaView media={media} max={media.type === 'sticker' ? 150 : media.type === 'card' ? 280 : 240} />}
                   {media?.type === 'call' && (
                     <span className={`cv-call ${media.status === 'ended' ? '' : 'cv-call--missed'}`}>
                       <span className="cv-call-ico">{media.status === 'ended' ? <CallRegular /> : <CallMissedRegular />}</span>
