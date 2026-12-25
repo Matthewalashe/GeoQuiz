@@ -537,6 +537,7 @@ export default function App() {
             <Route path="/pass/:slug/ticket" element={<><SEO title="Event Ticket" description="Your Wanda event ticket." noIndex /><EventPass /></>} />
             <Route path="/pass/:slug" element={<><SEO title="Event Details" description="View event details, get tickets, and RSVP on Wanda." /><EventDetail /></>} />
             <Route path="/pass" element={<><SEO {...SEO_PAGES.pass} /><PassLanding /></>} />
+            <Route path="/events" element={<KeepQuery to="/pass" />} />
             <Route path="/list-your-business" element={<><SEO {...SEO_PAGES.listBusiness} /><ListBusinessLanding /></>} />
             <Route path="/list-your-business/form" element={<><SEO title="Business Registration" description="Submit your business details to get listed on Wanda." noIndex /><ListBusiness /></>} />
             <Route path="/handymen" element={<Navigate to="/market?tab=services" replace />} />

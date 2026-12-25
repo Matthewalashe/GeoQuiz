@@ -232,3 +232,35 @@
 .ev-select select { min-width: 0; max-width: 132px; text-overflow: ellipsis; appearance: none; -webkit-appearance: none; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; padding: 0 2px; cursor: pointer; outline: none; }
 .ev-select:focus-within { outline: 2px solid var(--text); outline-offset: 2px; }
 .ev-clear { border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; padding: 6px 4px; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Event cards in the same language as places on Explore: the poster, then a short line of when,
+   the title, and where · price. No text on the picture. */
+.ev-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; }
+@media (min-width: 700px) { .ev-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 16px; } }
+@media (min-width: 1200px) { .ev-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.evt { display: grid; gap: 3px; align-content: start; min-width: 0; color: var(--text) !important; text-decoration: none !important; }
+.evt-img { position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; background: var(--surface-container); margin-bottom: 6px; }
+.evt-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s ease; }
+.evt:hover .evt-img img { transform: scale(1.04); }
+.evt-blank { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; color: var(--text-secondary); }
+.evt-when { color: var(--text-secondary); font-size: 0.78rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.evt-when.live { color: #b3261e; }
+.evt-when.live i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.evt-title { font-size: 0.95rem; font-weight: 700; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.evt-vmark { margin-left: 4px; font-size: 15px; color: #b8860b; vertical-align: -2px; }
+.evt-meta { color: var(--text-secondary); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.evt-going { display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; }
+.evt-going small { color: var(--text-secondary); font-size: 0.76rem; font-weight: 600; }
+.evt.is-past .evt-img { opacity: 0.6; }
+.ev-skel.evt i { display: block; height: 12px; border-radius: 6px; background: var(--surface-container); }
+.ev-skel.evt i:last-child { width: 60%; }
+.ev-skel .evt-img { animation: ev-pulse 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .evt-img img { transition: none; } .evt:hover .evt-img img { transform: none; } }
+/* the three dropdowns share one row and scroll sideways on small phones */
+.ev-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.ev-filters::-webkit-scrollbar { display: none; }
+.ev-filters .ev-select { flex: none; }
+/* Wanda's own wide event posters carry their words: show them whole on a plain charcoal card */
+.evt-img--wide { background: #161b21; }
+.evt-img--wide img { object-fit: contain; }
+.evt:hover .evt-img--wide img { transform: none; }

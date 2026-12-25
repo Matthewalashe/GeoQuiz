@@ -10,13 +10,13 @@ import { supabase } from '../lib/supabase.js'
 import { img } from '../lib/imageOptimizer.js'
 import {
   AddRegular, ChevronLeftRegular, ChevronRightRegular, LocationRegular, TicketDiagonalRegular,
-  CalendarLtrRegular, VideoRegular, DataBarVerticalRegular,
-  CheckmarkStarburstFilled, MoviesAndTvRegular, MusicNote2Regular, EmojiLaughRegular, DrinkMargaritaRegular, FoodRegular,
-  BriefcaseRegular, PeopleCommunityRegular, ChevronDownRegular, MoneyRegular, SportSoccerRegular, PaintBrushRegular, GridRegular,
+  CalendarLtrRegular, DataBarVerticalRegular,
+  CheckmarkStarburstFilled, 
+  ChevronDownRegular, MoneyRegular, 
 } from '@fluentui/react-icons'
 import { PageHeader, EmptyState, Segmented } from './ui/index.jsx'
 import Bubbles from './ui/Bubbles.jsx'
-import { eventWindow, eventStatus, paysInApp, currentPrice, isLearning } from '../lib/events.js'
+import { eventWindow, eventStatus, currentPrice, isLearning } from '../lib/events.js'
 import { seedsOn, upcomingSeeds } from '../lib/calendarSeeds.js'
 import './events.css'
 import JsonLd from './JsonLd.jsx'
@@ -38,12 +38,6 @@ const TYPES = [
   ['sports', 'Sports & fitness', /sport|fitness|run\b|marathon|football|yoga|gym|tournament/],
   ['art', 'Art & culture', /art\b|arts|culture|exhibition|craft|fashion|book|poetry/],
 ]
-// an icon for each kind, for the Airbnb-style row of kinds
-const TYPE_ICONS = { all: GridRegular, movies: MoviesAndTvRegular, music: MusicNote2Regular, comedy: EmojiLaughRegular, parties: DrinkMargaritaRegular, food: FoodRegular, business: BriefcaseRegular, faith: PeopleCommunityRegular, sports: SportSoccerRegular, art: PaintBrushRegular }
-function TypeTab({ k, label, on, onPick }) {
-  const Icon = TYPE_ICONS[k] || GridRegular
-  return <button role="tab" aria-selected={on} className={on ? 'on' : ''} onClick={() => onPick(k)}><Icon /><span>{label}</span></button>
-}
 const eventType = (e) => {
   const c = String(e.category || '').toLowerCase()
   const hit = TYPES.find(([, , re]) => re.test(c)) || (/(in cinemas|on netflix)/i.test(e.title || '') ? TYPES[0] : null)
@@ -78,64 +72,30 @@ const priceBand = (e) => {
 
 const priceLabel = (ev) => (ev.is_free ? 'Free' : currentPrice(ev) > 0 ? `${{ USD: '$', GBP: '£', EUR: '€' }[ev.currency] || '₦'}${currentPrice(ev).toLocaleString('en-NG')}` : 'Paid')
 
-// Wanda's own type posters carry their title: the card shows only their photo part, not the text twice
-const ownPoster = (ev) => ev.image_url === `/images/events/${ev.slug}.jpg`
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-/** An event as a photo card: the picture fills it, the title sits on a dark fade, a date tile and one clear action. */
+/** An event in the same card as places: the poster, then when, the title, and where and how much under it. */
 function EventCard({ ev, status, going }) {
   const { start } = eventWindow(ev)
   const online = ev.venue_type === 'virtual'
   const where = online ? 'Online' : ev.venue_name ? ev.venue_name.split(',')[0] : 'Lagos'
   const price = priceLabel(ev)
   const time = ev.start_time ? start.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' }) : ''
-  const action = status?.ended ? 'See what happened' : paysInApp(ev) ? 'Get tickets' : ev.is_free ? 'RSVP free' : 'See details'
+  const day = `${WEEKDAYS[start.getDay()]} ${start.getDate()} ${MONTHS[start.getMonth()].slice(0, 3)}`
+  // "Tomorrow", "Happening now", "Ongoing · until 3 Jan" read better than a date; past events say so
+  const when = status?.ended ? `Past · ${day}` : status?.live ? 'Happening now' : status?.label && !/^In /.test(status.label) ? status.label : day
   return (
-    <Link to={`/pass/${ev.slug}`} className={`evc ${status?.ended ? 'is-past' : ''} ${ev.image_url ? '' : 'evc--plain'} ${ownPoster(ev) ? 'evc--poster' : ''}`}>
-      {ev.image_url ? (
-        <img className="evc-img" src={img(ev.image_url, 720)} alt="" loading="lazy" decoding="async" />
-      ) : (
-        <span className="evc-blank" aria-hidden="true" />
-      )}
-      <span className="evc-date" aria-hidden="true"><small>{WEEKDAYS[start.getDay()]}</small><b>{start.getDate()}</b><small>{MONTHS[start.getMonth()].slice(0, 3)}</small></span>
-      {status?.label && !status.ended && <span className={`evc-when ${status.live ? 'live' : ''}`}>{status.live && <i aria-hidden="true" />}{status.label}</span>}
-      {status?.ended && <span className="evc-when past">Past event</span>}
-      <span className="evc-body">
-        {going?.going > 0 && <span className="evc-going"><Bubbles faces={going.faces?.length ? going.faces : [{ name: ev.title }]} size={24} ring="#0f1419" /><b>{going.going} going</b></span>}
-        <small className="evc-cat">{online ? <VideoRegular aria-hidden="true" /> : <LocationRegular aria-hidden="true" />}{where}</small>
-        <h3>{ev.title}{ev.premium && <CheckmarkStarburstFilled className="evc-vmark" aria-label="Verified event" />}</h3>
-        <span className="evc-meta">{price !== 'Paid' && <b>{price}</b>}{price !== 'Paid' && (ev.category || time) && ' · '}{[ev.category, time].filter(Boolean).join(' · ')}</span>
-        <span className="evc-cta">{action}</span>
+    <Link to={`/pass/${ev.slug}`} className={`evt ${status?.ended ? 'is-past' : ''}`}>
+      <span className={`evt-img ${ev.image_url === `/images/events/${ev.slug}.jpg` ? 'evt-img--wide' : ''}`}>
+        {ev.image_url ? <img src={img(ev.image_url, 560)} alt="" loading="lazy" decoding="async" /> : <span className="evt-blank" aria-hidden="true"><TicketDiagonalRegular /></span>}
       </span>
+      <small className={`evt-when ${status?.live ? 'live' : ''}`}>{status?.live && <i aria-hidden="true" />}{[when, !status?.live && time].filter(Boolean).join(' · ')}</small>
+      <b className="evt-title">{ev.title}{ev.premium && <CheckmarkStarburstFilled className="evt-vmark" aria-label="Verified event" />}</b>
+      <small className="evt-meta">{[price !== 'Paid' && price, where].filter(Boolean).join(' · ')}</small>
+      {going?.going > 0 && <span className="evt-going"><Bubbles faces={going.faces?.length ? going.faces : [{ name: ev.title }]} size={20} ring="var(--bg)" /><small>{going.going} going</small></span>}
     </Link>
   )
 }
 
-
-/** The next seven days, each linking to that day on the calendar page. */
-function WeekStrip({ events }) {
-  const days = useMemo(() => {
-    const t = new Date(); t.setHours(0, 0, 0, 0)
-    return Array.from({ length: 7 }, (_, i) => { const d = new Date(t); d.setDate(t.getDate() + i); return d })
-  }, [])
-  return (
-    <Link to="/pass?tab=calendar" className="ev-week" aria-label="Open the calendar">
-      <span className="ev-week-head"><CalendarLtrRegular /><b>Calendar</b><small>Plan events and appointments</small><ChevronRightRegular /></span>
-      <span className="ev-week-days">
-        {days.map((d, i) => {
-          const n = (events || []).filter((e) => sameDay(eventWindow(e).start, d)).length
-          const seeds = seedsOn(d)
-          return (
-            <span key={i} className={`ev-wd ${i === 0 ? 'today' : ''} ${seeds.some((s) => s.kind === 'holiday') ? 'holiday' : ''}`}>
-              <small>{i === 0 ? 'Today' : d.toLocaleDateString('en-NG', { weekday: 'short' })}</small>
-              <b>{d.getDate()}</b>
-              <i className={n ? 'on' : seeds.length ? 'seed' : ''} />
-            </span>
-          )
-        })}
-      </span>
-    </Link>
-  )
-}
 
 export default function PassLanding() {
   const [params, setParams] = useSearchParams()
@@ -240,7 +200,7 @@ export default function PassLanding() {
   return (
     <section className="ev">
       <JsonLd data={itemList('Events in Lagos and across Nigeria', (events || []).filter((e) => String(e.end_date || e.start_date || '').slice(0, 10) >= todayKey).map((e) => ({ url: `/pass/${e.slug}`, name: e.title, image: e.image_url })), 60)} />
-      <PageHeader title="Events" subtitle="Concerts, festivals, food fairs and meetups across Nigeria."
+      <PageHeader title="Events"
         actions={<>
           <Link to="/dashboard?tab=events" className="ui-btn"><DataBarVerticalRegular /> My events</Link>
           <Link to="/pass/create" className="ui-btn ui-btn--primary"><AddRegular /> Create event</Link>
@@ -250,18 +210,20 @@ export default function PassLanding() {
       {tab === 'movies' ? <Movies embedded /> : tab === 'sports' ? <Sports embedded /> : tab === 'calendar' ? <EventCalendar embedded /> : (
         <div className="ev-layout">
           <div className="ev-main">
-            <WeekStrip events={events} />
             <div className="ev-quick" role="tablist" aria-label="When">
               {QUICK.map(([k, l]) => <button key={k} role="tab" aria-selected={quick === k} className={quick === k ? 'on' : ''} onClick={() => setQuick(k)}>{l}</button>)}
             </div>
-            {types.length > 1 && (
-              <div className="ev-quick ev-types" role="tablist" aria-label="Kind of event">
-                <TypeTab k="all" label="All" on={type === 'all'} onPick={setType} />
-                {types.map(([k, l]) => <TypeTab key={k} k={k} label={l} on={type === k} onPick={setType} />)}
-              </div>
-            )}
-            {(areas.length > 1 || prices.length > 2) && (
+            {(types.length > 1 || areas.length > 1 || prices.length > 2) && (
               <div className="ev-filters">
+                {types.length > 1 && (
+                  <label className={`ev-select ${type !== 'all' ? 'on' : ''}`}>
+                    <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Kind of event">
+                      <option value="all">All kinds</option>
+                      {types.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                    </select>
+                    <ChevronDownRegular aria-hidden="true" />
+                  </label>
+                )}
                 {areas.length > 1 && (
                   <label className={`ev-select ${area !== 'any' ? 'on' : ''}`}>
                     <LocationRegular aria-hidden="true" />
@@ -281,11 +243,11 @@ export default function PassLanding() {
                     <ChevronDownRegular aria-hidden="true" />
                   </label>
                 )}
-                {(area !== 'any' || price !== 'any') && <button type="button" className="ev-clear" onClick={() => { setArea('any'); setPrice('any') }}>Clear</button>}
+                {(type !== 'all' || area !== 'any' || price !== 'any') && <button type="button" className="ev-clear" onClick={() => { setType('all'); setArea('any'); setPrice('any') }}>Clear</button>}
               </div>
             )}
             {!events ? (
-              <div className="ev-grid">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="evc ev-skel"><div className="evc-media" /><div className="evc-body"><i /><i /><i /></div></div>)}</div>
+              <div className="ev-grid">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="evt ev-skel"><span className="evt-img" /><i /><i /></div>)}</div>
             ) : upcoming.length === 0 ? (
               <EmptyState icon={<TicketDiagonalRegular />} title={quick === 'all' && type === 'all' && area === 'any' && price === 'any' ? 'No upcoming events yet' : 'Nothing listed for that'} action={<Link to="/pass/create" className="ui-btn ui-btn--primary">Create an event</Link>}>
                 {quick === 'all' ? 'Hosting something? Publish it on Wanda, collect RSVPs and sell tickets in minutes.' : 'Try another filter, or put your own event on the map.'}
