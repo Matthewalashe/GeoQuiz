@@ -48,7 +48,7 @@ export function RichText({ text }) {
     const label = `${shown.slice(0, 48)}${shown.length > 48 ? '…' : ''}`
     // Wanda's own links open in place, like any page in the app
     const own = /^https?:\/\/(www\.)?visitnaija\.online(\/|$)/i.test(href) ? href.replace(/^https?:\/\/(www\.)?visitnaija\.online/i, '') || '/' : null
-    out.push(own ? <Link key={i} to={own} onClick={stop}>{label}</Link> : <a key={i} href={href} target="_blank" rel="noopener noreferrer" onClick={stop}>{label}</a>)
+    out.push(own ? <Link key={i} to={own} className="rt-here" onClick={stop}>Read here</Link> : <a key={i} href={href} target="_blank" rel="noopener noreferrer" onClick={stop}>{label}</a>)
     if (tail) out.push(tail)
   })
   return out

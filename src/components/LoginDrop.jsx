@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { busyScreen, claimPrompt } from '../lib/prompts.js'
 import { useWatching } from '../lib/watching.js'
 import { Link } from 'react-router-dom'
 import { DismissRegular, CheckmarkCircleFilled, DismissCircleFilled, FireFilled, ArrowRightRegular } from '@fluentui/react-icons'
@@ -42,7 +43,9 @@ export default function LoginDrop({ signedIn, paused: held = false }) {
       await syncSeen() // pick a question this player has never seen, on any device
       if (!live || dropSeenToday()) return
       // one prompt a visit: if another card already asked something, today's question waits for the next visit
-      try { if (sessionStorage.getItem('wanda_prompted')) return; sessionStorage.setItem('wanda_prompted', 'drop') } catch { /* storage blocked */ }
+      // busy writing a post or in a sheet: ask again a little later
+      if (busyScreen()) { setDue(false); setTimeout(() => setDue(true), 8000); return }
+      if (!claimPrompt('drop')) return
       const pick = todaysQuestion()
       setQ(pick); setOpen(true); markDropSeen(); markSeen([pick.id]); trackFeature('drop.show')
     })()

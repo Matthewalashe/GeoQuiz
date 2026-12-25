@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { claimPrompt } from '../lib/prompts.js'
 import { updateProfile } from '../lib/supabase.js'
 import { toast } from '../lib/share.js'
 import { DismissRegular, PersonEditRegular } from '@fluentui/react-icons'
@@ -17,7 +18,19 @@ export default function ProfileCompletePrompt({ session, profile }) {
 
   const needsUsername = profile && !profile.username
   const needsFullName = profile && !profile.full_name
-  const isVisible = !closed && !!session && !!profile && (needsUsername || needsFullName)
+  const wanted = !closed && !!session && !!profile && (needsUsername || needsFullName)
+  // waits a moment, never opens over a sheet (writing a post), and takes the visit's one prompt slot
+  const [turn, setTurn] = useState(false)
+  useEffect(() => {
+    if (!wanted) return undefined
+    const t = setInterval(() => {
+      if (document.querySelector('[aria-modal="true"], .pl-drop')) { setTurn(false); return }
+      if (claimPrompt('profile')) setTurn(true)
+      else clearInterval(t)
+    }, 1500)
+    return () => clearInterval(t)
+  }, [wanted])
+  const isVisible = wanted && turn
 
   const handleDismiss = () => {
     try { localStorage.setItem('wanda_profile_prompt_dismissed', Date.now().toString()) } catch { /* private mode */ }
