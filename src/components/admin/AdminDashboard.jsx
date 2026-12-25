@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
 import { img } from '../../lib/imageOptimizer.js'
 import '../../admin.css'
 import '../../admin-mobile.css'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import useBackClose from '../../lib/useBackClose.js'
 import { adminFetch, adminUpsert, adminDelete, uploadFile, clearCache } from '../../lib/cms.js'
 import { supabase, isAdmin } from '../../lib/supabase.js'
 import { isDeveloper } from '../../lib/developers.js'
@@ -1916,14 +1917,19 @@ function ReferralsSection() {
 }
 
 export default function AdminDashboard({ session, profile }) {
-  // a link can ask for a section (/admin?tab=mail, /admin?tab=dev_tasks)
-  const [active, setActive] = useState(() => {
-    const asked = new URLSearchParams(window.location.search).get('tab')
-    if (String(profile?.role || '').toLowerCase() === 'sales') return DEV_SECTIONS.some((x) => x.id === asked) ? asked : 'dev_home'
-    if (asked === 'event_inbox') return 'mail' // the event inbox lives in Mail now
-    return asked && [...SECTIONS, ...DEV_SECTIONS].some((x) => x.id === asked && !x.divider) ? asked : 'overview'
-  })
+  // the section lives in the address (/admin?tab=mail), so each section is a step of Back like any other page
+  const [params, setParams] = useSearchParams()
+  const asked = params.get('tab')
+  const sales = String(profile?.role || '').toLowerCase() === 'sales'
+  const active = sales
+    ? (DEV_SECTIONS.some((x) => x.id === asked) ? asked : 'dev_home')
+    : asked === 'event_inbox' ? 'mail' // the event inbox lives in Mail now
+      : asked && [...SECTIONS, ...DEV_SECTIONS].some((x) => x.id === asked && !x.divider) ? asked : 'overview'
+  const setActive = useCallback((id, replace = false) => {
+    setParams((p) => { const n = new URLSearchParams(p); n.set('tab', id); return n }, { replace })
+  }, [setParams])
   const [picker, setPicker] = useState(false) // phones: the list of sections, full screen
+  useBackClose(picker, () => setPicker(false)) // Back closes the list before it leaves a section
   const [mainEl, setMainEl] = useState(null) // the page, once it's drawn (after the admin check)
   // phones: tables turn into cards, each value labelled with its column's name (every section's tables)
   useEffect(() => {
@@ -1944,7 +1950,12 @@ export default function AdminDashboard({ session, profile }) {
     mo.observe(el, { childList: true, subtree: true })
     return () => { mo.disconnect(); cancelAnimationFrame(raf) }
   }, [mainEl])
-  const pick = (id) => { setActive(id); setPicker(false); window.scrollTo(0, 0) }
+  // from the open list, the new section takes the list's place in history; Back then returns to the section before
+  const pick = (id) => {
+    if (id !== active) setActive(id, picker)
+    setPicker(false)
+    window.scrollTo(0, 0)
+  }
   const [refCount, setRefCount] = useState(0)
   const userRole = profile?.role || 'user'
   const [mailUnread, setMailUnread] = useState(0)
@@ -1955,7 +1966,7 @@ export default function AdminDashboard({ session, profile }) {
   useEffect(() => { if (uid) isDeveloper(uid).then(setIsDev, () => setIsDev(false)) }, [uid])
   const devMode = userRole === 'sales' || (!!profile && !isAdmin(profile) && isDev === true)
   // keep them on their own sections (the profile can arrive after the page opens)
-  useEffect(() => { if (devMode && !DEV_SECTIONS.some((s) => s.id === active)) setActive('dev_home') }, [devMode, active]) // eslint-disable-line react-hooks/set-state-in-effect -- moves them to a section they have
+  useEffect(() => { if (devMode && !DEV_SECTIONS.some((s) => s.id === active)) setActive('dev_home', true) }, [devMode, active, setActive]) // moves them to a section they have
   // unread mail, next to Mail in the menu
   useEffect(() => {
     if (!MAIL_ROLES.includes(userRole)) return undefined
