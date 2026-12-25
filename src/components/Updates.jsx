@@ -4,7 +4,6 @@ import { goBack } from '../lib/nav.js'
 import { ArrowLeftRegular, ChatRegular } from '@fluentui/react-icons'
 import { getPost, getLikedIds } from '../lib/sellerPosts.js'
 import { UpdatesFeed, PostCard } from './SellerPosts.jsx'
-import StoriesRow from './StoriesRow.jsx'
 import SEO from './SEO.jsx'
 
 // who an update is from: the shop it was posted as, or the person
@@ -97,7 +96,6 @@ export default function Updates({ session, profile }) {
           <Link className="ui-btn" to="/auth?redirect=%2Fupdates">Sign in</Link>
         </div>
       )}
-      <div className="up-stories"><StoriesRow session={session} profile={profile} /></div>
       <UpdatesFeed session={session} profile={profile} composer fab autoCompose={params.get('new') === '1'} />
     </section>
   )

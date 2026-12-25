@@ -8,7 +8,8 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 
 /** Out yet? A film rates only once it's out. */
 export const isOut = (m) => !!m?.release_date && m.release_date <= today()
-export const releaseLabel = (m, opts = {}) => (m?.release_date ? new Date(`${m.release_date}T12:00:00`).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric', ...opts }) : m?.release_window || 'Date to be announced')
+// a film known only by its year (old classics) shows just the year
+export const releaseLabel = (m, opts = {}) => (/^\d{4}$/.test(m?.release_window || '') ? m.release_window : m?.release_date ? new Date(`${m.release_date}T12:00:00`).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric', ...opts }) : m?.release_window || 'Date to be announced')
 
 /** For films with only a month or a season ('March 2027', 'April to June 2027'): where it sorts among dated films. */
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']

@@ -36,7 +36,7 @@ export function MovieCard({ m }) {
           : m.release_type === 'streaming' && m.platform && (platformLogo(m.platform) ? <em className="mv-badge mv-badge--logo"><img src={platformLogo(m.platform)} alt={m.platform} /></em> : <em className="mv-badge mv-badge--where">{m.platform}</em>)}
       </span>
       <b>{m.title}</b>
-      <small>{m.genres.slice(0, 2).join(', ')}</small>
+      <small>{m.watch_url && m.release_date ? `${m.release_date.slice(0, 4)} · ` : ''}{m.genres.slice(0, 2).join(', ')}</small>
     </Link>
   )
 }
@@ -89,6 +89,8 @@ export default function Movies({ embedded = false }) {
   const [all, setAll] = useState(null)
   const [people, setPeople] = useState({})
   const [fresh] = useState(() => Date.now() - 42 * 864e5)
+  // Throwback: free films more than eight years old
+  const [oldCut] = useState(() => `${new Date().getFullYear() - 8}-01-01`)
   // Christmas week (18 Dec to 1 Jan): Christmas films lead the hero, free-to-watch first
   const [xmas] = useState(() => { const d = new Date(); return (d.getMonth() === 11 && d.getDate() >= 18) || (d.getMonth() === 0 && d.getDate() === 1) })
   useEffect(() => {
@@ -101,9 +103,10 @@ export default function Movies({ embedded = false }) {
     return () => { live = false }
   }, [])
 
-  const { hero, free, now, soon, streaming, stars } = useMemo(() => {
+  const { hero, free, throwback, now, soon, streaming, stars } = useMemo(() => {
     const rows = all || []
-    const out = rows.filter(isOut), notYet = rows.filter((m) => !isOut(m)).sort((a, b) => releaseKey(a).localeCompare(releaseKey(b)))
+    const old = (m) => !!m.watch_url && !!m.release_date && m.release_date < oldCut
+    const out = rows.filter((m) => isOut(m) && !old(m)), notYet = rows.filter((m) => !isOut(m)).sort((a, b) => releaseKey(a).localeCompare(releaseKey(b)))
     // the hero: what's just out (the last six weeks, newest first), then what's next; a film doesn't sit there for months
     const recent = out.filter((m) => m.poster && m.release_date && new Date(`${m.release_date}T12:00:00`).getTime() >= fresh)
       .sort((a, b) => String(b.release_date).localeCompare(String(a.release_date)))
@@ -116,11 +119,12 @@ export default function Movies({ embedded = false }) {
       hero: [...new Set([...lead.slice(0, 2), ...ranked.slice(0, 3), ...notYet.filter((m) => m.poster).slice(0, 2)])].slice(0, 5),
       now: out.filter((m) => m.release_type !== 'streaming'),
       soon: notYet.filter((m) => m.release_type !== 'streaming'),
-      free: rows.filter((m) => m.watch_url),
+      free: rows.filter((m) => m.watch_url && !old(m)),
+      throwback: rows.filter(old).sort((a, b) => String(a.release_date).localeCompare(String(b.release_date))),
       streaming: rows.filter((m) => m.release_type !== 'cinema' && !m.watch_url),
       stars: faces,
     }
-  }, [all, people, fresh, xmas])
+  }, [all, people, fresh, xmas, oldCut])
 
   return (
     <section className={`mv ${embedded ? 'mv--embedded' : ''}`}>
@@ -135,6 +139,7 @@ export default function Movies({ embedded = false }) {
         <>
           <Hero films={hero} />
           {free.length > 0 && <Row title="Watch free on Wanda">{free.map((m) => <MovieCard key={m.id} m={m} />)}</Row>}
+          {throwback.length > 0 && <Row title="Throwback">{throwback.map((m) => <MovieCard key={m.id} m={m} />)}</Row>}
           {now.length > 0 && <Row title="In cinemas now">{now.map((m) => <MovieCard key={m.id} m={m} />)}</Row>}
           {soon.length > 0 && <Row title="Coming soon">{soon.map((m) => <MovieCard key={m.id} m={m} />)}</Row>}
           {streaming.length > 0 && <Row title="On streaming">{streaming.map((m) => <MovieCard key={m.id} m={m} />)}</Row>}
