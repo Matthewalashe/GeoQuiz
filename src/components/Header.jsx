@@ -10,6 +10,7 @@ import {
   ChatRegular, ChatFilled, SearchRegular, SearchFilled, ShieldPersonRegular, PersonCircleRegular, TicketDiagonalRegular, BriefcaseRegular,
 } from '@fluentui/react-icons'
 import { getLevel } from '../engine/xp.js'
+import { goBack } from '../lib/nav.js'
 import './menu.css'
 
 // Initial avatars are monochrome (brand): black on light, white on dark. Kept as a function for callers.
@@ -158,8 +159,8 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
     navigate(item.to, { replace: pathname + window.location.search === item.to })
   }
 
-  // phones: swipe right (from the left edge, or across the page) and the menu follows your finger,
-  // like X; swipe it back left to close. Let go past halfway, or with a flick, and it settles.
+  // phones, like X: on Home a swipe right opens the menu and it follows your finger; on every
+  // other page a swipe right goes back a page. An open menu swipes shut to the left anywhere.
   useEffect(() => {
     if (!(navigator.maxTouchPoints > 0 || 'ontouchstart' in window)) return undefined
     let start = null
@@ -190,9 +191,12 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
       if (e.touches.length !== 1 || document.querySelector('[aria-modal="true"]:not(.menu-drawer)')) { start = null; return }
       const t = e.touches[0]
       const edge = t.clientX < 24
-      start = { x: t.clientX, y: t.clientY, edge, blocked: !edge && !menuOpen ? scrollsSideways(t.clientX, t.clientY) : null, dragging: false, lastX: t.clientX, lastT: e.timeStamp, v: 0, trail: [] }
-      // keep Safari's edge swipe from going back a page: the menu opens instead
-      if (edge && !menuOpen) e.preventDefault()
+      const back = !menuOpen && pathname !== '/'
+      // off Home the browser's own edge swipe goes back; only the installed app needs ours there
+      if (back && edge && !window.matchMedia?.('(display-mode: standalone)').matches) { start = null; return }
+      start = { x: t.clientX, y: t.clientY, edge, back, t0: e.timeStamp, blocked: !edge && !menuOpen ? scrollsSideways(t.clientX, t.clientY) : null, dragging: false, lastX: t.clientX, lastT: e.timeStamp, v: 0, trail: [] }
+      // on Home, keep Safari's edge swipe from leaving the app: the menu opens instead
+      if (edge && !menuOpen && !back) e.preventDefault()
     }
     const move = (e) => {
       if (!start) return
@@ -203,6 +207,16 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
         const el = start.blocked.el
         const stuck = el && ((dx > 0 && el.scrollLeft <= 0) || (dx < 0 && el.scrollLeft + el.clientWidth >= el.scrollWidth - 1))
         if (stuck && Math.abs(dx) > Math.abs(dy) && e.cancelable) e.preventDefault()
+        return
+      }
+      if (start.back) {
+        if (!start.going) {
+          if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { start = null; return }
+          if (!(dx > 18 && Math.abs(dx) > Math.abs(dy) * 1.4)) return
+          start.going = true
+        }
+        if (e.cancelable) e.preventDefault()
+        start.lastX = t.clientX; start.lastT = e.timeStamp
         return
       }
       if (!start.dragging) {
@@ -226,6 +240,12 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
       start.lastX = t.clientX; start.lastT = e.timeStamp
     }
     const up = () => {
+      if (start?.going) {
+        const dx = start.lastX - start.x, dt = start.lastT - start.t0
+        if (dx > 70 || (dx > 30 && dt < 250)) goBack(navigate, '/')
+        start = null
+        return
+      }
       if (start?.dragging) {
         // a finger that stopped before lifting isn't a flick
         if (performance.now() - start.lastT > 80) start.v = 0
@@ -245,7 +265,7 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
       window.removeEventListener('touchstart', down); window.removeEventListener('touchmove', move)
       window.removeEventListener('touchend', up); window.removeEventListener('touchcancel', up)
     }
-  }, [menuOpen])
+  }, [menuOpen, pathname, navigate])
 
   // an open menu holds the page still underneath
   useEffect(() => {
