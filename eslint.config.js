@@ -23,6 +23,16 @@ export default defineConfig([
     },
   },
   {
+    // the app in the browser: iPhones on iOS 15 (Safari before 16.4) crash on a regex lookbehind
+    files: ['src/**/*.{js,jsx}'],
+    rules: {
+      'no-restricted-syntax': ['error',
+        { selector: 'Literal[regex.pattern=/\\(\\?<[=!]/]', message: 'No regex lookbehind (?<= or (?<! in the app: iOS 15 Safari crashes on it.' },
+        { selector: 'NewExpression[callee.name="RegExp"] > Literal[value=/\\(\\?<[=!]/]', message: 'No regex lookbehind (?<= or (?<! in the app: iOS 15 Safari crashes on it.' },
+      ],
+    },
+  },
+  {
     // Vercel serverless functions run on Node
     files: ['api/**/*.js'],
     languageOptions: { globals: globals.node },

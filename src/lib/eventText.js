@@ -38,7 +38,8 @@ export function splitDescription(text, { dropTickets = false } = {}) {
     const isTickets = TICKETS_HEAD.test(lines[0].trim())
     const kept = lines.map((line) => {
       // pull each sentence that carries a number out of the line
-      const parts = line.split(/(?<=[.!?])\s+/)
+      // (no lookbehind: iPhones on iOS 15 crash on one, "invalid group specifier name")
+      const parts = line.replace(/([.!?])\s+/g, '$1\u0000').split('\u0000')
       const rest = parts.filter((s) => {
         const nums = s.match(PHONE)
         if (!nums) return true
