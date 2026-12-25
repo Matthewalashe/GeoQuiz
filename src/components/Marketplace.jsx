@@ -152,7 +152,7 @@ function Products({ tabs }) {
     }).catch((e) => { if (live) { setItems([]); setError(e.message) } })
     return () => { live = false }
   }, [])
-  const groups = useMemo(() => GROUPS.filter((g) => g.id !== 'brands' && (items || []).some((i) => i.shop.groups.includes(g.id))), [items])
+  const groups = useMemo(() => GROUPS.filter((g) => g.id !== 'brands' && g.id !== 'services' && (items || []).some((i) => i.shop.groups.includes(g.id))), [items])
   const shown = useMemo(() => (items || []).filter((i) => (group === 'all' || i.shop.groups.includes(group))
     && (!q.trim() || matches(`${i.name} ${i.description || ''} ${i.shop.name}`.toLowerCase(), q, i.shop.groups))), [items, q, group])
 
@@ -164,7 +164,7 @@ function Products({ tabs }) {
       {tabs}
       <label className="mk-search">
         <SearchRegular />
-        <input type="search" placeholder="Search products, e.g. leather bag, shea butter" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search products" />
+        <input type="search" placeholder="Search products" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search products" />
         {q && <button type="button" aria-label="Clear" onClick={() => setQ('')}><DismissRegular /></button>}
       </label>
       {groups.length > 1 && (
@@ -176,7 +176,7 @@ function Products({ tabs }) {
       {myShop && (
         <Link to={`${shopPath(myShop)}#catalogue`} className="mk-mine">
           <StoreMicrosoftRegular />
-          <span><b>Put {myShop.name} in the Marketplace</b><small>Add a product with a photo and price, and confirm it’s made in Nigeria.</small></span>
+          <span><b>Put {myShop.name} in the Market</b></span>
           <span className="mk-mine-go">Add products</span>
         </Link>
       )}
@@ -186,7 +186,7 @@ function Products({ tabs }) {
         <div className="pg-grid">
           {shown.map((i) => (
             <button key={i.key} type="button" className="pg-item mk-item" onClick={() => { setOpen(i); trackFeature('market.open', { shop: i.shop.id }) }}>
-              <span className="pg-img"><img src={img(i.image, 400)} alt="" loading="lazy" decoding="async" />{photosOf(i).length > 1 && <span className="prp-count">{photosOf(i).length} photos</span>}</span>
+              <span className="pg-img"><img src={img(i.image, 400)} alt="" loading="lazy" decoding="async" /></span>
               <b>{i.name}</b>
               <small className="mk-by"><span className="mk-by-logo" aria-hidden="true">{isImageUrl(i.shop.logo_url) ? <img src={img(i.shop.logo_url, 48)} alt="" loading="lazy" /> : i.shop.name.charAt(0).toUpperCase()}</span><span className="mk-by-name">{i.shop.name}</span>{i.shop.verified && <CheckmarkStarburstFilled className="vmark" aria-label="Verified" />}</small>
               <span>{naira(i.price)}</span>
@@ -196,14 +196,13 @@ function Products({ tabs }) {
       ) : (
         <EmptyState icon={<StoreMicrosoftRegular />} title={error ? 'Couldn’t load the Marketplace' : q || group !== 'all' ? 'Nothing matches yet' : 'The first products are on their way'}
           action={<Link to="/list-your-business" className="ui-btn ui-btn--primary">Sell on Wanda</Link>}>
-          {error ? 'Please try again in a moment.' : 'Makers add their products from their shop page. Make things in Nigeria? Open a free shop and add yours.'}
+          {error ? 'Try again in a moment.' : 'Made in Nigeria? Open a free shop.'}
         </EmptyState>
       )}
       {items?.length === 0 && !error && !q && shops.length > 0 && (
         <section className="mk-shops" aria-label="Shops on Wanda">
           <h2>Shops on Wanda</h2>
-          <p>Browse their pages and message them while their products go up.</p>
-          <div className="mk-shop-grid">
+                    <div className="mk-shop-grid">
             {shops.map((s) => (
               <Link key={s.id} to={shopPath(s)} className="mk-shop">
                 <span className="mk-shop-logo">{isImageUrl(s.logo_url) ? <img src={img(s.logo_url, 96)} alt="" loading="lazy" /> : s.name.charAt(0).toUpperCase()}</span>

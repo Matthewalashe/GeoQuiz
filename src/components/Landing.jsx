@@ -148,6 +148,11 @@ function ComposeFab({ session }) {
   )
 }
 
+// an event that started before today and is still running shows "On now", not its old start date
+const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d }
+const onNow = (e) => new Date(e.start_date) < today0()
+const soonest = (e) => Math.max(new Date(e.start_date).getTime(), today0().getTime())
+
 // the planner under the hero: pick what you're after, then when or where, then go
 const PLAN = [
   { id: 'food', label: 'Food', icon: <FoodRegular />, to: '/explore?category=food', ask: 'where' },
@@ -171,7 +176,7 @@ const ASK = {
 
 /**
  * The top of Home, one hero only: the CMS slides (and the next events) as a slow photo slideshow
- * with a glass headline card, and a planner card over its foot that takes you straight there.
+ * with its headline set on the photo like a magazine cover, and a planner card over its foot that takes you straight there.
  */
 function HomeHero({ slides }) {
   const navigate = useNavigate()
@@ -222,7 +227,7 @@ function HomeHero({ slides }) {
         <span className="ho-hero-shade" aria-hidden="true" />
         {s && (
           <div className="ho-glass" key={i % n}>
-            <span className="ho-eyebrow"><i aria-hidden="true"><LocationRegular /></i>{s.eyebrow || 'Nigeria, on Wanda'}</span>
+            <span className="ho-eyebrow">{s.eyebrow || 'Featured'}</span>
             <p className="ho-hero-line">{s.title}</p>
             {s.subtitle && <p className="ho-hero-sub">{s.subtitle}</p>}
             {s.link && (external
@@ -294,7 +299,7 @@ export default function Landing({ session, profile }) {
       .gte('start_date', new Date(Date.now() - 30 * DAY).toISOString())
       .order('start_date').limit(30)
       // only events that haven't finished (multi-day events that started earlier still count)
-      .then(({ data }) => setEvents((data || []).filter((e) => !isLearning(e) && !eventStatus(e, Date.now()).ended).sort((a, b) => Number(!!b.premium) - Number(!!a.premium)).slice(0, 8)), () => setEvents([]))
+      .then(({ data }) => setEvents((data || []).filter((e) => !isLearning(e) && !eventStatus(e, Date.now()).ended).sort((a, b) => Number(!!b.premium) - Number(!!a.premium) || soonest(a) - soonest(b)).slice(0, 8)), () => setEvents([]))
 
   }, [])
 
@@ -337,7 +342,7 @@ export default function Landing({ session, profile }) {
       .map((s) => ({ ...s, title: s.title === 'List Your Business' ? 'Open a shop' : s.title, eyebrow: 'Featured' }))
     const ev = (events || []).filter((e) => e.image_url).slice(0, 2).map((e) => ({
       title: e.title, img: e.image_url, link: `/pass/${e.slug || e.id}`, cta: 'View event', eyebrow: 'Coming up',
-      subtitle: new Date(e.start_date).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' }) + (e.venue_name ? ` · ${e.venue_name.split(',')[0]}` : ''),
+      subtitle: (onNow(e) ? 'On now' : new Date(e.start_date).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' })) + (e.venue_name ? ` · ${e.venue_name.split(',')[0]}` : ''),
     }))
     return [welcome, ...cms, ...ev].slice(0, 6)
   }, [slides, events, session])
@@ -354,7 +359,7 @@ export default function Landing({ session, profile }) {
             return (
               <Card key={e.id} to={`/pass/${e.slug || e.id}`} image={e.image_url} title={e.title}
                 meta={<><LocationRegular /> {e.venue_name ? e.venue_name.split(',')[0] : 'Online'}</>}
-                badge={<span className="ho-date"><b>{d.getDate()}</b>{d.toLocaleDateString('en-NG', { month: 'short' })}</span>} />
+                badge={onNow(e) ? <span className="ho-date"><b>Now</b>on</span> : <span className="ho-date"><b>{d.getDate()}</b>{d.toLocaleDateString('en-NG', { month: 'short' })}</span>} />
             )
           })}
       </Rail>

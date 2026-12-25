@@ -100,6 +100,7 @@ const BookingPage = lazy(() => import('./components/BookingPage.jsx'))
 const PassLanding = lazy(() => import('./components/PassLanding.jsx'))
 const Experiences = lazy(() => import('./components/Experiences.jsx'))
 const Guide = lazy(() => import('./components/Guide.jsx'))
+const Story = lazy(() => import('./components/Story.jsx'))
 const Movies = lazy(() => import('./components/Movies.jsx'))
 const MovieDetail = lazy(() => import('./components/MovieDetail.jsx'))
 const MoviePerson = lazy(() => import('./components/MoviePerson.jsx'))
@@ -507,6 +508,8 @@ export default function App() {
             <Route path="/learn/*" element={<Navigate to="/pass" replace />} />
             <Route path="/guide" element={<Navigate to="/explore?tab=guides" replace />} />
             <Route path="/guide/:slug" element={<Guide />} />
+            <Route path="/things-to-do/:slug" element={<Story />} />
+            <Route path="/things-to-do" element={<Navigate to="/explore?tab=todo" replace />} />
             <Route path="/movies" element={<Movies />} />
             <Route path="/sports" element={<Sports />} />
             <Route path="/sports/match/:id" element={<SportMatch />} />

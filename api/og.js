@@ -3,6 +3,7 @@
 // image set in the CMS (SEO / OG Images), falling back to the Wanda logo.
 
 import { GUIDES } from '../src/data/guides.js'
+import { storyBySlug } from '../src/data/stories.js'
 import { readHandler } from './_read.js'
 
 const SITE_URL = 'https://visitnaija.online'
@@ -135,6 +136,11 @@ async function dynamicRoute(path, query) {
       const where = f.release_type === 'streaming' ? `On ${f.platform || 'streaming'}` : 'In cinemas'
       return { title: `${f.title} | Nollywood on Wanda`, description: clip(`${[when && `${where} ${when}`, cast && `Starring ${cast}`].filter(Boolean).join('. ')}. ${f.synopsis || f.tagline || 'Ratings, reviews and where to watch in Lagos.'}`), image: f.poster ? (f.poster.startsWith('/') ? `${SITE_URL}${f.poster}` : f.poster) : undefined, large: true }
     }
+  }
+  m = path.match(/^\/things-to-do\/([a-z0-9-]{3,80})$/)
+  if (m) {
+    const st = storyBySlug(m[1])
+    if (st) return { title: `${st.title} | Wanda`, description: clip(st.dek), image: st.cover.startsWith('/') ? `${SITE_URL}${st.cover}` : st.cover, large: true }
   }
   m = path.match(/^\/experiences\/([a-z0-9-]{3,80})$/)
   if (m && m[1] !== 'new') {

@@ -1,34 +1,42 @@
 /**
- * Explore's "Things to do" tab: the guides (Detty December, this weekend, beaches…), experiences to
- * book and getaways to plan, one after the other. ?tab=experiences and ?tab=getaways land on their part.
+ * Explore's "Things to do" tab, read like a magazine: the lead story, the rest as a list, then
+ * experiences you can book. ?tab=experiences lands on the experiences; getaways live on their own page.
  */
-import { useEffect } from 'react'
-import { Link } from 'react-router-dom'
-import { ChevronRightRegular } from '@fluentui/react-icons'
-import { GUIDES } from '../data/guides.js'
-import Experiences from './Experiences.jsx'
-import Getaways from './Getaways.jsx'
+import { useEffect, useState } from 'react'
+import { Navigate } from 'react-router-dom'
+import { STORIES } from '../data/stories.js'
+import { listExperiences } from '../lib/experiences.js'
+import { ExperienceCard } from './Experiences.jsx'
+import { StoryLead, StoryRow } from './Story.jsx'
 import './experiences.css'
+import './stories.css'
 
 export default function ThingsToDo({ part = null }) {
+  const [exps, setExps] = useState([])
   useEffect(() => {
-    if (!part) return undefined
-    // the part may render after its data loads: wait a beat, then bring it into view
-    const t = setTimeout(() => document.getElementById(`todo-${part}`)?.scrollIntoView({ block: 'start' }), 350)
+    let live = true
+    listExperiences().then((x) => { if (live) setExps((x || []).filter((e) => e.photos?.length).slice(0, 10)) }, () => {})
+    return () => { live = false }
+  }, [])
+  useEffect(() => {
+    if (part !== 'experiences' || !exps.length) return undefined
+    const t = setTimeout(() => document.getElementById('todo-experiences')?.scrollIntoView({ block: 'start' }), 200)
     return () => clearTimeout(t)
-  }, [part])
+  }, [part, exps.length])
+  if (part === 'getaways') return <Navigate to="/getaways" replace />
+  const [lead, ...rest] = STORIES
   return (
-    <div className="ttd">
-      <section id="todo-guides" className="ttd-sec" aria-label="Guides">
-        <h2 className="ttd-h">Guides</h2>
-        <div className="gd-list">
-          {GUIDES.map((g) => (
-            <Link key={g.slug} to={`/guide/${g.slug}`} className="gd-item"><span><b>{g.title}</b><small>{g.description}</small></span><ChevronRightRegular aria-hidden="true" /></Link>
-          ))}
-        </div>
+    <div className="st-index">
+      <StoryLead s={lead} />
+      <section className="st-list" aria-label="Stories">
+        {rest.map((s) => <StoryRow key={s.slug} s={s} />)}
       </section>
-      <section id="todo-experiences" className="ttd-sec"><Experiences embedded /></section>
-      <section id="todo-getaways" className="ttd-sec"><Getaways embedded /></section>
+      {exps.length > 0 && (
+        <section id="todo-experiences" className="st-book" aria-label="Book an experience">
+          <h2>Book an experience</h2>
+          <div className="xq-rail">{exps.map((x) => <ExperienceCard key={x.id} x={x} />)}</div>
+        </section>
+      )}
     </div>
   )
 }

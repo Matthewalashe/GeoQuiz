@@ -8,7 +8,7 @@
 export const config = {
   matcher: ['/', '/explore/:path*', '/business/:path*', '/brand/:path*', '/profile/:path*', '/pass/:path*', '/experiences/:path*', '/guide/:path*', '/movies/:path*', '/sports/:path*', '/e/:path*', '/i/:path*', '/invite',
     '/updates/:path*', '/book/:path*', '/auth', '/play', '/about', '/privacy', '/list-your-business', '/flyer', '/journey',
-    '/guide/:path*', '/getaways'],
+    '/guide/:path*', '/getaways', '/things-to-do/:path*'],
 }
 
 // named preview robots (not in-app browsers: Instagram, Snapchat, LINE, Pinterest users must still get the app)

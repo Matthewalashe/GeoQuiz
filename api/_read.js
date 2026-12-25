@@ -4,6 +4,7 @@
 // them here; Google and Bing render the app itself, and link previews still come from /api/og.
 // Same facts as the app: what each place, event, film and guide says on Wanda, with links between them.
 import { GUIDES, guideBySlug } from '../src/data/guides.js'
+import { STORIES, storyBySlug } from '../src/data/stories.js'
 import { stateOf, stateInfo, STATES } from '../src/lib/states.js'
 import { allGetaways, rangeLabel } from '../src/lib/getaways.js'
 
@@ -72,6 +73,7 @@ ${body}
 </main>
 <footer>
 <p>Wanda (VisitNaija) is the free app for things to do across Nigeria: places to visit in every state, festivals and getaways, events and tickets, Nollywood films, Nigerian-made shops, services and games. Made in Lagos by WhiteArts Technologies and Services Limited. ${link('/about', 'About Wanda')}.</p>
+<p>Things to do: ${STORIES.map((x) => link(`/things-to-do/${x.slug}`, x.title)).join(' · ')}</p>
 <p>Guides: ${GUIDES.map((g) => link(`/guide/${g.slug}`, g.title)).join(' · ')}</p>
 <p>By state: ${STATES.map((s) => link(`/explore?state=${encodeURIComponent(s.id.toLowerCase())}`, s.id === 'FCT' ? 'Abuja (FCT)' : s.label)).join(' · ')}</p>
 </footer>
@@ -297,6 +299,25 @@ ${faq.length ? `<h2>Questions people ask</h2>${faq.map((f) => `<h3>${esc(f.q)}</
   }
 }
 
+/** A Things to do story: the same words as the app, without photos credits or sources. */
+async function story(slug) {
+  const s = storyBySlug(slug)
+  if (!s) return null
+  const body = s.body.map((b) => b.h ? `<h2>${esc(b.h)}</h2>` : b.p ? `<p>${esc(b.p)}</p>`
+    : b.img ? `<figure><img src="${esc(abs(b.img))}" alt="${esc(b.alt)}">${b.cap ? `<figcaption>${esc(b.cap)}</figcaption>` : ''}</figure>`
+      : b.place ? `<p>${link(`/explore/${b.place}`, b.name)}: ${esc(b.meta)}</p>`
+        : b.plan ? `<h2>Plan it</h2>${facts(b.plan.map(([k, v]) => [k, esc(v)]))}` : '').join('\n')
+  return {
+    title: `${s.seo} | Wanda`,
+    description: s.description,
+    image: s.cover,
+    jsonLd: [breadcrumb([['Things to do', '/explore?tab=todo'], [s.title, `/things-to-do/${s.slug}`]]),
+      { '@context': 'https://schema.org', '@type': 'Article', headline: s.title, description: s.description, image: [abs(s.cover)], datePublished: s.updated, dateModified: s.updated, author: { '@type': 'Organization', name: 'Wanda', url: SITE } }],
+    body: `<article><p>${esc(s.kicker)}</p><h1>${esc(s.title)}</h1><p>${esc(s.dek)}</p>${body}</article>
+<h2>More to read</h2>${list(STORIES.filter((x) => x.slug !== s.slug).map((x) => link(`/things-to-do/${x.slug}`, x.title)))}`,
+  }
+}
+
 async function shop(path) {
   const m = path.match(/^\/business\/([a-f0-9-]{36})$/i) || path.match(/^\/brand\/([a-z0-9-]+)$/i)
   if (!m) return null
@@ -326,6 +347,7 @@ async function route(path, query) {
   if ((m = path.match(/^\/movies\/people\/([a-z0-9-]{2,80})$/))) return person(m[1])
   if ((m = path.match(/^\/movies\/([a-z0-9-]{2,80})$/))) return movie(m[1])
   if (path === '/getaways') return getaways()
+  if ((m = path.match(/^\/things-to-do\/([a-z0-9-]{3,80})$/))) return story(m[1])
   if (path === '/guide') return guidesIndex()
   if ((m = path.match(/^\/guide\/([a-z0-9-]{3,80})$/))) return guide(m[1])
   if (/^\/(business|brand)\//.test(path)) return shop(path)

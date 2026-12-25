@@ -1,0 +1,69 @@
+/* Things to do as a magazine: the story list on Explore and the story page. Plain type, white space,
+   photos doing the work. No panels over pictures, no side lines. */
+
+/* ── the list ── */
+.st-index { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 4px 0 8px; }
+.st-lead { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; color: var(--text) !important; text-decoration: none !important; }
+.st-lead-img { display: block; aspect-ratio: 4 / 3; margin-bottom: 8px; overflow: hidden; border-radius: 20px; background: var(--bg-alt); }
+.st-lead-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.st-lead small, .st-row small { color: var(--text-secondary); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.st-lead b { font-size: clamp(1.4rem, 5.6vw, 1.9rem); font-weight: 650; letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance; }
+.st-lead-dek { color: var(--text-secondary); font-size: 1rem; line-height: 1.5; }
+
+.st-list { display: grid; }
+.st-list > h2, .st-more > h2 { margin: 0 0 4px; font-size: 1.15rem; font-weight: 650; letter-spacing: -0.01em; }
+.st-row { display: grid; grid-template-columns: minmax(0, 1fr) 104px; gap: 16px; align-items: center; padding: 16px 0; border-top: 1px solid var(--border); color: var(--text) !important; text-decoration: none !important; }
+.st-row:first-of-type { border-top: 0; }
+.st-row-text { display: grid; gap: 6px; }
+.st-row-text b { font-size: 1.02rem; font-weight: 600; line-height: 1.3; text-wrap: pretty; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.st-row-img { display: block; width: 104px; height: 104px; overflow: hidden; border-radius: 14px; background: var(--bg-alt); }
+.st-row-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.st-lead:hover b, .st-row:hover b { text-decoration: underline; text-decoration-color: var(--wanda-gold, #f5c518); text-underline-offset: 4px; }
+
+.st-book > h2 { margin: 0 0 12px; font-size: 1.15rem; font-weight: 650; }
+.st-book .xq-rail { margin: 0 -16px; }
+@media (min-width: 769px) { .st-book .xq-rail { margin: 0 -24px; } }
+
+/* ── the story: laid out like a news site's feature. Headline and date first, then the photo, a bold
+   opening line and short paragraphs. Photos run edge to edge on phones. ── */
+.st { padding-bottom: 48px; }
+.st-head, .st-body, .st-more { box-sizing: border-box; max-width: 700px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
+.st-head { padding-top: 20px; padding-bottom: 20px; }
+.st-kicker { color: var(--text-secondary) !important; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none !important; }
+.st-head h1 { margin: 10px 0 14px; font-size: clamp(1.75rem, 7vw, 2.6rem); font-weight: 700; letter-spacing: -0.025em; line-height: 1.12; text-wrap: balance; }
+.st-meta { margin: 0; color: var(--text-secondary); font-size: 0.86rem; }
+.st-cover { margin: 0 auto; max-width: 1000px; aspect-ratio: 3 / 2; overflow: hidden; background: var(--bg-alt); }
+.st-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.st-body { padding-top: 24px; }
+.st-body > p { margin: 0 0 18px; color: var(--text); font-size: 1.1rem; font-weight: 400; line-height: 1.6; }
+.st-body > p.st-intro { margin-bottom: 22px; font-size: 1.16rem; font-weight: 700; line-height: 1.5; }
+.st-body > h2 { margin: 36px 0 12px; font-size: 1.3rem; font-weight: 700; letter-spacing: -0.015em; line-height: 1.25; }
+.st-body figure { margin: 26px -20px; }
+.st-body figure img { width: 100%; height: auto; max-height: 560px; object-fit: cover; display: block; background: var(--bg-alt); }
+.st-body figcaption { margin: 8px 20px 0; color: var(--text-secondary); font-size: 0.86rem; line-height: 1.45; }
+
+.st-stop { display: flex; align-items: center; gap: 12px; margin: 4px 0 24px; padding: 14px 16px; border-radius: 16px; background: var(--bg-alt); color: var(--text) !important; text-decoration: none !important; }
+.st-stop > span { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.st-stop b { font-size: 0.98rem; font-weight: 600; }
+.st-stop small { color: var(--text-secondary); font-size: 0.85rem; }
+.st-stop svg { flex: none; color: var(--text-secondary); font-size: 18px; }
+.st-stop + .st-stop { margin-top: -14px; }
+
+.st-plan { margin: 44px 0 8px; padding: 24px 22px; border-radius: 20px; background: #161b21; color: #fff; }
+.st-plan h2 { margin: 0 0 18px; font-size: 1.2rem; font-weight: 650; }
+.st-plan dl { display: grid; gap: 16px; margin: 0; }
+.st-plan dt { color: var(--wanda-gold, #f5c518); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.st-plan dd { margin: 4px 0 0; color: rgba(255, 255, 255, 0.9); font-size: 0.98rem; line-height: 1.55; }
+
+.st-more { margin-top: 44px; }
+.st-more::before { content: ''; display: block; margin-bottom: 28px; border-top: 1px solid var(--border); }
+
+@media (min-width: 769px) {
+  .st-cover { border-radius: 20px; }
+  .st-body figure { margin: 28px 0; }
+  .st-body figure img { border-radius: 14px; }
+  .st-body figcaption { margin: 8px 0 0; }
+  .st-index { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); column-gap: 40px; align-items: start; }
+  .st-book { grid-column: 1 / -1; }
+}
