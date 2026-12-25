@@ -2,7 +2,8 @@
 // Renders BRT routes, BRT stops, and Rail lines from GeoJSON
 
 import { useState, useEffect } from 'react'
-import { GeoJSON, CircleMarker, Tooltip } from 'react-leaflet'
+import { GeoJSON, CircleMarker, Tooltip, Popup } from 'react-leaflet'
+import { RAIL_LINES, stationTimes } from '../lib/rail'
 
 function useGeoJSON(url) {
   const [data, setData] = useState(null)
@@ -32,6 +33,7 @@ export default function TransitLayers({ showBRT = true, showRail = true }) {
   const brtRoutes = useGeoJSON('/data/brt_routes.geojson')
   const brtStops  = useGeoJSON('/data/brt_stops.geojson')
   const railData  = useGeoJSON('/data/rail_routes.geojson')
+  const [now, setNow] = useState(() => Date.now())
 
   // Separate rail lines from stations
   const railLines = railData ? {
@@ -83,35 +85,40 @@ export default function TransitLayers({ showBRT = true, showRail = true }) {
         <GeoJSON
           key="rail-lines"
           data={railLines}
-          style={(feature) => {
-            const name = (feature.properties?.rail_name || '').toLowerCase()
-            return {
-              ...RAIL_STYLE,
-              color: name.includes('blue') ? '#0061A4' : name.includes('red') ? '#BA1A1A' : '#3D348B',
-            }
-          }}
+          style={(feature) => ({ ...RAIL_STYLE, color: RAIL_LINES[feature.properties?.line]?.color || RAIL_STYLE.color })}
           onEachFeature={(feature, layer) => {
-            const name = feature.properties?.rail_name || 'Rail Line'
- layer.bindTooltip(` ${name}`, { sticky: true, className: 'transit-tooltip' })
+            const line = RAIL_LINES[feature.properties?.line]
+            if (line) layer.bindTooltip(`${line.name} · ${line.route}`, { sticky: true, className: 'transit-tooltip' })
           }}
         />
       )}
 
-      {/* Rail Stations */}
-      {showRail && railStations && railStations.features.map((f, i) => {
-        if (!f.geometry || f.geometry.type !== 'Point') return null
+      {/* Rail Stations: tap for the next trains */}
+      {showRail && railStations && railStations.features.map((f) => {
         const [lng, lat] = f.geometry.coordinates
-        const name = f.properties?.Name || f.properties?.rail_name || 'Station'
+        const { name, line } = f.properties
+        const info = RAIL_LINES[line]
+        if (!info) return null
         return (
           <CircleMarker
-            key={`rail-stn-${i}`}
+            key={`rail-${line}-${name}`}
             center={[lat, lng]}
-            radius={5}
-            pathOptions={{ color: '#3D348B', weight: 2, fillColor: '#fff', fillOpacity: 1 }}
+            radius={6}
+            pathOptions={{ color: info.color, weight: 2.5, fillColor: '#fff', fillOpacity: 1 }}
+            eventHandlers={{ popupopen: () => setNow(Date.now()) }}
           >
-            <Tooltip direction="top" offset={[0, -6]} className="transit-tooltip">
- {name}
-            </Tooltip>
+            <Popup className="rail-pop" closeButton={false}>
+              <div className="rail-pop-head">
+                <strong>{name}</strong>
+                <span style={{ background: info.color }}>{info.name}</span>
+              </div>
+              {stationTimes(line, name, now).map((row) => (
+                <div className="rail-pop-row" key={row.label}>
+                  <span>{row.label}</span>
+                  <b>{row.times ? row.times.join(' · ') : row.later || ''}</b>
+                </div>
+              ))}
+            </Popup>
           </CircleMarker>
         )
       })}
