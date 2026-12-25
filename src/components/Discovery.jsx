@@ -1,7 +1,8 @@
 import { addressState } from '../lib/states.js'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { MapContainer, TileLayer, CircleMarker, Tooltip, Popup } from 'react-leaflet'
+import { MapContainer, TileLayer, CircleMarker, Marker, Tooltip, Popup } from 'react-leaflet'
+import L from 'leaflet'
 import {
   MyLocationRegular, NavigationRegular, CheckmarkCircleFilled, LocationRegular, StarFilled, MapRegular, GridRegular,
   FoodRegular, CameraRegular, MoviesAndTvRegular, DrinkMargaritaRegular, BedRegular, ShoppingBagRegular, AppsRegular,
@@ -72,6 +73,9 @@ function Place({ l, onCheckIn, checked }) {
   )
 }
 
+// an event that's on now: a gold point with a ring that ripples out (flat colour, no blur)
+const LIVE_PIN = L.divIcon({ className: 'dsc-live', html: '<span class="dsc-live-ring"></span><span class="dsc-live-dot"></span>', iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -10] })
+
 /**
  * Discovery, the Map tab of Explore: what's around you, on a map with places, events, ferries,
  * BRT and rail, or as a list with directions and a check-in (+50 XP) when you visit.
@@ -100,7 +104,12 @@ export default function Discovery({ embedded = false }) {
     let live = true
     supabase.from('events').select('id,title,slug,venue_name,start_date,end_date,start_time,end_time,lat,lng')
       .eq('visibility', 'public').eq('status', 'published').not('lat', 'is', null).order('start_date').limit(100)
-      .then(({ data }) => { if (live) setEvents((data || []).filter((e) => Number.isFinite(+e.lat) && Number.isFinite(+e.lng) && !isLearning(e) && !eventStatus(e, Date.now()).ended)) }, () => {})
+      .then(({ data }) => {
+        if (!live) return
+        const now = Date.now()
+        setEvents((data || []).filter((e) => Number.isFinite(+e.lat) && Number.isFinite(+e.lng) && !isLearning(e) && !eventStatus(e, now).ended)
+          .map((e) => { const st = eventStatus(e, now); return { ...e, on: st.live || st.ongoing } }))
+      }, () => {})
     return () => { live = false }
   }, [])
   const toggleLayer = (id) => { setLayers((l) => ({ ...l, [id]: !l[id] })); trackFeature('map.layer', { layer: id }) }
@@ -225,11 +234,13 @@ export default function Discovery({ embedded = false }) {
                 <Popup><Link to={l.path} className="dsc-pop"><b>{l.name}</b><small>{[l.subcategory || l.category, l.area].filter(Boolean).join(' · ')}</small></Link></Popup>
               </CircleMarker>
             ))}
-            {layers.events && events.map((e) => (
-              <CircleMarker key={`e-${e.id}`} center={[+e.lat, +e.lng]} radius={8} pathOptions={{ color: '#0F1419', weight: 2, fillColor: '#F5C518', fillOpacity: 1 }}>
-                <Popup><Link to={`/pass/${e.slug}`} className="dsc-pop"><b>{e.title}</b><small>{[dayLabel(e.start_date), e.venue_name].filter(Boolean).join(' · ')}</small></Link></Popup>
-              </CircleMarker>
-            ))}
+            {layers.events && events.map((e) => {
+              const pop = (on) => <Popup><Link to={`/pass/${e.slug}`} className="dsc-pop">{on && <em className="dsc-pop-live">Happening now</em>}<b>{e.title}</b><small>{[on ? null : dayLabel(e.start_date), e.venue_name].filter(Boolean).join(' · ')}</small></Link></Popup>
+              // on right now (or part-way through a festival that runs for days): a pin that pulses, drawn above the rest
+              return e.on
+                ? <Marker key={`e-${e.id}`} position={[+e.lat, +e.lng]} icon={LIVE_PIN} zIndexOffset={1000}>{pop(true)}</Marker>
+                : <CircleMarker key={`e-${e.id}`} center={[+e.lat, +e.lng]} radius={8} pathOptions={{ color: '#0F1419', weight: 2, fillColor: '#F5C518', fillOpacity: 1 }}>{pop(false)}</CircleMarker>
+            })}
             {me && <CircleMarker center={[me.lat, me.lng]} radius={9} pathOptions={{ color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }}><Tooltip direction="top">You are here</Tooltip></CircleMarker>}
           </MapContainer>
         </div>

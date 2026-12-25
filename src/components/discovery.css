@@ -71,6 +71,15 @@
 .dsc-pop { display: grid; gap: 2px; min-width: 160px; color: #0f1419 !important; text-decoration: none !important; }
 .dsc-pop b { font-size: 0.95rem; font-weight: 700; }
 .dsc-pop small { color: #536471; font-size: 0.8rem; }
+.dsc-pop-live { justify-self: start; margin-bottom: 2px; padding: 2px 8px; border-radius: 999px; background: #0F1419; color: #F5C518; font-size: 0.72rem; font-style: normal; font-weight: 700; }
+
+/* events on now: a gold point with a ring that ripples out */
+.dsc-live { background: none; border: 0; }
+.dsc-live-dot, .dsc-live-ring { position: absolute; left: 50%; top: 50%; border-radius: 50%; transform: translate(-50%, -50%); }
+.dsc-live-dot { width: 16px; height: 16px; background: #F5C518; border: 2px solid #0F1419; }
+.dsc-live-ring { width: 16px; height: 16px; background: #F5C518; opacity: 0.6; animation: dsc-ripple 1.8s ease-out infinite; }
+@keyframes dsc-ripple { from { width: 16px; height: 16px; opacity: 0.6; } to { width: 44px; height: 44px; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dsc-live-ring { animation: none; width: 26px; height: 26px; opacity: 0.35; } }
 .dsc-near { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; margin-right: auto; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
 .dsc-near svg { font-size: 18px; }
 .dsc-near.on { border-color: transparent; background: rgba(37, 99, 235, 0.1); color: #1d4ed8; }
