@@ -87,7 +87,6 @@ export default function Updates({ session, profile }) {
       <div className="up-page-head">
         <div>
           <h1>Updates</h1>
-          <p>New stock, promos and news from shops and people around Lagos.</p>
         </div>
       </div>
       {!session && (

@@ -112,6 +112,11 @@
 .gk-choice-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .gk-choice-text b { font-size: 0.98rem; }
 .gk-choice-text small { color: var(--text-secondary); font-size: 0.82rem; line-height: 1.35; }
+.gk-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.gk-tiles .gk-choice { flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 12px; border-width: 1px; }
+.gk-tiles .gk-choice.on { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+.gk-tiles .gk-choice-icon { width: 34px; height: 34px; border-radius: 10px; font-size: 18px; }
+.gk-tiles .gk-choice-text b { font-size: 0.92rem; font-weight: 700; line-height: 1.25; }
 .gk-choice-meta { flex: none; color: var(--text-secondary); font-size: 0.8rem; font-weight: 700; }
 
 /* dialogs, loading, errors */

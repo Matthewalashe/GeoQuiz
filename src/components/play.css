@@ -89,11 +89,11 @@
 /* GeoQuiz setup */
 .gq { max-width: 720px; margin: 0 auto; padding: 6px 16px 120px; display: grid; align-content: start; gap: 12px; color: var(--text); }
 .gq span, .gq small, .gq b { font-size: inherit; }
-.gq-top { display: flex; align-items: flex-start; gap: 10px; }
+.gq-top { display: flex; align-items: center; gap: 10px; }
 .gq-top h1 { margin: 0; font-size: 1.8rem; font-weight: 800; letter-spacing: -0.03em; }
 .gq-top p { margin: 2px 0 0; color: var(--text-secondary); }
-.gq-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.gq-q { display: flex; align-items: center; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.gq-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.gq-q { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 12px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .gq-q > svg { flex: none; width: 40px; height: 40px; padding: 9px; border-radius: 12px; background: var(--surface-container); }
 .gq-q span { display: grid; min-width: 0; }
 .gq-q b { font-weight: 800; }
@@ -114,6 +114,9 @@
 .gq-seg { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-container); }
 .gq-seg button { flex: 1; padding: 9px 4px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font: inherit; font-weight: 700; font-size: 0.88rem; cursor: pointer; }
 .gq-seg button.on { background: var(--surface); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
+.gq-more { display: inline-flex; align-items: center; gap: 4px; justify-self: start; padding: 6px 0; border: 0; background: none; color: var(--text-secondary); font: inherit; font-weight: 600; font-size: 0.9rem; cursor: pointer; }
+.gq-more svg { transition: transform 0.15s; }
+.gq-more[aria-expanded='true'] svg { transform: rotate(180deg); }
 .gq-go { position: fixed; left: 0; right: 0; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 900; display: flex; justify-content: center; padding: 10px 16px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(12px); border-top: 1px solid var(--border); }
 .gq-go .ui-btn { width: min(560px, 100%); min-height: 52px; justify-content: center; font-size: 1.05rem; }
 @media (min-width: 1024px) { .gq-go { bottom: 0; } }

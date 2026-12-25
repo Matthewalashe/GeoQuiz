@@ -232,33 +232,23 @@ export default function TriviaGame() {
 
   if (!started) {
     return (
-      <GameLobby title="Trivia" subtitle="Beat the clock, or name the place in the photo." accent="#F5C518" level={level}
+      <GameLobby title="Trivia" accent="#F5C518" level={level}
         cover="/images/postcards/egungun-festival.png" onBack={() => navigate('/play')}
-        footer={packList.length > 0 && (
-          <button type="button" className="ui-btn ui-btn--gold" disabled={!source?.pack || fetching} onClick={() => begin(source)}>
-            {fetching ? 'Loading…' : source?.pack ? `Play level ${level}` : 'Pick a pack or a quick category'}
+        footer={(
+          <button type="button" className="ui-btn ui-btn--gold" disabled={fetching} onClick={() => begin({ quick: 'mixed' })}>
+            {fetching ? 'Loading…' : `Play level ${level}`}
           </button>
         )}>
-        <h3>Quick play</h3>
-        <div className="gk-choices">
-          <ChoiceCard icon={<CameraRegular />} label="Photos" desc="Name the place in the picture" disabled={fetching} onClick={() => navigate('/postcards')} />
-          {QUICK.map((c) => (
-            <ChoiceCard key={c.id} icon={c.icon} label={c.label} desc={c.desc} disabled={fetching} onClick={() => begin({ quick: c.id })} />
+        <h3>Topics</h3>
+        <div className="gk-choices gk-tiles">
+          <ChoiceCard icon={<CameraRegular />} label="Photos" disabled={fetching} onClick={() => navigate('/postcards')} />
+          {QUICK.filter((c) => c.id !== 'mixed').map((c) => (
+            <ChoiceCard key={c.id} icon={c.icon} label={c.label} disabled={fetching} onClick={() => begin({ quick: c.id })} />
+          ))}
+          {packList.map((p) => (
+            <ChoiceCard key={p.id} icon={<BookOpenRegular />} label={cleanLabel(p.label)} disabled={fetching} onClick={() => begin({ pack: p.id })} />
           ))}
         </div>
-        {packList.length > 0 && (
-          <>
-            <h3>Curated packs</h3>
-            <div className="gk-choices">
-              <ChoiceCard icon={<BookOpenRegular />} label="All packs" desc="A mix from every pack" meta={`${packList.reduce((s, p) => s + p.questions.length, 0)} questions`}
-                active={source?.pack === 'all'} onClick={() => setSource({ pack: 'all' })} />
-              {packList.map((p) => (
-                <ChoiceCard key={p.id} icon={<BookOpenRegular />} label={cleanLabel(p.label)} desc={p.desc} meta={`${p.questions.length} questions`}
-                  active={source?.pack === p.id} onClick={() => setSource({ pack: p.id })} />
-              ))}
-            </div>
-          </>
-        )}
         <Leaderboard isEmbedded game="trivia" />
       </GameLobby>
     )

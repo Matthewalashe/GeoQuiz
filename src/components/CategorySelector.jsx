@@ -14,7 +14,7 @@ import {
 } from '../lib/gameService.js'
 import {
   MapRegular, BrainCircuitRegular, TargetRegular, PlayRegular, SettingsRegular,
-  CalendarLtrRegular, FlashRegular, TrophyRegular, ArrowLeftRegular, ArrowRightRegular, ImageMultipleRegular, StarRegular,
+  CalendarLtrRegular, FlashRegular, TrophyRegular, ArrowLeftRegular, ArrowRightRegular, ImageMultipleRegular, StarRegular, ChevronDownRegular,
 } from '@fluentui/react-icons'
 import { toast } from '../lib/share.js'
 
@@ -51,6 +51,7 @@ export default function CategorySelector({ session }) {
   const [questionCount, setQuestionCount] = useState(10)
   const [timer, setTimer] = useState(0)
   const [region, setRegion] = useState('lagos')
+  const [more, setMore] = useState(false)
 
   const [streak, setStreak] = useState(null)
   const [progress, setProgress] = useState([])
@@ -142,54 +143,45 @@ export default function CategorySelector({ session }) {
       <section className="play-page gq">
         <header className="gq-top">
           <button type="button" className="cv-icon" aria-label="Back to games" onClick={() => setView('hub')}><ArrowLeftRegular /></button>
-          <div><h1>GeoQuiz</h1><p>Read the clue, drop your pin. The closer, the more you score.</p></div>
+          <h1>GeoQuiz</h1>
         </header>
 
         <div className="gq-quick">
-          <button type="button" className="gq-q gq-q--daily" onClick={startDaily}>
-            <CalendarLtrRegular /><span><b>Daily challenge</b><small>Find 10 places · 45 seconds each</small></span>
-          </button>
-          <button type="button" className="gq-q" onClick={startBlitz}>
-            <FlashRegular /><span><b>Blitz</b><small>As many as you can in 5 minutes</small></span>
-          </button>
-          <button type="button" className="gq-q gq-q--wide" onClick={() => navigate('/pindrop')}>
-            <TargetRegular /><span><b>Landmarks</b><small>A place is named: find it. Levels and postcards</small></span>
-          </button>
+          <button type="button" className="gq-q gq-q--daily" onClick={startDaily}><CalendarLtrRegular /><b>Daily</b></button>
+          <button type="button" className="gq-q" onClick={startBlitz}><FlashRegular /><b>Blitz</b></button>
+          <button type="button" className="gq-q" onClick={() => navigate('/pindrop')}><TargetRegular /><b>Landmarks</b></button>
         </div>
 
-        <h2 className="gq-h">Where?</h2>
-        <div className="gq-regions" role="radiogroup" aria-label="Region">
-          {REGIONS.map((r) => (
-            <button key={r.id} type="button" role="radio" aria-checked={region === r.id} className={`gq-region ${region === r.id ? 'on' : ''}`}
-              onClick={() => { setRegion(r.id); setSelectedCats([]) }}>
-              <b>{r.label}</b><small>{count(r.id)} places</small>
-            </button>
+        <div className="gq-seg" role="radiogroup" aria-label="Region">
+          {REGIONS.filter((r) => count(r.id) >= 5).map((r) => (
+            <button key={r.id} type="button" role="radio" aria-checked={region === r.id} className={region === r.id ? 'on' : ''}
+              onClick={() => { setRegion(r.id); setSelectedCats([]) }}>{r.label === 'Everywhere' ? 'All' : r.label}</button>
           ))}
         </div>
 
-        {cats.length > 1 && (
+        <button type="button" className="gq-more" aria-expanded={more} onClick={() => setMore((m) => !m)}>
+          More options <ChevronDownRegular />
+        </button>
+        {more && (
           <>
-            <h2 className="gq-h">Topics <small>{selectedCats.length ? `${selectedCats.length} picked` : 'All topics'}</small></h2>
-            <div className="gq-chips">
-              {cats.map((c) => (
-                <button key={c.id} type="button" className={selectedCats.includes(c.id) ? 'on' : ''} onClick={() => toggleCat(c.id)}>{c.label}</button>
-              ))}
-            </div>
+            {cats.length > 1 && (
+              <div className="gq-chips">
+                {cats.map((c) => (
+                  <button key={c.id} type="button" className={selectedCats.includes(c.id) ? 'on' : ''} onClick={() => toggleCat(c.id)}>{c.label}</button>
+                ))}
+              </div>
+            )}
+            <div className="gq-seg">{DIFFICULTIES.map((d) => <button key={d.id} type="button" className={difficulty === d.id ? 'on' : ''} onClick={() => setDifficulty(d.id)}>{d.label}</button>)}</div>
+            <div className="gq-seg" aria-label="Questions">{QUESTION_COUNTS.map((q) => <button key={q} type="button" className={questionCount === q ? 'on' : ''} onClick={() => setQuestionCount(q)}>{q} Qs</button>)}</div>
+            <div className="gq-seg" aria-label="Timer">{TIMER_OPTIONS.map((o) => <button key={o.id} type="button" className={timer === o.id ? 'on' : ''} onClick={() => setTimer(o.id)}>{o.id ? o.label : 'No timer'}</button>)}</div>
           </>
         )}
-
-        <h2 className="gq-h">Difficulty</h2>
-        <div className="gq-seg">{DIFFICULTIES.map((d) => <button key={d.id} type="button" className={difficulty === d.id ? 'on' : ''} onClick={() => setDifficulty(d.id)}>{d.label}</button>)}</div>
-        <h2 className="gq-h">Questions</h2>
-        <div className="gq-seg">{QUESTION_COUNTS.map((q) => <button key={q} type="button" className={questionCount === q ? 'on' : ''} onClick={() => setQuestionCount(q)}>{q}</button>)}</div>
-        <h2 className="gq-h">Timer per question</h2>
-        <div className="gq-seg">{TIMER_OPTIONS.map((o) => <button key={o.id} type="button" className={timer === o.id ? 'on' : ''} onClick={() => setTimer(o.id)}>{o.label}</button>)}</div>
 
         <Leaderboard isEmbedded game="map_quiz" />
 
         <div className="gq-go">
           <button type="button" className="ui-btn ui-btn--gold" disabled={available.length < 5} onClick={startGame}>
-            <PlayRegular /> {available.length < 5 ? 'Not enough questions here' : `Start · ${n} questions`}
+            <PlayRegular /> {available.length < 5 ? 'Not enough questions here' : `Play · ${n} questions`}
           </button>
         </div>
       </section>

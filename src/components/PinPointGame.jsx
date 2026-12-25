@@ -55,7 +55,6 @@ const SCORE = {
   lagos: (km) => (km < 0.3 ? 1000 : km < 1 ? 800 : km < 2.5 ? 600 : km < 5 ? 400 : km < 10 ? 200 : 50),
   nigeria: (km) => (km < 5 ? 1000 : km < 20 ? 800 : km < 50 ? 600 : km < 100 ? 400 : km < 200 ? 200 : 50),
 }
-const FOUND_WITHIN = { lagos: '5 km', nigeria: '100 km' }
 
 const LEVEL_KEY = 'wanda_pinpoint_level'
 const REGION_KEY = 'wanda_pindrop_region'
@@ -227,18 +226,12 @@ export default function PinPointGame() {
 
   if (!started) {
     return (
-      <GameLobby title="GeoQuiz · Landmarks" subtitle="A place is named. Drop a pin where it is. The closer, the more you score." level={level}
+      <GameLobby title="Landmarks" level={level}
         cover={LAGOS.find((p) => p.id === 'national-theatre')?.postcard?.src || '/images/postcards/zuma-rock.png'} onBack={() => navigate('/play?game=geoquiz')}
         footer={<button type="button" className="ui-btn ui-btn--gold" onClick={() => begin()}>Play {REGIONS[region].label} · level {level}</button>}>
-        <h3>Where?</h3>
-        <div className="gk-choices">
-          <ChoiceCard icon={<CityRegular />} label="Lagos landmarks" desc={`${LAGOS.length} places, with real photos. Find one and its postcard joins your album.`} active={region === 'lagos'} onClick={() => setRegion('lagos')} />
-          <ChoiceCard icon={<MapRegular />} label="Across Nigeria" desc="Rocks, falls, parks and cities from Lagos to Calabar." active={region === 'nigeria'} onClick={() => setRegion('nigeria')} />
-        </div>
-        <h3>How it works</h3>
-        <div className="gk-choices">
-          <ChoiceCard icon={<TargetRegular />} label={`${PER_ROUND} places a round`} desc={`${cfg.timeLimit} seconds each. Find ${cfg.passThreshold} within ${FOUND_WITHIN[region]} to pass.`} />
-          <ChoiceCard icon={<ImageRegular />} label="Stuck? See a photo" desc="A real photo of the place." />
+        <div className="gk-choices gk-tiles">
+          <ChoiceCard icon={<CityRegular />} label="Lagos" active={region === 'lagos'} onClick={() => setRegion('lagos')} />
+          <ChoiceCard icon={<MapRegular />} label="Nigeria" active={region === 'nigeria'} onClick={() => setRegion('nigeria')} />
         </div>
         <Leaderboard isEmbedded game="pinpoint" />
       </GameLobby>
