@@ -2,13 +2,19 @@
 /* align-content: the page has a min-height, so without it the spare height was spread between the rows as random gaps */
 .pz { max-width: 960px; margin: 0 auto; padding: 8px 16px 48px; color: var(--text); display: grid; align-content: start; gap: 18px; }
 .pz span, .pz small, .pz b { font-size: inherit; }
-.pz-top { display: flex; align-items: flex-start; gap: 12px; padding-top: 6px; }
+.pz-top { display: flex; align-items: center; gap: 8px; padding-top: 6px; }
+.pz-top h1 { flex: 1; min-width: 0; }
 .pz-top > div:first-child { flex: 1; min-width: 0; }
 .pz-top h1 { margin: 0; font-size: clamp(1.8rem, 6vw, 2.4rem); font-weight: 800; letter-spacing: -0.03em; }
 .pz-top p { margin: 4px 0 0; color: var(--text-secondary); line-height: 1.45; }
 .pz-top-actions { display: flex; gap: 6px; }
 .pz-top-actions .gk-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 20px; cursor: pointer; text-decoration: none; }
 .pz-top-actions .gk-icon:hover { background: var(--wanda-gold-soft); }
+.pz-chip { display: inline-flex; align-items: center; gap: 5px; height: 42px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); text-decoration: none; white-space: nowrap; }
+.pz-chip svg { font-size: 16px; color: var(--text-secondary); }
+.pz-chip b { font-size: 0.92rem; font-weight: 700; }
+.pz-chip small { font-size: 0.72rem; color: var(--text-secondary); }
+@media (max-width: 360px) { .pz-chip small { display: none; } }
 
 .pz-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .pz-stat {

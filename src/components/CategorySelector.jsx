@@ -14,7 +14,7 @@ import {
 } from '../lib/gameService.js'
 import {
   MapRegular, BrainCircuitRegular, TargetRegular, PlayRegular, SettingsRegular,
-  CalendarLtrRegular, FlashRegular, TrophyRegular, ArrowLeftRegular, ArrowRightRegular, ImageMultipleRegular, FireRegular, StarRegular,
+  CalendarLtrRegular, FlashRegular, TrophyRegular, ArrowLeftRegular, ArrowRightRegular, ImageMultipleRegular, StarRegular,
 } from '@fluentui/react-icons'
 import { toast } from '../lib/share.js'
 
@@ -202,34 +202,24 @@ export default function CategorySelector({ session }) {
   return (
     <section className="play-page pz">
       <header className="pz-top">
-        <div>
-          <h1>Play</h1>
-          <p>Games about real Lagos and Nigeria. Earn XP as you learn.</p>
-        </div>
+        <h1>Play</h1>
         <div className="pz-top-actions">
-          <a href="#leaderboard" className="gk-icon" aria-label="Leaderboard" title="Leaderboard"><TrophyRegular /></a>
+          {userId && (
+            <>
+              <a href="#leaderboard" className="pz-chip" aria-label={`${(xpNow.totalXP || 0).toLocaleString('en-NG')} XP`}><StarRegular /><b>{(xpNow.totalXP || 0).toLocaleString('en-NG')}</b><small>XP</small></a>
+              <a href="#leaderboard" className="pz-chip" aria-label={userRank?.rank ? `Rank ${userRank.rank}` : 'Rank'}><TrophyRegular /><b>{userRank?.rank ? `#${userRank.rank}` : '-'}</b><small>Rank</small></a>
+            </>
+          )}
           <button type="button" className="gk-icon" aria-label="Game settings" title="Sound, music and vibration" onClick={() => setSettingsOpen(true)}><SettingsRegular /></button>
         </div>
       </header>
       <GameSettings open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
-      {userId ? (
-        <div className="pz-stats">
-          <a href="#rewards" className="pz-stat"><FireRegular /><b>{streakDays}</b><small>day streak</small></a>
-          <a href="#leaderboard" className="pz-stat"><StarRegular /><b>{(xpNow.totalXP || 0).toLocaleString('en-NG')}</b><small>XP</small></a>
-          <a href="#leaderboard" className="pz-stat"><TrophyRegular /><b>{userRank?.rank ? `#${userRank.rank}` : '-'}</b><small>rank</small></a>
-        </div>
-      ) : (
+      {!userId && (
         <Link to="/auth?redirect=%2Fplay" className="pz-join"><span><b>Sign in to keep your progress</b><small>Your XP, levels and postcards follow you to every device.</small></span><ArrowRightRegular /></Link>
       )}
 
       <DailyRewards streak={streakDays} />
-
-      <button type="button" className="pz-daily" onClick={startDaily}>
-        <span className="pz-daily-date" aria-hidden="true"><b>{new Date().getDate()}</b><small>{new Date().toLocaleDateString('en-NG', { month: 'short' })}</small></span>
-        <span className="pz-daily-text"><small>Daily challenge</small><b>Find 10 Lagos places on the map</b><span>45 seconds each · same 10 for everyone today</span></span>
-        <span className="pz-daily-go">Play</span>
-      </button>
 
       <h2 className="pz-h">Games</h2>
       <div className="pz-grid">
@@ -250,12 +240,6 @@ export default function CategorySelector({ session }) {
         <ImageMultipleRegular />
         <span><b>Postcard album · {album.have} of {album.all}</b><small>Name or find a Lagos landmark in any game to collect its postcard.</small></span>
         <span className="pz-album-bar"><i style={{ width: `${Math.round((album.have / Math.max(1, album.all)) * 100)}%` }} /></span>
-      </div>
-
-      <div className="pz-how">
-        <div><StarRegular /><b>Earn XP</b><span>Right answers and finished rounds move you up the leaderboard.</span></div>
-        <div><ImageMultipleRegular /><b>Collect</b><span>Find Lagos landmarks to fill your postcard album.</span></div>
-        <div><MapRegular /><b>Go for real</b><span>Every place is real. Find it on Explore and visit.</span></div>
       </div>
 
       <Leaderboard isEmbedded />

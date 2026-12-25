@@ -11,22 +11,6 @@ function formatXP(n) {
   return n.toLocaleString()
 }
 
-// ── GAME FILTERS ──
-// Overall ranks everyone by XP from every game; a game ranks its best scores
-const GAME_FILTERS = [
-  { id: 'all', label: 'Overall' },
-  { id: 'map_quiz', label: 'GeoQuiz' },
-  { id: 'trivia', label: 'Trivia' },
-  { id: 'postcards', label: 'Trivia Photos' },
-  { id: 'pinpoint', label: 'GeoQuiz Landmarks' },
-]
-
-const TIME_FILTERS = [
-  { id: 'all', label: 'All Time' },
-  { id: 'season', label: 'This Season' },
-  { id: 'week', label: 'This Week' },
-]
-
 // ═══════════════════════════════════════════
 // LEADERBOARD COMPONENT
 // Lives inside the games: the full board on the Play page, and each game's own
@@ -37,8 +21,6 @@ export default function Leaderboard({ isEmbedded = false, game = null }) {
   const [entries, setEntries] = useState([])
   const [loading, setLoading] = useState(true)
   const [fetchError, setFetchError] = useState(null)
-  const [gameFilter, setGameFilter] = useState(game || 'all')
-  const [timeFilter, setTimeFilter] = useState('all')
   const [currentUserId, setCurrentUserId] = useState(null)
 
   // Get current user
@@ -49,20 +31,20 @@ export default function Leaderboard({ isEmbedded = false, game = null }) {
     })
   }, [])
 
-  const load = (period, game) => fetchLeaderboard(50, { period, game: game === 'all' ? null : game })
+  // One board: everyone by XP from every game, all time. A game's start screen passes `game` for its top 10.
+  const load = () => fetchLeaderboard(50, { period: 'all', game })
     .then((data) => { setEntries(data); setFetchError(null) })
       .catch(err => {
         console.error('Leaderboard fetch error:', err)
         setFetchError(err.message || 'Failed to load leaderboard.')
       })
     .finally(() => setLoading(false))
-  function loadLeaderboard() { setLoading(true); setFetchError(null); load(timeFilter, gameFilter) }
-  function pick(period, game) { setTimeFilter(period); setGameFilter(game); setLoading(true); load(period, game) }
+  function loadLeaderboard() { setLoading(true); setFetchError(null); load() }
 
-  useEffect(() => { load('all', game || 'all') }, []) // eslint-disable-line react-hooks/exhaustive-deps -- filters reload through pick()
+  useEffect(() => { load() }, []) // eslint-disable-line react-hooks/exhaustive-deps -- loads once
 
   const filtered = useMemo(() => entries.slice(0, game ? 10 : 30), [entries, game])
-  const unit = gameFilter === 'all' ? 'XP' : 'pts'
+  const unit = game ? 'pts' : 'XP'
 
   // Find current user's position
   const myEntry = useMemo(() => {
@@ -81,7 +63,6 @@ export default function Leaderboard({ isEmbedded = false, game = null }) {
       {/* Header */}
       <div className="lb-header">
         {isEmbedded ? <h2>Leaderboard</h2> : <h1>Leaderboard</h1>}
-        <p className="lb-subtitle">{gameFilter === 'all' ? 'XP from every game' : 'Best scores in this game'}</p>
       </div>
 
       {/* Your rank card */}
@@ -103,35 +84,6 @@ export default function Leaderboard({ isEmbedded = false, game = null }) {
         </div>
       )}
 
-      {/* Game filter */}
-      {!game && <div className="lb2-game-filters">
-        {GAME_FILTERS.map(g => (
-          <button
-            key={g.id}
-            className={`lb2-game-chip ${gameFilter === g.id ? 'active' : ''}`}
-            onClick={() => pick(timeFilter, g.id)}
-          >
-            <span>{g.label}</span>
-          </button>
-        ))}
-      </div>}
-
-      {/* Time filter */}
-      <div className="lb-tabs">
-        {TIME_FILTERS.map(t => (
-          <button key={t.id} className={`lb-tab ${timeFilter === t.id ? 'active' : ''}`} onClick={() => pick(t.id, gameFilter)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {timeFilter === 'week' && (
-        <div className="lb-reset-hint">Resets every Monday: climb to #1!</div>
-      )}
-      {timeFilter === 'season' && (
-        <div className="lb-reset-hint">Season resets every 90 days. Compete for the top!</div>
-      )}
-
       {/* Content */}
       {loading ? (
         <div className="lb-empty">
@@ -149,7 +101,7 @@ export default function Leaderboard({ isEmbedded = false, game = null }) {
         </div>
       ) : filtered.length === 0 ? (
         <div className="lb-empty">
-          <p>{timeFilter === 'all' ? 'No scores yet. Be the first!' : `No scores for ${timeFilter === 'week' ? 'this week' : 'this season'}.`}</p>
+          <p>No scores yet. Be the first!</p>
           <Link to="/play" className="btn btn-primary" style={{ marginTop: '1rem' }}>Play Now</Link>
         </div>
       ) : (
