@@ -9,6 +9,75 @@ const S = 'https://xyfqpnveymkpizltwsdo.supabase.co/storage/v1/object/public/med
 
 export const STORIES = [
   {
+    slug: 'surprising-truths-christmas-nigeria',
+    kicker: 'Christmas · Nigeria',
+    title: 'A tree in Badagry, a carol from Morehouse and a day off that moves: surprising truths about Christmas in Nigeria',
+    dek: 'Nigeria’s Christmas began under one tree on the coast. What grew from it is louder, longer and far more Nigerian than the cards suggest.',
+    seo: 'Surprising Truths About Christmas in Nigeria: Badagry 1842, Betelehemu, Kingsway and Calabar',
+    description: 'The surprising story of Christmas in Nigeria: the first service under the Agia tree in Badagry in 1842, the Yoruba carol Betelehemu that choirs sing worldwide, Father Christmas at Kingsway, knockouts, the journey home, masquerades and the Calabar Carnival.',
+    cover: '/images/events/past/calabar-carnival-2.jpg',
+    coverAlt: 'A carnival dancer in a tall feathered headdress at the Calabar Carnival',
+    updated: '2026-12-25',
+    body: [
+      { p: 'Ask a Nigerian what Christmas smells like and few will say pine. They will say jollof on firewood, the dust of the harmattan, and a live chicken tied up in the backyard, waiting.' },
+      { p: 'This is a Christmas that came by sea, learnt to sing in Yoruba, and now empties whole cities. Here is how it got that way.' },
+
+      { h: '1. It began under one tree' },
+      { img: '/images/stories/agia-tree-monument.jpg', alt: 'A white obelisk with a bronze plaque reading Christianity first preached here 1842', cap: 'The seat of the fallen Agia tree, Badagry.' },
+      { p: 'In 1842, in the coastal town of Badagry, two missionaries gathered a small crowd under a great Agia tree. Thomas Birch Freeman had landed in September; Henry Townsend reached the town that December. By the account Badagry keeps, the two led the country’s first Christmas service in its shade, with local people, freed slaves who had come home, and a handful of Europeans.' },
+      { p: 'The tree had stood for more than 300 years. It fell in 1959. A white obelisk now marks the spot, and its plaque says simply: Christianity first preached here, 1842. Badagry still marks the anniversary every December.' },
+      { place: 'osm-w783301343', name: 'Agiya Tree Monument', meta: 'Badagry, Lagos' },
+
+      { h: '2. A Yoruba carol went round the world' },
+      { p: 'In the 1950s, a young Nigerian on a scholarship at Morehouse College in Atlanta shared a Christmas song from home with the director of the college glee club. The student was Babatunde Olatunji, later a famous drummer. The director, Wendell Whalum, arranged it for voices.' },
+      { p: 'The song was Betelehemu, Yoruba for Bethlehem, sung to the beat of a drum. Choirs across America and beyond now sing it every December. Whether Olatunji wrote it or carried it from home is still debated. Either way, one of the world’s Christmas carols is Nigerian.' },
+
+      { h: '3. Father Christmas came by department store' },
+      { p: 'Long before malls, Kingsway was where Lagos shopped. The chain had stores in every British West African capital by the early 1950s, and older Lagosians still remember its Christmas: queues of children waiting to meet Father Christmas, gifts in hand, and a little electric train through a grove of decorations.' },
+      { p: 'Kingsway is gone. The queue for Father Christmas is not: it simply moved to the malls and the Christmas villages.' },
+      { event: 'lagos-christmas-village-2026', name: 'Lagos Christmas Village', meta: 'Teslim Balogun Stadium, Surulere' },
+
+      { h: '4. The bangers are banned. Every year.' },
+      { p: 'For a generation of children, Christmas had a sound: knockouts, the small bangers thrown at feet and walls from early December. Police commands across the country ban them, and repeat the ban, every festive season.' },
+      { p: 'The knockouts go off anyway, if less than before. Parents turned against them from the mid-1990s, and a fire at a building storing fireworks on Lagos Island in 2012 hardened the mood. Still, on Christmas Eve, somewhere close, one will bang.' },
+
+      { h: '5. The day after is a real holiday, and it moves' },
+      { p: 'Boxing Day is a federal public holiday in Nigeria. When the 26th falls on a weekend, the government moves the day off to the Monday, as it did in 2026.' },
+
+      { h: '6. Christmas is a journey home' },
+      { p: 'In the days before the 25th, Lagos thins out. Buses leave full for the East and the South South, and highways out of the big cities fill with the Christmas rush. For millions, Christmas is not a day but a return: to the village, to grandparents, to the house built for exactly this week.' },
+      { img: '/images/events/past/ibom-christmas-unplugged-2.jpg', alt: 'Masquerades on tall stilts in bright costumes at a Christmas festival in Akwa Ibom', cap: 'Masquerades on stilts at Ibom Christmas Unplugged.' },
+      { p: 'Back home, the masquerades come out. In many villages they dance from house to house in full regalia, and the house pays them in gifts. Families slaughter a goat, the chicken finally meets its pot, and plates of rice travel to the neighbours, Muslim and Christian alike.' },
+
+      { h: '7. The weather is the season' },
+      { img: '/images/stories/harmattan-horizon.jpg', alt: 'A low sun through a pale haze over dry grass', cap: 'The harmattan haze.' },
+      { p: 'Nigeria has no snow, but it has the harmattan. The dry wind off the Sahara turns December mornings cool and hazy, cracks lips and coats cars in dust. Mention it to a Nigerian abroad and watch their face: for many, the harmattan is the feeling of Christmas itself.' },
+
+      { h: 'And then there is Calabar' },
+      { img: '/images/events/past/calabar-carnival-1.jpg', alt: 'Carnival dancers in white and yellow feathered costumes', cap: 'A band on the road in Calabar.' },
+      { p: 'Calabar always kept a big Christmas, with Efik masquerades in the streets. In 2004 the state governor, Donald Duke, turned it into a carnival, and it is now billed as Africa’s biggest street party: bands in feathers and sequins, miles of road, and a whole city out to watch.' },
+      { event: 'calabar-carnival-2026', name: 'Calabar Carnival', meta: '26 to 30 Dec · Calabar' },
+      { p: 'From a single tree in Badagry to a parade of a thousand feathers, Nigeria made Christmas its own. Merry Christmas from all of us at Wanda.' },
+    ],
+    sources: [
+      ['Wikipedia: Agiya Tree Monument', 'https://en.wikipedia.org/wiki/Agiya_Tree_Monument'],
+      ['Wikipedia: Thomas Birch Freeman; Henry Townsend (missionary)', 'https://en.wikipedia.org/wiki/Thomas_Birch_Freeman'],
+      ['Legit.ng: All the way from 1842, the history of Christmas in Nigeria', 'https://www.legit.ng/1207587-all-1842-the-history-christmas-nigeria.html'],
+      ['Gazette: Group marks 180 years of Christmas celebration in Badagry', 'https://gazettengr.com/group-marks-180-years-of-christmas-celebration-in-badagry/'],
+      ['Art & Theology: Yoruba Christmas carol (Betelehemu)', 'https://artandtheology.org/2016/12/24/yoruba-christmas-carol-and-art-nigeria/'],
+      ['Wikipedia: Morehouse College Glee Club', 'https://en.wikipedia.org/wiki/Morehouse_College_Glee_Club'],
+      ['Design233: Shopping emporiums of West Africa, the Kingsway stores', 'https://www.design233.com/articles/shopping-emporiums-of-west-africa-the-kingsway-stores'],
+      ['Pulse: What happened to knockouts, fireworks and bangers', 'https://pulse.ng/gist/fire-crackers-what-happened-to-knockouts-fireworks-and-bangers/y1nmd97'],
+      ['Guardian: Police ban knockouts and explosives in Nasarawa', 'https://guardian.ng/?p=2740685'],
+      ['Legit.ng: Government declares December 25 and 28, 2026 public holidays', 'https://legit.ng/world/africa/1748093-government-declares-december-25-28-2026-public-holidays-christmas-boxing-day'],
+      ['Nairametrics: Major Christmas carnivals in Nigeria (Calabar Carnival, 2004, Donald Duke)', 'https://nairametrics.com/2024/12/25/major-christmas-carnivals-in-nigeria-a-complete-guide-to-celebrating-the-holiday-season/'],
+      ['Project MUSE: Efik Nnabo masquerade at the Calabar Christmas carnival', 'https://muse.jhu.edu/article/615114'],
+      ['Wikimedia Commons: The Agia Tree Monument (Louis Gabriel Whenayon, CC BY-SA 4.0)', 'https://commons.wikimedia.org/wiki/File:The_Agia_Tree_Monument.jpg'],
+      ['Wikimedia Commons: The harmattan horizon (Kambai Akau, CC BY-SA 4.0)', 'https://commons.wikimedia.org/wiki/File:The_harmattan_horizon.jpg'],
+    ],
+  },
+
+  {
     slug: 'detty-december-lagos-2026',
     kicker: 'Detty December · Lagos',
     title: 'Detty December in Lagos: the festival, the big nights and the countdown',

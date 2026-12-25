@@ -278,6 +278,8 @@ export default function Landing({ session, profile }) {
   const [movies, setMovies] = useState([])
   const [football, setFootball] = useState(null)
   const [slides, setSlides] = useState(null)
+  // Christmas week leads with the Christmas story (20 Dec to 1 Jan)
+  const [xmas] = useState(() => { const d = new Date(); return (d.getMonth() === 11 && d.getDate() >= 20) || (d.getMonth() === 0 && d.getDate() <= 1) })
   const [events, setEvents] = useState(supabase ? null : [])
   const [shops, setShops] = useState(supabase ? null : [])
 
@@ -344,8 +346,9 @@ export default function Landing({ session, profile }) {
       title: e.title, img: e.image_url, link: `/pass/${e.slug || e.id}`, cta: 'View event', eyebrow: 'Coming up',
       subtitle: (onNow(e) ? 'On now' : new Date(e.start_date).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' })) + (e.venue_name ? ` · ${e.venue_name.split(',')[0]}` : ''),
     }))
-    return [welcome, ...cms, ...ev].slice(0, 6)
-  }, [slides, events, session])
+    const christmas = xmas ? [{ title: 'Merry Christmas', subtitle: 'Surprising truths about Christmas in Nigeria', link: '/things-to-do/surprising-truths-christmas-nigeria', cta: 'Read the story', img: '/images/events/past/calabar-carnival-2.jpg', eyebrow: 'Wanda Magazine' }] : []
+    return [...christmas, welcome, ...cms, ...ev].slice(0, 6)
+  }, [slides, events, session, xmas])
 
   const name = firstName(profile)
 
