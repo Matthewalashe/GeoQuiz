@@ -9,10 +9,8 @@ import { listExperiences } from '../lib/experiences.js'
 import { supabase } from '../lib/supabase.js'
 import { img } from '../lib/imageOptimizer.js'
 import {
-  AddRegular, ChevronLeftRegular, ChevronRightRegular, LocationRegular, TicketDiagonalRegular,
-  CalendarLtrRegular, DataBarVerticalRegular,
-  CheckmarkStarburstFilled, 
-  ChevronDownRegular, MoneyRegular, 
+  ChevronLeftRegular, ChevronRightRegular, TicketDiagonalRegular,
+  CalendarLtrRegular, CheckmarkStarburstFilled,
 } from '@fluentui/react-icons'
 import { PageHeader, EmptyState, Segmented } from './ui/index.jsx'
 import Bubbles from './ui/Bubbles.jsx'
@@ -104,10 +102,11 @@ export default function PassLanding() {
   const tab = ['events', 'movies', 'sports', 'calendar'].includes(params.get('tab')) ? params.get('tab') : 'events'
   const setTab = (t) => setParams(t === 'events' ? {} : { tab: t }, { replace: true })
   // Home's planner sends ?when=today or ?when=weekend
-  const [quick, setQuick] = useState(() => (['today', 'weekend', 'week', 'free'].includes(params.get('when')) ? params.get('when') : 'all'))
-  const [type, setType] = useState('all')
-  const [area, setArea] = useState('any')
-  const [price, setPrice] = useState('any')
+  // One strip of filters. Pick as many as you like: within a group any can match, across groups all must.
+  const [picked, setPicked] = useState(() => (['today', 'weekend', 'week', 'free'].includes(params.get('when')) ? [`when:${params.get('when')}`] : []))
+  const pickedIn = (g) => picked.filter((x) => x.startsWith(`${g}:`)).map((x) => x.slice(g.length + 1))
+  const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
+  const quick = picked.length ? 'some' : 'all'
   const [events, setEvents] = useState(() => (supabase ? null : []))
   // who's going, for every card on the page, in one call
   const [going, setGoing] = useState({})
@@ -154,21 +153,23 @@ export default function PassLanding() {
     const add = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x }
     const dow = t0.getDay()
     const sat = add(t0, dow === 0 ? -1 : 6 - dow) // this weekend's Saturday (yesterday on a Sunday)
-    const keep = {
-      all: () => true,
+    const keepWhen = {
       today: (x) => x.status.live || inDays(x.ev, t0, add(t0, 1)),
       weekend: (x) => ((dow === 0 || dow >= 5) && x.status.live) || inDays(x.ev, add(sat, -1), add(sat, 2)),
       week: (x) => x.status.live || inDays(x.ev, t0, add(t0, 7)),
       free: (x) => x.ev.is_free,
-    }[quick]
+    }
+    const whens = pickedIn('when'); const types = pickedIn('type'); const areas = pickedIn('area'); const prices = pickedIn('price')
+    const keep = (x) => !whens.length || whens.some((w) => keepWhen[w](x))
+    const inArea = (e, a) => (a === 'lagos' ? ['island', 'mainland', 'lagos'].includes(areaOf(e)) : areaOf(e) === a)
     return {
       // Premium (verified) events first, then the usual order
       upcoming: all.filter((x) => !x.status.ended).filter(keep)
-        .filter((x) => area === 'any' || (area === 'lagos' ? ['island', 'mainland', 'lagos'].includes(areaOf(x.ev)) : areaOf(x.ev) === area))
-        .filter((x) => price === 'any' || priceBand(x.ev) === price).filter((x) => type === 'all' || eventType(x.ev) === type).sort((x, y) => Number(!!y.ev.premium) - Number(!!x.ev.premium) || Number(x.status.ongoing) - Number(y.status.ongoing)),
+        .filter((x) => !areas.length || areas.some((a) => inArea(x.ev, a)))
+        .filter((x) => !prices.length || prices.includes(priceBand(x.ev))).filter((x) => !types.length || types.includes(eventType(x.ev))).sort((x, y) => Number(!!y.ev.premium) - Number(!!x.ev.premium) || Number(x.status.ongoing) - Number(y.status.ongoing)),
       recent: all.filter((x) => x.status.ended).reverse().slice(0, 6),
     }
-  }, [events, quick, type, area, price])
+  }, [events, picked]) // eslint-disable-line react-hooks/exhaustive-deps
   // only the kinds that have something coming up, busiest first
   const types = useMemo(() => {
     const n = {}
@@ -200,56 +201,25 @@ export default function PassLanding() {
   return (
     <section className="ev">
       <JsonLd data={itemList('Events in Lagos and across Nigeria', (events || []).filter((e) => String(e.end_date || e.start_date || '').slice(0, 10) >= todayKey).map((e) => ({ url: `/pass/${e.slug}`, name: e.title, image: e.image_url })), 60)} />
-      <PageHeader title="Events"
-        actions={<>
-          <Link to="/dashboard?tab=events" className="ui-btn"><DataBarVerticalRegular /> My events</Link>
-          <Link to="/pass/create" className="ui-btn ui-btn--primary"><AddRegular /> Create event</Link>
-        </>} />
+      <PageHeader title="Events" />
       <Segmented value={tab} onChange={setTab} label="Events, movies, sports or calendar" options={[['events', 'Events'], ['movies', 'Movies'], ['sports', 'Sports'], ['calendar', 'Calendar']]} />
 
       {tab === 'movies' ? <Movies embedded /> : tab === 'sports' ? <Sports embedded /> : tab === 'calendar' ? <EventCalendar embedded /> : (
         <div className="ev-layout">
           <div className="ev-main">
-            <div className="ev-quick" role="tablist" aria-label="When">
-              {QUICK.map(([k, l]) => <button key={k} role="tab" aria-selected={quick === k} className={quick === k ? 'on' : ''} onClick={() => setQuick(k)}>{l}</button>)}
+            <div className="ev-quick ev-strip" role="group" aria-label="Filter events">
+              <button type="button" aria-pressed={!picked.length} className={!picked.length ? 'on' : ''} onClick={() => setPicked([])}>All</button>
+              {[
+                ...QUICK.filter(([k]) => k !== 'all').map(([k, l]) => [`when:${k}`, l]),
+                ...(types.length > 1 ? types.map(([k, l]) => [`type:${k}`, l]) : []),
+                ...(areas.length > 1 ? areas.map(([k, l]) => [`area:${k}`, l]) : []),
+                ...prices.filter(([k]) => k !== 'any' && k !== 'free').map(([k, l]) => [`price:${k}`, l]),
+              ].map(([id, l]) => <button key={id} type="button" aria-pressed={picked.includes(id)} className={picked.includes(id) ? 'on' : ''} onClick={() => toggle(id)}>{l}</button>)}
             </div>
-            {(types.length > 1 || areas.length > 1 || prices.length > 2) && (
-              <div className="ev-filters">
-                {types.length > 1 && (
-                  <label className={`ev-select ${type !== 'all' ? 'on' : ''}`}>
-                    <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Kind of event">
-                      <option value="all">All kinds</option>
-                      {types.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-                    </select>
-                    <ChevronDownRegular aria-hidden="true" />
-                  </label>
-                )}
-                {areas.length > 1 && (
-                  <label className={`ev-select ${area !== 'any' ? 'on' : ''}`}>
-                    <LocationRegular aria-hidden="true" />
-                    <select value={area} onChange={(e) => setArea(e.target.value)} aria-label="Area">
-                      <option value="any">Anywhere</option>
-                      {areas.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-                    </select>
-                    <ChevronDownRegular aria-hidden="true" />
-                  </label>
-                )}
-                {prices.length > 2 && (
-                  <label className={`ev-select ${price !== 'any' ? 'on' : ''}`}>
-                    <MoneyRegular aria-hidden="true" />
-                    <select value={price} onChange={(e) => setPrice(e.target.value)} aria-label="Price">
-                      {prices.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-                    </select>
-                    <ChevronDownRegular aria-hidden="true" />
-                  </label>
-                )}
-                {(type !== 'all' || area !== 'any' || price !== 'any') && <button type="button" className="ev-clear" onClick={() => { setType('all'); setArea('any'); setPrice('any') }}>Clear</button>}
-              </div>
-            )}
             {!events ? (
               <div className="ev-grid">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="evt ev-skel"><span className="evt-img" /><i /><i /></div>)}</div>
             ) : upcoming.length === 0 ? (
-              <EmptyState icon={<TicketDiagonalRegular />} title={quick === 'all' && type === 'all' && area === 'any' && price === 'any' ? 'No upcoming events yet' : 'Nothing listed for that'} action={<Link to="/pass/create" className="ui-btn ui-btn--primary">Create an event</Link>}>
+              <EmptyState icon={<TicketDiagonalRegular />} title={quick === 'all' ? 'No upcoming events yet' : 'Nothing listed for that'} action={<Link to="/pass/create" className="ui-btn ui-btn--primary">Create an event</Link>}>
                 {quick === 'all' ? 'Hosting something? Publish it on Wanda, collect RSVPs and sell tickets in minutes.' : 'Try another filter, or put your own event on the map.'}
               </EmptyState>
             ) : (

@@ -66,8 +66,10 @@ const AKTS = [
 const LINES = {
   red: { name: 'Red Line', color: '#BA1A1A', route: 'Oyingbo – Agbado', ends: ['Oyingbo', 'Agbado'], services: RED },
   blue: { name: 'Blue Line', color: '#0061A4', route: 'Marina – Mile 2', ends: ['Marina', 'Mile 2'], services: BLUE },
-  'lagos-ibadan': { name: 'Lagos – Ibadan', color: '#1E7B4F', route: 'Ebute Metta – Moniya', ends: ['Ebute Metta', 'Moniya'], services: LAGOS_IBADAN },
-  'abuja-kaduna': { name: 'Abuja – Kaduna', color: '#9A6300', route: 'Idu – Kubwa – Rigasa', ends: ['Idu', 'Rigasa'], services: AKTS },
+  'lagos-ibadan': { name: 'Lagos – Ibadan', color: '#1E7B4F', route: 'Ebute Metta – Moniya', ends: ['Ebute Metta', 'Moniya'], services: LAGOS_IBADAN,
+    stops: LI_ALL, book: 'https://nrc.gsds.ng/' },
+  'abuja-kaduna': { name: 'Abuja – Kaduna', color: '#9A6300', route: 'Idu – Kubwa – Rigasa', ends: ['Idu', 'Rigasa'], services: AKTS,
+    stops: ['Idu', 'Kubwa', 'Rigasa'], book: 'https://nrc.tps.ng/' },
   // Suspended by NRC on 12 Dec 2026 after a derailment near Ekehen; times return when service does.
   'warri-itakpe': { name: 'Warri – Itakpe', color: '#5B3E96', route: 'Ujevwu – Itakpe', ends: ['Ujevwu', 'Itakpe'], services: [], paused: true },
 }
@@ -138,4 +140,57 @@ function blueMiddle(now) {
   const upcoming = BLUE_MARINA.filter((m) => m >= min).slice(0, 2)
   const gap = upcoming.length === 2 ? upcoming[1] - upcoming[0] : 12
   return [{ label: 'Trains', times: [`Every ${gap} min`, 'Till 9:50 PM'] }]
+}
+
+// ---- Booking (NRC). Fares from nrc.gov.ng/fares, December 2026: [adult, minor]; no minor fare published → adult.
+// Lagos – Ibadan is priced by segment (Lagos, Abeokuta, Ibadan); stops between are charged by the segment they sit in.
+export const CLASSES = [['regular', 'Standard'], ['business', 'Business'], ['first', 'First']]
+const LI_ZONE = { 'Ebute Metta': 'L', Agege: 'L', Agbado: 'L', Kajola: 'L', Papalanto: 'L', Abeokuta: 'A', Olodo: 'I', 'Omi-Adio': 'I', Moniya: 'I' }
+const LI_FARES = {
+  LA: { first: [9000], business: [4500], regular: [3000, 2000] },
+  AI: { first: [6000], business: [3000], regular: [2000, 1000] },
+  LI: { first: [13000], business: [6500], regular: [3600, 3000] },
+}
+const AK_FARES = { first: [9000], business: [6500], regular: [3600, 3000] }
+
+// Yuletide: half price on Standard class, 17 Dec 2026 – 18 Jan 2027 (NRC).
+const OFFER = { from: '2026-12-17', to: '2027-01-18', cls: 'regular', off: 0.5 }
+export const offerOn = (date, cls) => cls === OFFER.cls && date >= OFFER.from && date <= OFFER.to
+
+// Price per adult and per child, or null when no fare is published for this pair.
+export function fare(key, from, to, cls, date) {
+  let row
+  if (key === 'abuja-kaduna') row = AK_FARES[cls]
+  else if (key === 'lagos-ibadan') {
+    const pair = [LI_ZONE[from], LI_ZONE[to]].sort((a, b) => 'LAI'.indexOf(a) - 'LAI'.indexOf(b)).join('')
+    row = LI_FARES[pair]?.[cls]
+  }
+  if (!row) return null
+  const k = offerOn(date, cls) ? 1 - OFFER.off : 1
+  return { adult: row[0] * k, child: (row[1] ?? row[0]) * k }
+}
+
+// Stations you can travel to from here (a published fare must exist).
+export function destinations(key, from) {
+  const line = LINES[key]
+  return line.stops.filter((s) => s !== from && fare(key, from, s, 'regular', '') !== null)
+}
+
+// Trains on a date (YYYY-MM-DD) from one station to another: [{ dep, arr, note }].
+export function trainsOn(key, from, to, date) {
+  const line = LINES[key]
+  const day = new Date(`${date}T12:00:00Z`).getUTCDay()
+  const forward = line.stops.indexOf(to) > line.stops.indexOf(from)
+  const towards = forward ? line.ends[1] : line.ends[0]
+  const origin = forward ? line.ends[0] : line.ends[1]
+  return line.services
+    .filter((s) => s.towards === towards && s.days.includes(day))
+    .map((s) => {
+      if (from in s.at) return (to in s.at || !served(line, to)) ? { dep: s.at[from], arr: s.at[to] } : null
+      // stop without its own times (Kubwa): the train's time from the end it starts at
+      if (!served(line, from) && origin in s.at) return { dep: s.at[origin], note: `Leaves ${origin}` }
+      return null
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.dep - b.dep)
 }

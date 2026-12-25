@@ -11,7 +11,6 @@ import {
 import { loadPlaces, haversineKm } from '../lib/places.js'
 import { supabase } from '../lib/supabase.js'
 import { eventStatus, isLearning } from '../lib/events.js'
-import { FERRY_TERMINALS } from '../data/ferries.js'
 import TransitLayers from './TransitLayers.jsx'
 import { areaPoint, areaName } from '../lib/areas.js'
 import { saveCheckIn, hasCheckedIn } from '../engine/exploration.js'
@@ -223,12 +222,7 @@ export default function Discovery({ embedded = false }) {
         <div className="dsc-map">
           <MapContainer center={me ? [me.lat, me.lng] : [6.52, 3.4]} zoom={me ? 13 : 11} style={{ width: '100%', height: '100%' }} attributionControl={false}>
             <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-            <TransitLayers showBRT={layers.brt} showRail={layers.rail} />
-            {layers.ferries && FERRY_TERMINALS.map((f) => (
-              <CircleMarker key={f.name} center={[f.lat, f.lng]} radius={7} pathOptions={{ color: '#fff', weight: 2, fillColor: '#0078D4', fillOpacity: 1 }}>
-                <Tooltip direction="top" offset={[0, -6]}><strong>{f.name}</strong><br />{f.desc}</Tooltip>
-              </CircleMarker>
-            ))}
+            <TransitLayers showBRT={layers.brt} showRail={layers.rail} showFerry={layers.ferries} />
             {layers.places && pinned.map((l) => (
               <CircleMarker key={`${l.isBusiness ? 'b' : 'p'}-${l.id}`} center={[l.lat, l.lng]} radius={7} pathOptions={{ color: '#fff', weight: 2, fillColor: '#0F1419', fillOpacity: 1 }}>
                 <Popup><Link to={l.path} className="dsc-pop"><b>{l.name}</b><small>{[l.subcategory || l.category, l.area].filter(Boolean).join(' · ')}</small></Link></Popup>

@@ -1,9 +1,12 @@
 // Transit overlay layers for the Explore map
 // Renders BRT routes, BRT stops, and Rail lines from GeoJSON
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, lazy, Suspense } from 'react'
 import { GeoJSON, CircleMarker, Tooltip, Popup } from 'react-leaflet'
 import { RAIL_LINES, stationTimes } from '../lib/rail'
+import { FERRY_TERMINALS, FERRY_COLOR, terminalRows, routeLabel } from '../data/ferries'
+
+const RailBook = lazy(() => import('./RailBook.jsx'))
 
 function useGeoJSON(url) {
   const [data, setData] = useState(null)
@@ -29,11 +32,13 @@ const RAIL_STYLE = {
   opacity: 0.9,
 }
 
-export default function TransitLayers({ showBRT = true, showRail = true }) {
+export default function TransitLayers({ showBRT = true, showRail = true, showFerry = false }) {
   const brtRoutes = useGeoJSON('/data/brt_routes.geojson')
   const brtStops  = useGeoJSON('/data/brt_stops.geojson')
   const railData  = useGeoJSON('/data/rail_routes.geojson?v=2026-12-25b')
+  const ferryLines = useGeoJSON('/data/ferry_routes.geojson?v=2026-12-25')
   const [now, setNow] = useState(() => Date.now())
+  const [booking, setBooking] = useState(null)
 
   // Separate rail lines from stations
   const railLines = railData ? {
@@ -118,10 +123,53 @@ export default function TransitLayers({ showBRT = true, showRail = true }) {
                   <b>{row.times ? row.times.join(' · ') : row.later || ''}</b>
                 </div>
               ))}
+              {info.book && !info.paused && (
+                <button type="button" className="rail-pop-book" onClick={() => setBooking({ line, name })}>Book a seat</button>
+              )}
             </Popup>
           </CircleMarker>
         )
       })}
+
+      {/* Ferry routes (LagFerry) */}
+      {showFerry && ferryLines && (
+        <GeoJSON
+          key="ferry-lines"
+          data={ferryLines}
+          style={() => ({ color: FERRY_COLOR, weight: 3, opacity: 0.85, dashArray: '2 6', lineCap: 'round' })}
+          onEachFeature={(feature, layer) => layer.bindTooltip(routeLabel(feature.properties?.route), { sticky: true, className: 'transit-tooltip' })}
+        />
+      )}
+
+      {/* Ferry terminals: tap for the next boats */}
+      {showFerry && Object.entries(FERRY_TERMINALS).map(([key, f]) => (
+        <CircleMarker
+          key={`ferry-${key}`}
+          center={[f.lat, f.lng]}
+          radius={6}
+          pathOptions={{ color: FERRY_COLOR, weight: 2.5, fillColor: '#fff', fillOpacity: 1 }}
+          eventHandlers={{ popupopen: () => setNow(Date.now()) }}
+        >
+          <Popup className="rail-pop" closeButton={false}>
+            <div className="rail-pop-head">
+              <strong>{f.name}</strong>
+              <span style={{ background: FERRY_COLOR }}>Ferry</span>
+            </div>
+            {terminalRows(key, now).map((row) => (
+              <div className="rail-pop-row" key={row.id}>
+                <span>{row.label}<i className="ferry-pop-fare">{row.fare}</i></span>
+                <b>{row.times}</b>
+              </div>
+            ))}
+          </Popup>
+        </CircleMarker>
+      ))}
+
+      {booking && (
+        <Suspense fallback={null}>
+          <RailBook lineKey={booking.line} station={booking.name} onClose={() => setBooking(null)} />
+        </Suspense>
+      )}
     </>
   )
 }

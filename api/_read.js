@@ -307,6 +307,8 @@ async function story(slug) {
     : b.img ? `<figure><img src="${esc(abs(b.img))}" alt="${esc(b.alt)}">${b.cap ? `<figcaption>${esc(b.cap)}</figcaption>` : ''}</figure>`
       : b.place ? `<p>${link(`/explore/${b.place}`, b.name)}: ${esc(b.meta)}</p>`
         : b.event ? `<p>${link(`/pass/${b.event}`, b.name)}: ${esc(b.meta)}</p>`
+        : b.post ? `<blockquote><p>${esc(b.text)}</p><p>${esc(b.name)} (@${esc(b.handle)}) on X, ${esc(b.date)}</p></blockquote>`
+        : b.voice ? `<blockquote><p>${esc(b.voice)}</p><p>${esc(b.who)}${b.role ? `, ${esc(b.role)}` : ''}</p></blockquote>`
         : b.plan ? `<h2>Plan it</h2>${facts(b.plan.map(([k, v]) => [k, esc(v)]))}` : '').join('\n')
   return {
     title: `${s.seo} | Wanda`,

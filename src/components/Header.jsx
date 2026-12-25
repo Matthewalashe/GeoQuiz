@@ -53,6 +53,8 @@ const MENU_GROUPS = [
     { to: '/pass?tab=movies', label: 'Nollywood movies' },
     { to: '/pass?tab=sports', label: 'Nigerian football' },
     { to: '/pass?tab=calendar', label: 'Calendar' },
+    { to: '/dashboard?tab=events', label: 'My events', signedIn: true },
+    { to: '/pass/create', label: 'Create an event' },
   ] },
   { id: 'discover', label: 'Discover', icon: <CompassNorthwestRegular />, items: [
     { to: '/explore?tab=todo', label: 'Things to do' },

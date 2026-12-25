@@ -3,8 +3,10 @@
  * then the photo, a bold opening line, short paragraphs with photos, each stop as a link to the place on
  * Wanda, and a short "Plan it" card at the end. Sources stay in the data, never on the page.
  */
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { ChevronRightRegular } from '@fluentui/react-icons'
+import { supabase } from '../lib/supabase.js'
 import { STORIES, storyBySlug } from '../data/stories.js'
 import { img } from '../lib/imageOptimizer.js'
 import SEO from './SEO.jsx'
@@ -47,12 +49,72 @@ function short(text) {
   return out.map((o) => o.t)
 }
 
-function Block({ b }) {
+// Photos for the place and event cards in a story, fetched once: { 'p:id': url, 'e:slug': url }.
+function useThumbs(body) {
+  const [thumbs, setThumbs] = useState({})
+  useEffect(() => {
+    if (!supabase) return undefined
+    let live = true
+    const places = body.filter((b) => b.place).map((b) => b.place)
+    const events = body.filter((b) => b.event).map((b) => b.event)
+    Promise.all([
+      places.length ? supabase.from('cms_listings').select('id, photo, photos').in('id', places) : { data: [] },
+      events.length ? supabase.from('events').select('slug, image_url').in('slug', events) : { data: [] },
+    ]).then(([p, e]) => {
+      if (!live) return
+      const out = {}
+      for (const r of p.data || []) { const u = r.photos?.[0] || r.photo; if (u) out[`p:${r.id}`] = u }
+      for (const r of e.data || []) if (r.image_url) out[`e:${r.slug}`] = r.image_url
+      setThumbs(out)
+    }).catch(() => {})
+    return () => { live = false }
+  }, [body])
+  return thumbs
+}
+
+function Stop({ to, kind, name, meta, photo, cta }) {
+  return (
+    <Link to={to} className={`st-stop st-stop--${kind}`}>
+      {photo && <span className="st-stop-img"><img src={img(photo, 240)} alt="" loading="lazy" decoding="async" /></span>}
+      <span className="st-stop-txt">
+        <small className="st-stop-kind">{kind === 'event' ? 'Event' : 'Place'}</small>
+        <b>{name}</b>
+        {meta && <small>{meta}</small>}
+      </span>
+      <span className="st-stop-cta">{cta}<ChevronRightRegular aria-hidden="true" /></span>
+    </Link>
+  )
+}
+
+// X's mark, drawn plainly so the card reads like the post it quotes.
+const XMark = () => <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L1 2h6.3l4.4 5.8L18.9 2Zm-1.1 18h1.7L6.3 3.9H4.5L17.8 20Z" /></svg>
+
+/** A social post, set like a screenshot of it: who, handle, the words, the date, and a way to open it. */
+function Post({ b }) {
+  const body = (
+    <>
+      <header className="st-post-head">
+        <span className="st-post-av" aria-hidden="true">{b.name[0]}</span>
+        <span className="st-post-who"><b>{b.name}</b><small>@{b.handle}</small></span>
+        <span className="st-post-mark">{b.post === 'x' ? <XMark /> : null}</span>
+      </header>
+      <p className="st-post-text">{b.text.split('\n').map((l, i) => <span key={i}>{l}</span>)}</p>
+      <footer className="st-post-foot"><time>{b.date}</time>{b.url && <span>{b.media ? 'Watch on X' : 'View on X'}</span>}</footer>
+    </>
+  )
+  return b.url
+    ? <a className="st-post" href={b.url} target="_blank" rel="noopener noreferrer">{body}</a>
+    : <blockquote className="st-post">{body}</blockquote>
+}
+
+function Block({ b, thumbs }) {
   if (b.h) return <h2>{b.h}</h2>
   if (b.p) return short(b.p).map((t, i) => <p key={i}>{t}</p>)
   if (b.img) return <figure><img src={img(b.img, 1000)} alt={b.alt} loading="lazy" decoding="async" />{b.cap && <figcaption>{b.cap}</figcaption>}</figure>
-  if (b.place) return <Link to={`/explore/${b.place}`} className="st-stop"><span><b>{b.name}</b><small>{b.meta}</small></span><ChevronRightRegular aria-hidden="true" /></Link>
-  if (b.event) return <Link to={`/pass/${b.event}`} className="st-stop st-stop--event"><span><b>{b.name}</b><small>{b.meta}</small></span><ChevronRightRegular aria-hidden="true" /></Link>
+  if (b.post) return <Post b={b} />
+  if (b.voice) return <figure className="st-voice"><blockquote>{b.voice}</blockquote><figcaption><b>{b.who}</b>{b.role && <span>{b.role}</span>}</figcaption></figure>
+  if (b.place) return <Stop to={`/explore/${b.place}`} kind="place" name={b.name} meta={b.meta} photo={thumbs[`p:${b.place}`]} cta="Open" />
+  if (b.event) return <Stop to={`/pass/${b.event}`} kind="event" name={b.name} meta={b.meta} photo={thumbs[`e:${b.event}`]} cta="Tickets" />
   if (b.plan) {
     return (
       <section className="st-plan" aria-label="Plan it">
@@ -64,9 +126,12 @@ function Block({ b }) {
   return null
 }
 
+const NONE = []
+
 export default function Story() {
   const { slug } = useParams()
   const s = storyBySlug(slug)
+  const thumbs = useThumbs(s?.body || NONE)
   if (!s) return <Navigate to="/explore?tab=todo" replace />
   const more = STORIES.filter((x) => x.slug !== s.slug).slice(0, 3)
   const jsonLd = [
@@ -92,7 +157,7 @@ export default function Story() {
       <figure className="st-cover"><img src={img(s.cover, 1600)} alt={s.coverAlt} fetchPriority="high" /></figure>
       <div className="st-body">
         <p className="st-intro">{s.dek}</p>
-        {s.body.map((b, i) => <Block key={i} b={b} />)}
+        {s.body.map((b, i) => <Block key={i} b={b} thumbs={thumbs} />)}
       </div>
       {more.length > 0 && (
         <aside className="st-more" aria-label="More stories">
