@@ -66,7 +66,11 @@ select v.text, v.image_url, v.note
     ('Throwback: Saworoide, Agogo Èèwọ̀, Maami, Living in Bondage, Osuofia in London and more classic Nigerian films, free to watch in full on Wanda. https://visitnaija.online/movies',
      'https://visitnaija.online/events/saworoide.jpg', 'Feature: Throwback movies'),
     ('Christmas week pick: A Very Dirty Christmas, with Ini Edo, Lateef Adedimeji and Nancy Isime. Free to watch on Wanda. https://visitnaija.online/movies/a-very-dirty-christmas',
-     'https://visitnaija.online/events/a-very-dirty-christmas-poster.jpg', 'Movie: A Very Dirty Christmas')
+     'https://visitnaija.online/events/a-very-dirty-christmas-poster.jpg', 'Movie: A Very Dirty Christmas'),
+    ('Merry Christmas from all of us at Wanda 🎄 Nigeria’s Christmas began under one tree in Badagry in 1842. The surprising story: https://visitnaija.online/things-to-do/surprising-truths-christmas-nigeria',
+     'https://visitnaija.online/images/cards/christmas-2026.jpg', 'Christmas: greeting and story'),
+    ('Meet Wanda: places, events, films, football and Nigerian-made shops across Nigeria, in one place. Find what’s good near you. https://visitnaija.online',
+     'https://visitnaija.online/ads/wanda-story/slide-01.jpg', 'Intro: Meet Wanda')
   ) as v(text, image_url, note)
  where not exists (select 1 from public.x_posts x where x.note = v.note);
 

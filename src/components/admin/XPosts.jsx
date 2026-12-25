@@ -71,6 +71,16 @@ export default function XPosts({ session }) {
     load()
   }
 
+  // free route: the photo saves to this device, the text opens in X ready to post; add the photo there
+  function byHand(p) {
+    if (p.image_url) {
+      const a = document.createElement('a')
+      a.href = p.image_url; a.download = p.image_url.split('/').pop().split('?')[0] || 'wanda.jpg'
+      document.body.appendChild(a); a.click(); a.remove()
+    }
+    window.open(`https://x.com/intent/post?text=${encodeURIComponent(p.text)}`, '_blank', 'noopener')
+  }
+
   async function remove(p) {
     if (!window.confirm('Delete this draft?')) return
     const { error } = await supabase.from('x_posts').delete().eq('id', p.id)
@@ -121,7 +131,9 @@ export default function XPosts({ session }) {
             {p.status !== 'sending' && <>
               <button type="button" className="xp-btn" onClick={() => remove(p)}>Delete</button>
               <button type="button" className="xp-btn" onClick={() => { setForm({ id: p.id, text: p.text, image_url: p.image_url || '', note: p.note || '' }); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Edit</button>
-              <button type="button" className="xp-btn xp-btn--gold" disabled={!ready || busy === p.id} onClick={() => post(p)}>{busy === p.id ? 'Posting…' : p.status === 'failed' ? 'Try again' : 'Post to X'}</button>
+              {ready
+                ? <button type="button" className="xp-btn xp-btn--gold" disabled={busy === p.id} onClick={() => post(p)}>{busy === p.id ? 'Posting…' : p.status === 'failed' ? 'Try again' : 'Post to X'}</button>
+                : <button type="button" className="xp-btn xp-btn--gold" onClick={() => byHand(p)}>Open in X</button>}
             </>}
           </div>
         </article>
