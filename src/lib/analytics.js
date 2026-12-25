@@ -231,8 +231,13 @@ if (enabled) {
   // noise that isn't Wanda's and can't be fixed here: other sites' scripts (the browser hides their details),
   // the bridge Instagram's and Facebook's in-app browsers inject, and the sign-in library's harmless tab lock
   const NOISE = /^Script error\.?$|Java object is gone|Lock was stolen by another request|Lock broken by another request/i
+  // a code file from the version before a deploy: the page reloads into the new version by itself, so it's an
+  // update, not an error (if the reload doesn't fix it, the crash screen still reports it as "Crash: …")
+  const STALE = /dynamically imported module|Importing a module script failed|is not a valid JavaScript MIME type|error loading dynamically|ChunkLoadError|Unable to preload/i
   const onError = (message) => {
-    if (NOISE.test(String(message || '').trim())) return
+    const msg = String(message || '').trim()
+    if (NOISE.test(msg)) return
+    if (!msg.startsWith('Crash:') && STALE.test(msg)) { push('feature', { feature: 'app.update_reload', path: location.pathname, props: { message: msg.slice(0, 160) } }); return }
     if (errors++ >= MAX_ERRORS) return
     push('error', { path: location.pathname, props: { message: String(message).slice(0, 300), browser: browserName() } })
   }
