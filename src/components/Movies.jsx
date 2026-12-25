@@ -82,10 +82,15 @@ function Row({ title, children }) {
 }
 
 /** /movies, and the Movies tab on Events (`embedded`): Nollywood in cinemas and on streaming. */
+// The film that opens the hero in Christmas week.
+const XMAS_PIN = 'a-very-dirty-christmas'
+
 export default function Movies({ embedded = false }) {
   const [all, setAll] = useState(null)
   const [people, setPeople] = useState({})
   const [fresh] = useState(() => Date.now() - 42 * 864e5)
+  // Christmas week (18 Dec to 1 Jan): Christmas films lead the hero, free-to-watch first
+  const [xmas] = useState(() => { const d = new Date(); return (d.getMonth() === 11 && d.getDate() >= 18) || (d.getMonth() === 0 && d.getDate() === 1) })
   useEffect(() => {
     let live = true
     listMovies().then((rows) => {
@@ -103,17 +108,19 @@ export default function Movies({ embedded = false }) {
     const recent = out.filter((m) => m.poster && m.release_date && new Date(`${m.release_date}T12:00:00`).getTime() >= fresh)
       .sort((a, b) => String(b.release_date).localeCompare(String(a.release_date)))
     const ranked = recent.length >= 2 ? recent : [...recent, ...[...out].filter((m) => m.poster && !recent.includes(m)).sort((a, b) => String(b.release_date).localeCompare(String(a.release_date)))]
+    const pin = (m) => Number(m.slug === XMAS_PIN)
+    const lead = xmas ? out.filter((m) => m.poster && /christmas|xmas/i.test(m.title)).sort((a, b) => pin(b) - pin(a) || Number(!!b.watch_url) - Number(!!a.watch_url)) : []
     const seen = new Set()
     const faces = rows.flatMap((m) => m.cast_list.map((c) => ({ ...people[personSlug(c.name)], film: m.title }))).filter((p) => p.photo && !seen.has(p.slug) && seen.add(p.slug))
     return {
-      hero: [...ranked.slice(0, 3), ...notYet.filter((m) => m.poster).slice(0, 2)].slice(0, 5),
+      hero: [...new Set([...lead.slice(0, 2), ...ranked.slice(0, 3), ...notYet.filter((m) => m.poster).slice(0, 2)])].slice(0, 5),
       now: out.filter((m) => m.release_type !== 'streaming'),
       soon: notYet.filter((m) => m.release_type !== 'streaming'),
       free: rows.filter((m) => m.watch_url),
       streaming: rows.filter((m) => m.release_type !== 'cinema' && !m.watch_url),
       stars: faces,
     }
-  }, [all, people, fresh])
+  }, [all, people, fresh, xmas])
 
   return (
     <section className={`mv ${embedded ? 'mv--embedded' : ''}`}>
