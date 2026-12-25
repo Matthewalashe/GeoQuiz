@@ -111,6 +111,10 @@
       "destination": "/api/track"
     },
     {
+      "source": "/api/x/callback",
+      "destination": "/api/send-email?x_callback=1"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     },

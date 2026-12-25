@@ -5,7 +5,7 @@ import { userFromToken, serviceRest, serviceRpc, serviceUserEmail, serviceAllEma
 import { birthdayEmail } from './_birthday.js';
 import { NEWSLETTER, newsletterHtml, newsletterText } from './_newsletter.js';
 import { sendMail, inboundMail } from './_mail.js';
-import { xPost } from './_x.js';
+import { xPost, xCallback } from './_x.js';
 
 var RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 var FROM_EMAIL = 'Wanda <hello@visitnaija.online>';
@@ -782,6 +782,12 @@ export default function handler(req, res) {
 
   if (req.method === 'OPTIONS') { res.status(200).end(); return; }
 
+  // X sends an admin back here (via the /api/x/callback rewrite) after they connect Wanda's account
+  if (req.method === 'GET' && req.query && req.query.x_callback) {
+    xCallback(req, res).catch(function(err) { console.error('[send-email] x_callback: ' + err.message); res.statusCode = 302; res.setHeader('Location', SITE_URL + '/admin?tab=x&x=failed'); res.end(); });
+    return;
+  }
+
   if (req.method === 'GET' && req.query && req.query.unsub) {
     unsubscribe(req, res).catch(function(err) { console.error('[send-email] unsubscribe: ' + err.message); res.status(500).send('Something went wrong. Please try again.'); });
     return;
@@ -806,7 +812,7 @@ export default function handler(req, res) {
     return;
   }
   // Wanda's X account: admins post approved drafts from the CMS
-  if (type === 'x_post' || type === 'x_status') {
+  if (type === 'x_post' || type === 'x_status' || type === 'x_connect') {
     xPost(req, res, body).catch(function(err) { console.error('[send-email] ' + type + ': ' + err.message); res.status(500).json({ error: 'Not posted. Try again.' }); });
     return;
   }

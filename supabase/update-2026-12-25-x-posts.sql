@@ -1,5 +1,5 @@
 -- 25 December 2026. Safe to re-run. Posts for Wanda's X account: drafted in the CMS (or by Claude), approved and sent by an
--- admin. Only admins can see or change them; the server sends a post and records the result.
+-- admin. Only admins can see or change them; the server sends a post and records the result. X login: OAuth 2.0.
 
 create table if not exists public.x_posts (
   id          uuid primary key default gen_random_uuid(),
@@ -32,6 +32,28 @@ create policy "x posts admin edit" on public.x_posts for update to authenticated
 
 drop policy if exists "x posts admin delete" on public.x_posts;
 create policy "x posts admin delete" on public.x_posts for delete to authenticated using (public.is_admin() and status in ('draft', 'failed'));
+
+-- The X login (one row) and sign-in attempts in progress. Server only: row level security on, no policies, so the
+-- browser can't read them; the service role can.
+create table if not exists public.x_auth (
+  id            int primary key default 1 check (id = 1),
+  access_token  text,
+  refresh_token text,
+  expires_at    timestamptz,
+  username      text,
+  connected_by  uuid references auth.users(id) on delete set null,
+  updated_at    timestamptz not null default now()
+);
+alter table public.x_auth enable row level security;
+
+create table if not exists public.x_auth_state (
+  state      text primary key,
+  verifier   text not null,
+  admin_id   uuid references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table public.x_auth_state enable row level security;
+delete from public.x_auth_state where created_at < now() - interval '1 day';
 
 -- First drafts, for today's updates. Edit or delete them in the CMS before posting.
 insert into public.x_posts (text, image_url, note)

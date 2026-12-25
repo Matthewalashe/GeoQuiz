@@ -17,10 +17,15 @@ const when = (d) => new Date(d).toLocaleString('en-NG', { day: 'numeric', month:
 
 export default function XPosts({ session }) {
   const [posts, setPosts] = useState(null)
-  const [ready, setReady] = useState(null)
+  const [x, setX] = useState(null) // { configured, connected, username }
+  const ready = !!x?.ready
   const [form, setForm] = useState(EMPTY)
   const [busy, setBusy] = useState(null)
-  const [msg, setMsg] = useState(null)
+  // back from X's consent page: /admin?tab=x&x=connected (or cancelled, expired, failed)
+  const [msg, setMsg] = useState(() => ({
+    connected: { t: 'X connected' }, cancelled: { t: 'Not connected: X was cancelled.', bad: true },
+    expired: { t: 'That took too long. Tap Connect X again.', bad: true }, failed: { t: 'X didn’t connect. Try again.', bad: true },
+  })[new URLSearchParams(window.location.search).get('x')] || null)
 
   const api = useCallback((body) => fetch('/api/send-email', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` }, body: JSON.stringify(body),
@@ -32,7 +37,15 @@ export default function XPosts({ session }) {
       setPosts(data || [])
     }), [])
 
-  useEffect(() => { load(); api({ type: 'x_status' }).then((r) => setReady(!!r.ready)).catch(() => setReady(false)) }, [load, api])
+  useEffect(() => { load(); api({ type: 'x_status' }).then(setX).catch(() => setX({})) }, [load, api])
+
+  async function connect() {
+    setBusy('connect')
+    const r = await api({ type: 'x_connect' }).catch(() => ({}))
+    if (r.url) { window.location.href = r.url; return }
+    setBusy(null)
+    setMsg({ t: r.error || 'Couldn’t start. Try again.', bad: true })
+  }
 
   const n = xLength(form.text)
   async function save() {
@@ -71,8 +84,13 @@ export default function XPosts({ session }) {
     <div className="xp">
       <header className="xp-head">
         <h2>X</h2>
-        {ready === false && <span className="xp-flag">Add the X keys in Vercel to post</span>}
-        {ready && <span className="xp-flag xp-flag--ok">Connected</span>}
+        {x && !x.configured && <span className="xp-flag">Add the X keys in Vercel to post</span>}
+        {x?.connected && <span className="xp-flag xp-flag--ok">Connected{x.username ? ` as @${x.username}` : ''}</span>}
+        {x?.configured && (
+          <button type="button" className={`xp-btn ${x.connected ? '' : 'xp-btn--dark'} xp-connect`} disabled={busy === 'connect'} onClick={connect}>
+            {x.connected ? 'Reconnect' : 'Connect X'}
+          </button>
+        )}
       </header>
       {msg && <p className={`xp-msg ${msg.bad ? 'bad' : ''}`} role="status">{msg.t}</p>}
 
