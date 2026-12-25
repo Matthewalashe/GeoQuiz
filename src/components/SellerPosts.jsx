@@ -59,25 +59,24 @@ function Avatar({ src, name, size = 40 }) {
   )
 }
 
-/** A small menu that slides up from the bottom. */
-function Sheet({ title, items, onClose }) {
+/** A small menu that drops down from the post's ⋯ button. Tap outside or press Escape to close. */
+function Dropdown({ title, items, onClose }) {
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
   return (
-    <div className="up-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
-      <div className="up-sheet-panel" onClick={(e) => e.stopPropagation()}>
-        <span className="up-sheet-grip" aria-hidden="true" />
+    <>
+      <div className="up-drop-catch" onClick={onClose} aria-hidden="true" />
+      <div className="up-drop" role="menu" aria-label={title}>
         {items.filter(Boolean).map((it) => (
-          <button key={it.label} type="button" className={it.danger ? 'danger' : ''} onClick={() => { onClose(); it.run() }}>
+          <button key={it.label} type="button" role="menuitem" className={it.danger ? 'danger' : ''} onClick={() => { onClose(); it.run() }}>
             {it.icon} {it.label}
           </button>
         ))}
-        <button type="button" className="up-sheet-cancel" onClick={onClose}>Cancel</button>
       </div>
-    </div>
+    </>
   )
 }
 
@@ -771,7 +770,18 @@ export function PostCard({ post, me, liked: likedAtStart = false, detail = false
             {detail ? <time dateTime={post.created_at}>{timeAgo(post.created_at)}</time> : <Link to={`/updates/${post.id}`}><time dateTime={post.created_at}>{timeAgo(post.created_at)}</time></Link>}
           </span>
         </div>
-        <button type="button" className="cv-icon" aria-label="More options" onClick={() => setMenu(true)}><MoreHorizontalRegular /></button>
+        <span className="up-menu">
+          <button type="button" className="cv-icon" aria-label="More options" aria-expanded={menu} onClick={(e) => { e.stopPropagation(); setMenu((v) => !v) }}><MoreHorizontalRegular /></button>
+          {menu && (
+            <Dropdown title="Update options" onClose={() => setMenu(false)} items={[
+              { label: 'Share', icon: <ShareRegular />, run: share },
+              { label: 'Copy link', icon: <LinkRegular />, run: () => copyText(postUrl(post.id), 'Link copied') },
+              post.body && { label: 'Copy text', icon: <CopyRegular />, run: () => copyText(post.body, 'Text copied') },
+              stills.length > 0 && { label: stills.length > 1 ? 'Save photos' : 'Save photo', icon: <ArrowDownloadRegular />, run: () => stills.forEach((src, i) => savePhoto(src, stills.length > 1 ? `${post.id}-${i + 1}` : post.id)) },
+              mine && { label: 'Delete update', icon: <DeleteRegular />, danger: true, run: remove },
+            ]} />
+          )}
+        </span>
       </header>
 
       {post.body && (
@@ -812,15 +822,6 @@ export function PostCard({ post, me, liked: likedAtStart = false, detail = false
 
       {showComments && <Comments post={post} me={me} autoFocus={!detail} onCount={(d) => setComments((n) => Math.max(0, n + d))} onNeedSignIn={onNeedSignIn} />}
 
-      {menu && (
-        <Sheet title="Update options" onClose={() => setMenu(false)} items={[
-          { label: 'Share', icon: <ShareRegular />, run: share },
-          { label: 'Copy link', icon: <LinkRegular />, run: () => copyText(postUrl(post.id), 'Link copied') },
-          post.body && { label: 'Copy text', icon: <CopyRegular />, run: () => copyText(post.body, 'Text copied') },
-          stills.length > 0 && { label: stills.length > 1 ? 'Save photos' : 'Save photo', icon: <ArrowDownloadRegular />, run: () => stills.forEach((src, i) => savePhoto(src, stills.length > 1 ? `${post.id}-${i + 1}` : post.id)) },
-          mine && { label: 'Delete update', icon: <DeleteRegular />, danger: true, run: remove },
-        ]} />
-      )}
       {viewer !== null && <FullscreenViewer images={stills.map((src) => img(src, 1600))} startIndex={Math.max(0, stills.indexOf(pics[viewer]))} onClose={() => setViewer(null)} />}
     </article>
   )
@@ -882,7 +883,7 @@ export function UpdatesFeed({ session, profile, userId = null, listingId = null,
   return (
     <div className="up-feed">
       {composer && me && <Composer me={me} profile={profile} onOpenRequest={() => setComposing(true)} />}
-      {composer && me && composing && <Composer sheet me={me} profile={profile} onClose={closeComposer} onPosted={(p) => setPosts((list) => [p, ...list])} />}
+      {(composer || fab) && me && composing && <Composer sheet me={me} profile={profile} onClose={closeComposer} onPosted={(p) => setPosts((list) => [p, ...list])} />}
       {fab && !composing && (
         <button type="button" className="up-fab" aria-label="Post an update" onClick={() => (me ? setComposing(true) : signIn())}><ComposeRegular /></button>
       )}

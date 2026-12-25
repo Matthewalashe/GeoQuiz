@@ -123,6 +123,15 @@
 }
 .up-muted { margin: 0; color: var(--text-secondary); font-size: 0.88rem; }
 
+/* the post menu: a small dropdown under the ⋯ button */
+.up-menu { position: relative; flex: none; }
+.up-drop-catch { position: fixed; inset: 0; z-index: 40; }
+.up-drop { position: absolute; top: calc(100% + 4px); right: 0; z-index: 41; min-width: 190px; padding: 6px; border-radius: 14px; background: var(--bg); border: 1px solid var(--border); box-shadow: 0 12px 32px rgba(15, 20, 25, 0.16); animation: up-fade 0.12s ease-out; }
+.up-drop button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: 0.9rem; font-weight: 500; text-align: left; cursor: pointer; }
+.up-drop button svg { font-size: 18px; }
+.up-drop button:hover { background: var(--surface-container); }
+.up-drop button.danger { color: #dc2626; }
+
 /* bottom sheet */
 .up-sheet { position: fixed; inset: 0; z-index: 10050; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, 0.45); animation: up-fade 0.15s ease-out; }
 .up-sheet-panel {
