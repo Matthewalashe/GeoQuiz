@@ -49,6 +49,8 @@ export const STORIES = [
       { h: 'By day: the beach and the village' },
       { img: `${S}/1780497505575_7vy4kp.jpg`, alt: 'A couple riding a white horse along Tarkwa Bay beach', cap: 'Tarkwa Bay, a boat ride from the Marina.' },
       { p: 'Save your energy for the nights. Diaspora Fest throws a pool party at Voda Beach Club on the 30th before its night party. Tarkwa Bay is a short boat ride across the harbour. With children, the Christmas Village at Teslim Balogun Stadium in Surulere runs until 10 January.' },
+      { p: 'For slow jams, Love in the Boulevard throws its second anniversary on the sand at Sol Beach on the 29th: R&B from 4pm to 4am, in Afrocentric dress.' },
+      { event: 'love-in-the-boulevard-2nd-anniversary-2026', name: 'Love in the Boulevard', meta: 'Tue 29 Dec · Sol Beach' },
       { event: 'diaspora-fest-2026', name: 'Diaspora Fest', meta: 'Wed 30 Dec · Voda Beach Club' },
       { event: 'lagos-christmas-village-2026', name: 'Christmas Village', meta: 'Surulere · Until 10 Jan' },
       { voice: 'After 11 months, you are enjoying yourself. It is about letting loose and being free.', who: 'Aramide Quadri', role: 'Student, University of Lagos' },
