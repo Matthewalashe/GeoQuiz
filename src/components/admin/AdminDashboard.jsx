@@ -15,6 +15,7 @@ import LocationPicker from '../LocationPicker.jsx'
 import WandaLogo from '../WandaLogo.jsx'
 const UsageAnalytics = lazy(() => import('./UsageAnalytics.jsx'))
 const Mail = lazy(() => import('./Mail.jsx'))
+const XPosts = lazy(() => import('./XPosts.jsx'))
 // who can use Mail (hello@visitnaija.online): admins and moderators (the database checks the same)
 const MAIL_ROLES = ['admin', 'super_admin', 'moderator']
 const BrandReview = lazy(() => import('./BrandReview.jsx'))
@@ -51,6 +52,7 @@ const SECTIONS = [
   { id: 'activity', label: 'Activity', icon: <ReceiptRegular /> },
   { id: 'usage', label: 'Usage', icon: <PulseRegular /> },
   { id: 'mail', label: 'Mail', icon: <MailRegular /> },
+  { id: 'x', label: 'X', icon: <MegaphoneRegular /> },
   { id: 'my_tasks', label: 'My tasks', icon: <TaskListLtrRegular /> },
   { id: 'listings', label: 'Listings', icon: <LocationRegular />, table: 'cms_listings' },
   { id: 'sponsors', label: 'Sponsors', icon: <DiamondRegular />, table: 'cms_sponsors' },
@@ -1993,6 +1995,7 @@ export default function AdminDashboard({ session, profile }) {
     if (s.id === 'mail' && !MAIL_ROLES.includes(userRole)) return false
     if (s.id === 'my_tasks') return userRole === 'moderator' // tasks admins give them
     if (s.id === 'gifts') return userRole === 'admin' // money leaves Wanda: admins only
+    if (s.id === 'x') return userRole === 'admin' // posts in Wanda's name: admins only
     if (s.id === 'developers') return userRole === 'admin' || userRole === 'moderator' // moderators lead them; payouts stay with admins
     if (userRole === 'admin') return true
     if (userRole === 'moderator') return s.id !== 'settings'
@@ -2060,6 +2063,7 @@ export default function AdminDashboard({ session, profile }) {
           {section?.id === 'developers' && <Suspense fallback={null}>{userRole === 'admin' ? <><Developers /><ModeratorTasks /></> : <DeveloperPerformance />}</Suspense>}
           {section?.id === 'my_tasks' && <Suspense fallback={null}><DeveloperTasks /></Suspense>}
           {section?.id === 'mail' && <Suspense fallback={null}><Mail profile={profile} session={session} /></Suspense>}
+          {section?.id === 'x' && userRole === 'admin' && <Suspense fallback={null}><XPosts session={session} /></Suspense>}
           {active === 'bank' && <Suspense fallback={null}><QuestionBank /></Suspense>}
           {active === 'verify' && <Suspense fallback={null}><Verifications /></Suspense>}
           {active === 'promos' && <Suspense fallback={null}><Promos /></Suspense>}

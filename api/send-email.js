@@ -5,6 +5,7 @@ import { userFromToken, serviceRest, serviceRpc, serviceUserEmail, serviceAllEma
 import { birthdayEmail } from './_birthday.js';
 import { NEWSLETTER, newsletterHtml, newsletterText } from './_newsletter.js';
 import { sendMail, inboundMail } from './_mail.js';
+import { xPost } from './_x.js';
 
 var RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 var FROM_EMAIL = 'Wanda <hello@visitnaija.online>';
@@ -802,6 +803,11 @@ export default function handler(req, res) {
   // Mail in the CMS (hello@visitnaija.online): staff send their drafts; the Cloudflare Email Worker delivers incoming mail
   if (type === 'mail_send') {
     sendMail(req, res, body).catch(function(err) { console.error('[send-email] mail_send: ' + err.message); res.status(500).json({ error: 'Not sent. Try again.' }); });
+    return;
+  }
+  // Wanda's X account: admins post approved drafts from the CMS
+  if (type === 'x_post' || type === 'x_status') {
+    xPost(req, res, body).catch(function(err) { console.error('[send-email] ' + type + ': ' + err.message); res.status(500).json({ error: 'Not posted. Try again.' }); });
     return;
   }
   if (type === 'mail_inbound') {
