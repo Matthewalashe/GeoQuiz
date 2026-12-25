@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, lazy, Suspense } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
-  SearchRegular, MapRegular, StarFilled, MyLocationRegular,
+  SearchRegular, ChevronDownRegular, StarFilled, MyLocationRegular,
   FoodRegular, BedRegular, CameraRegular, DrinkMargaritaRegular, ShoppingBagRegular, BriefcaseRegular,
   AppsRegular, CheckmarkCircleFilled, DismissRegular, SparkleRegular, HeartPulseRegular, CheckmarkStarburstFilled, MoviesAndTvRegular,
 } from '@fluentui/react-icons'
@@ -116,13 +116,6 @@ export default function Explore() {
     document.querySelector('.xp-chips .on')?.scrollIntoView({ block: 'nearest', inline: 'center' })
   }, [group, tab])
 
-  // bring the chosen state's card into view (from a link or a remembered choice it may be off to the right)
-  useEffect(() => {
-    if (!listings) return
-    const el = document.querySelector('.xp-state.on')
-    el?.scrollIntoView({ block: 'nearest', inline: 'center' })
-  }, [listings, state])
-
   // how many places each state has; a state shows in the picker once it has any
   const stateCounts = useMemo(() => {
     const c = {}
@@ -222,44 +215,26 @@ export default function Explore() {
       <div className="xp-bar">
         <label className="xp-search">
           <SearchRegular />
-          <input type="search" placeholder="Search places, food, shops…" value={search} onChange={(e) => { setSearch(e.target.value); setShown(PAGE) }} aria-label="Search places" />
+          <input type="search" placeholder="Search places" value={search} onChange={(e) => { setSearch(e.target.value); setShown(PAGE) }} aria-label="Search places" />
           {search && <button className="xp-clear" onClick={() => setSearch('')} aria-label="Clear search"><DismissRegular /></button>}
         </label>
         <button className={`xp-icon ${nearMe ? 'on' : ''}`} onClick={toggleNearMe} disabled={locating} aria-pressed={nearMe} title={nearMe ? 'Show every place' : 'Show places near me'} aria-label={nearMe ? 'Show every place' : 'Show places near me'}>
           <MyLocationRegular />
         </button>
-        <button className="xp-icon" onClick={() => pickTab('map')} title="Map" aria-label="Show the map">
-          <MapRegular />
-        </button>
+        {/* one plain picker for the state, instead of a row of photo cards */}
+        {!nearMe && (
+          <label className="xp-where">
+            <span className="sr-only">State</span>
+            <select value={state} onChange={(e) => pickState(e.target.value)}>
+              <option value="">All Nigeria</option>
+              {STATES.filter((st) => stateCounts[st.id] || state === st.id).map((st) => (
+                <option key={st.id} value={st.id}>{st.label}</option>
+              ))}
+            </select>
+            <ChevronDownRegular aria-hidden="true" />
+          </label>
+        )}
       </div>
-
-      {!nearMe && (
-        <>
-          {/* the states as photo cards, like the category tiles: pick one to see only its places */}
-          <div className="xp-states" role="group" aria-label="Choose a state">
-            <button type="button" aria-pressed={!state} className={`xp-state ${!state ? 'on' : ''}`} onClick={() => pickState('')}>
-              <span className="xp-state-mosaic" aria-hidden="true">
-                {STATES.filter((st) => stateCounts[st.id] && st.photo).slice(0, 4).map((st) => <img key={st.id} src={img(st.photo, 160)} alt="" loading="lazy" decoding="async" />)}
-              </span>
-              <span className="xp-state-text"><b>All Nigeria</b>{listings && <small>{listings.length} places</small>}</span>
-              {!state && <CheckmarkCircleFilled className="xp-state-tick" aria-hidden="true" />}
-            </button>
-            {STATES.filter((st) => stateCounts[st.id] || state === st.id).map((st) => (
-              <button key={st.id} type="button" aria-pressed={state === st.id} className={`xp-state ${state === st.id ? 'on' : ''}`} onClick={() => pickState(st.id)}>
-                {st.photo && <img src={img(st.photo, 360)} alt="" loading="lazy" decoding="async" />}
-                <span className="xp-state-text"><b>{st.label}</b><small>{stateCounts[st.id] || 0} places</small></span>
-                {state === st.id && <CheckmarkCircleFilled className="xp-state-tick" aria-hidden="true" />}
-              </button>
-            ))}
-          </div>
-          {state && stateInfo(state) && (
-            <div className="xp-state-intro">
-              <p className="xp-state-slogan">{stateInfo(state).label} · {stateInfo(state).slogan}</p>
-              <p>{stateInfo(state).intro}</p>
-            </div>
-          )}
-        </>
-      )}
 
       <div className="xp-chips" role="group" aria-label="Categories">
         {GROUPS.map((g) => (
@@ -283,14 +258,17 @@ export default function Explore() {
         <>
           {/* getaways are things to do too: the next festival or countdown, leading to all of them */}
           {(group === 'all' || group === 'see') && !search.trim() && !near && nextGetaway && (
-            <button type="button" onClick={() => pickTab('getaways')} className="xp-getaway">
-              {nextGetaway.photo && <img src={img(nextGetaway.photo, 480)} alt="" loading="lazy" decoding="async" />}
-              <span className="xp-getaway-text">
-                <small>Getaways · {untilLabel(nextGetaway.next)}</small>
+            <section className="xp-row" aria-label="Getaways">
+              <div className="xp-row-head">
+                <h2>Getaways</h2>
+                <button type="button" onClick={() => pickTab('getaways')}>See all</button>
+              </div>
+              <button type="button" onClick={() => pickTab('getaways')} className="xp-rcard xp-rcard--wide">
+                <span className="xp-rcard-img">{nextGetaway.photo && <img src={img(nextGetaway.photo, 720)} alt="" loading="lazy" decoding="async" />}</span>
                 <b>{nextGetaway.title}</b>
-                <span>{nextGetaway.where}</span>
-              </span>
-            </button>
+                <small>{[untilLabel(nextGetaway.next), nextGetaway.where].filter(Boolean).join(' · ')}</small>
+              </button>
+            </section>
           )}
           {group === 'all' && !search.trim() && !near && rows.map((r) => (
             <section key={r.id} className="xp-row" aria-label={r.title}>
