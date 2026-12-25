@@ -21,6 +21,7 @@ import PlaceTile, { PlaceIcon } from './PlaceTile.jsx'
 import SEO from './SEO.jsx'
 import { placeSeo } from '../lib/seoData.js'
 import { LinkUpPanel } from './LinkUp.jsx'
+import PlanVisit from './PlanVisit.jsx'
 import './business.css'
 
 // a quick game that fits each kind of place
@@ -207,6 +208,8 @@ export default function ListingDetail() {
             </Link>
           </div>
 
+          {hasPin && <PlanVisit place={listing} listings={listings} canGetaway={canGetaway} />}
+
           <PlaceGetaways place={listing} />
 
           {guides.length > 0 && (
@@ -240,10 +243,10 @@ export default function ListingDetail() {
 
           <PlaceReviews place={listing} />
 
-          {/* plan a getaway here, only where a getaway makes sense: sights, nature, heritage, culture, tours and stays */}
-          {canGetaway && <Link to={`/getaways/plan?place=${listing.id}`} className="tr-cta" onClick={() => trackFeature('trip.cta', { id })}>
+          {/* plan a getaway here (inside Plan your visit when the place has a pin) */}
+          {canGetaway && !hasPin && <Link to={`/getaways/plan?place=${listing.id}`} className="tr-cta" onClick={() => trackFeature('trip.cta', { id })}>
             <span className="tr-cta-ico" aria-hidden="true"><CalendarRegular /></span>
-            <span><b>Plan a getaway here</b><small>A family trip, friends, a couple’s escape, just you or a private tour. Wanda works out the cost and each person’s share, paid bit by bit.</small></span>
+            <span><b>Plan a getaway here</b><small>Stay, travel and costs, split with friends</small></span>
             <ChevronRightRegular />
           </Link>}
 
