@@ -32,7 +32,7 @@ const RAIL_STYLE = {
 export default function TransitLayers({ showBRT = true, showRail = true }) {
   const brtRoutes = useGeoJSON('/data/brt_routes.geojson')
   const brtStops  = useGeoJSON('/data/brt_stops.geojson')
-  const railData  = useGeoJSON('/data/rail_routes.geojson')
+  const railData  = useGeoJSON('/data/rail_routes.geojson?v=2026-12-25')
   const [now, setNow] = useState(() => Date.now())
 
   // Separate rail lines from stations
