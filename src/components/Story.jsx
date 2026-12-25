@@ -52,6 +52,7 @@ function Block({ b }) {
   if (b.p) return short(b.p).map((t, i) => <p key={i}>{t}</p>)
   if (b.img) return <figure><img src={img(b.img, 1000)} alt={b.alt} loading="lazy" decoding="async" />{b.cap && <figcaption>{b.cap}</figcaption>}</figure>
   if (b.place) return <Link to={`/explore/${b.place}`} className="st-stop"><span><b>{b.name}</b><small>{b.meta}</small></span><ChevronRightRegular aria-hidden="true" /></Link>
+  if (b.event) return <Link to={`/pass/${b.event}`} className="st-stop st-stop--event"><span><b>{b.name}</b><small>{b.meta}</small></span><ChevronRightRegular aria-hidden="true" /></Link>
   if (b.plan) {
     return (
       <section className="st-plan" aria-label="Plan it">

@@ -199,7 +199,7 @@
 .up-tool.off { opacity: 0.45; pointer-events: none; }
 /* photos, like X: one photo in its own shape (set from the image); 2 to 4 share a 16:9 grid */
 .up-photos { position: relative; display: grid; gap: 2px; margin-top: 12px; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); aspect-ratio: 4 / 3; max-height: min(80vh, 640px); background: var(--surface-container); }
-.up-photos.n1 .up-photo { height: 100%; }
+.up-photos.n1 .up-photo { position: absolute; inset: 0; height: 100%; }
 .up-photos.n1 img { width: 100%; height: 100%; object-fit: contain; }
 .up-card--detail .up-photos.n1 { max-height: 85vh; }
 .up-photos .up-photo { margin: 0 !important; border-radius: 0 !important; border: 0 !important; }
@@ -346,7 +346,7 @@
 /* 2 to 10 photos: one swipeable series, like an Instagram carousel */
 .up-car-wrap { margin-top: 12px; }
 .up-carousel { position: relative; width: 100%; max-height: min(85vh, 720px); border-radius: 16px; overflow: hidden; border: 1px solid var(--border); background: var(--surface-container); }
-.up-car-track { display: flex; width: 100%; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; outline: none; }
+.up-car-track { position: absolute; inset: 0; display: flex; width: 100%; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; outline: none; }
 .up-car-track::-webkit-scrollbar { display: none; }
 .up-car-slide { flex: 0 0 100%; width: 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; cursor: zoom-in; }
 .up-car-slide img { width: 100%; height: 100%; object-fit: contain; display: block; user-select: none; -webkit-user-drag: none; }
@@ -385,3 +385,5 @@
 /* stories: the top row of the feed */
 .up-stories { margin: 0 0 14px; overflow-x: auto; scrollbar-width: none; }
 .up-stories .ho-stories { display: grid; grid-auto-flow: column; justify-content: start; }
+
+/* photos are laid over their frame (inset 0) so older Safari, which can't take height: 100% inside an aspect-ratio box, never crops their top and bottom */

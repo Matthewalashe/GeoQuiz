@@ -85,6 +85,7 @@ function Row({ title, children }) {
 export default function Movies({ embedded = false }) {
   const [all, setAll] = useState(null)
   const [people, setPeople] = useState({})
+  const [fresh] = useState(() => Date.now() - 42 * 864e5)
   useEffect(() => {
     let live = true
     listMovies().then((rows) => {
@@ -98,8 +99,10 @@ export default function Movies({ embedded = false }) {
   const { hero, free, now, soon, streaming, stars } = useMemo(() => {
     const rows = all || []
     const out = rows.filter(isOut), notYet = rows.filter((m) => !isOut(m)).sort((a, b) => releaseKey(a).localeCompare(releaseKey(b)))
-    // the hero: what's out and best rated first, then what's next
-    const ranked = [...out].sort((a, b) => (b.stats?.average || 0) - (a.stats?.average || 0) || String(b.release_date).localeCompare(String(a.release_date)))
+    // the hero: what's just out (the last six weeks, newest first), then what's next; a film doesn't sit there for months
+    const recent = out.filter((m) => m.poster && m.release_date && new Date(`${m.release_date}T12:00:00`).getTime() >= fresh)
+      .sort((a, b) => String(b.release_date).localeCompare(String(a.release_date)))
+    const ranked = recent.length >= 2 ? recent : [...recent, ...[...out].filter((m) => m.poster && !recent.includes(m)).sort((a, b) => String(b.release_date).localeCompare(String(a.release_date)))]
     const seen = new Set()
     const faces = rows.flatMap((m) => m.cast_list.map((c) => ({ ...people[personSlug(c.name)], film: m.title }))).filter((p) => p.photo && !seen.has(p.slug) && seen.add(p.slug))
     return {
@@ -110,7 +113,7 @@ export default function Movies({ embedded = false }) {
       streaming: rows.filter((m) => m.release_type !== 'cinema' && !m.watch_url),
       stars: faces,
     }
-  }, [all, people])
+  }, [all, people, fresh])
 
   return (
     <section className={`mv ${embedded ? 'mv--embedded' : ''}`}>

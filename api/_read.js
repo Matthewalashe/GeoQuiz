@@ -306,6 +306,7 @@ async function story(slug) {
   const body = s.body.map((b) => b.h ? `<h2>${esc(b.h)}</h2>` : b.p ? `<p>${esc(b.p)}</p>`
     : b.img ? `<figure><img src="${esc(abs(b.img))}" alt="${esc(b.alt)}">${b.cap ? `<figcaption>${esc(b.cap)}</figcaption>` : ''}</figure>`
       : b.place ? `<p>${link(`/explore/${b.place}`, b.name)}: ${esc(b.meta)}</p>`
+        : b.event ? `<p>${link(`/pass/${b.event}`, b.name)}: ${esc(b.meta)}</p>`
         : b.plan ? `<h2>Plan it</h2>${facts(b.plan.map(([k, v]) => [k, esc(v)]))}` : '').join('\n')
   return {
     title: `${s.seo} | Wanda`,

@@ -111,6 +111,7 @@ export default function EventDetail() {
   const [draft, setDraft] = useState(false)
   const [changing, setChanging] = useState(false)
   const [viewer, setViewer] = useState(false)
+  const [pastAt, setPastAt] = useState(null)
   const [moreText, setMoreText] = useState(false)
   const [moreAso, setMoreAso] = useState(false)
   const [scanned, setScanned] = useState(null) // the pass an organiser just scanned
@@ -440,6 +441,20 @@ export default function EventDetail() {
           )}
         </div>
 
+        {/* photos from past editions: what the night looks like, to sell this one */}
+        {Array.isArray(event.past_photos) && event.past_photos.length > 0 && (
+          <section className="ed-sec ed-past" aria-label={event.past_label || 'Past editions'}>
+            <h2>{event.past_label || 'Past editions'}</h2>
+            <div className="ed-past-row" data-no-swipe>
+              {event.past_photos.map((src, i) => (
+                <button key={src} type="button" className="ed-past-shot" onClick={() => setPastAt(i)} aria-label={`Photo ${i + 1} of ${event.past_photos.length}`}>
+                  <img src={img(src, 640)} alt="" loading="lazy" decoding="async" />
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* good to know, like Eventbrite: the facts people scan for, as chips */}
         {(() => {
           const nDays = start && end ? Math.round((new Date(end.getFullYear(), end.getMonth(), end.getDate()) - new Date(start.getFullYear(), start.getMonth(), start.getDate())) / 864e5) + 1 : 1
@@ -618,6 +633,7 @@ export default function EventDetail() {
           onRegistered={() => trackFeature('event.official_done')} />
       )}
       {viewer && <FullscreenViewer images={[img(event.image_url, 1600)]} startIndex={0} onClose={() => setViewer(false)} />}
+      {pastAt !== null && <FullscreenViewer images={event.past_photos} startIndex={pastAt} onClose={() => setPastAt(null)} />}
     </div>
   )
 }
