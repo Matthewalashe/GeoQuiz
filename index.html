@@ -302,8 +302,10 @@
       window.addEventListener('vite:preloadError', function () {
         if (window.__wandaReloading) return;
         try {
-          if (sessionStorage.getItem('wanda_chunk_reload')) return;
-          sessionStorage.setItem('wanda_chunk_reload', '1');
+          // one reload per 20 seconds, so a tab can recover from several deploys but never loops
+          var last = +sessionStorage.getItem('wanda_chunk_reload') || 0;
+          if (Date.now() - last < 20000) return;
+          sessionStorage.setItem('wanda_chunk_reload', String(Date.now()));
         } catch (err) { /* storage blocked: still reload */ }
         window.__wandaReloading = true;
         location.reload();

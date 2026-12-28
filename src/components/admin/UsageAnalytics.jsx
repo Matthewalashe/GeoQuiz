@@ -61,7 +61,7 @@ function DailyChart({ days }) {
         <text x={pad} y={H - 4} className="ua-chart-axis">{days[0].day.slice(5)}</text>
         <text x={W - pad} y={H - 4} textAnchor="end" className="ua-chart-axis">{days[days.length - 1].day.slice(5)}</text>
       </svg>
-      <div className="ua-legend"><span><i className="ua-dot ua-dot--bar" /> Active devices</span><span><i className="ua-dot ua-dot--line" /> Page views</span></div>
+      <div className="ua-legend"><span><i className="ua-key ua-key--bar" /> Active devices</span><span><i className="ua-key ua-key--line" /> Page views</span></div>
     </div>
   )
 }

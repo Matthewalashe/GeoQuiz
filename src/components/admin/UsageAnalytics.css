@@ -37,9 +37,9 @@
 .ua-chart-line { fill: none; stroke: var(--ua-gold); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .ua-chart-axis { fill: var(--ua-muted); font-size: 12px; }
 .ua-legend { display: flex; gap: 16px; font-size: 0.75rem; color: var(--ua-muted); margin-top: 6px; }
-.ua-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
-.ua-dot--bar { background: rgba(15, 20, 25, 0.16); }
-.ua-dot--line { background: var(--ua-gold); height: 3px; vertical-align: 2px; }
+.ua-key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.ua-key--bar { background: rgba(15, 20, 25, 0.16); }
+.ua-key--line { background: var(--ua-gold); height: 3px; vertical-align: 2px; }
 
 .ua-hours { display: grid; grid-template-columns: repeat(24, 1fr); gap: 3px; height: 120px; align-items: end; }
 .ua-hours span { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; gap: 4px; }

@@ -30,14 +30,17 @@ class ErrorBoundary extends Component {
     if (STALE_FILE.test(error?.message || '')) {
       if (window.__wandaReloading) return
       try {
-        if (!sessionStorage.getItem('wanda_chunk_reload')) {
-          sessionStorage.setItem('wanda_chunk_reload', '1')
+        if (Date.now() - (+sessionStorage.getItem('wanda_chunk_reload') || 0) > 20000) {
+          sessionStorage.setItem('wanda_chunk_reload', String(Date.now()))
           window.__wandaReloading = true
           window.location.reload()
           this.forceUpdate()
           return
         }
       } catch { /* storage blocked */ }
+      // already reloaded and it still won't load: almost always the connection, not a bug
+      window.dispatchEvent(new CustomEvent('wanda:loadfail', { detail: error?.message || String(error) }))
+      return
     }
     window.dispatchEvent(new CustomEvent('wanda:crash', { detail: `${error?.message || error} @ ${(info?.componentStack || '').trim().split('\n')[0] || ''}` }))
   }
@@ -46,6 +49,15 @@ class ErrorBoundary extends Component {
       return (
         <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#101317', color: '#E7E9EA', fontFamily: 'Public Sans, sans-serif' }}>
           <p style={{ margin: 0, fontSize: '15px', opacity: 0.8 }}>Updating Wanda…</p>
+        </div>
+      )
+    }
+    if (this.state.hasError && STALE_FILE.test(this.state.error?.message || '')) {
+      return (
+        <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', alignContent: 'center', gap: '16px', padding: '2rem', textAlign: 'center', background: '#101317', color: '#E7E9EA', fontFamily: 'Public Sans, sans-serif' }}>
+          <h2 style={{ margin: 0, fontSize: '20px' }}>This page didn’t load</h2>
+          <p style={{ margin: 0, fontSize: '15px', opacity: 0.75 }}>Check your connection and try again.</p>
+          <button onClick={() => window.location.reload()} style={{ height: '44px', padding: '0 22px', border: 0, borderRadius: '999px', background: '#F5C518', color: '#0f1419', fontWeight: 700, fontSize: '15px', cursor: 'pointer' }}>Try again</button>
         </div>
       )
     }
