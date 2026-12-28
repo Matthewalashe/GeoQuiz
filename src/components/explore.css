@@ -141,3 +141,21 @@ button.xp-rcard { border: 0; padding: 0; background: none; font: inherit; text-a
 .xp-rcard--wide .xp-rcard-img { aspect-ratio: 16 / 9; }
 @media (min-width: 769px) { .xp-rcard--wide { max-width: 520px; } }
 .xp-chips { margin-bottom: 14px; }
+
+/* ── Explore on wide screens: the tabs and the search share one row (Places), more cards across,
+   and the map fills the screen instead of sitting in a box ── */
+@media (min-width: 1100px) {
+  .xp { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; align-content: start; padding-top: 12px; }
+  .xp > * { grid-column: 1 / -1; min-width: 0; }
+  .xp > .xp-tabs { grid-column: 1; justify-content: flex-start; align-self: center; margin: 0 0 12px; }
+  .xp > .xp-tabs + .xp-bar { grid-column: 2; margin-bottom: 12px; padding: 0; }
+  .xp-tabs .ui-seg button { padding-left: 18px; padding-right: 18px; }
+  .xp > .dsc { width: 100%; max-width: none; margin: 0; }
+  .xp .dsc--embedded .dsc-map { height: max(520px, calc(100dvh - 210px)); }
+}
+@media (min-width: 1440px) {
+  .xp-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 28px 18px; }
+}
+@media (min-width: 1700px) {
+  .xp-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}

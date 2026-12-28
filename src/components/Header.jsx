@@ -322,7 +322,7 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
         </nav>
 
         {/* Wide screens: a real search bar in the top bar */}
-        {!pathname.startsWith('/search') && (
+        {!/^\/(search|explore|market|experiences)\/?$/.test(pathname) && !pathname.startsWith('/search') && (
           <form className="header-search" role="search" onSubmit={(e) => { e.preventDefault(); const q = e.currentTarget.q.value.trim(); navigate(q ? `/search?q=${encodeURIComponent(q)}` : '/search') }}>
             <SearchRegular fontSize={18} />
             <input name="q" type="search" placeholder="Search places, events, shops and people" aria-label="Search Wanda" autoComplete="off" />

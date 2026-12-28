@@ -236,8 +236,13 @@
 /* Event cards in the same language as places on Explore: the poster, then a short line of when,
    the title, and where · price. No text on the picture. */
 .ev-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; }
-@media (min-width: 700px) { .ev-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 16px; } }
-@media (min-width: 1200px) { .ev-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 700px) {
+  .ev-grid { gap: 36px 24px; }
+  .ev-grid .evt-img { border-radius: 18px; margin-bottom: 10px; }
+  .ev-grid .evt-when { font-size: 0.88rem; }
+  .ev-grid .evt-title { font-size: 1.2rem; line-height: 1.3; }
+  .ev-grid .evt-meta { font-size: 0.92rem; }
+}
 .evt { display: grid; gap: 3px; align-content: start; min-width: 0; color: var(--text) !important; text-decoration: none !important; }
 .evt-img { position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; background: var(--surface-container); margin-bottom: 6px; }
 .evt-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s ease; }
