@@ -269,3 +269,10 @@
 .evt-img--wide { background: #161b21; }
 .evt-img--wide img { object-fit: contain; }
 .evt:hover .evt-img--wide img { transform: none; }
+/* hover: an outline round the whole card so it's clear which one the pointer is on */
+@media (hover: hover) and (pointer: fine) {
+  .ev-grid .evt { padding: 10px; margin: -10px; border: 1.5px solid transparent; border-radius: 24px; transition: border-color 0.15s ease, background 0.15s ease; }
+  .ev-grid .evt:hover, .ev-grid .evt:focus-visible { border-color: var(--text); background: var(--surface); }
+  .ev-grid .evt:focus-visible { outline: none; }
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 700px) { .ev-grid .evt { border-radius: 28px; } }
