@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
 import './UsageAnalytics.css'
 import LiveNow from './LiveNow.jsx'
@@ -136,10 +136,65 @@ function ErrorReport({ days, refresh }) {
 
 const CHANNELS = { search: 'Search engines', social: 'Social media', referral: 'Other websites', campaign: 'Campaign links', direct: 'Direct or WhatsApp', app: 'Installed app', unknown: 'Unknown' }
 
+// where to look for public posts that link to Wanda, per source (private apps have none)
+const SITE = 'visitnaija.online'
+const LOOK = {
+  x: `https://x.com/search?q=${SITE}&f=live`,
+  facebook: `https://www.facebook.com/search/posts/?q=${SITE}`,
+  threads: `https://www.threads.net/search?q=${SITE}`,
+  reddit: `https://www.reddit.com/search/?q=${SITE}`,
+  linkedin: `https://www.linkedin.com/search/results/content/?keywords=${SITE}`,
+  tiktok: 'https://www.tiktok.com/search?q=visitnaija',
+  youtube: `https://www.youtube.com/results?search_query=${SITE}`,
+  pinterest: `https://www.pinterest.com/search/pins/?q=${SITE}`,
+  google: 'https://search.google.com/search-console',
+}
+const PRIVATE = new Set(['whatsapp', 'snapchat', 'telegram', 'instagram'])
+const lookFor = (r) => LOOK[r.source] || (r.channel === 'referral' ? `https://www.google.com/search?q=${encodeURIComponent(`"${SITE}" site:${r.source}`)}` : null)
+
+/** One source opened: its latest visits, the Wanda page each landed on and the link they came from. */
+function SourceVisits({ row, days }) {
+  const [list, setList] = useState(null)
+  const [problem, setProblem] = useState(null)
+  useEffect(() => {
+    let live = true
+    supabase.rpc('analytics_source_visits', { p_channel: row.channel, p_source: row.source, p_days: days }).then(({ data, error }) => {
+      if (!live) return
+      if (error) setProblem(/function|does not exist|PGRST202|42883/i.test(`${error.code} ${error.message}`)
+        ? 'Run supabase/update-2026-12-28-source-visits.sql to open sources.' : error.message)
+      else setList(data || [])
+    })
+    return () => { live = false }
+  }, [row.channel, row.source, days])
+  const look = lookFor(row)
+  return (
+    <div className="ua-srcv">
+      <div className="ua-srcv-links">
+        {row.channel === 'referral' && <a href={`https://${row.source}`} target="_blank" rel="noopener noreferrer">Open {row.source}</a>}
+        {look && <a href={look} target="_blank" rel="noopener noreferrer">{row.source === 'google' ? 'Open Search Console' : 'Find posts linking to Wanda'}</a>}
+        {PRIVATE.has(row.source) && <span>Shared in private chats or stories. Those links can’t be seen.</span>}
+      </div>
+      {problem ? <p className="ua-muted">{problem}</p> : !list ? <p className="ua-muted">Loading…</p> : !list.length ? <p className="ua-empty">No visits</p> : (
+        <ul className="ua-srcv-list">
+          {list.map((v, i) => (
+            <li key={i}>
+              <small>{new Date(v.at).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}{v.city ? ` · ${v.city}` : ''}{v.guest ? ' · guest' : ''}</small>
+              <span>Landed on <a href={v.landing || '/'} target="_blank" rel="noopener noreferrer">{v.landing || '/'}</a></span>
+              {v.ref && <span>From <a href={v.ref} target="_blank" rel="noopener noreferrer">{v.ref.replace(/^https?:\/\/(www\.)?/, '')}</a></span>}
+              {v.campaign && <span>Campaign {v.campaign}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 /** Where visits come from: search, social apps, other sites, campaign links, direct, the installed app. */
 function TrafficSources({ days, refresh }) {
   const [rows, setRows] = useState(null)
   const [problem, setProblem] = useState(null)
+  const [open, setOpen] = useState(null)
   useEffect(() => {
     let live = true
     supabase.rpc('analytics_sources', { p_days: days }).then(({ data, error }) => {
@@ -171,12 +226,18 @@ function TrafficSources({ days, refresh }) {
           <table className="ua-src-table">
             <thead><tr><th>Source</th><th>Visits</th><th>Guests</th><th>Devices</th></tr></thead>
             <tbody>
-              {rows.map((r) => (
-                <tr key={`${r.channel}-${r.source}`}>
-                  <td><b>{r.source}</b> <small>{CHANNELS[r.channel] || r.channel}</small></td>
-                  <td>{fmt(r.visits)}</td><td>{fmt(r.guest_visits)}</td><td>{fmt(r.devices)}</td>
-                </tr>
-              ))}
+              {rows.map((r) => {
+                const k = `${r.channel}-${r.source}`
+                return (
+                  <Fragment key={k}>
+                    <tr className={`ua-src-row ${open === k ? 'on' : ''}`} onClick={() => setOpen(open === k ? null : k)}>
+                      <td><button type="button" className="ua-src-btn" aria-expanded={open === k}><b>{r.source}</b> <small>{CHANNELS[r.channel] || r.channel}</small></button></td>
+                      <td>{fmt(r.visits)}</td><td>{fmt(r.guest_visits)}</td><td>{fmt(r.devices)}</td>
+                    </tr>
+                    {open === k && <tr className="ua-src-open"><td colSpan={4}><SourceVisits row={r} days={days} /></td></tr>}
+                  </Fragment>
+                )
+              })}
             </tbody>
           </table>
         </div>

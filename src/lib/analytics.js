@@ -106,18 +106,23 @@ function trafficSource() {
     const ua = navigator.userAgent
     const app = /Instagram/i.test(ua) ? 'instagram' : /FBAN|FBAV|FB_IAB/i.test(ua) ? 'facebook' : /BytedanceWebview|musical_ly|TikTok/i.test(ua) ? 'tiktok'
       : /Twitter/i.test(ua) ? 'x' : /Snapchat/i.test(ua) ? 'snapchat' : /LinkedInApp/i.test(ua) ? 'linkedin' : /WhatsApp/i.test(ua) ? 'whatsapp' : null
-    let host = null
-    try { host = document.referrer ? new URL(document.referrer).hostname.replace(/^www\.|^m\.|^l\.|^lm\./, '') : null } catch { /* no referrer */ }
-    if (host && (host === location.hostname.replace(/^www\./, '') || /visitnaija\.online$/.test(host))) host = null
+    let host = null, ref
+    try {
+      const r = document.referrer ? new URL(document.referrer) : null
+      host = r ? r.hostname.replace(/^www\.|^m\.|^l\.|^lm\./, '') : null
+      // the page they came from, without its ?query or #part (those can hold private details)
+      ref = r ? `${r.origin}${r.pathname}`.slice(0, 240) : undefined
+    } catch { /* no referrer */ }
+    if (host && (host === location.hostname.replace(/^www\./, '') || /visitnaija\.online$/.test(host))) { host = null; ref = undefined }
     const social = host && SOCIAL_HOSTS.find(([re]) => re.test(host))?.[1]
     const search = host && SEARCH_HOSTS.find(([re]) => re.test(host))?.[1]
-    if (utm) return { channel: SOCIAL_HOSTS.some(([, n]) => n === utm) ? 'social' : 'campaign', source: utm, campaign }
-    if (app) return { channel: 'social', source: app, campaign }
-    if (social) return { channel: 'social', source: social, campaign }
-    if (search) return { channel: 'search', source: search, campaign }
-    if (host) return { channel: 'referral', source: host.slice(0, 60), campaign }
-    if (standalone()) return { channel: 'app', source: 'installed app', campaign }
-    return { channel: 'direct', source: 'direct', campaign }
+    if (utm) return { channel: SOCIAL_HOSTS.some(([, n]) => n === utm) ? 'social' : 'campaign', source: utm, campaign, ref }
+    if (app) return { channel: 'social', source: app, campaign, ref }
+    if (social) return { channel: 'social', source: social, campaign, ref }
+    if (search) return { channel: 'search', source: search, campaign, ref }
+    if (host) return { channel: 'referral', source: host.slice(0, 60), campaign, ref }
+    if (standalone()) return { channel: 'app', source: 'installed app', campaign, ref }
+    return { channel: 'direct', source: 'direct', campaign, ref }
   } catch { return { channel: 'direct', source: 'direct' } }
 }
 
