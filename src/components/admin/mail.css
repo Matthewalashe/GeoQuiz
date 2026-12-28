@@ -360,3 +360,12 @@ button.wm-row-avatar { border: 0; padding: 0; font: inherit; cursor: pointer; }
   .wm-rail.open { box-shadow: 4px 0 20px rgba(15, 20, 25, 0.15); }
 }
 .wm-events { padding: 16px; overflow-y: auto; display: grid; gap: 16px; align-content: start; }
+
+/* Letters: the letter every member gets, shown as they see it */
+.wm-letters { padding: 16px; overflow-y: auto; display: grid; gap: 16px; align-content: start; }
+.wm-letter-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; padding: 18px 20px; border: 1px solid var(--wm-line, #e3e6ea); border-radius: 16px; background: #fff; }
+.wm-letter-head small { color: var(--wm-muted); font-size: 0.8rem; font-weight: 600; }
+.wm-letter-head h2 { margin: 2px 0 4px; font-size: 1.15rem; font-weight: 700; color: var(--wm-ink); }
+.wm-letter-head p { margin: 0; color: var(--wm-muted); font-size: 0.88rem; }
+.wm-letter-act { display: flex; flex-wrap: wrap; gap: 8px; }
+.wm-letter-frame { width: 100%; max-width: 680px; min-height: 600px; justify-self: center; border: 1px solid var(--wm-line, #e3e6ea); border-radius: 16px; background: #fff; }

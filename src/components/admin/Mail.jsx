@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ComposeRegular, MailInboxRegular, SendRegular, DocumentRegular, DeleteRegular, StarRegular, StarFilled, ArrowLeftRegular,
+  ComposeRegular, MailInboxRegular, MailRegular, SendRegular, DocumentRegular, DeleteRegular, StarRegular, StarFilled, ArrowLeftRegular,
   ArrowReplyRegular, ArrowReplyAllRegular, ArrowForwardRegular, AttachRegular, DismissRegular, TextBoldRegular, TextItalicRegular,
   TextUnderlineRegular, TextBulletListLtrRegular, TextNumberListLtrRegular, LinkRegular, SearchRegular, ArrowClockwiseRegular,
   MailUnreadRegular, MailReadRegular, ArrowUndoRegular, SettingsRegular, SubtractRegular, ArrowMaximizeRegular, LineHorizontal3Regular,
@@ -16,6 +16,7 @@ import {
 import { supabase } from '../../lib/supabase.js'
 import { EventInbox } from './Queues.jsx'
 import EventNotice from './EventNotice.jsx'
+import Letters from './Letters.jsx'
 import { sendEmail } from '../../lib/email.js'
 import './mail.css'
 
@@ -626,7 +627,7 @@ function Signature({ me, onClose, toast }) {
 export default function Mail({ profile, session }) {
   const me = useMemo(() => ({ id: session?.user?.id, role: profile?.role }), [session, profile])
   // ?folder=events (or the old Event inbox link) opens the event inbox
-  const [folder, setFolder] = useState(() => { const p = new URLSearchParams(window.location.search); return p.get('folder') === 'events' || p.get('tab') === 'event_inbox' ? 'events' : 'inbox' })
+  const [folder, setFolder] = useState(() => { const p = new URLSearchParams(window.location.search); return p.get('folder') === 'events' || p.get('tab') === 'event_inbox' ? 'events' : p.get('folder') === 'letters' ? 'letters' : 'inbox' })
   const [rows, setRows] = useState(null)
   const [problem, setProblem] = useState(null)
   const [q, setQ] = useState('')
@@ -647,10 +648,11 @@ export default function Mail({ profile, session }) {
   const ask = useCallback((opts) => new Promise((resolve) => setAsking({ ...opts, resolve })), [])
   const isList = folder === 'list'
   const isEvents = folder === 'events'
+  const isLetters = folder === 'letters'
   const isAdmin = ['admin', 'super_admin'].includes(String(profile?.role || '').toLowerCase())
 
   const load = useCallback(async () => {
-    if (folder === 'list' || folder === 'events') return
+    if (folder === 'list' || folder === 'events' || folder === 'letters') return
     let query = supabase.from('mail_messages').select(COLS)
     query = folder === 'starred' ? query.eq('starred', true).neq('folder', 'trash') : query.eq('folder', folder)
     const term = q.trim().replace(/[%,()]/g, ' ')
@@ -767,6 +769,7 @@ export default function Mail({ profile, session }) {
           ))}
           <button type="button" className={`wm-folder wm-folder-list ${isList ? 'on' : ''}`} onClick={() => goFolder('list')}><PeopleRegular /><span>Email list</span></button>
           <button type="button" className={`wm-folder ${isEvents ? 'on' : ''}`} onClick={() => goFolder('events')}><CalendarLtrRegular /><span>Event inbox</span></button>
+          {isAdmin && <button type="button" className={`wm-folder ${isLetters ? 'on' : ''}`} onClick={() => goFolder('letters')}><MailRegular /><span>Letters</span></button>}
         </nav>
         <button type="button" className="wm-folder wm-sig" onClick={() => { setSig(true); setRail(false) }}><SettingsRegular /><span>Name and signature</span></button>
         <p className="wm-addr">{ADDRESS}</p>
@@ -777,7 +780,7 @@ export default function Mail({ profile, session }) {
         <div className="wm-top">
           <div className="wm-search">
             <button type="button" className="wm-icon wm-railbtn" onClick={() => setRail(true)} aria-label="Folders"><LineHorizontal3Regular /></button>
-            {isList || isEvents ? <b className="wm-top-title">{isList ? 'Email list' : 'Event inbox'}</b> : (
+            {isList || isEvents || isLetters ? <b className="wm-top-title">{isList ? 'Email list' : isLetters ? 'Letters' : 'Event inbox'}</b> : (
               <>
                 <SearchRegular className="wm-search-ic" />
                 <input type="search" placeholder="Search mail" value={q} onChange={(e) => { setQ(e.target.value); setThread(null) }} aria-label="Search mail" />
@@ -792,7 +795,7 @@ export default function Mail({ profile, session }) {
             {isAdmin && <EventNotice />}
             <EventInbox />
           </div>
-        ) : isList ? <Audience toast={toast} onWrite={writeTo} /> : (
+        ) : isLetters ? <Letters toast={toast} ask={ask} /> : isList ? <Audience toast={toast} onWrite={writeTo} /> : (
           <>
             {!thread && (sel.size > 0 ? (
               <div className="wm-selbar">

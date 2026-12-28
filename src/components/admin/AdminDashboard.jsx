@@ -2380,9 +2380,6 @@ function AdminMessagesSection({ session }) {
   const [broadcastText, setBroadcastText] = useState('')
   const [broadcasting, setBroadcasting] = useState(false)
   const [broadcastStatus, setBroadcastStatus] = useState(null)
-  const [newsBusy, setNewsBusy] = useState(false)
-  const [newsStatus, setNewsStatus] = useState(null)
-  const [newsTested, setNewsTested] = useState(false)
   const [topRef, setTopRef] = useState(null)
   const [bdayBusy, setBdayBusy] = useState(false)
   async function sendBirthday(mode) {
@@ -2399,27 +2396,6 @@ function AdminMessagesSection({ session }) {
   useEffect(() => {
     supabase.rpc('campaign_board').then(({ data }) => setTopRef(data || []), () => setTopRef([]))
   }, [])
-
-  const [newsInfo, setNewsInfo] = useState(null)
-  const newsLine = (j) => j.done ? `Sent to all ${j.total}` : `Queued: ${j.sent} of ${j.total} sent. 50 go out each morning at 7am.`
-  useEffect(() => {
-    if (!session?.access_token) return
-    fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ type: 'newsletter', mode: 'status' }) })
-      .then((r) => r.ok ? r.json() : null).then((j) => j && setNewsInfo(j), () => {})
-  }, [session?.access_token])
-  async function sendNews(mode) {
-    if (mode === 'all' && !window.confirm(`Send the ${newsInfo?.label || 'newsletter'} to every user? It goes out 50 a day from tomorrow morning and can’t be undone.`)) return
-    setNewsBusy(true)
-    setNewsStatus(null)
-    try {
-      const r = await fetch('/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` }, body: JSON.stringify({ type: 'newsletter', mode }) })
-      const j = await r.json().catch(() => ({}))
-      if (!r.ok) throw new Error(j.error || 'That didn’t send')
-      if (mode === 'test') { setNewsTested(true); setNewsStatus({ type: 'success', msg: `Test sent to ${j.to}. Check it, then send to everyone.` }) }
-      else { setNewsInfo(j); setNewsStatus({ type: 'success', msg: newsLine(j) }) }
-    } catch (e) { setNewsStatus({ type: 'error', msg: e.message }) }
-    setNewsBusy(false)
-  }
 
   async function handleSearch() {
     if (!query.trim()) return
@@ -2527,19 +2503,6 @@ function AdminMessagesSection({ session }) {
             {topRef.map((u) => <li key={u.user_id}>{u.name || 'User'}{u.username ? ` (@${u.username})` : ''}: <b>{u.standing?.entries ?? 0} chances</b> · {u.standing?.active ?? 0} active of {u.standing?.invited ?? 0} invited{u.standing?.qualified ? ' · qualifies' : ''}</li>)}
           </ol>
         )}
-      </div>
-
-      {/* Newsletter */}
-      <div className="admin-card" style={{ marginBottom: '1.5rem' }}>
-        <h3 style={{ marginBottom: '0.75rem' }}>Email: {newsInfo?.label || 'Newsletter'}</h3>
-        <p style={{ fontSize: '0.82rem', color: 'var(--admin-text-sub)', marginBottom: '0.75rem' }}>
-          {newsInfo?.started ? newsLine(newsInfo) : 'Send yourself a test first. Goes out 50 a day.'}
-        </p>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-          <button className="admin-btn" disabled={newsBusy} onClick={() => sendNews('test')}>{newsBusy ? 'Sending...' : 'Send test to me'}</button>
-          <button className="admin-btn admin-btn-danger" disabled={newsBusy || !newsTested || newsInfo?.started} onClick={() => sendNews('all')}>Send to all users</button>
-        </div>
-        {newsStatus && <p style={{ marginTop: '0.5rem', fontSize: '0.85rem', color: newsStatus.type === 'success' ? '#22c55e' : '#dc2626' }}>{newsStatus.msg}</p>}
       </div>
 
       {/* Broadcast */}

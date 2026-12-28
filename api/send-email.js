@@ -583,7 +583,8 @@ async function sendNewsletter(req, res, body) {
     res.status(200).json({ success: true, test: true, to: mine });
     return;
   }
-  if (body.mode === 'status') { res.status(200).json(await newsletterProgress()); return; }
+  // status also carries the letter itself, so CMS → Mail → Letters can show exactly what people get
+  if (body.mode === 'status') { res.status(200).json(Object.assign(await newsletterProgress(), { subject: NEWSLETTER.subject, preview: NEWSLETTER.preview, html: newsletterHtml(SITE_URL + '/unsubscribe') })); return; }
   if (body.mode !== 'all') { res.status(400).json({ error: 'Bad request' }); return; }
   // the email service sends 100 a day on our plan, so an issue is queued and goes out a batch each morning
   var row = await newsletterProgress();
