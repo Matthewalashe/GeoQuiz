@@ -90,3 +90,27 @@
 
 /* a cover photo that's slow or fails shows a soft colour, never a blank white gap */
 .pf-cover[style*="url"] { background-color: var(--surface-container); }
+
+/* wide screens: cover across the top, the person in a column that stays in view, their content beside it */
+.pf-side, .pf-main { display: contents; }
+@media (min-width: 1100px) {
+  .pf { max-width: 1180px; padding: 0 0 48px; }
+  .pf-cover { height: 280px; border-radius: 24px; }
+  .pf-body { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 56px; align-items: start; padding: 0 8px; }
+  .pf-side {
+    display: block; position: sticky; top: 84px; margin-top: -72px; padding: 0 4px 16px;
+    max-height: calc(100vh - 100px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  }
+  .pf-main { display: block; min-width: 0; padding-top: 24px; }
+  .pf-row { margin-top: 0; flex-direction: column; align-items: flex-start; gap: 16px; }
+  .pf-avatar { width: 144px; height: 144px; border-width: 6px; font-size: 3rem; }
+  .pf-actions { justify-content: flex-start; padding: 0; }
+  .pf-name { margin-top: 16px; font-size: 1.9rem; }
+  .pf-handle { font-size: 1rem; }
+  .pf-bio { font-size: 1rem; }
+  .pf-meta { flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 16px; }
+  .pf-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+  .pf-stats span { display: flex; gap: 6px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+  .pf .pf-main > .ui-seg { margin: 0 0 12px; }
+  .pf-posts { gap: 16px; }
+}

@@ -60,6 +60,7 @@ export default function Profile() {
   const [liked, setLiked] = useState(() => new Set())
   const [state, setState] = useState('loading') // loading | ready | missing
   const [tab, setTab] = useState('updates')
+  const [postsReady, setPostsReady] = useState(false) // updates and shops arrive just after the profile
   const [msgBusy, setMsgBusy] = useState(false)
 
   useEffect(() => {
@@ -74,6 +75,7 @@ export default function Profile() {
       if (!live) return
       if (error || !prof) { setState('missing'); return }
       setProfile(prof)
+      setPostsReady(false)
       setState('ready')
       const [{ data: biz }, ps, { data: auth }] = await Promise.all([
         supabase.from('business_listings').select('*').eq('submitted_by', userId).order('created_at', { ascending: false }),
@@ -85,6 +87,7 @@ export default function Profile() {
       setListings(biz || [])
       setLiked(likedIds)
       setPosts(ps || [])
+      setPostsReady(true)
     })()
     return () => { live = false }
   }, [userId])
@@ -127,11 +130,13 @@ export default function Profile() {
       <SEO title={`${name}${profile.username ? ` (@${profile.username})` : ''}`} description={(profile.bio || `${name} on Wanda: updates, shops and events.`).slice(0, 160)} image={isImageUrl(profile.avatar_url) ? profile.avatar_url : undefined} type="profile" />
       <header className="pf-top">
         <button className="cv-icon" onClick={() => goBack(navigate, '/')} aria-label="Back"><ArrowLeftRegular /></button>
-        <div><b>{name}</b><small>{posts.length} {posts.length === 1 ? 'update' : 'updates'}</small></div>
+        <div><b>{name}</b>{postsReady && <small>{posts.length} {posts.length === 1 ? 'update' : 'updates'}</small>}</div>
       </header>
 
       <div className="pf-cover" style={profile.cover_image ? { backgroundImage: `url(${img(profile.cover_image, 960)})` } : undefined} />
       <div className="pf-body">
+        {/* wide screens: the person on the left (stays in view), their updates, shops and games on the right */}
+        <aside className="pf-side">
         <div className="pf-row">
           <span className="pf-avatar">{isImageUrl(profile.avatar_url) ? <img src={img(profile.avatar_url, 160)} alt="" /> : name.charAt(0).toUpperCase()}</span>
           <div className="pf-actions">
@@ -172,10 +177,14 @@ export default function Profile() {
             ))}
           </nav>
         )}
+        </aside>
 
+        <div className="pf-main">
         <Segmented value={tab} onChange={setTab} label="Profile sections" options={[['updates', `Updates${posts.length ? ` · ${posts.length}` : ''}`], ['shops', `Shops${shops.length ? ` · ${shops.length}` : ''}`], ['games', 'Games']]} />
 
-        {tab === 'updates' && (
+        {!postsReady && tab !== 'games' ? (
+          <div className="pf-posts" aria-busy="true"><div className="bz-skel" style={{ height: 120, borderRadius: 16 }} /><div className="bz-skel" style={{ height: 240, borderRadius: 16 }} /></div>
+        ) : tab === 'updates' && (
           posts.length === 0 ? (
             <EmptyState icon={<ChatRegular />} title={isMe ? 'Share your first update' : 'No updates yet'}
               action={isMe && <Link className="ui-btn ui-btn--primary" to="/updates?new=1">Post an update</Link>}>
@@ -192,7 +201,7 @@ export default function Profile() {
           )
         )}
 
-        {tab === 'shops' && (
+        {postsReady && tab === 'shops' && (
           shops.length === 0 ? (
             <EmptyState icon={<StoreMicrosoftRegular />} title={isMe ? 'No shop yet' : 'No shops'}
               action={isMe && <Link className="ui-btn ui-btn--primary" to="/list-your-business">Open a shop</Link>}>
@@ -227,6 +236,7 @@ export default function Profile() {
             <ChevronRightRegular />
           </Link>
         )}
+        </div>
       </div>
     </div>
   )

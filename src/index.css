@@ -2258,7 +2258,7 @@ a.stats-bar-item {
    LISTING DETAIL
    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
-.ld-page { max-width: 640px; margin: 0 auto; padding-bottom: 6rem; overflow-x: hidden; }
+.ld-page { max-width: 640px; margin: 0 auto; padding-bottom: 6rem; overflow-x: hidden; overflow-x: clip; /* clip keeps sticky columns working */ }
 .ld-content { overflow-wrap: break-word; word-break: break-word; }
 
 .ld-hero { position: relative; height: 280px; overflow: hidden; }
@@ -4465,4 +4465,24 @@ button:disabled, .btn:disabled, [role="button"]:disabled {
   html.is-home .ho-hero-sub { font-size: 1.1rem; }
   html.is-home .ho-dots { left: 64px; bottom: 112px; }
   html.is-home .ho-plan { max-width: min(1120px, calc(100% - 96px)); margin: -82px auto 0; }
+}
+
+/* Desktop pages split into columns: the side column stays in view and scrolls on its own, apart from the
+   main column (and never hands its scrolling on to the page). */
+@media (min-width: 960px) {
+  .cal-month { max-height: calc(100vh - 96px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+}
+@media (min-width: 1000px) {
+  .ev-cal { align-self: start; max-height: calc(100vh - 100px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+}
+@media (min-width: 1024px) {
+  .bz-side { max-height: calc(100vh - 100px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+}
+@media (min-width: 1100px) {
+  .ed .ed-body > .ed-side, .xd .xd-body > .xd-book, .mvd-body > .mvd-side, .pl-side {
+    align-self: start; max-height: calc(100vh - 100px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  }
+}
+@media (min-width: 1180px) {
+  .up-rail { align-self: start; max-height: calc(100vh - 100px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 }
