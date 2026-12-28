@@ -1,0 +1,30 @@
+/* CMS → Photos and reviews (light, like the rest of the CMS) */
+.mq-tabs { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.mq-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: #eef0f3; }
+.mq-seg button { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: #475569; font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+.mq-seg button.on { background: #fff; color: #0f1419; box-shadow: 0 1px 2px rgba(15, 20, 25, 0.1); }
+.mq-seg i { font-style: normal; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #F5C518; color: #0f1419; font-size: 0.74rem; font-weight: 800; display: inline-grid; place-items: center; }
+.mq-seg--small button { height: 32px; padding: 0 14px; font-size: 0.85rem; }
+
+.mq-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.mq-photo, .mq-review { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(15, 20, 25, 0.06); }
+.mq-img { display: block; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #eef0f3; cursor: zoom-in; }
+.mq-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mq-meta { display: grid; gap: 4px; min-width: 0; }
+.mq-who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 0.9rem; }
+.mq-who a, .mq-who b { color: #0f1419; font-weight: 700; text-decoration: none; }
+.mq-who small { color: #64748b; font-size: 0.78rem; }
+.mq-went { padding: 1px 8px; border-radius: 999px; background: #e7f5ec; color: #1a7f37; font-size: 0.72rem; font-weight: 700; }
+.mq-event { display: inline-flex; align-items: center; gap: 4px; color: #8a6a00; font-size: 0.85rem; font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mq-event svg { flex: none; font-size: 13px; }
+.mq-stars { display: inline-flex; gap: 1px; color: #d4a90f; font-size: 16px; }
+.mq-body { margin: 2px 0 0; color: #1f2937; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.mq-quiet { color: #94a3b8; }
+.mq-act { display: flex; gap: 8px; margin-top: auto; }
+.mq-act button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+.mq-act button:disabled { opacity: 0.5; cursor: default; }
+.mq-act .qv-ok { border: 1px solid #0f1419; background: #0f1419; color: #fff; }
+.mq-act .mq-remove { border: 1px solid #f1c4c0; background: #fff; color: #b3261e; }
+.mq-act .mq-remove:hover { background: #fdecea; }
+.mq-reviews { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.mq-review { padding: 16px; }

@@ -27,6 +27,7 @@ const QuestionBank = lazy(() => import('./QuestionBank.jsx'))
 const Verifications = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.Verifications })))
 const Promos = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.Promos })))
 const ShopCheckups = lazy(() => import('./Queues.jsx').then((m) => ({ default: m.ShopCheckups })))
+const MomentsQueue = lazy(() => import('./MomentsQueue.jsx'))
 const Prices = lazy(() => import('./Prices.jsx'))
 const Developers = lazy(() => import('./Developers.jsx'))
 const DeveloperHome = lazy(() => import('./DeveloperHome.jsx'))
@@ -66,6 +67,7 @@ const SECTIONS = [
   // ─── Other ───
   { id: '_divider_other', label: '── Other ──', divider: true },
   { id: 'submissions', label: 'Submissions', icon: <MailInboxRegular />, },
+  { id: 'moments', label: 'Photos and reviews', icon: <ImageRegular /> },
   { id: 'experiences', label: 'Experiences', icon: <ShieldCheckmarkRegular /> },
   { id: 'verify', label: 'Verification', icon: <ShieldCheckmarkRegular /> },
   { id: 'promos', label: 'Social ads', icon: <MegaphoneRegular /> },
@@ -1995,6 +1997,7 @@ export default function AdminDashboard({ session, profile }) {
     if (s.id === 'mail' && !MAIL_ROLES.includes(userRole)) return false
     if (s.id === 'my_tasks') return userRole === 'moderator' // tasks admins give them
     if (s.id === 'gifts') return userRole === 'admin' // money leaves Wanda: admins only
+    if (s.id === 'moments') return userRole === 'admin' || userRole === 'moderator' // the database lets only these two moderate
     if (s.id === 'x') return userRole === 'admin' // posts in Wanda's name: admins only
     if (s.id === 'developers') return userRole === 'admin' || userRole === 'moderator' // moderators lead them; payouts stay with admins
     if (userRole === 'admin') return true
@@ -2068,6 +2071,7 @@ export default function AdminDashboard({ session, profile }) {
           {active === 'verify' && <Suspense fallback={null}><Verifications /></Suspense>}
           {active === 'promos' && <Suspense fallback={null}><Promos /></Suspense>}
           {active === 'checkups' && <Suspense fallback={null}><ShopCheckups /></Suspense>}
+          {active === 'moments' && <Suspense fallback={null}><MomentsQueue /></Suspense>}
           {active === 'users' && <UsersSection session={session} profile={profile} />}
           {active === 'referrals' && <ReferralsSection />}
           {active === 'settings' && <SettingsSection session={session} />}
