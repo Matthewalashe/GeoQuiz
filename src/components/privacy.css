@@ -12,3 +12,4 @@
 .pv dt { font-weight: 600; }
 .pv dd { margin: 4px 0 0; color: var(--text-secondary); }
 .pv a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong); }
+.pv section > p { font-size: 1rem; } /* a site-wide rule shrinks plain paragraphs; keep them the size of the lists */

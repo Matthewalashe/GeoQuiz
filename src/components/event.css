@@ -633,3 +633,5 @@ div.ed-tix-card { padding-bottom: 18px; }
 .em-went svg { font-size: 13px; color: #1a7f37; }
 .em-stars { display: inline-flex; gap: 1px; color: var(--wanda-gold-strong, #d4a90f); }
 .em-body { margin: 6px 0 0; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.em-rules { margin: -2px 0 0; color: var(--text-secondary); font-size: 0.82rem; }
+.em-rules a { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }

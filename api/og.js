@@ -32,6 +32,7 @@ const STATIC_ROUTES = {
   '/list-your-business': { key: 'listBusiness', title: 'Sell on Wanda', description: 'Businesses, experiences and events. Get found by people across Nigeria and get paid on Wanda.' },
   '/about': { key: 'about', title: 'About Wanda', description: "Wanda is Nigeria's city experience app, built by WhiteArts Technologies." },
   '/privacy': { key: 'about', title: 'Privacy policy | Wanda', description: 'What Wanda collects when you use it, why, who handles it, and how to get it changed or removed.' },
+  '/guidelines': { key: 'about', title: 'Community guidelines | Wanda', description: 'What’s welcome on Wanda and what isn’t: be real, be honest in reviews, be kind, keep it safe, respect privacy, no spam.' },
   '/updates': { key: 'home', title: 'Updates | Wanda', description: 'New stock, promos and news from shops and people around Lagos.' },
 }
 

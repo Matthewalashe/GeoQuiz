@@ -135,6 +135,7 @@ export default function EventMoments({ event, me, onOpen }) {
             ))}
           </div>
           <textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={600} rows={3} placeholder="What was it like?" aria-label="Your review" />
+          <p className="em-rules">Keep it honest and kind. <Link to="/guidelines">Guidelines</Link></p>
           <div className="em-form-row">
             {mine && <button type="button" className="em-del" onClick={removeReview}>Delete</button>}
             <span />
