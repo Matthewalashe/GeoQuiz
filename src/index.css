@@ -4437,3 +4437,32 @@ button:disabled, .btn:disabled, [role="button"]:disabled {
   .app-main .sp, .app-main .xq, .app-main .gd, .app-main .cal { max-width: 1400px; }
   .app-main .ho-plan { max-width: 1120px; }
 }
+
+/* ── Home on wide screens: the hero fills the top, edge to edge; the bar is clear over it and
+   slides in, with search and the categories, once you scroll past ── */
+.header-cats { display: none; }
+@media (min-width: 769px) {
+  html.is-home .header { position: fixed; top: 0; left: 0; right: 0; flex-wrap: wrap; transition: background 0.25s, box-shadow 0.25s, border-color 0.25s; }
+  html.is-home:not(.home-scrolled) .header { background: transparent; border-color: transparent; box-shadow: none; backdrop-filter: none; }
+  html.is-home:not(.home-scrolled) .header .header-search { visibility: hidden; }
+  html.is-home:not(.home-scrolled) .header .header-icon-btn { color: #fff; }
+  html.is-home:not(.home-scrolled) .header .header-signin { background: #fff !important; color: #0f1419 !important; }
+  html.is-home.home-scrolled .header { animation: hdr-in 0.25s ease both; }
+  @keyframes hdr-in { from { transform: translateY(-100%); } }
+  html.is-home.home-scrolled .header-cats { display: flex; flex-basis: 100%; gap: 8px; padding: 2px 0 6px; overflow-x: auto; scrollbar-width: none; }
+  .header-cats a { display: inline-flex; align-items: center; gap: 7px; flex: none; height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; color: var(--text); font-size: 0.88rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .header-cats a:hover { background: var(--bg-alt, #f3f3f1); }
+  .header-cats a svg { font-size: 18px; color: var(--text-secondary); }
+
+  html.is-home .app-main { padding-top: 0; }
+  html.is-home .app-main .ho { max-width: none; padding-top: 0; }
+  html.is-home .app-main .ho > :not(.ho-hero-wrap) { max-width: 1400px; margin-left: auto; margin-right: auto; }
+  html.is-home .ho-hero-wrap { margin: 0 -2.5rem; }
+  html.is-home .ho-hero { min-height: max(560px, calc(100vh - 110px)); padding: 120px 64px 150px; border-radius: 0; }
+  html.is-home .ho-hero-shade { background: linear-gradient(180deg, rgba(15, 20, 25, 0.45) 0%, rgba(15, 20, 25, 0) 20%, rgba(15, 20, 25, 0) 40%, rgba(15, 20, 25, 0.8) 100%); }
+  html.is-home .ho-glass { max-width: 760px; }
+  html.is-home .ho-hero-line { font-size: clamp(2.6rem, 4.2vw, 4rem); }
+  html.is-home .ho-hero-sub { font-size: 1.1rem; }
+  html.is-home .ho-dots { left: 64px; bottom: 112px; }
+  html.is-home .ho-plan { max-width: min(1120px, calc(100% - 96px)); margin: -82px auto 0; }
+}

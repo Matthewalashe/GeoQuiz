@@ -272,7 +272,28 @@ function HomeHero({ slides }) {
   )
 }
 
+/** Wide screens: the hero fills the top under a clear bar; the full bar, search and categories slide in once you scroll past it. */
+function useHomeTopBar() {
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.add('is-home')
+    const check = () => {
+      const hero = document.querySelector('.ho-hero')
+      root.classList.toggle('home-scrolled', !hero || hero.getBoundingClientRect().bottom < 90)
+    }
+    check()
+    window.addEventListener('scroll', check, { passive: true })
+    window.addEventListener('resize', check)
+    return () => {
+      window.removeEventListener('scroll', check)
+      window.removeEventListener('resize', check)
+      root.classList.remove('is-home', 'home-scrolled')
+    }
+  }, [])
+}
+
 export default function Landing({ session, profile }) {
+  useHomeTopBar()
   const [places, setPlaces] = useState(null)
   const [experiences, setExperiences] = useState([])
   const [movies, setMovies] = useState([])
@@ -379,9 +400,9 @@ export default function Landing({ session, profile }) {
     <div className="ho">
       {/* no greeting: Home opens on what's on. The heading is for screen readers and search engines. */}
       <h1 className="sr-only">Wanda: places, events and Nigerian-made shops across Nigeria</h1>
-      {session?.user?.id && <BirthdayHome uid={session.user.id} name={name} />}
-
       <HomeHero slides={heroSlides} />
+
+      {session?.user?.id && <BirthdayHome uid={session.user.id} name={name} />}
 
       {!session && comingUp}
 

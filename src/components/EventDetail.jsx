@@ -336,6 +336,25 @@ export default function EventDetail() {
   else if (inApp && !sales.enabled) cta = <button className="ui-btn ed-cta" disabled>Tickets open soon</button>
   else cta = <button className={`ui-btn ${canBuy ? 'ui-btn--gold' : 'ui-btn--primary'} ed-cta`} onClick={() => { setRegister(true); trackFeature('event.rsvp_open', { draft }) }}>{draft ? 'Continue your registration' : canBuy ? 'Get tickets' : 'RSVP'}</button>
 
+  // the price and the main button: a bar along the bottom on phones, the foot of the side column on wide screens
+  const barInner = (
+    <>
+      {isGoing && !status.ended && !isOrganizer && !mine?.guest ? (
+        <button type="button" className="ed-bar-state" onClick={() => setChanging(true)}>
+          <CheckmarkCircleFilled />
+          <span>You’re going<small>Change</small></span>
+        </button>
+      ) : waiting && !status.ended ? (
+        <span className="ed-bar-state"><span className="ed-maybe" aria-hidden="true">…</span><span>Waiting for the host<small>You’ll get your pass by email</small></span></span>
+      ) : isGoing && !status.ended ? (
+        <span className="ed-bar-state"><CheckmarkCircleFilled /><span>You’re going</span></span>
+      ) : (
+        <span className="ed-bar-price"><b>{money(event)}</b>{going > 0 ? <small>{going} going</small> : left !== null && left > 0 ? <small>{left} places</small> : null}</span>
+      )}
+      {cta}
+    </>
+  )
+
   return (
     <div className="ed">
       <SEO {...eventSeo(event, { start, end, organizer: orgName })} />
@@ -390,6 +409,7 @@ export default function EventDetail() {
                 )}
           </div>
         )}
+        <div className="ed-side">
         <div className="ed-tiles">
           {start && (
             <div className="ed-tile ed-tile--date">
@@ -439,6 +459,8 @@ export default function EventDetail() {
               <div><small className="ed-tile-k">Going</small><b>{going} {going === 1 ? 'person' : 'people'}</b></div>
             </div>
           )}
+        </div>
+        <div className="ed-side-cta">{barInner}</div>
         </div>
 
         {/* photos from past editions: what the night looks like, to sell this one */}
@@ -598,21 +620,7 @@ export default function EventDetail() {
 
       </div>
 
-      <aside className="ed-bar">
-        {isGoing && !status.ended && !isOrganizer && !mine?.guest ? (
-          <button type="button" className="ed-bar-state" onClick={() => setChanging(true)}>
-            <CheckmarkCircleFilled />
-            <span>You’re going<small>Change</small></span>
-          </button>
-        ) : waiting && !status.ended ? (
-          <span className="ed-bar-state"><span className="ed-maybe" aria-hidden="true">…</span><span>Waiting for the host<small>You’ll get your pass by email</small></span></span>
-        ) : isGoing && !status.ended ? (
-          <span className="ed-bar-state"><CheckmarkCircleFilled /><span>You’re going</span></span>
-        ) : (
-          <span className="ed-bar-price"><b>{money(event)}</b>{going > 0 ? <small>{going} going</small> : left !== null && left > 0 ? <small>{left} places</small> : null}</span>
-        )}
-        {cta}
-      </aside>
+      <aside className="ed-bar">{barInner}</aside>
 
       {changing && (
         <div className="ed-sheet" role="dialog" aria-modal="true" aria-label="Change your RSVP" onClick={() => setChanging(false)}>

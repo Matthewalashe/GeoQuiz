@@ -8,6 +8,7 @@ import { getUnreadCount, subscribeToNotifications } from '../lib/push.js'
 import {
   CompassNorthwestRegular, AlertRegular, WeatherMoonRegular, SettingsRegular, SignOutRegular, DismissRegular, ChevronDownRegular,
   ChatRegular, ChatFilled, SearchRegular, SearchFilled, ShieldPersonRegular, PersonCircleRegular, TicketDiagonalRegular, BriefcaseRegular,
+  FoodRegular, CameraRegular, SportSoccerRegular, DrinkMargaritaRegular, BedRegular, ShoppingBagRegular, StoreMicrosoftRegular, SparkleRegular,
 } from '@fluentui/react-icons'
 import { getLevel } from '../engine/xp.js'
 import { goBack } from '../lib/nav.js'
@@ -40,6 +41,20 @@ function ProfileImg({ profile, size = 36, className = '' }) {
 }
 
 // The menu: a few parent rows that open in place (one at a time), so it never looks crowded.
+// Home on wide screens: the categories ride in the top bar once you scroll past the hero
+const HOME_CATS = [
+  ['Food', <FoodRegular key="i" />, '/explore?category=food'],
+  ['Things to do', <CameraRegular key="i" />, '/explore?category=see'],
+  ['Events', <TicketDiagonalRegular key="i" />, '/pass'],
+  ['Football', <SportSoccerRegular key="i" />, '/pass?tab=sports'],
+  ['Nightlife', <DrinkMargaritaRegular key="i" />, '/explore?category=night'],
+  ['Stay', <BedRegular key="i" />, '/explore?category=stay'],
+  ['Shopping', <ShoppingBagRegular key="i" />, '/explore?category=shop'],
+  ['Fashion & beauty', <SparkleRegular key="i" />, '/explore?category=beauty'],
+  ['Marketplace', <StoreMicrosoftRegular key="i" />, '/market'],
+  ['Services', <BriefcaseRegular key="i" />, '/market?tab=services'],
+]
+
 // Messages and alerts are top-bar icons; Home, Explore, Games, Events and Search are tabs.
 const MENU_GROUPS = [
   { id: 'mine', label: 'My Wanda', icon: <PersonCircleRegular />, signedIn: true, items: [
@@ -337,6 +352,11 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
             <Link to="/auth" className="header-signin">Sign In</Link>
           )}
         </div>
+        {pathname === '/' && (
+          <nav className="header-cats" aria-label="Categories">
+            {HOME_CATS.map(([label, icon, to]) => <Link key={to} to={to}>{icon}{label}</Link>)}
+          </nav>
+        )}
       </header>
 
       {/* ═══ MENU: slides in from the left, like X ═══ */}

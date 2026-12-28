@@ -5,8 +5,8 @@ var SITE_URL = 'https://visitnaija.online';
 export var NEWSLETTER = {
   key: 'new-year-2027',
   label: 'New Year letter',
-  subject: 'Happy New Year from Wanda 🎉',
-  preview: 'Thank you for a wonderful first year. Here’s to more of Nigeria in 2027.',
+  subject: 'Thank you for 2026. Here’s to 2027 🎉',
+  preview: 'Our first year with you, and what’s coming next.',
 };
 
 var CARD = SITE_URL + '/images/cards/new-year-2027.jpg';
@@ -44,9 +44,9 @@ export function newsletterHtml(unsubscribeUrl) {
     '<div style="display:none;max-height:0;overflow:hidden">' + NEWSLETTER.preview + '</div>',
     '<div style="max-width:560px;margin:0 auto;padding:24px 16px">',
     '<div style="background:#FAF8F1;border:1px solid #e7e1d2;border-radius:22px;overflow:hidden">',
-    '<img src="' + CARD + '" alt="Happy New Year 2027 from Wanda. Ẹ kú ọdún tuntun, Barka da sabuwar shekara, Ezigbo afọ ọhụrụ." width="560" style="display:block;width:100%;height:auto;border:0">',
+    '<img src="' + CARD + '" alt="2027. Here’s to the new year, from Wanda. Thank you for exploring Nigeria with us in 2026." width="560" style="display:block;width:100%;height:auto;border:0">',
     '<div style="padding:6px 28px 32px;font-size:16px;line-height:1.65">',
-    '<p style="margin:0 0 16px">Happy New Year from all of us at Wanda.</p>',
+    '<p style="margin:0 0 16px">From all of us at Wanda, thank you.</p>',
     '<p style="margin:0 0 16px">2026 was our first full year, and you made it special. Thank you for exploring Nigeria with us.</p>',
     '<h2 style="' + h2 + '">What we built in 2026</h2>',
     shipped,
@@ -54,7 +54,7 @@ export function newsletterHtml(unsubscribeUrl) {
     next,
     '<p style="margin:22px 0 16px">We are just getting started.</p>',
     '<p style="margin:0 0 28px"><a href="' + CTA + '" style="display:inline-block;background:#11161A;color:#FAF8F1;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px">Start your 2027 on Wanda</a></p>',
-        '<p style="margin:0;color:#4B5157">With love,<br><b style="color:#11161A">Matthew and the Wanda team</b></p>',
+    '<p style="margin:0;color:#4B5157">With love,<br><b style="color:#11161A">Matthew and the Wanda team</b></p>',
     '</div></div>',
     '<p style="margin:0 auto;padding:18px 24px 8px;font-size:12px;line-height:1.5;color:#6b7075;text-align:center">You’re getting this because you have a Wanda account. <a href="' + link('/invite') + '" style="color:#6b7075">Invite a friend</a> · <a href="' + unsubscribeUrl + '" style="color:#6b7075">Unsubscribe</a></p>',
     '</div></body></html>'
@@ -63,8 +63,7 @@ export function newsletterHtml(unsubscribeUrl) {
 
 export function newsletterText(unsubscribeUrl) {
   return [
-    'Happy New Year from Wanda',
-    'Ẹ kú ọdún tuntun · Barka da sabuwar shekara · Ezigbo afọ ọhụrụ',
+    'From all of us at Wanda, thank you.',
     '2026 was our first full year, and you made it special. Thank you for exploring Nigeria with us.',
     'WHAT WE BUILT IN 2026\n' + SHIPPED.map(function(s) { return s[0] + ': ' + s[1]; }).join('\n'),
     'COMING IN 2027\n' + NEXT.map(function(s) { return s[0] + ': ' + s[1]; }).join('\n'),

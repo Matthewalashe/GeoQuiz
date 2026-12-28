@@ -579,3 +579,22 @@ div.ed-tix-card { padding-bottom: 18px; }
 .ed-past-shot { flex: 0 0 82%; max-width: 420px; aspect-ratio: 4 / 3; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: var(--bg-alt); cursor: zoom-in; scroll-snap-align: start; }
 .ed-past-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
 @media (min-width: 769px) { .ed-past-row { margin: 0; padding: 0 0 4px; } .ed-past-shot { flex-basis: 46%; } }
+
+/* ── Wide screens: the story on the left, when, where, tickets and the button in a column that stays in view ── */
+.ed-side-cta { display: none; }
+@media (min-width: 1100px) {
+  .ed { max-width: 1240px; }
+  .ed .ed-top-in { grid-template-columns: 360px minmax(0, 1fr); gap: 48px; padding: 72px 48px 48px; }
+  .ed .ed-poster-img { max-height: 540px; }
+  .ed .ed-title { font-size: 3.2rem; }
+  .ed .ed-body { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) 380px; column-gap: 40px; align-items: start; padding: 8px 0 0; }
+  .ed .ed-body > * { grid-column: 1; min-width: 0; }
+  .ed .ed-body > .ed-side { grid-column: 2; grid-row: 1 / span 40; position: sticky; top: 84px; display: grid; gap: 10px; }
+  .ed .ed-side .ed-tiles { grid-template-columns: 1fr; margin-top: 0; }
+  .ed .ed-side .ed-tile--date { grid-column: auto; }
+  .ed .ed-body > .ed-sec:first-of-type, .ed .ed-body > .ed-side + * { margin-top: 18px; }
+  .ed-side-cta { display: flex; align-items: center; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: 20px; background: var(--bg); }
+  .ed-side-cta .ed-cta { flex: 1; }
+  .ed-bar { display: none !important; }
+  body:has(.ed-side-cta) .ui-toast { bottom: 24px; }
+}
