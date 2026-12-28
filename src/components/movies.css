@@ -333,3 +333,18 @@ button.mvd-stream { width: 100%; border: 0; font: inherit; text-align: left; cur
 .mv-poster-type b { font-size: 1.15rem; font-weight: 800; line-height: 1.15; }
 .mvd-poster .mv-poster-type { padding: 28px; }
 .mvd-poster .mv-poster-type b { font-size: 2rem; }
+
+/* ── Film page on wide screens: a bigger poster band, the story, trailer, cast and cinemas on the left,
+   who made it and the facts in a column on the right that stays in view ── */
+@media (min-width: 1100px) {
+  .mvd-top-in { max-width: 1240px; grid-template-columns: 340px minmax(0, 1fr); gap: 56px; padding: 88px 48px 56px; }
+  .mvd-head h1 { font-size: 4rem; }
+  .mvd-body { max-width: 1240px; padding: 8px 48px 0; display: grid; grid-template-columns: minmax(0, 1fr) 360px; column-gap: 56px; align-items: start; }
+  .mvd-body > * { grid-column: 1; min-width: 0; }
+  .mvd-body > .mvd-side { grid-column: 2; grid-row: 1 / span 20; position: sticky; top: 64px; }
+  .mvd-story { max-width: none; }
+  .mvd-text { font-size: 1.08rem; line-height: 1.65; }
+}
+/* a trailer that isn't on YouTube (an Instagram reel, say): a clear button to open it, on the light page */
+.mvd-body .mvd-cta--line { background: #0f1419; color: #fff !important; backdrop-filter: none; }
+.mvd-body .mvd-cta--line svg { color: var(--wanda-gold, #f5c518); }

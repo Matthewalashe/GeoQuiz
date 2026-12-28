@@ -308,6 +308,8 @@ export default function MovieDetail() {
           </section>
         )}
 
+        {/* wide screens: who made it and the facts sit in a column beside the story */}
+        <aside className="mvd-side">
         {crewCards.length > 0 && (
           <section>
             <h2>Made by</h2>
@@ -335,6 +337,7 @@ export default function MovieDetail() {
             {m.awards.map((a) => <div key={a} className="mvd-honour mvd-honour--award"><TrophyFilled aria-hidden="true" /><span><small>Award</small><b>{a}</b></span></div>)}
           </section>
         )}
+        </aside>
 
         <section id="watch">
           <h2>Where to watch</h2>
