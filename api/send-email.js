@@ -583,24 +583,43 @@ async function sendNewsletter(req, res, body) {
     res.status(200).json({ success: true, test: true, to: mine });
     return;
   }
+  if (body.mode === 'status') { res.status(200).json(await newsletterProgress()); return; }
   if (body.mode !== 'all') { res.status(400).json({ error: 'Bad request' }); return; }
-  var done = await serviceRest('newsletter_sends?key=eq.' + NEWSLETTER.key + '&select=key,sent,total');
-  if (done && done[0]) { res.status(409).json({ error: 'This newsletter has already gone out (' + done[0].sent + ' of ' + done[0].total + ')' }); return; }
+  // the email service sends 100 a day on our plan, so an issue is queued and goes out a batch each morning
+  var row = await newsletterProgress();
+  if (!row.started) await serviceRest('newsletter_sends', { method: 'POST', body: { key: NEWSLETTER.key, sent_by: who.id, total: (await newsletterAudience()).length, sent: 0, active: true } });
+  res.status(200).json(await newsletterProgress());
+}
+async function newsletterAudience() {
   var emails = await serviceAllEmails();
   var opted = await serviceRest('email_optouts?select=email');
   var skip = {};
   (opted || []).forEach(function(o) { skip[o.email] = true; });
-  emails = emails.filter(function(e) { return !skip[e]; });
-  await serviceRest('newsletter_sends', { method: 'POST', body: { key: NEWSLETTER.key, sent_by: who.id, total: emails.length, sent: 0 } });
-  var sent = 0;
-  for (var i = 0; i < emails.length; i += 100) {
-    var part = emails.slice(i, i + 100);
-    var ok = await resendBatch(part.map(newsletterEmail));
-    if (ok) sent += part.length;
-    await new Promise(function(r) { setTimeout(r, 600); });
-  }
-  await serviceRest('newsletter_sends?key=eq.' + NEWSLETTER.key, { method: 'PATCH', body: { sent: sent } });
-  res.status(200).json({ success: true, sent: sent, total: emails.length });
+  return emails.filter(function(e) { return !skip[e]; });
+}
+async function newsletterProgress() {
+  var rows = await serviceRest('newsletter_sends?key=eq.' + NEWSLETTER.key + '&select=sent,total,active,last_batch_at,finished_at');
+  var r = rows && rows[0];
+  return { key: NEWSLETTER.key, label: NEWSLETTER.label, started: !!r, sent: r ? r.sent : 0, total: r ? r.total : 0, last: r ? r.last_batch_at : null, done: !!(r && r.finished_at) };
+}
+// The morning job: the next batch of the current issue, at most `budget` emails, never the same person twice.
+export async function newsletterStep(budget) {
+  var rows = await serviceRest('newsletter_sends?key=eq.' + NEWSLETTER.key + '&active=eq.true&select=sent,last_batch_at');
+  var r = rows && rows[0];
+  if (!r || budget < 1) return { sent: 0 };
+  if (r.last_batch_at && Date.now() - new Date(r.last_batch_at).getTime() < 20 * 3600e3) return { sent: 0, waiting: true };
+  var had = await serviceRest('newsletter_recipients?key=eq.' + NEWSLETTER.key + '&select=email&limit=100000');
+  var got = {};
+  (had || []).forEach(function(h) { got[h.email] = true; });
+  var audience = await newsletterAudience();
+  var left = audience.filter(function(e) { return !got[e]; });
+  var part = left.slice(0, Math.min(budget, 100));
+  var ok = part.length ? await resendBatch(part.map(newsletterEmail)) : true;
+  if (ok && part.length) await serviceRest('newsletter_recipients', { method: 'POST', body: part.map(function(e) { return { key: NEWSLETTER.key, email: e }; }) });
+  var sent = (had || []).length + (ok ? part.length : 0);
+  var finished = ok && left.length <= part.length;
+  await serviceRest('newsletter_sends?key=eq.' + NEWSLETTER.key, { method: 'PATCH', body: Object.assign({ sent: sent, total: Math.max(sent, sent + left.length - (ok ? part.length : 0)), last_batch_at: new Date().toISOString() }, finished ? { active: false, finished_at: new Date().toISOString() } : {}) });
+  return { sent: ok ? part.length : 0, left: left.length - (ok ? part.length : 0), failed: !ok };
 }
 async function unsubscribe(req, res) {
   var email = String(req.query.unsub || '').toLowerCase();
