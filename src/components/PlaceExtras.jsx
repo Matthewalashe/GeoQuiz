@@ -1,19 +1,16 @@
 /**
  * Two sections for a place page: Getaways (its festivals, seasons and shows, plus Wanda events held
- * there) and Reviews (stars and comments from Wanda members).
+ * there) and Photos and reviews (from Wanda members, with XP).
  */
-import { useEffect, useState, useCallback } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { StarFilled, StarRegular, DismissRegular, CalendarRegular, DeleteRegular, ChevronRightRegular } from '@fluentui/react-icons'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { CalendarRegular, ChevronRightRegular } from '@fluentui/react-icons'
 import { supabase } from '../lib/supabase.js'
 import { getawaysFor, untilLabel, rangeLabel } from '../lib/getaways.js'
-import { placeReviews, savePlaceReview, deletePlaceReview } from '../lib/placeReviews.js'
+import { placeMoments } from '../lib/placeReviews.js'
+import EventMoments from './EventMoments.jsx'
 import { haversineKm } from '../lib/places.js'
 import { img } from '../lib/imageOptimizer.js'
-import { toast } from '../lib/share.js'
-import { trackFeature } from '../lib/analytics.js'
-import { timeAgo } from '../lib/sellerPosts.js'
-import './movies.css'
 import './place-extras.css'
 import { isLearning, eventStatus } from '../lib/events.js'
 
@@ -81,90 +78,9 @@ export function PlaceGetaways({ place }) {
   )
 }
 
-function Stars({ value, onPick, size = 36 }) {
-  return (
-    <div className="mv-stars" role="radiogroup" aria-label="Your rating">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button key={n} type="button" role="radio" aria-checked={value === n} aria-label={`${n} ${n === 1 ? 'star' : 'stars'}`} onClick={() => onPick(n)} style={{ fontSize: size }}>
-          {n <= value ? <StarFilled /> : <StarRegular />}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-const WORDS = ['', 'Not worth it', 'It was okay', 'Good', 'Really good', 'Loved it']
-
-function ReviewSheet({ place, mine, me, onClose, onSaved }) {
-  const [rating, setRating] = useState(mine?.rating || 0)
-  const [body, setBody] = useState(mine?.body || '')
-  const [busy, setBusy] = useState(false)
-  async function save() {
-    if (!rating) { toast('Pick a rating first'); return }
-    setBusy(true)
-    try { await savePlaceReview(place.id, me, { rating, body }); trackFeature('place.review', { rating }); toast(mine ? 'Review updated' : 'Thanks for your review'); onSaved() } catch (e) { toast(e.message) }
-    setBusy(false)
-  }
-  return (
-    <div className="mv-sheet-back" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="mv-sheet" role="dialog" aria-modal="true" aria-label={`Rate ${place.name}`}>
-        <header><b>Rate {place.name}</b><button type="button" className="mv-x" aria-label="Close" onClick={onClose}><DismissRegular /></button></header>
-        <Stars value={rating} onPick={setRating} size={40} />
-        <p className="mv-word">{WORDS[rating] || 'Tap a star'}</p>
-        <label className="mv-field"><span>Your comment (optional)</span>
-          <textarea rows={4} maxLength={1000} value={body} placeholder="What was it like? Worth the trip, best time to go, tips for others…" onChange={(e) => setBody(e.target.value)} />
-        </label>
-        <button type="button" className="ui-btn ui-btn--gold mv-save" disabled={busy || !rating} onClick={save}>{busy ? 'Saving…' : mine ? 'Update review' : 'Post review'}</button>
-      </div>
-    </div>
-  )
-}
-
+/** Photos and reviews from Wanda members, with XP (same section as events). */
 export function PlaceReviews({ place }) {
-  const navigate = useNavigate()
   const [me, setMe] = useState(null)
-  const [state, setState] = useState({ reviews: [], average: null, count: 0, loaded: false })
-  const [open, setOpen] = useState(false)
-  const load = useCallback(() => placeReviews(place.id).then((r) => setState({ ...r, loaded: true })), [place.id])
-  useEffect(() => { load() }, [load])
   useEffect(() => { supabase?.auth.getSession().then(({ data }) => setMe(data?.session?.user?.id || null)) }, [])
-  if (state.missing) return null
-  const mine = state.reviews.find((r) => r.user_id === me)
-  const rate = () => (me ? setOpen(true) : navigate(`/auth?redirect=${encodeURIComponent(`/explore/${place.id}`)}`))
-  async function remove(id) {
-    if (!window.confirm('Delete your review?')) return
-    try { await deletePlaceReview(id); toast('Review deleted'); load() } catch (e) { toast(e.message) }
-  }
-  return (
-    <section className="pl-sec px-reviews" aria-label="Ratings and reviews">
-      <div className="px-head"><h3>Ratings and reviews</h3></div>
-      <div className="px-summary">
-        <div className="px-score">
-          <b>{state.average != null ? state.average.toFixed(1) : '–'}</b>
-          <span className="px-stars-row" aria-hidden="true">{[1, 2, 3, 4, 5].map((n) => (n <= Math.round(state.average || 0) ? <StarFilled key={n} /> : <StarRegular key={n} />))}</span>
-          <small>{state.count ? `${state.count} ${state.count === 1 ? 'review' : 'reviews'}` : 'No reviews yet'}</small>
-        </div>
-        <button type="button" className="ui-btn ui-btn--primary" onClick={rate}>{mine ? 'Edit your review' : 'Rate this place'}</button>
-      </div>
-      {state.reviews.length > 0 && (
-        <ul className="px-review-list">
-          {state.reviews.slice(0, 20).map((r) => {
-            const who = r.profiles?.full_name || r.profiles?.username || 'Wanda member'
-            return (
-              <li key={r.id} className="px-review">
-                <div className="px-review-top">
-                  <span className="px-avatar" aria-hidden="true">{r.profiles?.avatar_url ? <img src={img(r.profiles.avatar_url, 80)} alt="" /> : who.charAt(0).toUpperCase()}</span>
-                  <span className="px-who"><b>{who}</b><small>{timeAgo(r.created_at)}</small></span>
-                  <span className="px-review-stars" aria-label={`${r.rating} out of 5`}>{[1, 2, 3, 4, 5].map((n) => (n <= r.rating ? <StarFilled key={n} /> : <StarRegular key={n} />))}</span>
-                  {r.user_id === me && <button type="button" className="px-del" aria-label="Delete your review" onClick={() => remove(r.id)}><DeleteRegular /></button>}
-                </div>
-                {r.body && <p>{r.body}</p>}
-              </li>
-            )
-          })}
-        </ul>
-      )}
-      {open && <ReviewSheet place={place} mine={mine} me={me} onClose={() => setOpen(false)} onSaved={() => { setOpen(false); load() }} />}
-    </section>
-  )
+  return <EventMoments event={place} me={me} kind="place" api={placeMoments} />
 }

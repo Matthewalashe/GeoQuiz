@@ -1,30 +1,47 @@
-// Ratings and comments on places (cms_listings), like films: 1 to 5 stars and a few lines, one per
-// person per place (a second time replaces it). See supabase/update-2026-11-27-getaways-places.sql.
+// Photos and reviews on places (cms_listings), with XP. Same shape as eventMoments.js so the
+// Photos and reviews section works for both. See supabase/update-2026-12-28d-place-moments.sql.
 import { supabase } from './supabase.js'
+import { uploadPostImage } from './sellerPosts.js'
 
-/** A place's reviews, newest first, with who wrote them, and the average. */
-export async function placeReviews(placeId) {
-  if (!supabase || !placeId) return { reviews: [], average: null, count: 0 }
-  const { data, error } = await supabase.from('place_reviews').select('id, user_id, rating, body, created_at')
-    .eq('place_id', placeId).order('created_at', { ascending: false }).limit(100)
-  if (error) return { reviews: [], average: null, count: 0, missing: /relation|does not exist/i.test(error.message) }
-  const ids = [...new Set((data || []).map((r) => r.user_id))]
-  const { data: people } = ids.length ? await supabase.from('profiles').select('id, username, full_name, avatar_url').in('id', ids) : { data: [] }
-  const byId = Object.fromEntries((people || []).map((p) => [p.id, p]))
-  const reviews = (data || []).map((r) => ({ ...r, profiles: byId[r.user_id] || null }))
-  const count = reviews.length
-  const average = count ? Math.round((reviews.reduce((s, r) => s + r.rating, 0) / count) * 10) / 10 : null
-  return { reviews, average, count }
+const missingFn = (e) => /PGRST202|42883|schema cache|does not exist/i.test(`${e?.code} ${e?.message}`)
+const REASONS = {
+  not_signed_in: 'Sign in to add to this place.',
+  not_open: 'This place isn’t taking photos or reviews.',
+  bad_photo: 'That photo didn’t upload. Try again.',
+  limit: 'You’ve added 10 photos to this place.',
+  rating: 'Choose from 1 to 5 stars.',
 }
+const fail = (data) => new Error(REASONS[data?.reason] || 'That didn’t save. Try again.')
 
-/** Rate (and optionally comment on) a place; a second time replaces your review. */
-export async function savePlaceReview(placeId, userId, { rating, body }) {
-  const row = { place_id: placeId, user_id: userId, rating, body: String(body || '').trim().slice(0, 1000) || null, updated_at: new Date().toISOString() }
-  const { error } = await supabase.from('place_reviews').upsert(row, { onConflict: 'place_id,user_id' })
-  if (error) throw new Error(/policy|row-level|auth/i.test(error.message) ? 'Sign in again to post your review.' : 'Your review didn’t save. Try again.')
-}
-
-export async function deletePlaceReview(id) {
-  const { error } = await supabase.from('place_reviews').delete().eq('id', id)
-  if (error) throw new Error('That didn’t delete. Try again.')
+export const placeMoments = {
+  /** { open, rating, count, reviews, photos }, or null before the database update. */
+  async get(placeId) {
+    if (!supabase || !placeId) return null
+    const { data, error } = await supabase.rpc('place_moments', { p_place: placeId })
+    if (error) { if (missingFn(error)) return null; throw error }
+    return data
+  },
+  /** Add or change your review. Resolves the XP it earned. */
+  async saveReview(placeId, rating, body) {
+    const { data, error } = await supabase.rpc('place_review_save', { p_place: placeId, p_rating: rating, p_body: body || null })
+    if (error) throw new Error('That didn’t save. Check your connection and try again.')
+    if (!data?.success) throw fail(data)
+    return data.xp || 0
+  },
+  async deleteReview(placeId, userId) {
+    const { error } = await supabase.from('place_reviews').delete().eq('place_id', placeId).eq('user_id', userId)
+    if (error) throw new Error('That didn’t delete. Try again.')
+  },
+  /** Upload one photo and add it to the place. Resolves the XP it earned. */
+  async addPhoto(placeId, userId, file) {
+    const url = await uploadPostImage(userId, file)
+    const { data, error } = await supabase.rpc('place_photo_add', { p_place: placeId, p_url: url, p_caption: null })
+    if (error) throw new Error('That didn’t save. Check your connection and try again.')
+    if (!data?.success) throw fail(data)
+    return data.xp || 0
+  },
+  async deletePhoto(id) {
+    const { error } = await supabase.from('place_photos').delete().eq('id', id)
+    if (error) throw new Error('That didn’t delete. Try again.')
+  },
 }

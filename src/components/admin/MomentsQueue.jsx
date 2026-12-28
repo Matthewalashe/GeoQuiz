@@ -8,7 +8,7 @@ const when = (t) => (t ? new Date(t).toLocaleString('en-NG', { day: 'numeric', m
 const missing = (e) => /event_moments_queue|event_moment_moderate|PGRST202|42883|does not exist/i.test(`${e?.code} ${e?.message}`)
 
 /**
- * CMS → Photos and reviews: what people add to events, newest first. "Looks fine" takes it off the list
+ * CMS → Photos and reviews: what people add to events and places, newest first. "Looks fine" takes it off the list
  * for every admin and moderator; Remove deletes it and tells the person. Edited reviews come back.
  */
 export default function MomentsQueue() {
@@ -60,7 +60,7 @@ export default function MomentsQueue() {
       <small>{when(it.at)}</small>
     </span>
   )
-  const eventLink = (it) => <a className="mq-event" href={`/pass/${it.event_path}#moments`} target="_blank" rel="noopener noreferrer">{it.event_title} <OpenRegular /></a>
+  const eventLink = (it) => <a className="mq-event" href={it.link || `/pass/${it.event_path}#moments`} target="_blank" rel="noopener noreferrer">{it.where || it.event_title} <OpenRegular /></a>
   const buttons = (it) => (
     <div className="mq-act">
       {!checked && <button className="qv-ok" disabled={busy === it.id} onClick={() => act(it, true)}><CheckmarkRegular /> Looks fine</button>}
@@ -71,7 +71,7 @@ export default function MomentsQueue() {
   return (
     <div className="ua">
       <header className="ua-head">
-        <div><h2>Photos and reviews</h2><p>What people add to events, newest first. Looks fine clears it for everyone. Remove deletes it and tells the person.</p></div>
+        <div><h2>Photos and reviews</h2><p>What people add to events and places, newest first. Looks fine clears it for everyone. Remove deletes it and tells the person.</p></div>
         {!checked && items.length > 1 && <div className="qv-act"><button className="qv-ok" disabled={!!busy} onClick={allFine}>All {items.length} look fine</button></div>}
       </header>
 

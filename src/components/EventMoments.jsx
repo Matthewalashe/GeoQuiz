@@ -8,11 +8,14 @@ import { toast } from '../lib/share.js'
 import { trackFeature } from '../lib/analytics.js'
 import { faceColour, faceInk } from '../lib/faceColour.js'
 import { FullscreenViewer } from './PhotoGallery.jsx'
+import './moments-ugc.css'
+
+const EVENT_API = { get: getMoments, saveReview, deleteReview, addPhoto, deletePhoto }
 
 const hasPic = (src) => src && /^(https?:)?\//.test(src)
 function Face({ src, name }) {
   return (
-    <span className="ed-av" style={{ width: 36, height: 36, ...(hasPic(src) ? {} : { background: faceColour(name), color: faceInk(name) }) }}>
+    <span className="em-av" style={hasPic(src) ? undefined : { background: faceColour(name), color: faceInk(name) }}>
       {hasPic(src) ? <img src={img(src, 96)} alt="" loading="lazy" /> : (name || '?').charAt(0).toUpperCase()}
     </span>
   )
@@ -24,9 +27,10 @@ const when = (t) => new Date(t).toLocaleDateString('en-NG', { day: 'numeric', mo
 
 /**
  * Photos and reviews from the people who were there. Shows once the event has started; the morning after,
- * everyone who was going is asked to add theirs (the link opens #moments).
+ * everyone who was going is asked to add theirs (the link opens #moments). Places use it too
+ * (kind="place", api from placeReviews.js; `event` is then the place).
  */
-export default function EventMoments({ event, me, onOpen }) {
+export default function EventMoments({ event, me, onOpen, kind = 'event', api = EVENT_API }) {
   const [m, setM] = useState(undefined)
   const [form, setForm] = useState(false)
   const [rating, setRating] = useState(0)
@@ -38,7 +42,7 @@ export default function EventMoments({ event, me, onOpen }) {
   const box = useRef(null)
   const signIn = `/auth?redirect=${encodeURIComponent(`${window.location.pathname}#moments`)}`
 
-  const load = useCallback(() => getMoments(event.id).then(setM).catch(() => setM(null)), [event.id])
+  const load = useCallback(() => api.get(event.id).then(setM).catch(() => setM(null)), [event.id, api])
   useEffect(() => { load() }, [load])
   useEffect(() => { onOpen?.(!!m?.open) }, [m, onOpen])
   // arriving from "How was it?": bring this section into view once it has loaded
@@ -61,8 +65,8 @@ export default function EventMoments({ event, me, onOpen }) {
     if (!rating || busy) return
     setBusy(true)
     try {
-      const xp = await saveReview(event.id, rating, body.trim())
-      trackFeature('event.review', { event: event.slug || event.id })
+      const xp = await api.saveReview(event.id, rating, body.trim())
+      trackFeature(`${kind}.review`, { [kind]: event.slug || event.id })
       toast(xp ? `Thanks for your review. +${xp} XP` : 'Review saved')
       setForm(false)
       load()
@@ -70,7 +74,7 @@ export default function EventMoments({ event, me, onOpen }) {
   }
   async function removeReview() {
     if (!window.confirm('Delete your review?')) return
-    try { await deleteReview(event.id, me); setForm(false); load() } catch (err) { toast(err.message) }
+    try { await api.deleteReview(event.id, me); setForm(false); load() } catch (err) { toast(err.message) }
   }
   async function pick(e) {
     const list = [...(e.target.files || [])].slice(0, 10)
@@ -81,28 +85,28 @@ export default function EventMoments({ event, me, onOpen }) {
     for (const f of list) {
       const bad = await checkPostImage(f)
       if (bad) { toast(bad); setUploading((n) => n - 1); continue }
-      try { xp += await addPhoto(event.id, me, f); added++ } catch (err) { toast(err.message); setUploading(0); break }
+      try { xp += await api.addPhoto(event.id, me, f); added++ } catch (err) { toast(err.message); setUploading(0); break }
       setUploading((n) => n - 1)
     }
     setUploading(0)
     if (added) {
-      trackFeature('event.photos', { event: event.slug || event.id, count: added })
+      trackFeature(`${kind}.photos`, { [kind]: event.slug || event.id, count: added })
       toast(xp ? `${added === 1 ? 'Photo' : `${added} photos`} added. +${xp} XP` : `${added === 1 ? 'Photo' : `${added} photos`} added`)
       load()
     }
   }
   async function removePhoto(id) {
     if (!window.confirm('Delete this photo?')) return
-    try { await deletePhoto(id); load() } catch (err) { toast(err.message) }
+    try { await api.deletePhoto(id); load() } catch (err) { toast(err.message) }
   }
 
   // nothing yet and nobody can add (an upcoming event): stay out of the way
   if (!m.open && !reviews.length && !photos.length) return null
 
   return (
-    <section className="ed-sec em" id="moments" ref={box}>
+    <section className={kind === 'place' ? 'pl-sec em' : 'ed-sec em'} id="moments" ref={box}>
       <div className="em-head">
-        <h2>Photos and reviews</h2>
+        {kind === 'place' ? <h3>Photos and reviews</h3> : <h2>Photos and reviews</h2>}
         {m.count > 0 && <span className="em-avg"><StarFilled /> <b>{Number(m.rating).toFixed(1)}</b> · {m.count} {m.count === 1 ? 'review' : 'reviews'}</span>}
       </div>
 
@@ -155,7 +159,7 @@ export default function EventMoments({ event, me, onOpen }) {
             </div>
           ))}
         </div>
-      ) : m.open && !reviews.length && <p className="em-empty">No photos yet. Were you there?</p>}
+      ) : m.open && !reviews.length && <p className="em-empty">{kind === 'place' ? 'No photos yet. Been here?' : 'No photos yet. Were you there?'}</p>}
 
       {reviews.length > 0 && (
         <ul className="em-reviews">
