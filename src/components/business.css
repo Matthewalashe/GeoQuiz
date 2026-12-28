@@ -227,3 +227,12 @@
 /* no photo: nothing to darken behind the buttons */
 .bz-cover--logo::after { display: none; }
 .bz-cover--logo .ld-hero-overlay { background: none !important; }
+
+/* ── Shop page on wide screens (with the place page's two columns): products and the tabs left,
+   Message / Pay, actions, contact and the map in the side column ── */
+@media (min-width: 1100px) {
+  .bz-page.pl-page .pl-main .pg-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 22px 16px; }
+  .bz-page.pl-page .bz-contact { display: grid; gap: 14px; }
+  .bz-page.pl-page .pl-side .pl-cta { display: grid; grid-template-columns: 1fr 1fr; }
+  .bz-page.pl-page .pl-side .pl-cta > .ui-btn:only-child { grid-column: 1 / -1; }
+}

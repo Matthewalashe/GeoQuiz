@@ -43,11 +43,24 @@ import './business.css'
  * Contact order: Message on Wanda first, Pay when the business takes payments, then the
  * phone, WhatsApp and directions as secondary options.
  */
+/** Wide screens (the two-column page): address, hours and map move to the side column. */
+function useWide(q = '(min-width: 1100px)') {
+  const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.matchMedia(q).matches)
+  useEffect(() => {
+    const m = window.matchMedia(q)
+    const on = () => setWide(m.matches)
+    m.addEventListener('change', on)
+    return () => m.removeEventListener('change', on)
+  }, [q])
+  return wide
+}
+
 export default function BusinessDetail({ id: idProp, onBack } = {}) {
   const params = useParams()
   const slug = idProp ? null : params.slug
   const id = idProp ?? params.id
   const navigate = useNavigate()
+  const wide = useWide()
   const back = () => (onBack ? onBack() : goBack(navigate, '/explore'))
   const [listing, setListing] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -176,6 +189,20 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
   const fullAddress = listing.address && listing.area && listing.address.toLowerCase().includes(listing.area.toLowerCase()) ? listing.address : [listing.address, listing.area].filter(Boolean).join(', ')
   const price = /[0-9A-Za-z]/.test(listing.price_range || '') ? listing.price_range : null
 
+  // address, hours, links and the map: in Overview on phones, in the side column on wide screens
+  const contact = (
+    <>
+      <div className="pl-info">
+        {fullAddress && <InfoRow icon={<LocationRegular />} copy={fullAddress}>{fullAddress}</InfoRow>}
+        {listing.hours && <InfoRow icon={<ClockRegular />} sub={listing.hours}><OpenNow hours={listing.hours} />{!openStatus(listing.hours) && listing.hours}</InfoRow>}
+        {listing.website && <InfoRow icon={<GlobeRegular />} href={listing.website}>{listing.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}</InfoRow>}
+        {listing.instagram && <InfoRow icon={<CameraRegular />} href={`https://instagram.com/${listing.instagram.replace('@', '')}`}>@{listing.instagram.replace('@', '')}</InfoRow>}
+      </div>
+
+      {hasPin && <MiniMap lat={listing.lat} lng={listing.lng} href={mapsUrl} label="Get directions" />}
+    </>
+  )
+
   return (
     <section className="ld-page bz-page pl-page">
       <SEO {...shopSeo(listing, photos)} />
@@ -227,22 +254,31 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
         </header>
 
 
+        {/* phones: one column in the order below (--o); wide screens: products and the tabs left, contact right */}
+        <aside className="pl-side">
         {!isOwner && (
           <>
+            <div className="pl-o" style={{ '--o': 1 }}>
             <div className="pl-cta">
               {canMessage && <button className="ui-btn ui-btn--primary" onClick={handleDM} disabled={msgLoading}><ChatRegular /> {msgLoading ? 'Opening…' : 'Message'}</button>}
               {listing.accepts_payments && <button className="ui-btn ui-btn--gold" onClick={openPay}><PaymentRegular /> Pay</button>}
             </div>
+            </div>
+            <div className="pl-o" style={{ '--o': 2 }}>
             <PlaceActions items={[
               mapsUrl && { icon: <DirectionsRegular />, label: 'Directions', href: mapsUrl, onClick: () => trackFeature('business.directions', { id: listing.id }) },
               websiteButton && { icon: <GlobeRegular />, label: 'Website', href: websiteButton },
               { icon: <ShareRegular />, label: 'Share', onClick: handleShare },
             ]} />
+            </div>
           </>
         )}
+        {wide && <div className="pl-o bz-contact" style={{ '--o': 7 }}>{contact}</div>}
+        </aside>
 
+        <div className="pl-main">
         {isOwner && (
-          <div className="bz-owner">
+          <div className="bz-owner pl-o" style={{ '--o': 3 }}>
             <MarketNudge listing={listing} onChange={(patch) => setListing((l) => ({ ...l, ...patch }))} />
             <ShopProgress listing={listing} />
             <button className="ui-btn" onClick={() => navigate(`/list-your-business/form?edit=${listing.id}`)}><EditRegular /> Edit listing</button>
@@ -254,7 +290,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
         )}
 
         {!isOwner && catalog.length > 0 && (
-          <section className="pg" id="catalogue" aria-label="Products">
+          <section className="pg pl-o" style={{ '--o': 4 }} id="catalogue" aria-label="Products">
             <div className="pg-head"><h3>Products</h3><small>{listing.accepts_payments ? 'Tap to buy on Wanda' : canMessage ? 'Tap to ask about it' : ''}</small></div>
             <div className="pg-grid">
               {catalog.map((c, i) => (
@@ -270,20 +306,16 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
           </section>
         )}
 
+        <div className="pl-o" style={{ '--o': 5 }}>
         <Segmented value={detailTab} onChange={setDetailTab} label="Sections" options={[['about', 'Overview'], ['updates', 'Updates'], ['gallery', 'Photos']]} />
+        </div>
+        <div className="pl-o" style={{ '--o': 6 }}>
 
         {detailTab === 'about' && (
           <div className="pl-overview">
             {listing.description && <p className="pl-desc">{listing.description}</p>}
 
-            <div className="pl-info">
-              {fullAddress && <InfoRow icon={<LocationRegular />} copy={fullAddress}>{fullAddress}</InfoRow>}
-              {listing.hours && <InfoRow icon={<ClockRegular />} sub={listing.hours}><OpenNow hours={listing.hours} />{!openStatus(listing.hours) && listing.hours}</InfoRow>}
-              {listing.website && <InfoRow icon={<GlobeRegular />} href={listing.website}>{listing.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}</InfoRow>}
-              {listing.instagram && <InfoRow icon={<CameraRegular />} href={`https://instagram.com/${listing.instagram.replace('@', '')}`}>@{listing.instagram.replace('@', '')}</InfoRow>}
-            </div>
-
-            {hasPin && <MiniMap lat={listing.lat} lng={listing.lng} href={mapsUrl} label="Get directions" />}
+            {!wide && contact}
 
             {Array.isArray(listing.products) && listing.products.length > 0 && (
               <section className="pl-sec">
@@ -313,6 +345,8 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
         )}
         {detailTab === 'updates' && <ListingPostFeed listingId={listing.id} isOwner={isOwner} session={session} />}
         {detailTab === 'gallery' && <Gallery listingId={listing.id} isOwner={isOwner} session={session} />}
+        </div>
+        </div>
       </div>
     </section>
   )
