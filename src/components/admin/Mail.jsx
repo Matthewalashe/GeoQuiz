@@ -649,7 +649,7 @@ export default function Mail({ profile, session }) {
   const isList = folder === 'list'
   const isEvents = folder === 'events'
   const isLetters = folder === 'letters'
-  const isAdmin = ['admin', 'super_admin'].includes(String(profile?.role || '').toLowerCase())
+  const isAdmin = MAIL_ROLES.includes(String(profile?.role || '').toLowerCase()) // admins and moderators: everything in Mail
 
   const load = useCallback(async () => {
     if (folder === 'list' || folder === 'events' || folder === 'letters') return

@@ -11,6 +11,8 @@ import { socialPost, socialCallback } from './_social.js';
 var RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 var FROM_EMAIL = 'Wanda <hello@visitnaija.online>';
 var SITE_URL = 'https://visitnaija.online';
+// everyone with CMS → Mail: admins and moderators (the database's mail_is_staff says the same)
+var MAIL_STAFF = ['admin', 'super_admin', 'moderator'];
 
 function esc(s) {
   if (!s) return '';
@@ -498,7 +500,7 @@ async function sendEventNotice(req, res, body) {
   var who = await userFromToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
   if (!who) { res.status(401).json({ error: 'Sign in again' }); return; }
   var me = await serviceRest('profiles?id=eq.' + who.id + '&select=role,first_name,full_name');
-  if (!me || !me[0] || me[0].role !== 'admin') { res.status(403).json({ error: 'Admins only' }); return; }
+  if (!me || !me[0] || MAIL_STAFF.indexOf(String(me[0].role || '').toLowerCase()) < 0) { res.status(403).json({ error: 'Admins and moderators only' }); return; }
   var slug = String(body.event || '').trim().replace(/^.*\/pass\//, '').replace(/[/?#].*$/, '');
   if (!/^[a-z0-9-]{3,120}$/i.test(slug)) { res.status(400).json({ error: 'Paste the event’s link' }); return; }
   var evs = await serviceRest('events?slug=eq.' + encodeURIComponent(slug) + '&select=id,title,slug,image_url,is_free,organizer_name,start_date,start_time,venue_name');
@@ -579,7 +581,7 @@ async function sendNewsletter(req, res, body) {
   var who = await userFromToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
   if (!who) { res.status(401).json({ error: 'Sign in again' }); return; }
   var me = await serviceRest('profiles?id=eq.' + who.id + '&select=role');
-  if (!me || !me[0] || me[0].role !== 'admin') { res.status(403).json({ error: 'Admins only' }); return; }
+  if (!me || !me[0] || MAIL_STAFF.indexOf(String(me[0].role || '').toLowerCase()) < 0) { res.status(403).json({ error: 'Admins and moderators only' }); return; }
   if (body.mode === 'test') {
     var mine = await serviceUserEmail(who.id);
     var t = await postResend(newsletterEmail(mine));
