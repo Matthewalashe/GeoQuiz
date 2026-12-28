@@ -396,3 +396,20 @@
 .up-stories .ho-stories { display: grid; grid-auto-flow: column; justify-content: start; }
 
 /* photos are laid over their frame (inset 0) so older Safari, which can't take height: 100% inside an aspect-ratio box, never crops their top and bottom */
+
+/* wide screens: the feed with what's on beside it */
+.up-rail { display: none; }
+@media (min-width: 1180px) {
+  .up-wide { display: grid; grid-template-columns: minmax(0, 680px) 340px; justify-content: center; gap: 40px; align-items: start; }
+  .up-wide > .up-page { max-width: none; margin: 0; width: 100%; }
+  .up-rail { display: grid; gap: 16px; position: sticky; top: 84px; padding-top: 16px; }
+  .up-rail-card { display: grid; gap: 4px; padding: 16px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); }
+  .up-rail-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+  .up-rail-head h2 { margin: 0; font-size: 1.02rem; font-weight: 700; }
+  .up-rail-head a { font-size: 0.85rem; color: var(--text-secondary); text-decoration: none; }
+  .up-rail-row { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px 6px; margin: 0 -6px; border-radius: 12px; color: var(--text); text-decoration: none; }
+  .up-rail-row:hover { background: var(--bg-alt, #f3f3f1); }
+  .up-rail-row img { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; background: var(--bg-alt, #f3f3f1); }
+  .up-rail-row b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.9rem; font-weight: 600; line-height: 1.3; }
+  .up-rail-row small { display: block; margin-top: 2px; font-size: 0.8rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}

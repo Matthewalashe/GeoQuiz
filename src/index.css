@@ -3746,6 +3746,17 @@ button:disabled, .btn:disabled, [role="button"]:disabled {
 }
 
 .header-right { display: flex; align-items: center; gap: 0.5rem; }
+.header-search { display: none; }
+@media (min-width: 1024px) {
+  .header-search {
+    display: flex; align-items: center; gap: 10px; flex: 1; max-width: 560px; height: 42px; padding: 0 16px;
+    border-radius: 999px; background: var(--bg-alt, #f3f3f1); color: var(--text-secondary); border: 1px solid transparent;
+  }
+  .header-search:focus-within { background: var(--surface); border-color: var(--border); }
+  .header-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 0.95rem; color: var(--text); }
+  .header-search input::-webkit-search-cancel-button { display: none; }
+  .header-search + .header-right .header-search-icon { display: none; }
+}
 
 .header-icon-btn {
   position: relative; display: flex; align-items: center; justify-content: center;
@@ -4418,4 +4429,11 @@ button:disabled, .btn:disabled, [role="button"]:disabled {
 }
 @supports not (height: 100svh) {
   @media (max-width: 768px) { .app-main { min-height: calc(100vh - 62px); } }
+}
+
+/* Large screens: pages grow into the room instead of sitting in a narrow column */
+@media (min-width: 1440px) {
+  .app-main .ho, .app-main .ev, .app-main .xp, .app-main .mv, .app-main .mk, .app-main .dsc,
+  .app-main .sp, .app-main .xq, .app-main .gd, .app-main .cal { max-width: 1400px; }
+  .app-main .ho-plan { max-width: 1120px; }
 }

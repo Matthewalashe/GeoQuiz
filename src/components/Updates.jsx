@@ -5,11 +5,57 @@ import { ArrowLeftRegular, ChatRegular } from '@fluentui/react-icons'
 import { getPost, getLikedIds } from '../lib/sellerPosts.js'
 import { UpdatesFeed, PostCard } from './SellerPosts.jsx'
 import SEO from './SEO.jsx'
+import { supabase } from '../lib/supabase.js'
+import { eventStatus, isLearning } from '../lib/events.js'
+import { STORIES } from '../data/stories.js'
 
 // who an update is from: the shop it was posted as, or the person
 const postAuthor = (post) => (post.business_listings?.name || post.profiles?.full_name || post.profiles?.username || 'Someone').trim()
 import { EmptyState } from './ui/index.jsx'
 import './updates.css'
+
+const DAY = 86400000
+const shortDate = (e) => ((eventStatus(e, Date.now()).live || eventStatus(e, Date.now()).ongoing) ? 'On now' : new Date(e.start_date).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' }))
+
+/** Wide screens: what's on and the latest stories beside the feed. */
+function UpdatesRail() {
+  const [events, setEvents] = useState([])
+  useEffect(() => {
+    if (!supabase) return
+    let live = true
+    supabase.from('events')
+      .select('id, title, slug, start_date, end_date, start_time, end_time, image_url, venue_name, category')
+      .eq('visibility', 'public').eq('status', 'published')
+      .gte('start_date', new Date(Date.now() - 30 * DAY).toISOString())
+      .order('start_date').limit(30)
+      .then(({ data }) => { if (live) setEvents((data || []).filter((e) => e.image_url && !isLearning(e) && !eventStatus(e, Date.now()).ended).slice(0, 4)) }, () => {})
+    return () => { live = false }
+  }, [])
+  return (
+    <aside className="up-rail">
+      {events.length > 0 && (
+        <div className="up-rail-card">
+          <div className="up-rail-head"><h2>Coming up</h2><Link to="/pass">See all</Link></div>
+          {events.map((e) => (
+            <Link key={e.id} to={`/pass/${e.slug || e.id}`} className="up-rail-row">
+              <img src={e.image_url} alt="" loading="lazy" />
+              <span><b>{e.title}</b><small>{shortDate(e)}{e.venue_name ? ` · ${e.venue_name.split(',')[0]}` : ''}</small></span>
+            </Link>
+          ))}
+        </div>
+      )}
+      <div className="up-rail-card">
+        <div className="up-rail-head"><h2>Magazine</h2><Link to="/things-to-do">See all</Link></div>
+        {STORIES.slice(0, 3).map((st) => (
+          <Link key={st.slug} to={`/things-to-do/${st.slug}`} className="up-rail-row">
+            <img src={st.cover} alt="" loading="lazy" />
+            <span><b>{st.title}</b><small>{st.kicker}</small></span>
+          </Link>
+        ))}
+      </div>
+    </aside>
+  )
+}
 
 /** One update with its comments, at /updates/:id (the link people share). */
 function OneUpdate({ id, session }) {
@@ -83,6 +129,7 @@ export default function Updates({ session, profile }) {
   }
 
   return (
+    <div className="up-wide">
     <section className="up-page">
       <div className="up-page-head">
         <div>
@@ -97,5 +144,7 @@ export default function Updates({ session, profile }) {
       )}
       <UpdatesFeed session={session} profile={profile} fab autoCompose={params.get('new') === '1'} />
     </section>
+    <UpdatesRail />
+    </div>
   )
 }

@@ -306,9 +306,17 @@ export default function Header({ theme, toggleTheme, session, profile, unreadNot
           {admin && <Link to="/admin" className={pathname === '/admin' ? 'active' : ''} style={{ color: '#a78bfa', display: 'flex', alignItems: 'center', gap: '0.2rem' }}><SettingsRegular fontSize={16} /> CMS</Link>}
         </nav>
 
+        {/* Wide screens: a real search bar in the top bar */}
+        {!pathname.startsWith('/search') && (
+          <form className="header-search" role="search" onSubmit={(e) => { e.preventDefault(); const q = e.currentTarget.q.value.trim(); navigate(q ? `/search?q=${encodeURIComponent(q)}` : '/search') }}>
+            <SearchRegular fontSize={18} />
+            <input name="q" type="search" placeholder="Search places, events, shops and people" aria-label="Search Wanda" autoComplete="off" />
+          </form>
+        )}
+
         {/* Right: Notifications + Profile (opens drawer) or Sign In */}
         <div className="header-right">
-          <Link to="/search" className={`header-icon-btn ${pathname.startsWith('/search') ? 'active' : ''}`} aria-label="Search">
+          <Link to="/search" className={`header-icon-btn header-search-icon ${pathname.startsWith('/search') ? 'active' : ''}`} aria-label="Search">
             {pathname.startsWith('/search') ? <SearchFilled fontSize={22} /> : <SearchRegular fontSize={22} />}
           </Link>
           {session ? (
