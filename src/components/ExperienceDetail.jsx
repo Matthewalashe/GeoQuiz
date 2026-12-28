@@ -140,6 +140,24 @@ export default function ExperienceDetail() {
     offers: { '@type': 'Offer', price: x.price, priceCurrency: 'NGN', availability: x.sessions.length ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut', url: `https://visitnaija.online/experiences/${x.slug}` },
   }
 
+  // the price and the main button: a bar along the bottom on phones, the foot of the booking column on wide screens
+  const bar = guide ? (x.status === 'published' && (
+    <>
+      <span><b>{shortPrice}</b><small>{x.hours ? x.hours.replace(/^Reported: /, '') : 'Hours to be announced'}</small></span>
+      {goUrl
+        ? <a className="ui-btn ui-btn--gold" href={goUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackFeature('experience.go', { to: 'site' })}>{x.booking_url ? 'Book on their site' : 'Visit their site'}</a>
+        : <a className="ui-btn ui-btn--gold" href={maps} target="_blank" rel="noopener noreferrer" onClick={() => trackFeature('experience.go', { to: 'maps' })}>Get directions</a>}
+    </>
+  )) : (!mine && x.status === 'published' && (
+    <>
+      <span>
+        <b>{session ? naira(session.price * count) : naira(x.price)}</b>
+        <small>{session ? `${count} ${count === 1 ? 'guest' : 'guests'} · ${new Date(session.start_date).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' })}` : 'per person'}</small>
+      </span>
+      <button className="ui-btn ui-btn--gold" disabled={!session || busy || !sales.enabled} onClick={book}>{busy ? 'Opening…' : !session ? 'No dates open' : sales.enabled ? 'Book' : 'Booking opens soon'}</button>
+    </>
+  ))
+
   return (
     <article className="xd">
       <SEO title={`${x.title}${x.area && !x.title.includes(x.area) ? ` in ${x.area}` : ''}${guide ? ': what to know before you go' : ': book on Wanda'}`} description={(x.summary || x.description || '').replace(/\s+/g, ' ').slice(0, 160)} image={x.photos[0]} jsonLd={jsonLd} noIndex={x.status !== 'published'} />
@@ -179,7 +197,7 @@ export default function ExperienceDetail() {
         </ul>
 
         {guide ? (
-          <section>
+          <section className="xd-book">
             <h2>Plan your visit</h2>
             <dl className="xd-plan">
               {x.price_note && <div><dt>Cost</dt><dd>{x.price_note}</dd></div>}
@@ -188,9 +206,10 @@ export default function ExperienceDetail() {
               {x.phone && <div><dt>Call</dt><dd><a href={`tel:${x.phone.replace(/\s/g, '')}`}>{x.phone}</a></dd></div>}
               {x.website && <div><dt>Website</dt><dd><a href={x.website} target="_blank" rel="noopener noreferrer">{x.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a></dd></div>}
             </dl>
+            {bar && <div className="xd-book-cta">{bar}</div>}
           </section>
         ) : (
-        <section>
+        <section className="xd-book">
           <h2>Choose a date</h2>
           {x.sessions.length === 0 ? (
             <p className="xd-muted">No dates are open right now. Message the host to ask about the next one.</p>
@@ -221,6 +240,7 @@ export default function ExperienceDetail() {
               </div>
             </div>
           )}
+          {bar && <div className="xd-book-cta">{bar}</div>}
         </section>
         )}
 
@@ -279,23 +299,7 @@ export default function ExperienceDetail() {
         {!guide && <p className="xd-safe"><ShieldCheckmarkRegular aria-hidden="true" /> <span>Pay on Wanda by card, transfer or USSD. Your pass comes straight to your phone and email. To change or cancel, message the host.</span></p>}
       </div>
 
-      {guide && x.status === 'published' && (
-        <div className="xd-bar">
-          <span><b>{shortPrice}</b><small>{x.hours ? x.hours.replace(/^Reported: /, '') : 'Hours to be announced'}</small></span>
-          {goUrl
-            ? <a className="ui-btn ui-btn--gold" href={goUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackFeature('experience.go', { to: 'site' })}>{x.booking_url ? 'Book on their site' : 'Visit their site'}</a>
-            : <a className="ui-btn ui-btn--gold" href={maps} target="_blank" rel="noopener noreferrer" onClick={() => trackFeature('experience.go', { to: 'maps' })}>Get directions</a>}
-        </div>
-      )}
-      {!mine && !guide && x.status === 'published' && (
-        <div className="xd-bar">
-          <span>
-            <b>{session ? naira(session.price * count) : naira(x.price)}</b>
-            <small>{session ? `${count} ${count === 1 ? 'guest' : 'guests'} · ${new Date(session.start_date).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' })}` : 'per person'}</small>
-          </span>
-          <button className="ui-btn ui-btn--gold" disabled={!session || busy || !sales.enabled} onClick={book}>{busy ? 'Opening…' : !session ? 'No dates open' : sales.enabled ? 'Book' : 'Booking opens soon'}</button>
-        </div>
-      )}
+      {bar && <div className="xd-bar">{bar}</div>}
 
       {booking && (
         <EventRegister event={booking} me={me} myName={myName} placesLeft={left} salesOn={sales.enabled} startQty={count}

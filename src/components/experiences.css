@@ -372,3 +372,25 @@ html.kb-open .xe-foot, html.kb-open .xd-bar { position: static; margin-top: 24px
 .ttd-sec { scroll-margin-top: 72px; min-width: 0; }
 .ttd-h { margin: 0 0 4px; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
 .ttd-sec .gd-list { margin-top: 8px; }
+
+/* ── Experience page on wide screens: photos and the story on the left; the date, guests, price and Book
+   (or, for a guide, when, where and cost) in a column on the right that stays in view ── */
+.xd-book-cta { display: none; }
+@media (min-width: 1100px) {
+  .xd { max-width: 1240px; display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 48px; align-items: start; padding-left: 8px; padding-right: 8px; }
+  .xd > *, .xd .xd-body > * { grid-column: 1; min-width: 0; }
+  .xd .xd-body { display: contents; }
+  .xd .xd-media { aspect-ratio: 3 / 2; max-height: 620px; }
+  .xd .xd-actions { padding-left: 0; padding-right: 0; }
+  .xd .xd-body > h1 { margin-top: 10px; font-size: 2.4rem; letter-spacing: -0.03em; }
+  .xd .xd-body > .xd-book { grid-column: 2; grid-row: 1 / span 40; position: sticky; top: 84px; margin-top: 16px; padding: 20px; border: 1px solid var(--border); border-radius: 24px; background: var(--bg); }
+  .xd .xd-book > h2:first-child { margin-top: 0; }
+  .xd-book .xd-dates { flex-wrap: wrap; overflow: visible; margin: 0; padding: 2px 0 6px; }
+  .xd-book-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .xd-book-cta > span { display: grid; gap: 1px; min-width: 0; }
+  .xd-book-cta b { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; }
+  .xd-book-cta small { color: var(--text-secondary); font-size: 0.84rem; }
+  .xd-book-cta .ui-btn { flex: none; min-height: 50px; padding: 0 24px; justify-content: center; font-weight: 700; text-decoration: none !important; }
+  .xd > .xd-bar { display: none; }
+  .xd { padding-bottom: 72px; }
+}
