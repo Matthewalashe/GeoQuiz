@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { goBack } from '../lib/nav.js'
-import { ArrowLeftRegular, ChatRegular } from '@fluentui/react-icons'
+import { ArrowLeftRegular, ChatRegular, ComposeRegular } from '@fluentui/react-icons'
 import { getPost, getLikedIds } from '../lib/sellerPosts.js'
 import { UpdatesFeed, PostCard } from './SellerPosts.jsx'
 import SEO from './SEO.jsx'
@@ -18,7 +18,7 @@ const DAY = 86400000
 const shortDate = (e) => ((eventStatus(e, Date.now()).live || eventStatus(e, Date.now()).ongoing) ? 'On now' : new Date(e.start_date).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' }))
 
 /** Wide screens: what's on and the latest stories beside the feed. */
-function UpdatesRail() {
+function UpdatesRail({ session }) {
   const [events, setEvents] = useState([])
   useEffect(() => {
     if (!supabase) return
@@ -33,6 +33,14 @@ function UpdatesRail() {
   }, [])
   return (
     <aside className="up-rail">
+      {session ? (
+        <button type="button" className="ui-btn up-rail-post" onClick={() => window.dispatchEvent(new Event('wanda:compose'))}><ComposeRegular /> Post an update</button>
+      ) : (
+        <div className="up-join up-join--rail">
+          <div><b>Join the conversation</b><small>Sign in to post, like and comment.</small></div>
+          <Link className="ui-btn" to="/auth?redirect=%2Fupdates">Sign in</Link>
+        </div>
+      )}
       {events.length > 0 && (
         <div className="up-rail-card">
           <div className="up-rail-head"><h2>Coming up</h2><Link to="/pass">See all</Link></div>
@@ -137,14 +145,14 @@ export default function Updates({ session, profile }) {
         </div>
       </div>
       {!session && (
-        <div className="up-join" style={{ marginBottom: 12 }}>
+        <div className="up-join up-join--feed" style={{ marginBottom: 12 }}>
           <div><b>Join the conversation</b><small>Sign in to post, like and comment.</small></div>
           <Link className="ui-btn" to="/auth?redirect=%2Fupdates">Sign in</Link>
         </div>
       )}
       <UpdatesFeed session={session} profile={profile} fab autoCompose={params.get('new') === '1'} />
     </section>
-    <UpdatesRail />
+    <UpdatesRail session={session} />
     </div>
   )
 }

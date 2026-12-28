@@ -880,6 +880,14 @@ export function UpdatesFeed({ session, profile, userId = null, listingId = null,
   function retry() { setState('loading'); load(null) }
   const removeOne = (id) => setPosts((list) => list.filter((p) => p.id !== id))
 
+  // the "Post an update" button beside the feed on wide screens opens the same composer
+  useEffect(() => {
+    if (!fab) return undefined
+    const open = () => (me ? setComposing(true) : signIn())
+    window.addEventListener('wanda:compose', open)
+    return () => window.removeEventListener('wanda:compose', open)
+  }, [fab, me, signIn])
+
   return (
     <div className="up-feed">
       {composer && me && <Composer me={me} profile={profile} onOpenRequest={() => setComposing(true)} />}

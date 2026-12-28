@@ -400,9 +400,14 @@
 /* wide screens: the feed with what's on beside it */
 .up-rail { display: none; }
 @media (min-width: 1180px) {
-  .up-wide { display: grid; grid-template-columns: minmax(0, 680px) 340px; justify-content: center; gap: 40px; align-items: start; }
+  .up-wide { display: grid; grid-template-columns: minmax(0, 700px) 360px; justify-content: center; gap: 48px; align-items: start; }
+  .up-wide .up-join--feed, .up-wide .up-fab { display: none; }
+  .up-join--rail { flex-direction: column; align-items: stretch; gap: 14px; padding: 20px; border-radius: 20px; }
+  .up-join--rail .ui-btn { width: 100%; justify-content: center; }
+  .up-rail-post { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 48px; border-radius: 999px; background: var(--wanda-gold); border-color: var(--wanda-gold); color: var(--on-gold, #0f1419) !important; font-weight: 700; font-size: 1rem; }
+  .up-rail-post svg { font-size: 20px; }
   .up-wide > .up-page { max-width: none; margin: 0; width: 100%; }
-  .up-rail { display: grid; gap: 16px; position: sticky; top: 84px; padding-top: 16px; }
+  .up-rail { display: grid; gap: 16px; position: sticky; top: 84px; padding-top: 62px; }
   .up-rail-card { display: grid; gap: 4px; padding: 16px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); }
   .up-rail-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
   .up-rail-head h2 { margin: 0; font-size: 1.02rem; font-weight: 700; }
@@ -412,4 +417,7 @@
   .up-rail-row img { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; background: var(--bg-alt, #f3f3f1); }
   .up-rail-row b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.9rem; font-weight: 600; line-height: 1.3; }
   .up-rail-row small { display: block; margin-top: 2px; font-size: 0.8rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (min-width: 1440px) {
+  .up-wide { grid-template-columns: minmax(0, 760px) 380px; gap: 64px; }
 }
