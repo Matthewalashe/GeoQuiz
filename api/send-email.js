@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import qrcode from 'qrcode-generator';
 import { userFromToken, serviceRest, serviceRpc, serviceUserEmail, serviceAllEmails, supabaseConfigured } from './_supabase.js';
 import { birthdayEmail } from './_birthday.js';
-import { NEWSLETTER, newsletterHtml, newsletterText } from './_newsletter.js';
+import { NEWSLETTER, DEFAULT_LETTER, LIBRARY, cleanLetter, absolute, newsletterHtml, newsletterText } from './_newsletter.js';
 import { sendMail, inboundMail } from './_mail.js';
 import { xPost, xCallback } from './_x.js';
 import { socialPost, socialCallback } from './_social.js';
@@ -542,13 +542,36 @@ function unsubToken(email) {
 function unsubUrl(email) {
   return SITE_URL + '/api/send-email?unsub=' + encodeURIComponent(email) + '&t=' + unsubToken(email);
 }
-function newsletterEmail(to) {
+function newsletterEmail(to, L) {
   var url = unsubUrl(to);
-  var mail = { from: FROM_EMAIL, to: [to], subject: NEWSLETTER.subject, html: newsletterHtml(url), text: newsletterText(url), headers: { 'List-Unsubscribe': '<' + url + '>' } };
-  if (NEWSLETTER.attachments && NEWSLETTER.attachments.length) {
-    mail.attachments = NEWSLETTER.attachments.map(function(p) { return { filename: p.split('/').pop(), path: SITE_URL + p }; });
+  var mail = { from: FROM_EMAIL, to: [to], subject: L.subject, html: newsletterHtml(L, url), text: newsletterText(L, url), headers: { 'List-Unsubscribe': '<' + url + '>' } };
+  if (L.attachments && L.attachments.length) {
+    mail.attachments = L.attachments.map(function(p) { return { filename: decodeURIComponent(p.split('/').pop()), path: absolute(p) }; });
   }
   return mail;
+}
+// the letter as edited in CMS → Mail → Letters (newsletter_drafts), or as it started
+async function currentLetter() {
+  try {
+    var rows = await serviceRest('newsletter_drafts?key=eq.' + NEWSLETTER.key + '&select=content,updated_at,updated_by');
+    var r = rows && rows[0];
+    if (r && r.content) return { letter: cleanLetter(r.content), saved: r.updated_at, by: r.updated_by, ready: true };
+    return { letter: cleanLetter(DEFAULT_LETTER), saved: null, ready: true };
+  } catch (e) {
+    return { letter: cleanLetter(DEFAULT_LETTER), saved: null, ready: false }; // update-2026-12-28e-letters.sql not run yet
+  }
+}
+async function letterStatus() {
+  var cur = await currentLetter();
+  var L = cur.letter;
+  var by = null;
+  if (cur.by) { var p = await serviceRest('profiles?id=eq.' + cur.by + '&select=full_name,username').catch(function() { return null; }); by = p && p[0] ? (p[0].full_name || p[0].username) : null; }
+  var library = LIBRARY.slice();
+  [L.hero].concat(L.attachments).forEach(function(x) { if (x && library.indexOf(x) < 0) library.push(x); });
+  return Object.assign(await newsletterProgress(), {
+    letter: L, library: library, subject: L.subject, attachments: L.attachments, saved: cur.saved, savedBy: by, canSave: cur.ready,
+    html: newsletterHtml(L, SITE_URL + '/unsubscribe'),
+  });
 }
 // Birthday wishes by hand (admins): the in-app notification and the email, once a year per person.
 // mode "test" emails the admin a preview instead and records nothing.
@@ -584,13 +607,23 @@ async function sendNewsletter(req, res, body) {
   if (!me || !me[0] || MAIL_STAFF.indexOf(String(me[0].role || '').toLowerCase()) < 0) { res.status(403).json({ error: 'Admins and moderators only' }); return; }
   if (body.mode === 'test') {
     var mine = await serviceUserEmail(who.id);
-    var t = await postResend(newsletterEmail(mine));
+    var t = await postResend(newsletterEmail(mine, (await currentLetter()).letter));
     if (!t.ok) { res.status(502).json({ error: (t.data && t.data.message) || 'The test didn’t send' }); return; }
     res.status(200).json({ success: true, test: true, to: mine });
     return;
   }
   // status also carries the letter itself, so CMS → Mail → Letters can show exactly what people get
-  if (body.mode === 'status') { res.status(200).json(Object.assign(await newsletterProgress(), { subject: NEWSLETTER.subject, preview: NEWSLETTER.preview, attachments: NEWSLETTER.attachments || [], html: newsletterHtml(SITE_URL + '/unsubscribe') })); return; }
+  if (body.mode === 'status') { res.status(200).json(await letterStatus()); return; }
+  // edit the letter (or go back to how it started); never once it has started going out, so everyone gets the same one
+  if (body.mode === 'save' || body.mode === 'reset') {
+    if ((await newsletterProgress()).started) { res.status(409).json({ error: 'This letter is already going out, so it can’t change now.' }); return; }
+    try {
+      if (body.mode === 'reset') await serviceRest('newsletter_drafts?key=eq.' + NEWSLETTER.key, { method: 'DELETE' });
+      else await serviceRest('newsletter_drafts', { method: 'POST', body: { key: NEWSLETTER.key, content: cleanLetter(body.letter), updated_by: who.id, updated_at: new Date().toISOString() } });
+    } catch (e) { res.status(500).json({ error: /newsletter_drafts/.test(e.message) ? 'Run supabase/update-2026-12-28e-letters.sql in Supabase first.' : 'That didn’t save. Try again.' }); return; }
+    res.status(200).json(await letterStatus());
+    return;
+  }
   if (body.mode !== 'all') { res.status(400).json({ error: 'Bad request' }); return; }
   // the email service sends 100 a day on our plan, so an issue is queued and goes out a batch each morning
   var row = await newsletterProgress();
@@ -622,17 +655,18 @@ export async function newsletterStep(budget) {
   var left = audience.filter(function(e) { return !got[e]; });
   var part = left.slice(0, Math.min(budget, 100));
   var done = [];
-  if (NEWSLETTER.attachments && NEWSLETTER.attachments.length) {
+  var L = (await currentLetter()).letter;
+  if (L.attachments && L.attachments.length) {
     // the email service's batch sending can't carry attachments: send each copy on its own, two a second
     // (its rate limit), and stop after 30 seconds; whoever is left goes out the next morning
     var t0 = Date.now();
     for (var i = 0; i < part.length && Date.now() - t0 < 30000; i += 2) {
       var pair = part.slice(i, i + 2);
-      var res2 = await Promise.all(pair.map(function(e) { return postResend(newsletterEmail(e)).then(function(x) { return x.ok; }, function() { return false; }); }));
+      var res2 = await Promise.all(pair.map(function(e) { return postResend(newsletterEmail(e, L)).then(function(x) { return x.ok; }, function() { return false; }); }));
       pair.forEach(function(e, j) { if (res2[j]) done.push(e); });
       if (i + 2 < part.length) await new Promise(function(r) { setTimeout(r, 1050); });
     }
-  } else if (part.length && await resendBatch(part.map(newsletterEmail))) {
+  } else if (part.length && await resendBatch(part.map(function(e) { return newsletterEmail(e, L); }))) {
     done = part;
   }
   var ok = !part.length || done.length > 0;
