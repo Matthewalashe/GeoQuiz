@@ -1959,6 +1959,7 @@ export default function AdminDashboard({ session, profile }) {
     if (id !== active) setActive(id, picker)
     setPicker(false)
     window.scrollTo(0, 0)
+    mainEl?.scrollTo(0, 0) // the page column scrolls on its own
   }
   const [refCount, setRefCount] = useState(0)
   const userRole = profile?.role || 'user'
@@ -2031,7 +2032,7 @@ export default function AdminDashboard({ session, profile }) {
                 {i === 1 && <div className="admin-nav-divider" />}
                 {i === visibleSections.length - 1 && <div className="admin-nav-divider" />}
                 {s.divider ? (
-                  <div className="admin-nav-divider" style={{ padding: '0.5rem 1rem 0.2rem', fontSize: '0.65rem', fontWeight: 700, color: 'var(--text-secondary)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>{s.label}</div>
+                  <div className="admin-nav-label">{s.label.replace(/─/g, "").trim()}</div>
                 ) : (
                 <button
                   className={`admin-nav-item ${active === s.id ? 'active' : ''}`}
@@ -2051,7 +2052,7 @@ export default function AdminDashboard({ session, profile }) {
           <div className="admin-page-header">
             <div>
               <h1>{section?.icon} {section?.label}</h1>
-              <p>{devMode ? section?.note : `Manage your ${section?.label.toLowerCase()} content`}</p>
+              {devMode && section?.note && <p>{section.note}</p>}
             </div>
           </div>
           {devMode ? (

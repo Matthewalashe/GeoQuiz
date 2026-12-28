@@ -10,7 +10,7 @@
   background: #F5C518; color: #11161A; font: 600 0.95rem 'Public Sans', sans-serif; cursor: pointer; box-shadow: 0 1px 3px rgba(15, 20, 25, 0.14); transition: box-shadow 0.15s; }
 .wm-compose-btn:hover { box-shadow: 0 3px 10px rgba(15, 20, 25, 0.18); }
 .wm-compose-btn svg { font-size: 22px; }
-.wm-folder { display: flex; align-items: center; gap: 16px; width: 100%; height: 36px; padding: 0 14px 0 18px; border: 0; border-radius: 0 18px 18px 0; background: none;
+.wm-folder { display: flex; align-items: center; gap: 16px; width: 100%; height: 36px; padding: 0 14px 0 18px; border: 0; border-radius: 18px; background: none;
   color: var(--wm-ink); font: 500 0.9rem 'Public Sans', sans-serif; text-align: left; cursor: pointer; }
 .wm-folder svg { flex: none; font-size: 20px; color: var(--wm-muted); }
 .wm-folder span { flex: 1; }
@@ -369,3 +369,9 @@ button.wm-row-avatar { border: 0; padding: 0; font: inherit; cursor: pointer; }
 .wm-letter-head p { margin: 0; color: var(--wm-muted); font-size: 0.88rem; }
 .wm-letter-act { display: flex; flex-wrap: wrap; gap: 8px; }
 .wm-letter-frame { width: 100%; max-width: 680px; min-height: 600px; justify-self: center; border: 1px solid var(--wm-line, #e3e6ea); border-radius: 16px; background: #fff; }
+.wm-letter-files { display: grid; gap: 10px; padding: 16px 20px; border: 1px solid var(--wm-line, #e3e6ea); border-radius: 16px; background: #fff; }
+.wm-letter-files b { font-size: 0.85rem; color: var(--wm-ink); }
+.wm-letter-files > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.wm-letter-files a { display: grid; gap: 6px; color: var(--wm-muted); font-size: 0.75rem; line-height: 1.3; text-decoration: none; }
+.wm-letter-files img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 10px; background: var(--wm-soft); }
+.wm-letter-files a:hover span { color: var(--wm-ink); }

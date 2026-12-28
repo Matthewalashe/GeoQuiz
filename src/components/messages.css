@@ -18,7 +18,7 @@
   font: inherit; text-align: left; cursor: pointer; width: 100%;
 }
 .ms-row:hover { background: var(--primary-light); }
-.ms-row.on { background: var(--surface-container); box-shadow: inset 3px 0 0 var(--text); }
+.ms-row.on { background: var(--surface-container); }
 .ms-avatar {
   flex: none; border-radius: 50%; overflow: hidden; display: grid; place-items: center; width: 48px; height: 48px;
   background: var(--text); color: var(--bg); font-weight: 800; font-size: 1.1rem;

@@ -542,7 +542,11 @@ function unsubUrl(email) {
 }
 function newsletterEmail(to) {
   var url = unsubUrl(to);
-  return { from: FROM_EMAIL, to: [to], subject: NEWSLETTER.subject, html: newsletterHtml(url), text: newsletterText(url), headers: { 'List-Unsubscribe': '<' + url + '>' } };
+  var mail = { from: FROM_EMAIL, to: [to], subject: NEWSLETTER.subject, html: newsletterHtml(url), text: newsletterText(url), headers: { 'List-Unsubscribe': '<' + url + '>' } };
+  if (NEWSLETTER.attachments && NEWSLETTER.attachments.length) {
+    mail.attachments = NEWSLETTER.attachments.map(function(p) { return { filename: p.split('/').pop(), path: SITE_URL + p }; });
+  }
+  return mail;
 }
 // Birthday wishes by hand (admins): the in-app notification and the email, once a year per person.
 // mode "test" emails the admin a preview instead and records nothing.
@@ -584,7 +588,7 @@ async function sendNewsletter(req, res, body) {
     return;
   }
   // status also carries the letter itself, so CMS → Mail → Letters can show exactly what people get
-  if (body.mode === 'status') { res.status(200).json(Object.assign(await newsletterProgress(), { subject: NEWSLETTER.subject, preview: NEWSLETTER.preview, html: newsletterHtml(SITE_URL + '/unsubscribe') })); return; }
+  if (body.mode === 'status') { res.status(200).json(Object.assign(await newsletterProgress(), { subject: NEWSLETTER.subject, preview: NEWSLETTER.preview, attachments: NEWSLETTER.attachments || [], html: newsletterHtml(SITE_URL + '/unsubscribe') })); return; }
   if (body.mode !== 'all') { res.status(400).json({ error: 'Bad request' }); return; }
   // the email service sends 100 a day on our plan, so an issue is queued and goes out a batch each morning
   var row = await newsletterProgress();
@@ -615,12 +619,26 @@ export async function newsletterStep(budget) {
   var audience = await newsletterAudience();
   var left = audience.filter(function(e) { return !got[e]; });
   var part = left.slice(0, Math.min(budget, 100));
-  var ok = part.length ? await resendBatch(part.map(newsletterEmail)) : true;
-  if (ok && part.length) await serviceRest('newsletter_recipients', { method: 'POST', body: part.map(function(e) { return { key: NEWSLETTER.key, email: e }; }) });
-  var sent = (had || []).length + (ok ? part.length : 0);
-  var finished = ok && left.length <= part.length;
-  await serviceRest('newsletter_sends?key=eq.' + NEWSLETTER.key, { method: 'PATCH', body: Object.assign({ sent: sent, total: Math.max(sent, sent + left.length - (ok ? part.length : 0)), last_batch_at: new Date().toISOString() }, finished ? { active: false, finished_at: new Date().toISOString() } : {}) });
-  return { sent: ok ? part.length : 0, left: left.length - (ok ? part.length : 0), failed: !ok };
+  var done = [];
+  if (NEWSLETTER.attachments && NEWSLETTER.attachments.length) {
+    // the email service's batch sending can't carry attachments: send each copy on its own, two a second
+    // (its rate limit), and stop after 30 seconds; whoever is left goes out the next morning
+    var t0 = Date.now();
+    for (var i = 0; i < part.length && Date.now() - t0 < 30000; i += 2) {
+      var pair = part.slice(i, i + 2);
+      var res2 = await Promise.all(pair.map(function(e) { return postResend(newsletterEmail(e)).then(function(x) { return x.ok; }, function() { return false; }); }));
+      pair.forEach(function(e, j) { if (res2[j]) done.push(e); });
+      if (i + 2 < part.length) await new Promise(function(r) { setTimeout(r, 1050); });
+    }
+  } else if (part.length && await resendBatch(part.map(newsletterEmail))) {
+    done = part;
+  }
+  var ok = !part.length || done.length > 0;
+  if (done.length) await serviceRest('newsletter_recipients', { method: 'POST', body: done.map(function(e) { return { key: NEWSLETTER.key, email: e }; }) });
+  var sent = (had || []).length + done.length;
+  var finished = left.length <= done.length;
+  await serviceRest('newsletter_sends?key=eq.' + NEWSLETTER.key, { method: 'PATCH', body: Object.assign({ sent: sent, total: Math.max(sent, sent + left.length - done.length), last_batch_at: new Date().toISOString() }, finished ? { active: false, finished_at: new Date().toISOString() } : {}) });
+  return { sent: done.length, left: left.length - done.length, failed: !ok };
 }
 async function unsubscribe(req, res) {
   var email = String(req.query.unsub || '').toLowerCase();

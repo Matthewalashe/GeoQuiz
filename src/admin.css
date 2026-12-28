@@ -67,9 +67,8 @@
 }
 .admin-nav-item:hover { background: rgba(15, 20, 25, 0.05); color: #1f2937; }
 .admin-nav-item.active {
-  background: rgba(15, 20, 25, 0.08);
+  background: rgba(245, 197, 24, 0.22);
   color: #0F1419;
-  box-shadow: inset 3px 0 0 #F5C518;
   font-weight: 600;
 }
 .admin-nav-item .nav-icon { font-size: 1.15rem; width: 24px; text-align: center; }
@@ -463,3 +462,19 @@ a.act-time:hover { color: #8a6a00; }
 @media (max-width: 640px) { .pr-row { grid-template-columns: 1fr 1fr; } }
 .admin-show { flex: 0 0 auto; width: auto; max-width: 220px; cursor: pointer; }
 .admin-show option { background: #0f1419; color: #1f2937; }
+
+/* Computers: the menu and the page each scroll on their own, the full height of the screen, and neither
+   hands its scrolling to the other. Mail goes further: folders and messages scroll separately. */
+.admin-nav-label { padding: 18px 16px 6px; color: #8a929b; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+@media (min-width: 901px) {
+  .admin-layout { height: 100vh; min-height: 0; overflow: hidden; }
+  .admin-sidebar { top: 0; height: 100vh; overscroll-behavior: contain; }
+  .admin-main { height: 100vh; max-height: none; box-sizing: border-box; overscroll-behavior: contain; }
+  .admin-main:has(> .wm) { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 1.5rem; }
+  .admin-main:has(> .wm) > .admin-page-header { flex: none; }
+  .admin-main > .wm { flex: 1; min-height: 0; }
+  .admin-main > .wm > .wm-rail { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+  .admin-main > .wm > .wm-main { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .admin-main > .wm > .wm-main > .wm-top { position: sticky; top: 0; z-index: 3; background: #fff; }
+  .admin-main > .wm > .wm-main .wm-selbar { top: 65px; }
+}

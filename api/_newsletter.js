@@ -7,9 +7,17 @@ export var NEWSLETTER = {
   label: 'New Year letter',
   subject: 'Thank you for 2026. Here’s to 2027 🎉',
   preview: 'Our first year with you, and what’s coming next.',
+  // files attached to every copy (full size, to save and share); paths under the site
+  attachments: [
+    '/images/cards/new-year-2027/Wanda-Thank-you-2026-Hello-2027.jpg',
+    '/images/cards/new-year-2027/Wanda-Let-the-new-chapter-begin.jpg',
+    '/images/cards/new-year-2027/Wanda-Big-steps-in-2027.jpg',
+    '/images/cards/new-year-2027/Wanda-Happy-New-Year.jpg',
+    '/images/cards/new-year-2027/Wanda-Look-what-we-built-in-2026.jpg',
+  ],
 };
 
-var CARD = SITE_URL + '/images/cards/new-year-2027.jpg';
+var CARD = SITE_URL + '/images/cards/new-year-2027-walk.jpg';
 var UTM = '?utm_source=email&utm_medium=new-year-2027';
 var CTA = SITE_URL + '/' + UTM;
 
@@ -44,7 +52,7 @@ export function newsletterHtml(unsubscribeUrl) {
     '<div style="display:none;max-height:0;overflow:hidden">' + NEWSLETTER.preview + '</div>',
     '<div style="max-width:560px;margin:0 auto;padding:24px 16px">',
     '<div style="background:#FAF8F1;border:1px solid #e7e1d2;border-radius:22px;overflow:hidden">',
-    '<img src="' + CARD + '" alt="2027. Here’s to the new year, from Wanda. Thank you for exploring Nigeria with us in 2026." width="560" style="display:block;width:100%;height:auto;border:0">',
+    '<img src="' + CARD + '" alt="Thank you, 2026. Hello 2027. Grateful for every Nigerian who explored, built and walked with us this year." width="560" style="display:block;width:100%;height:auto;border:0">',
     '<div style="padding:6px 28px 32px;font-size:16px;line-height:1.65">',
     '<p style="margin:0 0 16px">From all of us at Wanda, thank you.</p>',
     '<p style="margin:0 0 16px">2026 was our first full year, and you made it special. Thank you for exploring Nigeria with us.</p>',

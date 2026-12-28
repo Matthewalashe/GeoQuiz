@@ -46,6 +46,16 @@ export default function Letters({ toast, ask }) {
           {!info.started && <button type="button" className="wm-send" disabled={busy || !tested} title={tested ? '' : 'Send yourself a test first'} onClick={() => send('all')}>Send to everyone</button>}
         </div>
       </div>
+      {info.attachments?.length > 0 && (
+        <div className="wm-letter-files">
+          <b>{info.attachments.length} attached</b>
+          <div>
+            {info.attachments.map((p) => (
+              <a key={p} href={p} target="_blank" rel="noopener noreferrer" title={p.split('/').pop()}><img src={p} alt="" loading="lazy" /><span>{p.split('/').pop().replace(/\.jpg$/i, '').replace(/-/g, ' ')}</span></a>
+            ))}
+          </div>
+        </div>
+      )}
       {info.html && <iframe className="wm-letter-frame" title={info.subject} srcDoc={info.html} sandbox="allow-same-origin" onLoad={(e) => { const d = e.currentTarget.contentDocument; if (d) e.currentTarget.style.height = `${d.documentElement.scrollHeight + 4}px` }} />}
     </div>
   )
