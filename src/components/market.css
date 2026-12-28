@@ -74,3 +74,31 @@
 .mk-tabs .ui-seg { display: flex; width: 100%; }
 .mk-tabs .ui-seg button { flex: 1; }
 .mk-skel--row { height: 64px; border-radius: 14px; background: var(--surface-container, rgba(0,0,0,0.05)); }
+
+/* the title and the tabs: stacked on phones, one row on wide screens */
+.mk-head > .mk-tabs { margin: 18px 0 0; }
+.mk-sellers { display: none; }
+
+/* ── The Market on wide screens: title and tabs on one row, bigger product cards, the sellers in a row,
+   shops and services as proper cards, and the product opens as photo beside details ── */
+@media (min-width: 1100px) {
+  .mk { gap: 22px; padding-top: 20px; }
+  .mk-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+  .mk-head h1 { font-size: 2.4rem; }
+  .mk-head > .mk-tabs { flex: 0 1 440px; margin: 0; }
+  .mk .pg-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 32px 20px; }
+  .mk-sellers { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; }
+  .mk-sellers::-webkit-scrollbar { display: none; }
+  .mk-seller { flex: none; display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 18px 0 6px; border: 1px solid var(--border); border-radius: 999px; color: var(--text) !important; font-weight: 600; font-size: 0.92rem; text-decoration: none !important; }
+  .mk-seller:hover { border-color: var(--border-strong); }
+  .mk-seller .mk-shop-logo { width: 40px; height: 40px; border-radius: 50%; }
+  .mk-shop-grid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+  .mk-shop-grid .mk-shop { gap: 16px; padding: 16px; border-radius: 20px; }
+  .mk-shop-grid .mk-shop-logo { width: 64px; height: 64px; border-radius: 18px; font-size: 1.3rem; }
+  .mk-shop-grid .mk-shop-text b { font-size: 1.02rem; }
+  .mk-shop-grid .mk-shop-text small { font-size: 0.86rem; }
+  .mk-panel { max-width: 980px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); overflow: hidden; }
+  .mk-photo { aspect-ratio: 1 / 1; max-height: 86dvh; }
+  .mk-body { align-content: start; padding: 36px 32px; overflow: auto; max-height: 86dvh; }
+  .mk-body h2 { font-size: 1.6rem; padding-right: 40px; }
+}

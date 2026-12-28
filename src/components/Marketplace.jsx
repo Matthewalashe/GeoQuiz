@@ -109,8 +109,7 @@ export default function Marketplace() {
   if (tab !== 'products') {
     return (
       <section className="mk">
-        <header className="mk-head"><h1>Market</h1></header>
-        <div className="mk-tabs"><Segmented value={tab} onChange={setTab} options={TABS} label="Market" /></div>
+        <header className="mk-head"><h1>Market</h1><div className="mk-tabs"><Segmented value={tab} onChange={setTab} options={TABS} label="Market" /></div></header>
         <Businesses key={tab} kind={tab} />
       </section>
     )
@@ -153,6 +152,8 @@ function Products({ tabs }) {
     return () => { live = false }
   }, [])
   const groups = useMemo(() => GROUPS.filter((g) => g.id !== 'brands' && g.id !== 'services' && (items || []).some((i) => i.shop.groups.includes(g.id))), [items])
+  // the shops selling here, for the row of sellers on wide screens
+  const sellers = useMemo(() => [...new Map((items || []).map((i) => [i.shop.id, i.shop])).values()], [items])
   const shown = useMemo(() => (items || []).filter((i) => (group === 'all' || i.shop.groups.includes(group))
     && (!q.trim() || matches(`${i.name} ${i.description || ''} ${i.shop.name}`.toLowerCase(), q, i.shop.groups))), [items, q, group])
 
@@ -160,8 +161,8 @@ function Products({ tabs }) {
     <section className="mk">
       <header className="mk-head">
         <h1>Market</h1>
+        {tabs}
       </header>
-      {tabs}
       <label className="mk-search">
         <SearchRegular />
         <input type="search" placeholder="Search products" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search products" />
@@ -172,6 +173,16 @@ function Products({ tabs }) {
           <button role="tab" aria-selected={group === 'all'} className={group === 'all' ? 'on' : ''} onClick={() => setGroup('all')}><AppsRegular /> All</button>
           {groups.map((g) => <button key={g.id} role="tab" aria-selected={group === g.id} className={group === g.id ? 'on' : ''} onClick={() => setGroup(g.id)}>{g.label}</button>)}
         </div>
+      )}
+      {sellers.length > 1 && (
+        <nav className="mk-sellers" aria-label="Shops in the Market">
+          {sellers.map((s) => (
+            <Link key={s.id} to={s.path} className="mk-seller">
+              <span className="mk-shop-logo">{isImageUrl(s.logo_url) ? <img src={img(s.logo_url, 96)} alt="" loading="lazy" /> : s.name.charAt(0).toUpperCase()}</span>
+              <span>{s.name}</span>
+            </Link>
+          ))}
+        </nav>
       )}
       {myShop && (
         <Link to={`${shopPath(myShop)}#catalogue`} className="mk-mine">
@@ -202,7 +213,7 @@ function Products({ tabs }) {
       {items?.length === 0 && !error && !q && shops.length > 0 && (
         <section className="mk-shops" aria-label="Shops on Wanda">
           <h2>Shops on Wanda</h2>
-                    <div className="mk-shop-grid">
+          <div className="mk-shop-grid">
             {shops.map((s) => (
               <Link key={s.id} to={shopPath(s)} className="mk-shop">
                 <span className="mk-shop-logo">{isImageUrl(s.logo_url) ? <img src={img(s.logo_url, 96)} alt="" loading="lazy" /> : s.name.charAt(0).toUpperCase()}</span>
