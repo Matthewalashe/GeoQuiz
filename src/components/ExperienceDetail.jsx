@@ -105,7 +105,7 @@ export default function ExperienceDetail() {
   const count = Math.min(guests, maxGuests)
 
   if (x === undefined) return <div className="xd"><div className="xd-media xq-skel" /><div className="xd-body"><div className="xq-skel" style={{ height: 28, width: '70%', borderRadius: 8 }} /><div className="xq-skel" style={{ height: 120, borderRadius: 12, marginTop: 16 }} /></div></div>
-  if (!x) return <EmptyState mark title="We couldn’t find this experience" action={<Link to="/experiences" className="ui-btn ui-btn--primary">See things to do</Link>}>It may have been removed, or the link is wrong.</EmptyState>
+  if (!x) return <EmptyState noIndex mark title="We couldn’t find this experience" action={<Link to="/experiences" className="ui-btn ui-btn--primary">See things to do</Link>}>It may have been removed, or the link is wrong.</EmptyState>
 
   const mine = !!me && me === x.operator_id && !x.curated
   // listed by Wanda from public details: no dates here, just how to go

@@ -209,7 +209,7 @@ export default function EventDetail() {
     )
   }
   if (!event) {
-    return <EmptyState mark title="We couldn’t find this event" action={<Link to="/pass" className="ui-btn ui-btn--primary">See events</Link>}>It may have been removed or the link is wrong.</EmptyState>
+    return <EmptyState noIndex mark title="We couldn’t find this event" action={<Link to="/pass" className="ui-btn ui-btn--primary">See events</Link>}>It may have been removed or the link is wrong.</EmptyState>
   }
   // scholarships, fellowships and training aren't on Wanda any more
   if (isLearning(event)) return <Navigate to="/pass" replace />

@@ -20,7 +20,7 @@ export default function MoviePerson() {
   useEffect(() => { let live = true; getPerson(slug).then((row) => live && setP(row)); return () => { live = false } }, [slug])
 
   if (p === undefined) return <div className="mvp"><div className="mvp-top mv-skel" /></div>
-  if (!p) return <EmptyState mark title="We couldn’t find this person" action={<Link to="/movies" className="ui-btn ui-btn--primary">See Nollywood films</Link>} />
+  if (!p) return <EmptyState noIndex mark title="We couldn’t find this person" action={<Link to="/movies" className="ui-btn ui-btn--primary">See Nollywood films</Link>} />
 
   const share = () => shareLink({ title: p.name, text: `${p.name} on Wanda:`, url: `https://visitnaija.online/movies/people/${p.slug}` })
   const films = p.credits.length

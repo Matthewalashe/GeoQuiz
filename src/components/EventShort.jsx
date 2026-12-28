@@ -16,5 +16,5 @@ export default function EventShort() {
   }, [code])
   if (slug === undefined) return <div className="ed-spinner" style={{ margin: '80px auto' }} />
   if (slug) return <Navigate to={`/pass/${slug}`} replace />
-  return <EmptyState mark title="We couldn’t find this event" action={<Link to="/pass" className="ui-btn ui-btn--primary">See events</Link>}>The link may be wrong or the event was removed.</EmptyState>
+  return <EmptyState noIndex mark title="We couldn’t find this event" action={<Link to="/pass" className="ui-btn ui-btn--primary">See events</Link>}>The link may be wrong or the event was removed.</EmptyState>
 }

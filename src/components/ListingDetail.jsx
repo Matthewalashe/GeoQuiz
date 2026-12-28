@@ -111,7 +111,7 @@ export default function ListingDetail() {
   if (forward) return <Navigate to={`/business/${forward}`} replace />
   if (error || !listing) {
     return (
-      <EmptyState mark title={error ? "Couldn't load this place" : 'Place not found'} action={
+      <EmptyState mark noIndex={!error} title={error ? "Couldn't load this place" : 'Place not found'} action={
         <div className="ui-row">
           {error && <button className="ui-btn ui-btn--primary" onClick={() => { setListings(null); setRetry((n) => n + 1) }}>Try again</button>}
           <Link className="ui-btn" to="/explore">Back to Explore</Link>

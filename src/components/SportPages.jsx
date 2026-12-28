@@ -40,7 +40,7 @@ export function SportMatch() {
   useEffect(() => { let live = true; getFixture(id).then((row) => live && setF(row)); return () => { live = false } }, [id])
 
   if (f === undefined || !d) return <div className="spm"><div className="spm-top sp-skel" /></div>
-  if (!f) return <EmptyState icon={<SportSoccerRegular />} title="We couldn’t find this match" action={<Link to="/sports" className="ui-btn ui-btn--primary">See fixtures</Link>} />
+  if (!f) return <EmptyState noIndex icon={<SportSoccerRegular />} title="We couldn’t find this match" action={<Link to="/sports" className="ui-btn ui-btn--primary">See fixtures</Link>} />
   const { teams, fixtures, league } = d
   const h = teams[f.home], a = teams[f.away]
   const played = f.home_score !== null && f.home_score !== undefined
@@ -100,7 +100,7 @@ export function SportTeam() {
   if (!d) return <div className="spm"><div className="spm-top sp-skel" /></div>
   const { teams, league } = d
   const t = teams[slug]
-  if (!t) return <EmptyState icon={<SportSoccerRegular />} title="We couldn’t find this club" action={<Link to="/sports" className="ui-btn ui-btn--primary">See the league</Link>} />
+  if (!t) return <EmptyState noIndex icon={<SportSoccerRegular />} title="We couldn’t find this club" action={<Link to="/sports" className="ui-btn ui-btn--primary">See the league</Link>} />
   const next = upcomingOf(mine)
   const share = () => shareLink({ title: t.name, text: `${t.name}: next matches on Wanda:`, url: `https://visitnaija.online/sports/team/${slug}` })
 

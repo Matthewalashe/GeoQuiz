@@ -93,7 +93,7 @@ export default function Guide() {
     return () => { live = false }
   }, [guide, needsEvents, needsMovies, needsMatches, needsPlaces, range])
 
-  if (!guide) return <EmptyState mark title="We couldn’t find that guide" action={<Link to="/explore?tab=guides" className="ui-btn ui-btn--primary">See all guides</Link>} />
+  if (!guide) return <EmptyState noIndex mark title="We couldn’t find that guide" action={<Link to="/explore?tab=guides" className="ui-btn ui-btn--primary">See all guides</Link>} />
 
   const loading = experiences === null || (needsEvents && events === null) || (needsMovies && movies === null) || (needsMatches && football === null) || (needsPlaces && places === null)
   const sections = guide.sections.map((s) => ({

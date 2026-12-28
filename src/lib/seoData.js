@@ -64,11 +64,11 @@ export function eventSeo(e, { start, end, organizer } = {}) {
     jsonLd: [{
       '@context': 'https://schema.org', '@type': /movie|film/i.test(e.category || '') ? 'ScreeningEvent' : /music|festival|concert/i.test(e.category || '') ? 'MusicEvent' : /comedy/i.test(e.category || '') ? 'ComedyEvent' : 'Event',
       name: e.title, url: `${SITE}/pass/${e.slug}`, description: clip(e.description, 300) || undefined, image: e.image_url ? [abs(e.image_url)] : undefined,
-      startDate: start ? start.toISOString() : e.start_date, endDate: end ? end.toISOString() : (e.end_date || undefined),
+      startDate: start ? start.toISOString() : e.start_date, endDate: end ? end.toISOString() : (e.end_date || (start ? start.toISOString() : e.start_date)),
       eventStatus: e.status === 'cancelled' ? 'https://schema.org/EventCancelled' : 'https://schema.org/EventScheduled',
       eventAttendanceMode: online ? 'https://schema.org/OnlineEventAttendanceMode' : 'https://schema.org/OfflineEventAttendanceMode',
-      location: online ? { '@type': 'VirtualLocation', url: e.meeting_link || `${SITE}/pass/${e.slug}` } : { '@type': 'Place', name: e.venue_name || 'Lagos', address: { '@type': 'PostalAddress', streetAddress: e.venue_address || undefined, addressLocality: 'Lagos', addressCountry: 'NG' } },
-      organizer: { '@type': 'Organization', name: e.curated ? e.organizer_name : organizer || e.organizer_name || 'Wanda', url: e.curated ? (e.links?.website || undefined) : SITE },
+      location: online ? { '@type': 'VirtualLocation', url: e.meeting_link || `${SITE}/pass/${e.slug}` } : { '@type': 'Place', name: e.venue_name || e.venue_address || 'Lagos', address: { '@type': 'PostalAddress', streetAddress: e.venue_address || undefined, addressLocality: 'Lagos', addressCountry: 'NG' } },
+      organizer: { '@type': 'Organization', name: (e.curated ? e.organizer_name : organizer || e.organizer_name) || 'Wanda', url: e.curated ? (e.links?.website || undefined) : SITE },
       offers: { '@type': 'Offer', url: `${SITE}/pass/${e.slug}`, price: e.is_free ? 0 : (Number(e.price) || undefined), priceCurrency: e.currency || 'NGN', availability: 'https://schema.org/InStock' },
     }, breadcrumb([['Wanda', '/'], ['Events', '/pass'], [e.title, `/pass/${e.slug}`]])],
   }

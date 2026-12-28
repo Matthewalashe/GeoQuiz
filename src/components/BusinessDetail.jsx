@@ -135,7 +135,7 @@ export default function BusinessDetail({ id: idProp, onBack } = {}) {
 
   if (error || !listing) {
     return (
-      <EmptyState mark title="We couldn't find this business" action={<button className="ui-btn ui-btn--primary" onClick={back}>Go back</button>}>
+      <EmptyState noIndex mark title="We couldn't find this business" action={<button className="ui-btn ui-btn--primary" onClick={back}>Go back</button>}>
         It may have been removed or the link is wrong.
       </EmptyState>
     )

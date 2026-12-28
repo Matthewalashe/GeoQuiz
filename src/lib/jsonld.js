@@ -23,20 +23,25 @@ export function matchLd(f, teams, league) {
   const side = (slug) => ({ '@type': 'SportsTeam', name: teams?.[slug]?.name || slug, url: `${SITE}/sports/team/${slug}`, sport: 'Football' })
   const played = f.home_score !== null && f.home_score !== undefined
   const name = `${teams?.[f.home]?.name || f.home} v ${teams?.[f.away]?.name || f.away}`
+  const home = teams?.[f.home]
+  // a match runs about two hours from kick-off
+  const end = new Date(new Date(f.kickoff).getTime() + 2 * 3600e3)
+  const ground = f.venue || home?.stadium
   return {
     '@context': 'https://schema.org',
     '@type': 'SportsEvent',
-    name,
+    name: league?.name ? `${name} (${league.name})` : name,
     sport: 'Football',
     url: `${SITE}/sports/match/${f.id}`,
     startDate: f.kickoff,
+    ...(isNaN(end) ? {} : { endDate: end.toISOString() }),
     eventStatus: 'https://schema.org/EventScheduled',
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     homeTeam: side(f.home),
     awayTeam: side(f.away),
     competitor: [side(f.home), side(f.away)],
-    ...(f.venue ? { location: { '@type': 'Place', name: f.venue, address: { '@type': 'PostalAddress', addressCountry: 'NG' } } } : {}),
-    ...(league?.name ? { superEvent: { '@type': 'SportsEvent', name: `${league.name} ${league.season || ''}`.trim(), url: `${SITE}/sports` } } : {}),
+    location: { '@type': 'Place', name: ground || home?.city || 'Nigeria', address: { '@type': 'PostalAddress', ...(home?.city ? { addressLocality: home.city } : {}), ...(home?.state ? { addressRegion: home.state } : {}), addressCountry: 'NG' } },
+    organizer: { '@type': 'SportsOrganization', name: league?.name || 'Nigeria Premier Football League', url: `${SITE}/sports` },
     ...(played ? { description: `Full time: ${f.home_score}-${f.away_score}.` } : {}),
   }
 }

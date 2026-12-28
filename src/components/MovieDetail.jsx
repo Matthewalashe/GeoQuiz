@@ -163,7 +163,7 @@ export default function MovieDetail() {
   }, [me, slug])
 
   if (m === undefined) return <div className="mvd"><div className="mvd-top mv-skel" /></div>
-  if (!m) return <EmptyState mark title="We couldn’t find this film" action={<Link to="/movies" className="ui-btn ui-btn--primary">See Nollywood films</Link>} />
+  if (!m) return <EmptyState noIndex mark title="We couldn’t find this film" action={<Link to="/movies" className="ui-btn ui-btn--primary">See Nollywood films</Link>} />
 
   const out = isOut(m)
   const mine = m.reviews.find((r) => r.user_id === me)

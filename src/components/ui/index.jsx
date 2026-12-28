@@ -18,9 +18,22 @@ export function PageHeader({ title, subtitle, actions, eyebrow }) {
 }
 
 /** Friendly empty or zero state with an optional action. */
-export function EmptyState({ icon, title, children, action, mark = false }) {
+/** Keeps a page out of search results while it shows (a missing event or place is a real "not found", not a soft 404). */
+export function NoIndex() {
+  useEffect(() => {
+    let el = document.querySelector('meta[name="robots"]')
+    if (!el) { el = document.createElement('meta'); el.setAttribute('name', 'robots'); document.head.appendChild(el) }
+    const had = el.getAttribute('content')
+    el.setAttribute('content', 'noindex')
+    return () => { if (had) el.setAttribute('content', had); else el.remove() }
+  }, [])
+  return null
+}
+
+export function EmptyState({ icon, title, children, action, mark = false, noIndex = false }) {
   return (
     <div className="ui-empty">
+      {noIndex && <NoIndex />}
       {mark ? <WandaLogo size={56} wordmark={false} animate={false} label="" className="ui-empty-mark" /> : icon && <div className="ui-empty-icon">{icon}</div>}
       <h2>{title}</h2>
       {children && <p>{children}</p>}
