@@ -177,19 +177,22 @@ export default function ListingDetail() {
           {listing.hours && <p className="pl-meta"><OpenNow hours={listing.hours} /></p>}
         </header>
 
+        {/* phones: one column in the order below (--o); wide screens: the story left, the practical column right */}
+        <aside className="pl-side">
+          <div className="pl-o" style={{ '--o': 1 }}>
         <div className="pl-cta">
           <a className="ui-btn ui-btn--primary" href={mapsUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackFeature('place.directions', { id })}><DirectionsRegular /> Directions</a>
         </div>
+          </div>
+          <div className="pl-o" style={{ '--o': 2 }}>
         <PlaceActions items={[
           listing.phone && { icon: <CallRegular />, label: 'Call', href: `tel:${listing.phone}`, onClick: () => trackFeature('place.call', { id }) },
           listing.whatsapp && { icon: <WhatsAppIcon />, label: 'WhatsApp', href: `https://wa.me/${waNumber(listing.whatsapp)}`, onClick: () => trackFeature('place.whatsapp', { id }) },
           listing.website && { icon: <GlobeRegular />, label: 'Website', href: listing.website, onClick: () => trackFeature('place.website', { id }) },
           { icon: <ShareRegular />, label: 'Share', onClick: share },
         ]} />
-
-        <div className="pl-overview">
-          {listing.description && <PlaceDescription text={listing.description} />}
-
+          </div>
+          <div className="pl-o" style={{ '--o': 4 }}>
           <div className="pl-info">
             {(listing.address || listing.area) && <InfoRow icon={<LocationRegular />} copy={[listing.address, listing.area, addressState(listing)].filter(Boolean).join(', ')}>{[listing.address, listing.area].filter(Boolean).join(', ')}, {addressState(listing)}</InfoRow>}
             {listing.hours && <InfoRow icon={<ClockRegular />} sub={listing.hours}><OpenNow hours={listing.hours} />{!openStatus(listing.hours) && listing.hours}</InfoRow>}
@@ -207,11 +210,30 @@ export default function ListingDetail() {
               <ChevronRightRegular />
             </Link>
           </div>
-
+          </div>
+          <div className="pl-o" style={{ '--o': 8 }}>
+          {hasPin && <MiniMap lat={listing.lat} lng={listing.lng} href={mapsUrl} label="Get directions" />}
+          </div>
+          <div className="pl-o" style={{ '--o': 11 }}>
+          {/* plan a getaway here (inside Plan your visit when the place has a pin) */}
+          {canGetaway && !hasPin && <Link to={`/getaways/plan?place=${listing.id}`} className="tr-cta" onClick={() => trackFeature('trip.cta', { id })}>
+            <span className="tr-cta-ico" aria-hidden="true"><CalendarRegular /></span>
+            <span><b>Plan a getaway here</b><small>Stay, travel and costs, split with friends</small></span>
+            <ChevronRightRegular />
+          </Link>}
+          </div>
+        </aside>
+        <div className="pl-main">
+          <div className="pl-o" style={{ '--o': 3 }}>
+          {listing.description && <PlaceDescription text={listing.description} />}
+          </div>
+          <div className="pl-o" style={{ '--o': 5 }}>
           {hasPin && <PlanVisit place={listing} listings={listings} canGetaway={canGetaway} />}
-
+          </div>
+          <div className="pl-o" style={{ '--o': 6 }}>
           <PlaceGetaways place={listing} />
-
+          </div>
+          <div className="pl-o" style={{ '--o': 7 }}>
           {guides.length > 0 && (
             <section className="pl-sec pl-guides" aria-label="Tour guides">
               <h3>Tour guides</h3>
@@ -230,9 +252,8 @@ export default function ListingDetail() {
               </ul>
             </section>
           )}
-
-          {hasPin && <MiniMap lat={listing.lat} lng={listing.lng} href={mapsUrl} label="Get directions" />}
-
+          </div>
+          <div className="pl-o" style={{ '--o': 9 }}>
           {quiz && (
             <Link to={quiz.path} className="bz-card bz-ownercard bz-quiz">
               <PlayCircleRegular className="bz-bank" />
@@ -240,18 +261,14 @@ export default function ListingDetail() {
               <ChevronRightRegular />
             </Link>
           )}
-
+          </div>
+          <div className="pl-o" style={{ '--o': 10 }}>
           <PlaceReviews place={listing} />
-
-          {/* plan a getaway here (inside Plan your visit when the place has a pin) */}
-          {canGetaway && !hasPin && <Link to={`/getaways/plan?place=${listing.id}`} className="tr-cta" onClick={() => trackFeature('trip.cta', { id })}>
-            <span className="tr-cta-ico" aria-hidden="true"><CalendarRegular /></span>
-            <span><b>Plan a getaway here</b><small>Stay, travel and costs, split with friends</small></span>
-            <ChevronRightRegular />
-          </Link>}
-
+          </div>
+          <div className="pl-o" style={{ '--o': 12 }}>
           <LinkUpPanel kind="place" target={listing.id} name={listing.name} />
-
+          </div>
+          <div className="pl-o" style={{ '--o': 13 }}>
           {similar.length > 0 && (
             <section className="pl-sec">
               <h3>Similar places</h3>
@@ -266,7 +283,7 @@ export default function ListingDetail() {
               </div>
             </section>
           )}
-
+          </div>
         </div>
       </div>
     </section>

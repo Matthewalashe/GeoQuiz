@@ -169,3 +169,19 @@
   content: ''; position: absolute; left: 7px; top: 6px; width: 5px; height: 9px; border: solid #0F1419; border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
 @media (min-width: 769px) { .pl-actions { justify-content: center; gap: 28px; } }
+
+/* ── Place page: phones read one column in a set order; wide screens put the story left and
+   directions, contact and the map in a column on the right that stays in view ── */
+.pl-side, .pl-main { display: contents; }
+.pl-o { order: var(--o); min-width: 0; }
+.pl-o:empty { display: none; }
+@media (min-width: 1100px) {
+  .ld-page.bz-page.pl-page { max-width: 1240px; }
+  .bz-page.pl-page .ld-hero { height: 480px; border-radius: 24px; }
+  .pl-body { max-width: none; grid-template-columns: minmax(0, 1fr) 380px; column-gap: 48px; align-items: start; padding: 0 0 120px; }
+  .pl-head { grid-column: 1; grid-row: 1; padding-top: 24px; }
+  .pl-head h1 { font-size: 2.6rem; letter-spacing: -0.03em; }
+  .pl-main { grid-column: 1; grid-row: 2; display: grid; gap: 20px; align-content: start; }
+  .pl-side { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 84px; display: grid; gap: 14px; padding-top: 24px; }
+  .pl-side .pl-actions { justify-content: space-around; gap: 4px; border-bottom: 0; padding-bottom: 4px; }
+}
