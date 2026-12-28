@@ -17,6 +17,7 @@ import { hasDraft } from '../lib/drafts.js'
 import { OrganiserLinks, SponsorsStrip } from './EventExtras.jsx'
 import { eventLinkItems } from '../lib/eventExtras.js'
 import ManualPay from './ManualPay.jsx'
+import EventMoments from './EventMoments.jsx'
 import {
   CalendarRegular, LocationRegular, ShareRegular, CheckmarkCircleFilled, ArrowLeftRegular,
   VideoRegular, MoneyRegular, ChatRegular, CalendarAddRegular, DirectionsRegular,
@@ -89,6 +90,7 @@ export default function EventDetail() {
   const ticketId = params.get('ticket') // set by the QR code on a pass
   const [event, setEvent] = useState(undefined)
   const [me, setMe] = useState(null)
+  const [momentsOpen, setMomentsOpen] = useState(false) // photos and reviews can be added (the event has started)
   const [myName, setMyName] = useState('')
   const [stats, setStats] = useState(null)
   const [rsvps, setRsvps] = useState([]) // organiser only
@@ -320,6 +322,11 @@ export default function EventDetail() {
   // the main button at the bottom
   let cta
   if (isOrganizer) cta = <Link className="ui-btn ui-btn--primary ed-cta" to={`/pass/${slug}/manage`}>Manage event</Link>
+  else if (status.ended && momentsOpen) cta = (
+    <button className="ui-btn ui-btn--primary ed-cta" onClick={() => document.getElementById('moments')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+      Add photos and reviews
+    </button>
+  )
   else if (status.ended) cta = <button className="ui-btn ed-cta" disabled>This event has ended</button>
   else if (officialUrl) cta = (
     <button className="ui-btn ui-btn--gold ed-cta" onClick={() => openOfficial()}>
@@ -348,6 +355,8 @@ export default function EventDetail() {
         <span className="ed-bar-state"><span className="ed-maybe" aria-hidden="true">…</span><span>Waiting for the host<small>You’ll get your pass by email</small></span></span>
       ) : isGoing && !status.ended ? (
         <span className="ed-bar-state"><CheckmarkCircleFilled /><span>You’re going</span></span>
+      ) : status.ended && momentsOpen ? (
+        <span className="ed-bar-state"><span>How was it?</span></span>
       ) : (
         <span className="ed-bar-price"><b>{money(event)}</b>{going > 0 ? <small>{going} going</small> : left !== null && left > 0 ? <small>{left} places</small> : null}</span>
       )}
@@ -462,6 +471,9 @@ export default function EventDetail() {
         </div>
         <div className="ed-side-cta">{barInner}</div>
         </div>
+
+        {/* once it has started: photos and reviews from the people who were there */}
+        {(status.live || status.ongoing || status.ended) && <EventMoments event={event} me={me} onOpen={setMomentsOpen} />}
 
         {/* photos from past editions: what the night looks like, to sell this one */}
         {Array.isArray(event.past_photos) && event.past_photos.length > 0 && (

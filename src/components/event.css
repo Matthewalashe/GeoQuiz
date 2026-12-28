@@ -598,3 +598,38 @@ div.ed-tix-card { padding-bottom: 18px; }
   .ed-bar { display: none !important; }
   body:has(.ed-side-cta) .ui-toast { bottom: 24px; }
 }
+
+/* Photos and reviews from the people who were there */
+.em { scroll-margin-top: 90px; }
+.em-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.em-head h2 { margin-bottom: 10px; }
+.em-avg { display: inline-flex; align-items: center; gap: 4px; color: var(--text-secondary); font-size: 0.92rem; }
+.em-avg svg { color: var(--wanda-gold-strong, #d4a90f); font-size: 18px; }
+.em-avg b { color: var(--text); }
+.em-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.em-actions .ui-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; }
+.em-form { display: grid; gap: 10px; margin-bottom: 16px; padding: 16px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); }
+.em-pick { display: flex; gap: 4px; }
+.em-pick button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--surface-container); color: var(--text-secondary); font-size: 24px; cursor: pointer; }
+.em-pick button.on { background: var(--wanda-gold-soft); color: var(--wanda-gold-strong, #b8860b); }
+.em-form textarea { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
+.em-form-row { display: flex; align-items: center; gap: 8px; }
+.em-form-row > span { flex: 1; }
+.em-del { border: 0; background: none; padding: 6px 2px; color: #b3261e; font: inherit; font-weight: 600; cursor: pointer; }
+.em-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 16px; }
+@media (min-width: 700px) { .em-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } }
+.em-photo { position: relative; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--surface-container); }
+.em-photo > button:first-child { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.em-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.em-x { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: rgba(15, 20, 25, 0.75); color: #fff; font-size: 14px; cursor: pointer; }
+.em-more { position: absolute; inset: 0; border: 0; background: rgba(15, 20, 25, 0.6); color: #fff; font: inherit; font-size: 1.3rem; font-weight: 800; cursor: pointer; }
+.em-empty { margin: 0 0 8px; color: var(--text-secondary); }
+.em-reviews { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.em-review { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); }
+.em-who { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 0 0 4px; }
+.em-who a, .em-who b { color: var(--text); font-weight: 700; text-decoration: none; }
+.em-who small { color: var(--text-secondary); font-size: 0.8rem; }
+.em-went { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; background: var(--surface-container); color: var(--text); font-size: 0.75rem; font-weight: 700; }
+.em-went svg { font-size: 13px; color: #1a7f37; }
+.em-stars { display: inline-flex; gap: 1px; color: var(--wanda-gold-strong, #d4a90f); }
+.em-body { margin: 6px 0 0; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }

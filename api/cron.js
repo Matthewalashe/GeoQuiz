@@ -158,5 +158,12 @@ export default async function handler(req, res) {
     console.error('cron movies', e.message)
     out.movies = { error: e.message }
   }
+  try {
+    // the morning after an event: ask the people who went how it was (see update-2026-12-28-event-moments.sql)
+    out.moments = await serviceRpc('event_moment_prompts', {})
+  } catch (e) {
+    console.error('cron moments', e.message)
+    out.moments = { error: e.message }
+  }
   res.status(200).json(out)
 }
