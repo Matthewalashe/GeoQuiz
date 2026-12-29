@@ -1,4 +1,4 @@
-// Before each deploy: small WebP copies of the uploaded pictures the public can see, as plain files in dist/u, so they
+// Before each deploy: small WebP copies of the uploaded pictures the public can see, as plain files in dist/pic, so they
 // cost none of the Worker's daily requests. Reads with the public key only. Finished copies are kept between runs.
 //   node cloudflare/pictures.mjs
 import fs from 'node:fs'
@@ -9,7 +9,7 @@ import sharp from 'sharp'
 
 const root = path.resolve(import.meta.dirname, '..')
 const KEEP = path.join(root, 'node_modules/.cache/wanda-pictures')
-const OUT = path.join(root, 'dist/u')
+const OUT = path.join(root, 'dist/pic')
 const WIDTHS = [160, 480, 960, 1600] // the same as UPLOAD_WIDTHS in src/lib/imageOptimizer.js
 const TABLES = ['business_listings', 'cms_listings', 'cms_postcards', 'cms_config', 'gallery_posts', 'seller_posts', 'events', 'place_photos', 'event_photos', 'business_products']
 const env = Object.fromEntries(fs.readFileSync(path.join(root, '.env'), 'utf8').split(/\r?\n/).filter((l) => /^\w+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]))
@@ -58,4 +58,4 @@ for (const f of jobs) for (const p of [...WIDTHS.map((w) => `${w}/${f}.webp`), `
   files++
   bytes += fs.statSync(from).size
 }
-console.log(`${jobs.length} pictures (${made} new, ${failed} failed): ${files} files, ${Math.round(bytes / 1e6)} MB in dist/u`)
+console.log(`${jobs.length} pictures (${made} new, ${failed} failed): ${files} files, ${Math.round(bytes / 1e6)} MB in dist/pic`)

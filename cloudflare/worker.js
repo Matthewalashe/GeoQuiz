@@ -78,7 +78,7 @@ async function handle(request, env, ctx) {
   const to = Object.hasOwn(REDIRECTS, path) ? REDIRECTS[path] : path.startsWith('/learn/') ? '/pass' : null
   if (to) return Response.redirect(url.origin + to, 308)
 
-  if (path.startsWith('/u/')) return upload(request, url, env, ctx)
+  if (path.startsWith('/pic/')) return upload(request, url, env, ctx)
   if (/\.(mp4|webm|mp3|m4a)$/i.test(path)) return media(request, url, env)
 
   // a missing picture, script or data file is a real 404, never the app page (or phones save the page as the picture)

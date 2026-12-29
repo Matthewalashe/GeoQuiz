@@ -17,9 +17,10 @@
     "binding": "ASSETS",
     "html_handling": "none",
     "not_found_handling": "none",
-    // files are served straight (free, no code runs); only pages and /api reach the Worker
-    "run_worker_first": ["/*", "!/assets/*", "!/u/*", "!/images/*", "!/data/*", "!/og/*", "!/ads/*.jpg", "!/ads/*.png", "!/events/*", "!/people/*", "!/stickers/*",
-      "!/video/*.jpg", "!/onboarding/*", "!/sports/*.*", "!/brand/*.*", "!/*.png", "!/*.ico", "!/*.svg", "!/*.txt", "!/*.json", "!/*.js", "!/*.html"]
+    // Files are served straight (free, no code runs). Anything that isn't a file comes to the Worker, pages and missing files
+    // alike, so a missing one gets a 404 that phones don't keep. Never list "!/assets/*" style exceptions here: those
+    // send the folder's year-long cache header with the 404. Films go through the Worker to be sent in pieces.
+    "run_worker_first": ["/video/*.mp4", "/ads/*.mp4"]
   },
   "keep_vars": true, // a deploy never removes what was added in the dashboard
   // public values only (the browser gets these too)

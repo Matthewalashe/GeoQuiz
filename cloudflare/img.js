@@ -14,9 +14,9 @@ export async function image(request, url, env, ctx) {
   return original(request, url, src, ctx)
 }
 
-/** /u/<width>/<bucket>/<file>.webp (and /u/og/….jpg): made by pictures.mjs at each deploy. One uploaded since then lands here. */
+/** /pic/<width>/<bucket>/<file>.webp (and /pic/og/….jpg): made by pictures.mjs at each deploy. One uploaded since then lands here. */
 export function upload(request, url, env, ctx) {
-  const m = /^\/u\/(?:\d+|og)\/(.+)\.(?:webp|jpg)$/.exec(url.pathname)
+  const m = /^\/pic\/(?:\d+|og)\/(.+)\.(?:webp|jpg)$/.exec(url.pathname)
   if (!m || m[1].includes('..')) return new Response('Not found', { status: 404, headers: { 'cache-control': 'no-store' } })
   return original(request, url, new URL(`${env.SUPABASE_URL}/storage/v1/object/public/${m[1]}`), ctx)
 }

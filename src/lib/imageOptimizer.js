@@ -1,7 +1,7 @@
 /**
  * Image helpers.
  *  - compressImage: shrink photos in the browser before upload.
- *  - img(url, width): a resized WebP copy of an uploaded image from /u/ (made at each deploy).
+ *  - img(url, width): a resized WebP copy of an uploaded image from /pic/ (made at each deploy).
  */
 
 const MAX_WIDTH = 1200
@@ -133,7 +133,7 @@ const UPLOADS = `${import.meta.env.VITE_SUPABASE_URL}${STORAGE}`
 const UPLOAD_WIDTHS = [160, 480, 960, 1600]
 function uploadCopy(url, w) {
   if (!url.startsWith(UPLOADS)) return ''
-  return `/u/${UPLOAD_WIDTHS.find((s) => s >= w * 0.85) || 1600}/${url.slice(UPLOADS.length).split(/[?#]/)[0]}.webp`
+  return `/pic/${UPLOAD_WIDTHS.find((s) => s >= w * 0.85) || 1600}/${url.slice(UPLOADS.length).split(/[?#]/)[0]}.webp`
 }
 const COMMONS_WIDTHS = [250, 330, 500, 960, 1280]
 
@@ -147,9 +147,9 @@ export function installImageFallback() {
     const el = e.target
     if (!(el instanceof HTMLImageElement)) return
     const src = el.getAttribute('src') || ''
-    if (src.startsWith('/u/') && !el.dataset.retried) {
+    if (src.startsWith('/pic/') && !el.dataset.retried) {
       el.dataset.retried = '1'
-      el.src = UPLOADS + src.replace(/^\/u\/\d+\//, '').replace(/\.webp$/, '')
+      el.src = UPLOADS + src.replace(/^\/pic\/\d+\//, '').replace(/\.webp$/, '')
       return
     }
     el.dataset.broken = '1'

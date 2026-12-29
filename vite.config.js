@@ -85,6 +85,10 @@ export default defineConfig({
     cssTarget: ['safari14', 'chrome87', 'firefox78', 'edge88'],
     rollupOptions: {
       output: {
+        // "-c": new names for every file (29 December 2026), because some phones had saved "not found" under the old ones
+        entryFileNames: 'assets/[name]-[hash]-c.js',
+        chunkFileNames: 'assets/[name]-[hash]-c.js',
+        assetFileNames: 'assets/[name]-[hash]-c[extname]',
         manualChunks(id) {
           // Split heavy vendor deps into cacheable chunks
           if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/') || id.includes('node_modules/react-router')) {
