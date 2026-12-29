@@ -2,7 +2,7 @@
 // old addresses redirect, preview robots and AI readers get their own pages, /api runs, everything else is the app.
 import preview, { config as previewConfig } from '../middleware.js'
 import { runNode } from './node-adapter.js'
-import { image } from './img.js'
+import { image, upload } from './img.js'
 
 const API = {
   'admin-analytics': () => import('../api/admin-analytics.js'),
@@ -78,6 +78,7 @@ async function handle(request, env, ctx) {
   const to = Object.hasOwn(REDIRECTS, path) ? REDIRECTS[path] : path.startsWith('/learn/') ? '/pass' : null
   if (to) return Response.redirect(url.origin + to, 308)
 
+  if (path.startsWith('/u/')) return upload(request, url, env, ctx)
   if (/\.(mp4|webm|mp3|m4a)$/i.test(path)) return media(request, url, env)
 
   // a missing picture, script or data file is a real 404, never the app page (or phones save the page as the picture)
@@ -110,13 +111,13 @@ export default {
   async fetch(request, env, ctx) {
     try {
       const url = new URL(request.url)
-      if (url.hostname === 'www.visitnaija.online' || (url.protocol === 'http:' && url.hostname === 'visitnaija.online')) {
-        url.protocol = 'https:'
-        url.hostname = 'visitnaija.online'
-        return Response.redirect(url.href, 308)
-      }
+      const live = url.hostname === 'visitnaija.online' || url.hostname === 'www.visitnaija.online'
+      if (live && url.protocol === 'http:') { url.protocol = 'https:'; return Response.redirect(url.href, 308) }
+      // www is never redirected: people installed Wanda from it, and a redirect shows them a browser bar and signs them out.
+      // It was redirected for an hour on 29 December 2026; index.html asks for this once so phones forget that.
+      if (url.pathname === '/api/forget-redirect') return new Response(null, { status: 204, headers: { 'clear-site-data': '"cache"', 'cache-control': 'no-store' } })
       const res = await handle(request, env, ctx)
-      if (url.hostname === 'visitnaija.online') return res
+      if (live) return res
       // the workers.dev copy (used for tests and by the database) stays out of search engines
       const out = new Response(res.body, res)
       out.headers.set('x-robots-tag', 'noindex')

@@ -44,7 +44,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url)
   if (url.origin !== self.location.origin) return // Supabase, Flutterwave, fonts, maps: browser default
   // resized images: immutable per URL, so cache-first and keep them
-  if (url.pathname === '/api/img') {
+  if (url.pathname === '/api/img' || url.pathname.startsWith('/u/')) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => { if (res.ok && res.type === 'basic' && isMedia(res)) put(MEDIA, req, res, 400); return res })))
     return
   }

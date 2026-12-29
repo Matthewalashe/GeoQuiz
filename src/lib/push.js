@@ -3,7 +3,6 @@
  * Handles Web Push API registration and notification CRUD via Supabase.
  */
 import { supabase } from './supabase.js'
-import { sendEmail } from './email.js'
 
 // ── In-App Notifications ──────────────────────────────
 
@@ -208,76 +207,6 @@ export function notifyChallenge(userId, challengerName, gameType, challengeUrl) 
   })
 }
 
-
-// ── Business Notifications ──────────────────────────────
-
-/** Notify a business user to update their profile */
-export function notifyBusinessProfileUpdate(userId) {
-  return createNotification(userId, {
-    type: 'business_update',
- title: 'Update Your Business Profile',
-    body: 'Add your portfolio, cover image, bio, and contact details to attract more customers on Wanda!',
- icon: '',
-    link: '/dashboard',
-  })
-}
-
-/** Notify a business user to create their portfolio */
-export function notifyBusinessPortfolio(userId) {
-  return createNotification(userId, {
-    type: 'business_update',
- title: 'Create Your Portfolio',
-    body: 'Showcase your work! Add photos, descriptions, and services to your Wanda profile.',
- icon: '',
-    link: '/dashboard',
-  })
-}
-
-/** Send business update notification via email */
-export async function notifyBusinessEmail(email, businessName) {
-  if (!email) return
-  try {
-    await sendEmail({ type: 'business_update', to: email, data: { businessName: businessName || 'your business' } })
-  } catch (e) {
-    console.warn('Business update email failed:', e.message)
-  }
-}
-
-/** Broadcast notification + email to ALL business users */
-export async function broadcastToBusinessUsers() {
-  if (!supabase) return
-  try {
-    // Fetch all business listings (submitted_by is the owner column)
-    const { data: businesses, error } = await supabase
-      .from('business_listings')
-      .select('submitted_by, name')
-    if (error || !businesses?.length) return
-
-    // Deduplicate by submitted_by
-    const seen = new Set()
-    const uniqueOwners = businesses.filter(b => {
-      if (!b.submitted_by || seen.has(b.submitted_by)) return false
-      seen.add(b.submitted_by)
-      return true
-    })
-
-    // Send app + email notifications to each business user
-    for (const biz of uniqueOwners) {
-      try {
-        // App notifications
-        await notifyBusinessProfileUpdate(biz.submitted_by)
-        await notifyBusinessPortfolio(biz.submitted_by)
-
-        // Get email separately (simple query, no joins)
-        // emails are private; admins look them up through admin_user_email
-        const { data: email } = await supabase.rpc('admin_user_email', { p_user: biz.submitted_by })
-        if (email) notifyBusinessEmail(email, biz.name).catch(() => {})
-      } catch { /* skip this user, continue with others */ }
-    }
-  } catch (e) {
-    console.warn('broadcastToBusinessUsers failed:', e.message)
-  }
-}
 
 // ── Real-time subscription for live notification updates ──
 

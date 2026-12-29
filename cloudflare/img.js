@@ -11,6 +11,17 @@ export async function image(request, url, env, ctx) {
   if ((SITE_HOSTS.has(src.host) || src.host === url.host) && src.pathname.startsWith('/images/')) return env.ASSETS.fetch(new URL(src.pathname, url.origin))
   if (src.protocol !== 'https:' || src.host !== new URL(env.SUPABASE_URL).host || !src.pathname.startsWith('/storage/v1/object/public/')) return new Response(null, { status: 400 })
 
+  return original(request, url, src, ctx)
+}
+
+/** /u/<width>/<bucket>/<file>.webp (and /u/og/….jpg): made by pictures.mjs at each deploy. One uploaded since then lands here. */
+export function upload(request, url, env, ctx) {
+  const m = /^\/u\/(?:\d+|og)\/(.+)\.(?:webp|jpg)$/.exec(url.pathname)
+  if (!m || m[1].includes('..')) return new Response('Not found', { status: 404, headers: { 'cache-control': 'no-store' } })
+  return original(request, url, new URL(`${env.SUPABASE_URL}/storage/v1/object/public/${m[1]}`), ctx)
+}
+
+async function original(request, url, src, ctx) {
   // one saved copy per picture, whatever width was asked for
   const key = new Request(`${url.origin}/api/img?u=${encodeURIComponent(src.href)}`)
   const hit = await caches.default.match(key)

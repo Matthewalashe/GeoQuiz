@@ -53,6 +53,7 @@ const plain = (s) => String(s || '').replace(/(^|\s)[*_~]+(?=\S)|(?<=\S)[*_~]+(?
 const previewImage = (url) => {
   if (!url || !/^(https?:\/\/|\/)/.test(url)) return null // some profiles store an emoji, not a picture
   const abs = url.startsWith('http') ? url : `${SITE_URL}${url.startsWith('/') ? '' : '/'}${url}`
+  if (abs.startsWith(`${SUPABASE_URL}/storage/v1/object/public/`)) return `${SITE_URL}/u/og/${abs.split('/storage/v1/object/public/')[1].split(/[?#]/)[0]}.jpg`
   if (abs.includes('/storage/v1/object/public/') || abs.startsWith(`${SITE_URL}/images/`)) return `${SITE_URL}/api/img?f=jpg&w=960&u=${encodeURIComponent(abs)}`
   return abs
 }

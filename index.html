@@ -340,6 +340,17 @@
         });
       }
 
+      // www redirected here for an hour on 29 December 2026 and browsers remember that for good, which puts a browser
+      // bar on apps installed from www: ask www once to clear it, so the next open is the full-screen app again.
+      if (location.hostname === 'visitnaija.online') {
+        try {
+          if (!localStorage.getItem('wanda_www_fresh2')) {
+            fetch('https://www.visitnaija.online/api/forget-redirect', { mode: 'no-cors', credentials: 'include', cache: 'no-store' })
+              .then(function () { localStorage.setItem('wanda_www_fresh2', '1'); }).catch(function () {});
+          }
+        } catch (err) { /* storage blocked: nothing to fix */ }
+      }
+
       // Every device on the same Wanda: this page knows its own build; when /version.json names a newer
       // one (a deploy since this page loaded), reload into it once. Works in in-app browsers with no
       // service worker too. Never while someone is typing.

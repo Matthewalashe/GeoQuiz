@@ -7,7 +7,7 @@ import {
   TicketDiagonalRegular, TicketDiagonalFilled, ShoppingBagRegular, ShoppingBagFilled, StoreMicrosoftRegular
 } from '@fluentui/react-icons'
 import { getUnreadCount as getUnreadMsgCount } from './lib/messaging.js'
-import { createNotification, broadcastToBusinessUsers } from './lib/push.js'
+import { createNotification } from './lib/push.js'
 
 // ─── ERROR BOUNDARY ───────────────────────────────────────
 // Catches ANY React rendering crash and shows a recovery UI
@@ -322,14 +322,6 @@ export default function App() {
           const updated = await getProfile(user.id)
           setProfile(updated)
         } catch { /* use what we have */ }
-      }
-
-      // One-time broadcast: notify all business users to update profiles
-      // This runs once per device after deploy, the first admin/user who loads triggers it
-      const broadcastKey = 'wanda_biz_broadcast_v5'
-      if (!localStorage.getItem(broadcastKey) && p?.role === 'admin') {
-        localStorage.setItem(broadcastKey, '1')
-        broadcastToBusinessUsers().catch(() => {})
       }
     } catch (err) {
       console.warn('handleAuthUser error:', err.message)

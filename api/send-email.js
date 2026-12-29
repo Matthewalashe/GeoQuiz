@@ -133,45 +133,6 @@ function _fRow(title, desc) {
     + '</tr></table></td></tr>';
 }
 
-function buildBusinessUpdate(data) {
-  var name = esc(data.businessName || 'your business');
-  var subj = '🏪 Update your profile on Wanda, new features available!';
-  var html = [
-    '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="margin:0;padding:0;background:#f8f9fa;font-family:Arial,Helvetica,sans-serif">',
-    '<div style="max-width:600px;margin:0 auto;padding:24px 16px">',
-    '<div style="background:#ffffff;border-radius:16px;border:1px solid #e5e7eb;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.06)">',
-    '<div style="text-align:center;padding:32px 24px 16px;background:linear-gradient(135deg,#FFF8ED,#ffffff)">',
-    '<img src="' + SITE_URL + '/wanda-logo.png" alt="Wanda" style="height:48px;margin-bottom:12px">',
-    '<h1 style="color:#B07C2E;font-size:22px;margin:0 0 4px">New Features for ' + name + '!</h1>',
-    '<p style="color:#6b7280;font-size:14px;margin:0">Your Wanda business profile just got an upgrade</p>',
-    '</div>',
-    '<div style="padding:28px 24px;color:#374151;font-size:15px;line-height:1.7">',
-    '<p style="margin:0 0 16px">Hello!</p>',
-    '<p style="margin:0 0 16px">We\'ve added exciting new features to help your business stand out on Wanda. Here\'s what you can do now:</p>',
-    '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0">',
-    _fRow('Create a Portfolio', 'Showcase your best work with photos and descriptions'),
-    _fRow('Add a Cover Image', 'Make your profile visually stunning with a banner image'),
-    _fRow('Update Your Bio', 'Tell customers what makes your business special'),
-    _fRow('Add Contact Details', 'Phone, website, and social media links'),
-    _fRow('Get Verified', 'Build trust with a verification badge'),
-    '</table>',
-    '<p style="margin:0 0 16px">These updates help customers find and trust your business. The more complete your profile, the more visibility you get!</p>',
-    '<div><div style="color:#B07C2E;font-weight:600">Matthew Alashe</div><div style="color:#6b7280;font-size:13px">Founder, Wanda</div></div>',
-    '</div>',
-    '<div style="text-align:center;padding:8px 24px 28px">',
-    '<a href="' + SITE_URL + '/dashboard" style="display:inline-block;background:linear-gradient(135deg,#C8963E,#E8C97A);color:#ffffff;padding:14px 32px;border-radius:12px;text-decoration:none;font-weight:700;font-size:15px;box-shadow:0 2px 8px rgba(200,150,62,0.3)">Update Your Profile &rarr;</a>',
-    '</div>',
-    '</div>',
-    '<div style="text-align:center;padding:20px 24px">',
-    '<p style="color:#9ca3af;font-size:12px;margin:0 0 4px">Wanda · Experience Nigeria</p>',
-    '<p style="color:#9ca3af;font-size:12px;margin:0">Built with love by <a href="' + SITE_URL + '" style="color:#B07C2E;text-decoration:none">WhiteArts Technologies</a></p>',
-    '</div>',
-    '</div></body></html>'
-  ].join('\n');
-  return { subject: subj, html: html };
-}
-
-
 // ─── Shop check-up (staff): tells a shop owner what their page is missing ───
 // The client sends only the listing id with a staff session. What's missing, and the owner's
 // address, come from the database here, so this can't be pointed at anyone else.
@@ -930,7 +891,8 @@ export default function handler(req, res) {
 
   if (!type) { res.status(400).json({ error: 'Missing: type' }); return; }
   if (!RESEND_API_KEY) { res.status(500).json({ error: 'RESEND_API_KEY not set' }); return; }
-  if (type !== 'welcome' && type !== 'listing_approved' && type !== 'business_update') { res.status(400).json({ error: 'Unknown type' }); return; }
+  // 'business_update' used to email every shop owner by itself when an admin signed in on a new device: gone, and refused here
+  if (type !== 'welcome' && type !== 'listing_approved') { res.status(400).json({ error: 'Unknown type' }); return; }
   sendSignedIn(req, res, type, to, data).catch(function(err) { console.error('[send-email] ' + type + ': ' + err.message); res.status(500).json({ error: 'Failed' }); });
 }
 
@@ -952,7 +914,7 @@ async function sendSignedIn(req, res, type, to, data) {
     var me = await serviceRest('profiles?id=eq.' + who.id + '&select=role');
     if (!me || !me[0] || STAFF.indexOf(String(me[0].role || '').toLowerCase()) < 0) { res.status(403).json({ error: 'Wanda staff only' }); return; }
     if (!to || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(to))) { res.status(400).json({ error: 'Missing email' }); return; }
-    email = type === 'listing_approved' ? buildApproval(data) : buildBusinessUpdate(data);
+    email = buildApproval(data);
   }
 
   var payload = {
