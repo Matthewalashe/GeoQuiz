@@ -1,8 +1,8 @@
 # Wanda (VisitNaija)
 
-> Wanda (visitnaija.online) is the free app for things to do across Nigeria: places to visit in all 36 states and the FCT, festivals and getaways, events with official ticket links, new Nollywood films, Nigerian-made shops, artisans and games. Made in Lagos by WhiteArts Technologies and Services Limited.
+> Wanda (visitnaija.online) is the free app for things to do across Nigeria: places to visit in all 36 states and the FCT, festivals and getaways, events with official ticket links, new Nollywood films, Nigerian-made shops, services and games. Made in Lagos by WhiteArts Technologies and Services Limited.
 
-Every place, event and film page says what it offers, when it is open or on, what it costs where known, and how to get there. Places carry researched stories and sources; events link to the organiser’s official tickets.
+Every place, event and film page says what it offers, when it is open or on, what it costs where known, and how to get there. Places carry researched stories; events link to the organiser’s official tickets.
 
 ## Main sections
 
@@ -12,9 +12,18 @@ Every place, event and film page says what it offers, when it is open or on, wha
 - [Experiences in Lagos](https://visitnaija.online/experiences): beach days, boat trips, tours, galleries and live music, with costs and opening times
 - [Nollywood movies](https://visitnaija.online/movies): films in cinemas and on streaming, with cast, release dates, trailers and reviews
 - [Nigerian football](https://visitnaija.online/sports): NPFL fixtures, results and the table
-- [Scholarships and training](https://visitnaija.online/learn): scholarships, fellowships, bootcamps and graduate trainee programmes in Nigeria, each with its apply-by date and a direct link to the application form
-- [Nigerian-made shops](https://visitnaija.online/market) and [artisans](https://visitnaija.online/handymen)
-- [Play](https://visitnaija.online/play): games about Nigeria, and Wanda World, real Lagos in 3D
+- [Nigerian-made shops](https://visitnaija.online/market) and [services](https://visitnaija.online/market?tab=services)
+- [Play](https://visitnaija.online/play): trivia, map and quiz games about Nigeria
+
+## Stories
+
+- [A tree in Badagry, a carol from Morehouse and a day off that moves: surprising truths about Christmas in Nigeria](https://visitnaija.online/things-to-do/surprising-truths-christmas-nigeria): The surprising story of Christmas in Nigeria: the first service under the Agia tree in Badagry in 1842, the Yoruba carol Betelehemu that choirs sing worldwide, Father Christmas at Kingsway, knockouts, the journey home, masquerades and the Calabar Carnival.
+- [Detty December in Lagos: the festival, the big nights and the countdown](https://visitnaija.online/things-to-do/detty-december-lagos-2026): Detty December in Lagos: Detty December Fest at Ilubirin, Davido, Brandy, Summer Walker and Young Thug, Seyi Vibez at TBS, beach days, the free Greater Lagos Countdown and Mainland BlockParty on New Year’s Day.
+- [Abeokuta in a day: the rock, the indigo and the women who toppled a king](https://visitnaija.online/things-to-do/abeokuta-day-trip-from-lagos): Plan a day in Abeokuta from Lagos: climb Olumo Rock, buy hand-dyed adire at Itoku, stand at the Ake Palace gates and tour the Olusegun Obasanjo Presidential Library. Prices and tips.
+- [Lagos Island on foot: a prison turned park, a cathedral and a boat to the beach](https://visitnaija.online/things-to-do/lagos-island-walk): A self-guided walk through old Lagos Island: Freedom Park, the Cathedral Church of Christ on Marina, Balogun Market, the National Museum and John Randle Centre at Onikan, then a boat to Tarkwa Bay.
+- [Seven levels, two springs and a ribbon of water: the falls worth the drive](https://visitnaija.online/things-to-do/waterfalls-near-lagos): A road trip to the waterfalls of Nigeria’s South West: the seven levels of Olumirin at Erin-Ijesha, the warm and cold springs of Ikogosi, and Owu Falls in Kwara. How to go and what to bring.
+- [Abuja, slowly: rocks, a lake and a village of potters](https://visitnaija.online/things-to-do/weekend-in-abuja): Things to do in Abuja over a weekend: picnic at Millennium Park, sunset at Jabi Lake, the best views of Aso Rock, the potters of Ushafa, Usuma Dam and Zuma Rock on the road out.
+- [Calabar after the parade: a house from Glasgow, a hard history and the hills of Obudu](https://visitnaija.online/things-to-do/calabar-beyond-the-carnival): What to see in Calabar beyond the carnival: the Old Residency Museum, the Slave History Museum at Marina Resort, Kwa Falls in the rainforest and the cool hills of Obudu Mountain Resort.
 
 ## Guides
 

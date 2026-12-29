@@ -9,5 +9,10 @@ Disallow: /experiences/new
 Disallow: /results
 Disallow: /game
 Disallow: /quiz
+Disallow: /explore/*/claim
+Disallow: /pass/*/ticket
+Disallow: /pass/*/manage
+Disallow: /pass/*/team
+Disallow: /pass/*/dp
 
 Sitemap: https://visitnaija.online/sitemap.xml

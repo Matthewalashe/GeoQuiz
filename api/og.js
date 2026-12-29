@@ -65,6 +65,9 @@ async function rest(path) {
     return r.ok ? r.json() : null
   } catch { return null }
 }
+// kept ready: making one of these is the slowest part of a preview
+const SHORT_DAY = new Intl.DateTimeFormat('en-NG', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Lagos' })
+const FULL_DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 const one = async (path) => (await rest(path))?.[0] || null
 
 async function cmsImage(key) {
@@ -134,7 +137,7 @@ async function dynamicRoute(path, query) {
     const f = await one(`movies?slug=eq.${encodeURIComponent(m[1])}&status=eq.published&select=*`)
     if (f) {
       const cast = (Array.isArray(f.cast_list) ? f.cast_list : []).slice(0, 3).map((c) => c.name).join(', ')
-      const when = f.release_date ? new Date(`${f.release_date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : f.release_window || ''
+      const when = f.release_date ? FULL_DAY.format(new Date(`${f.release_date}T12:00:00Z`)) : f.release_window || ''
       const where = f.release_type === 'streaming' ? `On ${f.platform || 'streaming'}` : 'In cinemas'
       return { title: `${f.title} | Nollywood on Wanda`, description: clip(`${[when && `${where} ${when}`, cast && `Starring ${cast}`].filter(Boolean).join('. ')}. ${f.synopsis || f.tagline || 'Ratings, reviews and where to watch in Lagos.'}`), image: f.poster ? (f.poster.startsWith('/') ? `${SITE_URL}${f.poster}` : f.poster) : undefined, large: true }
     }
@@ -156,7 +159,7 @@ async function dynamicRoute(path, query) {
       const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/linkup_preview`, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: m[1] }) })
       const l = r.ok ? await r.json() : null
       if (l?.title) {
-        const when = l.when ? new Date(l.when).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Lagos' }) : ''
+        const when = l.when ? SHORT_DAY.format(new Date(l.when)) : ''
         const others = Math.max(0, Number(l.count || 1) - 1)
         return { title: `${l.host ? `${l.host} invited you: ` : ''}${l.title} | Link up on Wanda`, description: clip(`${[l.target, when].filter(Boolean).join(' · ')}. ${others ? `${others + 1} people are in so far. ` : ''}Tap to join, see the plan and chat with the group.`), image: l.image ? (l.image.startsWith('/') ? `${SITE_URL}${l.image}` : l.image) : undefined, large: true }
       }
@@ -173,7 +176,7 @@ async function dynamicRoute(path, query) {
   if (m && m[1] !== 'create' && m[1] !== 'calendar') {
     const e = await one(`events?slug=eq.${encodeURIComponent(m[1])}&select=title,description,image_url,venue_name,start_date`)
     if (e) {
-      const when = e.start_date ? new Date(e.start_date).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Lagos' }) : ''
+      const when = e.start_date ? SHORT_DAY.format(new Date(e.start_date)) : ''
       const lead = m[2] === 'team' ? 'You’re invited to help run this event. ' : m[2] === 'ticket' ? 'Your pass. ' : ''
       return { title: `${m[2] === 'team' ? 'Join the team: ' : ''}${e.title} | Wanda`, description: clip(lead + [when, e.venue_name].filter(Boolean).join(' · ') + (e.description ? `. ${e.description}` : '')), image: e.image_url, large: true }
     }

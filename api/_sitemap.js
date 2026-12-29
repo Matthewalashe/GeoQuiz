@@ -25,20 +25,25 @@ async function rows(path) {
   if (!SUPABASE_URL || !KEY) return []
   try {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } })
-    return r.ok ? r.json() : []
-  } catch { return [] }
+    if (r.ok) return await r.json()
+    console.error('sitemap', path.split('?')[0], r.status)
+  } catch (e) { console.error('sitemap', path.split('?')[0], e?.message) }
+  failed = true
+  return []
 }
 
-const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : null)
+let failed = false // a table didn't answer: that sitemap is used once and not kept
+export const sitemapIncomplete = () => failed
+const day = (d) => (d ? String(d).slice(0, 10) : null)
 
 /** [{ loc, mod?, freq, pri }] for every public page. */
 export async function sitemapUrls() {
-  const [shops, events, posts, places, people, bookings, experiences, movies, moviePeople, teams, fixtures] = await Promise.all([
+  failed = false
+  const [shops, events, posts, places, bookings, experiences, movies, moviePeople, teams, fixtures] = await Promise.all([
     rows('business_listings?status=eq.approved&select=id,brand_slug,updated_at,created_at&order=created_at.desc&limit=5000'),
     rows('events?status=eq.published&visibility=eq.public&select=slug,category,updated_at,created_at,start_date,end_date&order=start_date.desc&limit=2000'),
-    rows('seller_posts?select=id,created_at&order=created_at.desc&limit=500'),
+    rows('seller_posts?select=id,body,created_at&order=created_at.desc&limit=500'),
     rows('cms_listings?status=eq.published&select=id,updated_at&limit=3000'),
-    rows('profiles?username=not.is.null&select=username&limit=3000'),
     rows('booking_pages?active=eq.true&select=slug&limit=1000'),
     rows('experiences?status=eq.published&select=slug,updated_at&limit=2000'),
     rows('movies?status=eq.published&select=slug,updated_at&limit=2000'),
@@ -65,9 +70,9 @@ export async function sitemapUrls() {
     // football: every club, and this season's matches
     ...(Array.isArray(teams) ? teams : []).filter((t) => t.slug).map((t) => ({ loc: `${SITE}/sports/team/${t.slug}`, mod: day(t.updated_at), freq: 'weekly', pri: '0.6' })),
     ...(Array.isArray(fixtures) ? fixtures : []).map((f) => ({ loc: `${SITE}/sports/match/${f.id}`, mod: f.kickoff && f.kickoff.slice(0, 10) <= today ? day(f.kickoff) : null, freq: f.home_score === null || f.home_score === undefined ? 'daily' : 'monthly', pri: '0.5' })),
-    ...(posts || []).map((p) => ({ loc: `${SITE}/updates/${p.id}`, mod: day(p.created_at), freq: 'monthly', pri: '0.4' })),
+    // only updates with something to read: one-line posts and people's profiles make thin search results
+    ...(posts || []).filter((p) => String(p.body || '').trim().length >= 140).map((p) => ({ loc: `${SITE}/updates/${p.id}`, mod: day(p.created_at), freq: 'monthly', pri: '0.4' })),
     ...(places || []).map((l) => ({ loc: `${SITE}/explore/${encodeURIComponent(l.id)}`, mod: day(l.updated_at), freq: 'weekly', pri: '0.7' })),
-    ...(people || []).filter((u) => /^[A-Za-z0-9_.]{3,20}$/.test(u.username || '')).map((u) => ({ loc: `${SITE}/u/${u.username}`, freq: 'weekly', pri: '0.3' })),
     ...(bookings || []).map((b) => ({ loc: `${SITE}/book/${encodeURIComponent(b.slug)}`, freq: 'monthly', pri: '0.4' })),
   ]
 }

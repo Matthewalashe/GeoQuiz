@@ -204,7 +204,7 @@ export default function ListingDetail() {
               <InfoRow icon={<TagRegular />}>{listing.tags.filter((x) => !['OpenStreetMap', 'Wikimedia Commons'].includes(x)).slice(0, 4).join(' · ')}</InfoRow>
             )}
             {/* like Google: a quiet line for the owner, leading to a proper claim */}
-            <Link to={`/explore/${listing.id}/claim`} className="pl-row pl-claim" onClick={() => trackFeature('place.claim_open', { id })}>
+            <Link to={`/explore/${listing.id}/claim`} rel="nofollow" className="pl-row pl-claim" onClick={() => trackFeature('place.claim_open', { id })}>
               <span className="pl-row-ico"><ShieldCheckmarkRegular /></span>
               <span className="pl-row-text"><b>Own this business?</b><small>Claim it to update details, reply to customers and take payments</small></span>
               <ChevronRightRegular />

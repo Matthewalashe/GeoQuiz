@@ -15,6 +15,9 @@ installImageFallback()
 installScrollLock() // sheets, pop-ups and the menu hold the page still behind them
 installAudioUnlock() // phones only allow sound after a tap: every tap keeps game audio awake
 
+// structured data the server put in for search engines: the page adds its own, so there is never two of each
+document.querySelectorAll('script[data-server-ld]').forEach((el) => el.remove())
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>

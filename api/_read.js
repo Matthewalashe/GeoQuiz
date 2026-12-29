@@ -16,10 +16,14 @@ async function rest(path) {
   if (!SUPABASE_URL || !KEY) return []
   try {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } })
-    return r.ok ? r.json() : []
-  } catch { return [] }
+    if (r.ok) return await r.json()
+    throw new Error(`${path.split('?')[0]} ${r.status}`)
+  } catch (e) { throw new Error(`data: ${e?.message}`) } // never mistaken for "this page doesn't exist"
 }
 const one = async (path) => (await rest(path))?.[0] || null
+// kept ready: making one of these takes longer than everything else on a page
+const LONG_DATE = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+const LAGOS_TIME = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lagos' })
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const arr = (v) => {
@@ -28,9 +32,9 @@ const arr = (v) => {
   return []
 }
 const abs = (u) => (!u ? null : /^https?:/.test(u) ? u : `${SITE}${u.startsWith('/') ? '' : '/'}${u}`)
-const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
+const naira = (n) => `₦${String(Math.round(Number(n))).replace(/\B(?=(\d{3})+$)/g, ',')}`
 const stateName = (id) => (id === 'FCT' ? 'Abuja (FCT)' : id === 'Lagos' ? 'Lagos' : `${stateInfo(id)?.label || id} State`)
-const fmtDate = (d) => (d ? new Date(`${String(d).slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '')
+const fmtDate = (d) => (d ? LONG_DATE.format(new Date(`${String(d).slice(0, 10)}T12:00:00Z`)) : '')
 const today = () => new Date().toISOString().slice(0, 10)
 
 /** Wanda's descriptions as HTML: blank lines make paragraphs, "• " lines make lists, short label lines make headings. */
@@ -96,7 +100,7 @@ async function home() {
   const [events, places] = await Promise.all([upcomingEvents(20), allPlaces()])
   const outside = places.filter((l) => stateOf(l) !== 'Lagos' && arr(l.photos).length).slice(0, 20)
   return {
-    title: 'Wanda (VisitNaija): Things to Do in Nigeria, Events, Places to Visit and Nollywood',
+    title: 'Wanda | VisitNaija: Things to Do in Nigeria, Events, Movies, Getaways & Games',
     description: 'Wanda is the free app for things to do across Nigeria: places to visit in every state, festivals and getaways, events and tickets, Nollywood films, Nigerian-made shops, services and games.',
     jsonLd: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Wanda', alternateName: ['VisitNaija', 'Wanda Nigeria', 'Visit Naija'], url: SITE, potentialAction: { '@type': 'SearchAction', target: `${SITE}/search?q={search_term_string}`, 'query-input': 'required name=search_term_string' } },
       { '@context': 'https://schema.org', '@type': 'Organization', name: 'Wanda', legalName: 'WhiteArts Technologies and Services Limited', url: SITE, logo: `${SITE}/icon-512.png`, sameAs: ['https://www.instagram.com/wanda_official_ng/', 'https://www.tiktok.com/@wanda_official_ng'] }],
@@ -162,7 +166,8 @@ async function events() {
 async function event(slug) {
   const e = await one(`events?select=slug,title,category,start_date,end_date,start_time,end_time,venue_name,venue_address,price,is_free,currency,description,image_url,links,curated,organizer_name,venue_type&slug=eq.${encodeURIComponent(slug)}&status=eq.published&visibility=eq.public`)
   if (!e) return null
-  if (isLearn(e)) return null
+  if (isLearn(e)) return undefined
+  const over = String(e.end_date || e.start_date || '9999').slice(0, 10) < today()
   const tickets = e.links?.tickets
   const startIso = `${String(e.start_date).slice(0, 10)}${e.start_time ? `T${e.start_time}:00+01:00` : ''}`
   const others = (await upcomingEvents(12)).filter((x) => x.slug !== e.slug).slice(0, 8)
@@ -174,7 +179,7 @@ async function event(slug) {
       name: e.title, startDate: startIso, endDate: e.end_date ? String(e.end_date).slice(0, 10) : startIso, eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
       location: { '@type': 'Place', name: e.venue_name || e.venue_address || 'Lagos', address: { '@type': 'PostalAddress', streetAddress: e.venue_address || undefined, addressCountry: 'NG' } },
       image: e.image_url ? [abs(e.image_url)] : undefined, description: String(e.description || '').split('\n\n')[0], organizer: { '@type': 'Organization', name: e.organizer_name || 'Wanda', url: e.links?.website || undefined },
-      offers: { '@type': 'Offer', url: tickets || `${SITE}/pass/${e.slug}`, price: e.is_free ? 0 : (Number(e.price) || undefined), priceCurrency: 'NGN', availability: 'https://schema.org/InStock' } },
+      offers: over ? undefined : { '@type': 'Offer', url: tickets || `${SITE}/pass/${e.slug}`, price: e.is_free ? 0 : (Number(e.price) || undefined), priceCurrency: 'NGN', availability: 'https://schema.org/InStock' } },
     breadcrumb([['Events', '/pass'], [e.title, `/pass/${e.slug}`]])],
     body: `<h1>${esc(e.title)}</h1>
 ${facts([['When', esc(`${fmtDate(e.start_date)}${e.end_date && String(e.end_date).slice(0, 10) !== String(e.start_date).slice(0, 10) ? ` to ${fmtDate(e.end_date)}` : ''}${e.start_time ? `, from ${e.start_time}` : ''}`)], ['Where', esc([e.venue_name, e.venue_address].filter(Boolean).join(', '))], ['Price', e.is_free ? 'Free' : e.price ? `From ${esc(naira(e.price))}` : 'To be announced'], ['Organiser', esc(e.organizer_name)], ['Official tickets', tickets ? link(tickets, tickets.replace(/^https?:\/\//, '')) : '']])}
@@ -337,9 +342,67 @@ ${prose(b.description)}<p>Message ${esc(b.name)} and pay securely on Wanda.</p>`
   }
 }
 
+// ── football ──
+const teamLine = (t) => link(`/sports/team/${t.slug}`, t.name)
+const FIXTURE_COLS = 'id,home,away,kickoff,venue,home_score,away_score'
+const matchLine = (f, teams) => `${link(`/sports/match/${f.id}`, `${teams[f.home]?.name || f.home} v ${teams[f.away]?.name || f.away}`)}: ${esc([fmtDate(f.kickoff), f.home_score === null ? LAGOS_TIME.format(new Date(f.kickoff)) : `${f.home_score}-${f.away_score}`, f.venue].filter(Boolean).join(', '))}`
+const allTeams = async () => Object.fromEntries((await rest('sport_teams?select=slug,name,city,stadium,nickname,founded,story,logo&limit=200')).map((t) => [t.slug, t]))
+
+async function match(id) {
+  const [f, teams] = await Promise.all([one(`sport_fixtures?select=${FIXTURE_COLS},season&id=eq.${encodeURIComponent(id)}`), allTeams()])
+  if (!f) return null
+  const h = teams[f.home], a = teams[f.away]
+  const name = `${h?.name || f.home} v ${a?.name || f.away}`
+  const played = f.home_score !== null
+  const more = await rest(`sport_fixtures?select=${FIXTURE_COLS}&or=(home.in.(${f.home},${f.away}),away.in.(${f.home},${f.away}))&id=neq.${encodeURIComponent(id)}&kickoff=gte.${today()}&order=kickoff&limit=8`)
+  const when = `${fmtDate(f.kickoff)}, ${LAGOS_TIME.format(new Date(f.kickoff))}`
+  return {
+    title: `${name}: ${played ? 'result' : when} (NPFL) | Wanda`,
+    description: `${name} in the Nigeria Premier Football League${f.venue ? ` at ${f.venue}` : ''}. ${played ? `Full time: ${f.home_score}-${f.away_score}.` : `Kick-off ${when} Nigerian time.`}`,
+    image: h?.logo,
+    jsonLd: [{ '@context': 'https://schema.org', '@type': 'SportsEvent', name, startDate: f.kickoff, sport: 'Football', eventStatus: 'https://schema.org/EventScheduled', url: `${SITE}/sports/match/${f.id}`,
+      location: { '@type': 'Place', name: f.venue || h?.stadium || h?.city || 'Nigeria', address: { '@type': 'PostalAddress', addressLocality: h?.city || undefined, addressCountry: 'NG' } },
+      homeTeam: { '@type': 'SportsTeam', name: h?.name || f.home }, awayTeam: { '@type': 'SportsTeam', name: a?.name || f.away } },
+    breadcrumb([['Nigerian football', '/sports'], [name, `/sports/match/${f.id}`]])],
+    body: `<h1>${esc(name)}</h1>
+${facts([['Competition', esc(`Nigeria Premier Football League ${f.season || ''}`.trim())], [played ? 'Played' : 'Kick-off', esc(when)], ['Ground', esc(f.venue)], ['Score', played ? esc(`${f.home_score}-${f.away_score}`) : '']])}
+${[h, a].filter((t) => t?.story).map((t) => `<h2>${teamLine(t)}</h2><p>${esc(t.story)}</p>`).join('')}
+${more.length ? `<h2>Next matches</h2>${list(more.map((x) => matchLine(x, teams)))}` : ''}`,
+  }
+}
+
+async function team(slug) {
+  const teams = await allTeams()
+  const t = teams[slug]
+  if (!t) return null
+  const next = await rest(`sport_fixtures?select=${FIXTURE_COLS}&or=(home.eq.${slug},away.eq.${slug})&kickoff=gte.${today()}&order=kickoff&limit=12`)
+  return {
+    title: `${t.name}${t.nickname ? `, ${t.nickname}` : ''}: story, home ground and next matches | Wanda`,
+    description: String(t.story || `${t.name}, ${t.city}. Next matches with kick-off times.`).slice(0, 160),
+    image: t.logo,
+    jsonLd: [breadcrumb([['Nigerian football', '/sports'], [t.name, `/sports/team/${slug}`]])],
+    body: `<h1>${esc(t.name)}</h1>${facts([['Nickname', esc(t.nickname)], ['City', esc(t.city)], ['Home ground', esc(t.stadium)], ['Founded', esc(t.founded)]])}
+${t.story ? `<p>${esc(t.story)}</p>` : ''}${next.length ? `<h2>Next matches</h2>${list(next.map((f) => matchLine(f, teams)))}` : ''}`,
+  }
+}
+
+async function sports() {
+  const [teams, next, last] = await Promise.all([allTeams(), rest(`sport_fixtures?select=${FIXTURE_COLS}&kickoff=gte.${today()}&order=kickoff&limit=40`), rest(`sport_fixtures?select=${FIXTURE_COLS}&home_score=not.is.null&order=kickoff.desc&limit=20`)])
+  return {
+    title: 'Nigerian Football: NPFL Fixtures, Results and Table | Wanda',
+    description: 'NPFL fixtures with kick-off times in Lagos, results and the table, plus every club’s story and home ground.',
+    body: `<h1>Nigerian football</h1><h2>Next matches</h2>${list(next.map((f) => matchLine(f, teams)))}<h2>Results</h2>${list(last.map((f) => matchLine(f, teams)))}<h2>Clubs</h2>${list(Object.values(teams).map(teamLine))}`,
+  }
+}
+
+// addresses that are screens in the app, not a place, event or film
+const SCREEN = /^\/(explore\/(map|new)|pass\/(create|calendar)|experiences\/new|movies\/people)$/
+
+/** The page's words, null when that place, event or film doesn't exist, undefined when this file doesn't cover the address. */
 async function route(path, query) {
+  if (SCREEN.test(path)) return undefined
   if (path === '/') return home()
-  if (path === '/explore') return explore(query)
+  if (path === '/explore') return query.get('category') || query.get('tab') ? undefined : explore(query)
   let m
   if ((m = path.match(/^\/explore\/([a-z0-9_-]+)$/i))) return place(m[1])
   if (path === '/pass') return events()
@@ -353,8 +416,24 @@ async function route(path, query) {
   if ((m = path.match(/^\/things-to-do\/([a-z0-9-]{3,80})$/))) return story(m[1])
   if (path === '/guide') return guidesIndex()
   if ((m = path.match(/^\/guide\/([a-z0-9-]{3,80})$/))) return guide(m[1])
-  if (/^\/(business|brand)\//.test(path)) return shop(path)
-  return null
+  if (/^\/(business\/[a-f0-9-]{36}|brand\/[a-z0-9-]+)$/i.test(path)) return shop(path)
+  if (path === '/sports') return sports()
+  if ((m = path.match(/^\/sports\/match\/([a-z0-9-]{3,120})$/))) return match(m[1])
+  if ((m = path.match(/^\/sports\/team\/([a-z0-9-]{2,80})$/))) return team(m[1])
+  return undefined
+}
+
+/** For cloudflare/search.js: the same page in pieces, to go inside the app. */
+export async function readParts(path, query) {
+  const out = await route(path, query)
+  if (!out) return out
+  const p = out.path || path
+  const html = page({ path: p, ...out })
+  return {
+    title: esc(out.title), description: esc(out.description), url: esc(`${SITE}${p === '/' ? '' : p}`), image: out.image ? esc(abs(out.image)) : null,
+    ld: html.match(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g) || [],
+    body: html.slice(html.indexOf('<body>') + 6, html.indexOf('</body>')),
+  }
 }
 
 export async function readHandler(req, res) {
@@ -362,7 +441,7 @@ export async function readHandler(req, res) {
   const clean = /^\/[A-Za-z0-9\-._~%/]*$/.test(rawPath) && !rawPath.includes('//') ? rawPath : '/'
   const path = clean.replace(/\/+$/, '') || '/'
   let out = null
-  try { out = await route(path, new URLSearchParams(rawQuery)) } catch (e) { console.error('read', path, e?.message) }
+  try { out = await route(path, new URLSearchParams(rawQuery)) } catch (e) { console.error('read', path, e?.message); res.status(503).send('Try again'); return }
   if (!out) { res.status(404).send('Not found'); return }
   res.setHeader('Content-Type', 'text/html; charset=utf-8')
   res.setHeader('Cache-Control', 'public, max-age=900, s-maxage=900, stale-while-revalidate=86400')

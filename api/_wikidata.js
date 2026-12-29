@@ -29,7 +29,7 @@ function wrongs(pool, avoid, seed) {
 const row = (id, kind, category, difficulty, question, correct, wrong, fun_fact, item) =>
   wrong.length === 3 ? { id, kind, category, difficulty, question, correct, options: [correct, ...wrong], fun_fact, source_url: `https://www.wikidata.org/wiki/${item}` } : null
 
-const THIS_YEAR = new Date().getUTCFullYear()
+const thisYear = () => new Date().getUTCFullYear()
 
 export const TEMPLATES = {
   // Nigerian films: who directed them, and when they came out
@@ -47,14 +47,14 @@ export const TEMPLATES = {
     const out = []
     for (const [uri, f] of byFilm) {
       const id = qid(uri)
-      if (!okLabel(f.title) || !f.year || f.year > THIS_YEAR) continue
+      if (!okLabel(f.title) || !f.year || f.year > thisYear()) continue
       if (f.dirs.size === 1) {
         const [dir] = f.dirs
         if (okLabel(dir)) out.push(row(`wd-film-dir-${id}`, 'film-director', 'film', 'medium',
           `Who directed the Nigerian film "${f.title}" (${f.year})?`, dir, wrongs(directors, f.dirs, id),
           `"${f.title}" was directed by ${dir} and released in ${f.year}.`, id))
       }
-      const near = [f.year - 3, f.year + 2, f.year - 6, f.year + 4, f.year + 7].filter((y) => y <= THIS_YEAR && y > 1950).map(String)
+      const near = [f.year - 3, f.year + 2, f.year - 6, f.year + 4, f.year + 7].filter((y) => y <= thisYear() && y > 1950).map(String)
       if (f.year >= 1970) out.push(row(`wd-film-year-${id}`, 'film-year', 'film', 'hard',
         `In which year was the Nollywood film "${f.title}" released?`, String(f.year), near.slice(0, 3),
         `"${f.title}" came out in ${f.year}${f.dirs.size ? `, directed by ${[...f.dirs].join(' and ')}` : ''}.`, id))

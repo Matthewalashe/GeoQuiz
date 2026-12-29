@@ -1,5 +1,4 @@
 // Runs the Node-style (req, res) functions in /api on Cloudflare, with the same req.query, req.body and res helpers they had.
-import { Readable } from 'node:stream'
 import { Buffer } from 'node:buffer'
 
 const MAX_BODY = 5 * 1024 * 1024
@@ -24,13 +23,30 @@ function headersOf(request) {
   return h
 }
 
+/** The little of a Node request the API uses: req.on('data' | 'end'), without the cost of a real stream. */
+function requestOf(buf) {
+  const heard = {}
+  let started = false
+  const req = {
+    on(name, fn) {
+      (heard[name] ||= []).push(fn)
+      if (!started && name === 'end') {
+        started = true
+        queueMicrotask(() => { if (buf.length) for (const f of heard.data || []) f(buf); for (const f of heard.end) f() })
+      }
+      return req
+    },
+  }
+  return req
+}
+
 export async function runNode(mod, request, url, ctx) {
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD'
   if (Number(request.headers.get('content-length') || 0) > MAX_BODY) return new Response(null, { status: 413 })
   const buf = hasBody ? Buffer.from(await request.arrayBuffer()) : Buffer.alloc(0)
   if (buf.length > MAX_BODY) return new Response(null, { status: 413 })
 
-  const req = Readable.from(buf.length ? [buf] : [], { objectMode: false })
+  const req = requestOf(buf)
   req.method = request.method
   req.url = url.pathname + url.search
   req.headers = headersOf(request)

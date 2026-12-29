@@ -3,19 +3,31 @@
 import preview, { config as previewConfig } from '../middleware.js'
 import { runNode } from './node-adapter.js'
 import { image, upload } from './img.js'
+import { searchPage } from './search.js'
+import * as webhook from '../api/flutterwave-webhook.js'
+import * as eventPayments from '../api/event-payments.js'
+import * as businessPayments from '../api/business-payments.js'
+import * as walletVerify from '../api/wallet-verify.js'
+import * as og from '../api/og.js'
+import * as sitemap from '../api/sitemap.js'
+import * as track from '../api/track.js'
+import * as cron from '../api/cron.js'
+import * as sendEmail from '../api/send-email.js'
 
+// Loading a function's code counts towards a request's processing limit (10 ms) unless it is loaded here, as the Worker
+// starts. The clock reads 1970 at that point, so never work out a date at the top of these files.
 const API = {
   'admin-analytics': () => import('../api/admin-analytics.js'),
-  'business-payments': () => import('../api/business-payments.js'),
-  cron: () => import('../api/cron.js'),
-  'event-payments': () => import('../api/event-payments.js'),
-  'flutterwave-webhook': () => import('../api/flutterwave-webhook.js'),
+  'business-payments': () => businessPayments,
+  cron: () => cron,
+  'event-payments': () => eventPayments,
+  'flutterwave-webhook': () => webhook,
   notify: () => import('../api/notify.js'),
-  og: () => import('../api/og.js'),
-  'send-email': () => import('../api/send-email.js'),
-  sitemap: () => import('../api/sitemap.js'),
-  track: () => import('../api/track.js'),
-  'wallet-verify': () => import('../api/wallet-verify.js'),
+  og: () => og,
+  'send-email': () => sendEmail,
+  sitemap: () => sitemap,
+  track: () => track,
+  'wallet-verify': () => walletVerify,
 }
 const REWRITES = {
   '/api/geo': ['track'],
@@ -40,7 +52,19 @@ function safe(res) {
   return out
 }
 
+/** Built once an hour in each place Cloudflare answers from; the rest of the time it's the saved copy. */
+async function savedSitemap(request, url, env, ctx) {
+  const key = new Request(`${url.origin}/sitemap.xml`)
+  const hit = await caches.default.match(key)
+  if (hit) return hit
+  const res = await runNode(sitemap, request, url, ctx)
+  // never keep a short one made while the database was away
+  if (res.status === 200 && request.method === 'GET') ctx.waitUntil(caches.default.put(key, res.clone()))
+  return res
+}
+
 async function api(request, url, env, ctx) {
+  if (url.pathname === '/sitemap.xml') return safe(await savedSitemap(request, url, env, ctx))
   const target = new URL(url)
   let name = REWRITES[url.pathname]?.[0]
   if (name) { const [, k, v] = REWRITES[url.pathname]; if (k) target.searchParams.set(k, v) } else name = url.pathname.slice(5).replace(/\/$/, '')
@@ -92,6 +116,9 @@ async function handle(request, env, ctx) {
     const page = await preview(request, (u) => api(new Request(u, { headers: { 'user-agent': 'wanda' } }), new URL(u), env, ctx))
     if (page) return safe(page)
   }
+  // Google and Bing get the app with this page's own title, words and structured data already in it
+  const found = await searchPage(request, url, env, path)
+  if (found) return found
   const app = await env.ASSETS.fetch(new Request(new URL('/index.html', url.origin), { method: request.method, headers: request.headers }))
   const out = new Response(app.body, app)
   out.headers.set('cache-control', 'no-cache, must-revalidate')

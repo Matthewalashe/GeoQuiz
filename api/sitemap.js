@@ -1,6 +1,6 @@
 // GET /sitemap.xml (rewritten here in vercel.json): every public page search engines should
 // know about, built live from the database so new shops, events and updates are found quickly.
-import { sitemapUrls } from './_sitemap.js'
+import { sitemapUrls, sitemapIncomplete } from './_sitemap.js'
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
@@ -12,6 +12,6 @@ ${urls.map((u) => `  <url><loc>${esc(u.loc)}</loc>${u.mod ? `<lastmod>${u.mod}</
 </urlset>
 `
   res.setHeader('Content-Type', 'application/xml; charset=utf-8')
-  res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400')
+  res.setHeader('Cache-Control', sitemapIncomplete() ? 'no-store' : 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400')
   res.status(200).send(xml)
 }
