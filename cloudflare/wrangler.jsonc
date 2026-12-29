@@ -21,6 +21,7 @@
     "run_worker_first": ["/*", "!/assets/*", "!/images/*", "!/data/*", "!/og/*", "!/ads/*.jpg", "!/ads/*.png", "!/events/*", "!/people/*", "!/stickers/*",
       "!/video/*.jpg", "!/onboarding/*", "!/sports/*.*", "!/brand/*.*", "!/*.png", "!/*.ico", "!/*.svg", "!/*.txt", "!/*.json", "!/*.js", "!/*.html"]
   },
+  "keep_vars": true, // a deploy never removes what was added in the dashboard
   // public values only (the browser gets these too)
   "vars": {
     "SUPABASE_URL": "https://xyfqpnveymkpizltwsdo.supabase.co",
