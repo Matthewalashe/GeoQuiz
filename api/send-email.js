@@ -1,4 +1,3 @@
-import https from 'https';
 import crypto from 'crypto';
 import qrcode from 'qrcode-generator';
 import { userFromToken, serviceRest, serviceRpc, serviceUserEmail, serviceAllEmails, supabaseConfigured } from './_supabase.js';
@@ -19,37 +18,14 @@ function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-export function postResend(payload) {
-  return new Promise(function(resolve, reject) {
-    var body = JSON.stringify(payload);
-    var opts = {
-      hostname: 'api.resend.com',
-      port: 443,
-      path: '/emails',
-      method: 'POST',
-      headers: {
-        'Authorization': 'Bearer ' + RESEND_API_KEY,
-        'Content-Type': 'application/json',
-        'Content-Length': Buffer.byteLength(body)
-      }
-    };
-    var req = https.request(opts, function(res) {
-      var chunks = [];
-      res.on('data', function(c) { chunks.push(c); });
-      res.on('end', function() {
-        var raw = Buffer.concat(chunks).toString();
-        try {
-          var parsed = JSON.parse(raw);
-          resolve({ ok: res.statusCode < 300, status: res.statusCode, data: parsed });
-        } catch {
-          resolve({ ok: false, status: res.statusCode, data: { raw: raw } });
-        }
-      });
-    });
-    req.on('error', function(e) { reject(e); });
-    req.write(body);
-    req.end();
+export async function postResend(payload) {
+  var r = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + RESEND_API_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
   });
+  var raw = await r.text();
+  try { return { ok: r.status < 300, status: r.status, data: JSON.parse(raw) }; } catch { return { ok: false, status: r.status, data: { raw: raw } }; }
 }
 
 function buildWelcome(data) {
@@ -557,7 +533,7 @@ async function currentLetter() {
     var r = rows && rows[0];
     if (r && r.content) return { letter: cleanLetter(r.content), saved: r.updated_at, by: r.updated_by, ready: true };
     return { letter: cleanLetter(DEFAULT_LETTER), saved: null, ready: true };
-  } catch (e) {
+  } catch {
     return { letter: cleanLetter(DEFAULT_LETTER), saved: null, ready: false }; // update-2026-12-28e-letters.sql not run yet
   }
 }

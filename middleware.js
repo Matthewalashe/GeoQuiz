@@ -28,7 +28,8 @@ function wantsPreview(request) {
   return !ua || (!h.get('sec-fetch-mode') && !h.get('accept-language'))
 }
 
-export default async function middleware(request) {
+export default async function middleware(request, getter) {
+  const get = typeof getter === 'function' ? getter : fetch // cloudflare/worker.js passes its own; Vercel passes something else here
   if (request.method !== 'GET' && request.method !== 'HEAD') return undefined
   const ua = request.headers.get('user-agent') || ''
   const reader = READERS.test(ua) && !SEARCH.test(ua)
@@ -38,12 +39,12 @@ export default async function middleware(request) {
   if (/\.[a-z0-9]{2,5}$/i.test(url.pathname)) return undefined
   if (reader) {
     try {
-      const page = await fetch(new URL(`/api/og?read=1&path=${encodeURIComponent(url.pathname + url.search)}`, url.origin))
+      const page = await get(new URL(`/api/og?read=1&path=${encodeURIComponent(url.pathname + url.search)}`, url.origin))
       if (page.ok) return new Response(request.method === 'HEAD' ? null : page.body, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=900', vary: 'User-Agent', 'x-wanda-reader': '1' } })
     } catch { /* fall back to the preview page below */ }
   }
   try {
-    const og = await fetch(new URL(`/api/og?path=${encodeURIComponent(url.pathname + url.search)}`, url.origin))
+    const og = await get(new URL(`/api/og?path=${encodeURIComponent(url.pathname + url.search)}`, url.origin))
     if (!og.ok) return undefined
     return new Response(request.method === 'HEAD' ? null : og.body, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=600', vary: 'User-Agent', 'x-wanda-preview': '1' } })
   } catch {

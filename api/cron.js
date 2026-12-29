@@ -1,6 +1,6 @@
 // GET /api/cron  Daily: renew verified plans from owners' wallets (and remind when short), remind people to complete their profiles, and invite
 // event guests who still have no account to join Wanda (once per email; see signup_nudges in SQL).
-// Scheduled in vercel.json; Vercel sends Authorization: Bearer <CRON_SECRET>.
+// Scheduled in cloudflare/wrangler.jsonc; cloudflare/worker.js sends Authorization: Bearer <CRON_SECRET>.
 import { supabaseConfigured, serviceRpc, anonRpc } from './_supabase.js'
 import { harvest } from './_wikidata.js'
 import { postResend, resendBatch, buildJoinInvite, newsletterStep } from './send-email.js'
@@ -74,6 +74,12 @@ export default async function handler(req, res) {
   if (job === 'health') { await health(res, cron); return }
   if (!cron) { res.status(401).end(); return }
   if (!supabaseConfigured()) { res.status(503).json({ error: 'not configured' }); return }
+  if (job === 'newsletter') {
+    // the current letter, on its own run: Cloudflare allows 50 outgoing calls a run and every copy is one
+    // (its last_batch_at check keeps it to one batch a day)
+    try { res.status(200).json(process.env.RESEND_API_KEY ? await newsletterStep(35) : { sent: 0 }) } catch (e) { console.error('cron newsletter', e.message); res.status(500).json({ error: e.message }) }
+    return
+  }
   const out = {}
   try {
     // new and changed pages go straight to Bing and the other IndexNow search engines
@@ -96,7 +102,7 @@ export default async function handler(req, res) {
     out.profiles = { error: e.message }
   }
   // the email service sends 100 a day on our plan: one shared budget, with room left for tickets and account emails
-  let budget = 90
+  let budget = 50 // the letter has 35 of its own (job=newsletter)
   try {
     // birthdays: an in-app note and an email on the day, once a year (see update-2026-11-04-birthdays.sql)
     const people = (await serviceRpc('birthdays_today', {})) || []
@@ -129,22 +135,12 @@ export default async function handler(req, res) {
     out.gifts = { error: e.message }
   }
   try {
-    // the current newsletter goes out 50 a day until everyone has it (see update-2026-12-28-newsletter-daily.sql)
-    const n = process.env.RESEND_API_KEY ? await newsletterStep(Math.max(0, Math.min(50, budget - 10))) : { sent: 0 }
-    budget -= n.sent || 0
-    out.newsletter = n
-  } catch (e) {
-    console.error('cron newsletter', e.message)
-    out.newsletter = { error: e.message }
-  }
-  try {
     const guests = process.env.RESEND_API_KEY && budget > 0 ? (await serviceRpc('signup_nudges', { p_limit: Math.max(0, budget) })) || [] : []
-    let sent = 0
-    for (const g of guests) {
+    const ok = guests.length ? await resendBatch(guests.map((g) => {
       const mail = buildJoinInvite(g)
-      const r = await postResend({ from: FROM, to: [g.email], subject: mail.subject, html: mail.html }).catch(() => null)
-      if (r?.ok) sent++
-    }
+      return { from: FROM, to: [g.email], subject: mail.subject, html: mail.html }
+    })) : false
+    const sent = ok ? guests.length : 0
     budget -= guests.length
     out.invites = { found: guests.length, sent }
   } catch (e) {

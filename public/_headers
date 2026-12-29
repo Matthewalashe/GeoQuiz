@@ -5,26 +5,36 @@
 
 /sw.js
   Cache-Control: no-cache, no-store, must-revalidate
-  Pragma: no-cache
-  Expires: 0
 
 /index.html
-  Cache-Control: no-cache, no-store, must-revalidate
-  Pragma: no-cache
-  Expires: 0
-
-/
-  Cache-Control: no-cache, no-store, must-revalidate
-  Pragma: no-cache
-  Expires: 0
+  Cache-Control: no-cache, must-revalidate
 
 /version.json
   Cache-Control: no-cache, no-store, must-revalidate
-  Pragma: no-cache
-  Expires: 0
 
 /manifest.json
   Cache-Control: no-cache, must-revalidate
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+/images/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/data/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/og/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/video/*
+  Cache-Control: public, max-age=604800
+
+/icon-*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/favicon*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/wanda-*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400

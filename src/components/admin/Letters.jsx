@@ -38,7 +38,7 @@ export default function Letters({ toast, ask }) {
   const library = useMemo(() => [...new Set([...(info?.library || []), ...extra])], [info?.library, extra])
   const locked = !!info?.started
 
-  const line = (j) => (j.done ? `Sent to all ${j.total}` : j.started ? `Sending: ${j.sent} of ${j.total}. 50 go out each morning at 7am.` : 'Not sent yet')
+  const line = (j) => (j.done ? `Sent to all ${j.total}` : j.started ? `Sending: ${j.sent} of ${j.total}. 35 go out each morning.` : 'Not sent yet')
   const change = (patch) => { setDraft((d) => ({ ...d, ...patch })); setDirty(true) }
   const setSection = (i, patch) => change({ sections: letter.sections.map((s, j) => (j === i ? { ...s, ...patch } : s)) })
   const setItem = (i, k, patch) => setSection(i, { items: letter.sections[i].items.map((it, j) => (j === k ? { ...it, ...patch } : it)) })
@@ -56,7 +56,7 @@ export default function Letters({ toast, ask }) {
   }
   async function send(mode) {
     if (dirty) { toast('Save your changes first'); return }
-    if (mode === 'all' && !(await ask({ title: `Send the ${info?.label || 'letter'} to every member?`, body: 'It goes out 50 a day from tomorrow morning. It can’t be changed or stopped after this.', ok: 'Send to everyone' }))) return
+    if (mode === 'all' && !(await ask({ title: `Send the ${info?.label || 'letter'} to every member?`, body: 'It goes out 35 a day from tomorrow morning. It can’t be changed or stopped after this.', ok: 'Send to everyone' }))) return
     setBusy(true)
     try {
       const j = await call(mode)
