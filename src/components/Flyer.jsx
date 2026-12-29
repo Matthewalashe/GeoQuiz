@@ -13,8 +13,27 @@ import QRCode from './ui/QRCode.jsx'
 import PrizeIcon from './PrizeIcon.jsx'
 import DemoVideo from './DemoVideo.jsx'
 
-// Ajala's poses in the brand kit (public/brand/ajala-*.png, exported from Mascot.jsx)
+// Ajala's 20 3D poses + the Wanda Explorer Duo 3D cast in the brand kit
 const AJALA = [['happy', 'happy'], ['wave', 'waving'], ['cheer', 'cheering'], ['celebrate', 'celebrating'], ['walk', 'walking'], ['run', 'running'], ['jump', 'jumping'], ['roll', 'rolling'], ['bike', 'cycling'], ['phone', 'on the phone'], ['search', 'searching'], ['binoculars', 'looking out'], ['map', 'reading the map'], ['read', 'reading'], ['books', 'with books'], ['laptop', 'on the laptop'], ['sit', 'sitting'], ['eat', 'eating jollof'], ['think', 'thinking'], ['sad', 'sad']]
+const EXPLORERS_3D = [
+  ['female-happy', 'Zainab · happy'],
+  ['female-wave', 'Zainab · waving'],
+  ['female-cheer', 'Zainab · cheering'],
+  ['female-celebrate', 'Zainab · celebrating'],
+  ['female-eat', 'Zainab · eating jollof'],
+  ['female-phone', 'Zainab · on Wanda'],
+  ['female-search', 'Zainab · exploring'],
+  ['female-think', 'Zainab · thinking'],
+  ['male-happy', 'Tunde · happy'],
+  ['male-wave', 'Tunde · waving'],
+  ['male-cheer', 'Tunde · cheering'],
+  ['male-celebrate', 'Tunde · celebrating'],
+  ['male-pin', 'Tunde · Wanda pin'],
+  ['male-eat', 'Tunde · eating jollof'],
+  ['male-phone', 'Tunde · on Wanda'],
+  ['male-search', 'Tunde · exploring'],
+  ['male-think', 'Tunde · thinking'],
+]
 import './flyer.css'
 
 const SITE = 'https://visitnaija.online'
@@ -250,14 +269,22 @@ export default function Flyer() {
           </div>
         </Fold>
 
-        <Fold {...fold('kit')} icon={<ImageMultipleRegular />} title="Brand kit" hint="Ajala and the Wanda logo, free to download">
-          <p className="fl-muted">Ajala, the Wanda explorer (named after Ajala the legendary traveller), and the Wanda logo. Free to use when you talk about Wanda. Tap any of them to download.</p>
+        <Fold {...fold('kit')} icon={<ImageMultipleRegular />} title="Brand kit" hint="3D Ajala, Wanda Explorers and the Wanda logo, free to download">
+          <p className="fl-muted">Ajala, our 3D Golden Weaverbird explorer (named after Ajala the legendary Nigerian traveller), our 3D Wanda Explorer cast, and the Wanda logo. Free to use when you talk about Wanda. Tap any of them to download.</p>
           <div className="fl-kit">
             <a className="fl-asset" href="/wanda-logo.png?v=2" download="wanda-logo.png"><img src="/wanda-logo.png?v=2" alt="" loading="lazy" /><small>Wanda logo</small></a>
             <a className="fl-asset" href="/icon-512-maskable.png?v=3" download="wanda-app-icon.png"><img src="/icon-512-maskable.png?v=3" alt="" loading="lazy" /><small>App icon</small></a>
             {AJALA.map(([f, label]) => (
-              <a key={f} className="fl-asset" href={`/brand/ajala-${f}.png?v=2`} download={`ajala-${f}.png`}>
-                <img src={`/brand/ajala-${f}.png?v=2`} alt="" loading="lazy" /><small>Ajala · {label}</small>
+              <a key={f} className="fl-asset" href={`/brand/ajala-${f}.png?v=3`} download={`ajala-${f}.png`}>
+                <img src={`/brand/ajala-${f}.png?v=3`} alt="" loading="lazy" /><small>Ajala · {label}</small>
+              </a>
+            ))}
+          </div>
+          <h3 className="fl-h" style={{ marginTop: 18, marginBottom: 8 }}>Wanda Explorer Cast (3D)</h3>
+          <div className="fl-kit">
+            {EXPLORERS_3D.map(([f, label]) => (
+              <a key={f} className="fl-asset" href={`/brand/wanda-3d/${f}.png?v=3`} download={`wanda-${f}.png`}>
+                <img src={`/brand/wanda-3d/${f}.png?v=3`} alt="" loading="lazy" /><small>{label}</small>
               </a>
             ))}
           </div>

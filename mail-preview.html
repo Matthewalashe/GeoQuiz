@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"></head>
+<body style="margin:0"><div id="root"></div><script type="module">
+import.meta.glob('./src/**/*.css', { eager: true })
+import React from 'react'; import { createRoot } from 'react-dom/client'
+import Mail from './src/components/admin/Mail.jsx'
+const h = React.createElement
+createRoot(document.getElementById('root')).render(h('div', { className: 'admin-layout admin-layout--mail' },
+  h('header', { className: 'admin-mtop' }, h('button', { className: 'admin-mtop-btn' }, '☰'), h('button', { className: 'admin-mtop-title' }, 'Mail', h('small', null, 'Wanda CMS')), h('a', { className: 'admin-mtop-app' }, 'App')),
+  h('aside', { className: 'admin-sidebar' }, h('div', { className: 'admin-sidebar-brand' }, h('h2', null, 'Wanda CMS'))),
+  h('main', { className: 'admin-main' }, h(Mail, { profile: { role: 'sales' }, session: { user: { id: 'u1' } } }))))
+</script></body></html>

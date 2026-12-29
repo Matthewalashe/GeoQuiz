@@ -1,66 +1,162 @@
-/* Ajala (Mascot.jsx): one explorer, many poses. Breathes and blinks; each pose has its own movement. */
-.mascot { display: block; overflow: visible; }
-.mascot-all, .mascot-torso, .mascot-limb, .mascot-lid, .mascot-shadow, .mascot-wheel, .mascot-lines { transform-box: view-box; }
-.mascot-all { transform-origin: 120px 250px; }
-.mascot-torso { transform-origin: 120px 220px; }
-.mascot-shadow { transform-origin: 120px 254px; }
-.mascot-lid { transform: scaleY(0); }
-.mascot--anim .mascot-lid { animation: dafe-blink 4.4s infinite; }
-.mascot--anim .mascot-torso { animation: dafe-breathe 2.8s ease-in-out infinite; }
-/* standing poses bob; wave waves */
-.mascot--anim:is(.mascot--happy, .mascot--books, .mascot--sit) .mascot-all { animation: dafe-bob 2.2s ease-in-out infinite; }
-.mascot--anim.mascot--wave .mascot-all { animation: dafe-sway 2.4s ease-in-out infinite; }
-.mascot--anim.mascot--wave .mascot-arm-r { animation: dafe-wave 0.8s ease-in-out infinite; }
-/* jumps: squash, stretch, land */
-.mascot--anim:is(.mascot--cheer, .mascot--jump, .mascot--celebrate) .mascot-all { animation: dafe-jump 0.95s cubic-bezier(0.3, 1.5, 0.5, 1) infinite; }
-.mascot--anim:is(.mascot--cheer, .mascot--jump, .mascot--celebrate) .mascot-shadow { animation: dafe-shadow-jump 0.95s cubic-bezier(0.3, 1.5, 0.5, 1) infinite; }
-.mascot--anim:is(.mascot--cheer, .mascot--celebrate) :is(.mascot-arm-l, .mascot-arm-r) { animation: dafe-shake 0.45s ease-in-out infinite alternate; }
-/* walk and run: arms and legs swing in opposite pairs */
-.mascot--anim.mascot--walk :is(.mascot-leg-l, .mascot-arm-r) { animation: dafe-swing 0.7s ease-in-out infinite alternate; --s: 14deg; }
-.mascot--anim.mascot--walk :is(.mascot-leg-r, .mascot-arm-l) { animation: dafe-swing 0.7s ease-in-out infinite alternate-reverse; --s: 14deg; }
-.mascot--anim.mascot--walk .mascot-all { animation: dafe-step 0.35s ease-in-out infinite alternate; }
-.mascot--anim.mascot--run :is(.mascot-leg-l, .mascot-arm-r) { animation: dafe-swing 0.32s ease-in-out infinite alternate; --s: 26deg; }
-.mascot--anim.mascot--run :is(.mascot-leg-r, .mascot-arm-l) { animation: dafe-swing 0.32s ease-in-out infinite alternate-reverse; --s: 26deg; }
-.mascot--anim.mascot--run .mascot-all { animation: dafe-step 0.16s ease-in-out infinite alternate; }
-/* bike: wheels turn, legs pedal */
-.mascot--anim.mascot--bike .mascot-wheel { animation: dafe-spin 0.6s linear infinite; }
-.mascot--anim.mascot--bike :is(.mascot-leg-l) { animation: dafe-swing 0.3s ease-in-out infinite alternate; --s: 16deg; }
-.mascot--anim.mascot--bike :is(.mascot-leg-r) { animation: dafe-swing 0.3s ease-in-out infinite alternate-reverse; --s: 16deg; }
-.mascot--anim.mascot--bike .mascot-all { animation: dafe-step 0.3s ease-in-out infinite alternate; }
-/* roll: a full turn */
-.mascot--anim.mascot--roll .mascot-all { transform-origin: 120px 150px; animation: dafe-spin 1.2s linear infinite; }
-.mascot--anim:is(.mascot--run, .mascot--bike, .mascot--roll) .mascot-lines { animation: dafe-dash 0.4s linear infinite; }
-/* busy hands: reading, typing, on the phone, eating, searching, looking out */
-.mascot--anim:is(.mascot--read, .mascot--phone, .mascot--map) .mascot-all { animation: dafe-nod 2.6s ease-in-out infinite; }
-.mascot--anim.mascot--laptop :is(.mascot-arm-l, .mascot-arm-r) { animation: dafe-tap 0.22s ease-in-out infinite alternate; }
-.mascot--anim.mascot--laptop .mascot-arm-r { animation-delay: 0.11s; }
-.mascot--anim.mascot--eat .mascot-arm-r { animation: dafe-spoon 1.1s ease-in-out infinite; }
-.mascot--anim.mascot--search .mascot-all { animation: dafe-scan 2.4s ease-in-out infinite; }
-.mascot--anim.mascot--binoculars .mascot-all { animation: dafe-sway 3s ease-in-out infinite; }
-.mascot--anim.mascot--sad .mascot-all { animation: dafe-droop 3s ease-in-out infinite; }
-.mascot--anim.mascot--think .mascot-all { animation: dafe-tilt 3s ease-in-out infinite; }
-.mascot--anim .mascot-sparks { animation: dafe-twinkle 0.8s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
-.mascot--anim .mascot-dots { animation: dafe-twinkle 1.4s ease-in-out infinite alternate; }
-@keyframes dafe-blink { 0%, 92%, 100% { transform: scaleY(0); } 95% { transform: scaleY(1); } }
-@keyframes dafe-breathe { 50% { transform: scale(1.02, 0.985); } }
-@keyframes dafe-bob { 50% { transform: translateY(-6px); } }
-@keyframes dafe-sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg) translateY(-2px); } }
-@keyframes dafe-wave { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-22deg); } }
-@keyframes dafe-jump { 0%, 100% { transform: translateY(0) scale(1, 1); } 12% { transform: scale(1.1, 0.9); } 45% { transform: translateY(-28px) scale(0.94, 1.07); } 80% { transform: scale(1.06, 0.94); } }
-@keyframes dafe-shadow-jump { 45% { transform: scale(0.6); opacity: 0.5; } }
-@keyframes dafe-shake { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
-@keyframes dafe-swing { from { transform: rotate(calc(var(--s) * -1)); } to { transform: rotate(var(--s)); } }
-@keyframes dafe-step { from { transform: translateY(0); } to { transform: translateY(-5px); } }
-@keyframes dafe-spin { to { transform: rotate(360deg); } }
-@keyframes dafe-dash { from { transform: translateX(0); opacity: 1; } to { transform: translateX(-14px); opacity: 0.3; } }
-@keyframes dafe-nod { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(2deg) translateY(2px); } }
-@keyframes dafe-tap { to { transform: translateY(-3px); } }
-@keyframes dafe-spoon { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(18deg); } }
-@keyframes dafe-scan { 0%, 100% { transform: translateX(-6px) rotate(-2deg); } 50% { transform: translateX(6px) rotate(2deg); } }
-@keyframes dafe-droop { 0%, 100% { transform: rotate(-3deg) translateY(2px) scale(1.02, 0.97); } 50% { transform: rotate(-5deg) translateY(4px) scale(1.03, 0.96); } }
-@keyframes dafe-tilt { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(5deg); } }
-@keyframes dafe-twinkle { to { opacity: 0.35; transform: scale(0.8); } }
-@media (prefers-reduced-motion: reduce) { .mascot--anim * { animation: none !important; } }
+/* Ajala (Mascot.jsx): 3D Golden Weaverbird Explorer across 20 poses with Duolingo-style springy micro-motion. */
+.mascot {
+  position: relative;
+  display: inline-block;
+  overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+  line-height: 0;
+  vertical-align: middle;
+}
+
+.mascot-all {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  transform-origin: 50% 90%;
+  will-change: transform;
+}
+
+.mascot-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 10px rgba(15, 20, 25, 0.14));
+}
+
+.mascot-shadow {
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  bottom: 0;
+  height: 9%;
+  border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(15, 20, 25, 0.24) 0%, rgba(15, 20, 25, 0) 100%);
+  transform-origin: 50% 50%;
+  pointer-events: none;
+}
+
+.mascot-shadow--air {
+  left: 28%;
+  right: 28%;
+  opacity: 0.72;
+}
+
+/* Standing & calm poses: soft breathing bob */
+.mascot--anim:is(.mascot--happy, .mascot--books, .mascot--sit) .mascot-all {
+  animation: dafe-bob 2.3s ease-in-out infinite;
+}
+
+/* Friendly wave: cheerful sway & greeting bounce */
+.mascot--anim.mascot--wave .mascot-all {
+  animation: dafe-wave-3d 2.1s ease-in-out infinite;
+}
+
+/* Joyful jumps: Duolingo squash, stretch, and land */
+.mascot--anim:is(.mascot--cheer, .mascot--jump, .mascot--celebrate) .mascot-all {
+  animation: dafe-jump 0.95s cubic-bezier(0.3, 1.5, 0.5, 1) infinite;
+}
+.mascot--anim:is(.mascot--cheer, .mascot--jump, .mascot--celebrate) .mascot-shadow {
+  animation: dafe-shadow-jump 0.95s cubic-bezier(0.3, 1.5, 0.5, 1) infinite;
+}
+
+/* Locomotion: jaunty walk, brisk run & bike ride, playful back-roll chuckle */
+.mascot--anim.mascot--walk .mascot-all {
+  animation: dafe-walk-3d 0.72s ease-in-out infinite;
+}
+.mascot--anim:is(.mascot--run, .mascot--bike) .mascot-all {
+  animation: dafe-step 0.24s ease-in-out infinite alternate;
+}
+.mascot--anim.mascot--roll .mascot-all {
+  transform-origin: 50% 55%;
+  animation: dafe-roll-3d 1.4s ease-in-out infinite;
+}
+
+/* Focused & expressive poses */
+.mascot--anim:is(.mascot--read, .mascot--phone, .mascot--map) .mascot-all {
+  animation: dafe-nod 2.5s ease-in-out infinite;
+}
+.mascot--anim.mascot--laptop .mascot-all {
+  animation: dafe-type-3d 0.44s ease-in-out infinite alternate;
+}
+.mascot--anim.mascot--eat .mascot-all {
+  animation: dafe-eat-3d 1.3s ease-in-out infinite;
+}
+.mascot--anim:is(.mascot--search, .mascot--binoculars) .mascot-all {
+  animation: dafe-scan 2.6s ease-in-out infinite;
+}
+.mascot--anim.mascot--think .mascot-all {
+  animation: dafe-tilt 3s ease-in-out infinite;
+}
+.mascot--anim.mascot--sad .mascot-all {
+  animation: dafe-droop 3.2s ease-in-out infinite;
+}
+
+@keyframes dafe-bob {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-5%) scale(1.015, 0.99); }
+}
+@keyframes dafe-wave-3d {
+  0%, 100% { transform: rotate(-2deg) translateY(0); }
+  50% { transform: rotate(3deg) translateY(-3.5%); }
+}
+@keyframes dafe-jump {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  12% { transform: scale(1.08, 0.92); }
+  45% { transform: translateY(-12%) scale(0.95, 1.06); }
+  80% { transform: scale(1.04, 0.96); }
+}
+@keyframes dafe-shadow-jump {
+  45% { transform: scale(0.62); opacity: 0.45; }
+}
+@keyframes dafe-walk-3d {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  25% { transform: translateY(-4%) rotate(0deg); }
+  50% { transform: translateY(0) rotate(2deg); }
+  75% { transform: translateY(-4%) rotate(0deg); }
+}
+@keyframes dafe-step {
+  from { transform: translateY(0) rotate(-1deg); }
+  to { transform: translateY(-4.5%) rotate(1.5deg); }
+}
+@keyframes dafe-roll-3d {
+  0%, 100% { transform: rotate(-9deg) translateY(0); }
+  50% { transform: rotate(9deg) translateY(-3%); }
+}
+@keyframes dafe-nod {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(2deg) translateY(1.5%); }
+}
+@keyframes dafe-type-3d {
+  from { transform: translateY(0) scale(1, 1); }
+  to { transform: translateY(-2%) scale(1.01, 0.99); }
+}
+@keyframes dafe-eat-3d {
+  0%, 100% { transform: rotate(-1.5deg) scale(1, 1); }
+  50% { transform: rotate(2.5deg) translateY(-2.5%) scale(1.02, 0.985); }
+}
+@keyframes dafe-scan {
+  0%, 100% { transform: translateX(-3%) rotate(-2deg); }
+  50% { transform: translateX(3%) rotate(2deg); }
+}
+@keyframes dafe-droop {
+  0%, 100% { transform: rotate(-2deg) translateY(1%) scale(1.015, 0.975); }
+  50% { transform: rotate(-4deg) translateY(2.5%) scale(1.025, 0.965); }
+}
+@keyframes dafe-tilt {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(4.5deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot--anim *, .mascot--anim .mascot-all, .mascot--anim .mascot-shadow {
+    animation: none !important;
+  }
+}
 
 /* level intro: Ajala drives in with the level, then the card slides away */
 .mm-intro {
@@ -79,14 +175,13 @@
 .mm-react { flex: none; animation: mm-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
 @keyframes mm-pop { from { transform: scale(0.3) rotate(-12deg); opacity: 0; } }
 
-
 /* level complete: confetti behind the end card */
 .mm-confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
 .mm-confetti i { position: absolute; top: -20px; left: var(--x); width: 10px; height: 16px; border-radius: 3px; background: var(--c); animation: mm-fall var(--t) linear var(--d) both; }
 @keyframes mm-fall { to { transform: translateY(110vh) rotate(var(--r)); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .mascot-body, .mascot-sparks, .mm-intro .mascot, .mm-react, .mm-confetti i { animation: none !important; }
+  .mm-intro .mascot, .mm-react, .mm-confetti i { animation: none !important; }
   .mm-intro { animation: mm-intro-out 0.2s ease 0.8s forwards; }
   .mm-confetti { display: none; }
 }
@@ -96,9 +191,10 @@
 .ml--overlay { position: fixed; inset: 0; z-index: 11000; min-height: 0; background: var(--bg); }
 .ml--dark { background: #0f1419; color: #fff; }
 .ml-stage { position: relative; display: grid; justify-items: center; }
+.ml-dafe { display: block; }
 .ml-dafe .mascot-all { animation: ml-drive 0.5s ease-in-out infinite alternate !important; }
 @keyframes ml-drive { from { transform: translateY(0) rotate(-1.5deg); } to { transform: translateY(-5px) rotate(1.5deg); } }
-.ml-road { width: 170px; height: 6px; margin-top: -6px; border-radius: 6px; overflow: hidden; background: color-mix(in srgb, currentColor 14%, transparent); }
+.ml-road { width: 170px; height: 6px; margin-top: -4px; border-radius: 6px; overflow: hidden; background: color-mix(in srgb, currentColor 14%, transparent); }
 .ml-road i { display: block; height: 100%; width: 300%; background: repeating-linear-gradient(90deg, #F5C518 0 22px, transparent 22px 40px); animation: ml-road 0.6s linear infinite; }
 @keyframes ml-road { to { transform: translateX(-40px); } }
 .ml-title { margin-top: 6px; font-size: 1.15rem; font-weight: 800; }
