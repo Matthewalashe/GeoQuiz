@@ -117,8 +117,8 @@ export function pushSupported() {
 }
 
 // ── Phone notifications (Web Push) ──
-// The public half of Wanda's VAPID key pair (the private half is only on the server, in Vercel).
-const VAPID_PUBLIC = 'BM2UsO4Vk2hbqhiB9hblOI_eKylgpsjRdpvUtAZEis-qyx6z6Q7JQWbQUQ6SeeI7oIc97g_w4J9VYx9prTvqPZY'
+// The public half of Wanda's VAPID key pair (the private half is only on the server, a Cloudflare secret).
+const VAPID_PUBLIC = 'BBMQoeqOlLLkZOwsw7ZljnkSZI_vqbEoxRCQ7U3sEVYofQu0GaHKLxE1pK8PtrhMBhMUje-VRLjhgeuJum6DDVk'
 
 const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 const standalone = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true
