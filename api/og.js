@@ -30,6 +30,7 @@ const STATIC_ROUTES = {
   '/experiences': { key: 'pass', title: 'Experiences in Lagos | Wanda', description: 'Beach days, tours, art, live music and adventures in Lagos: what each costs, when it is open and how to go.' },
   '/pass': { key: 'pass', title: 'Events in Nigeria | Wanda', description: 'Concerts, festivals, food fairs and meetups across Nigeria. Create events and sell tickets.' },
   '/list-your-business': { key: 'listBusiness', title: 'Sell on Wanda', description: 'Businesses, experiences and events. Get found by people across Nigeria and get paid on Wanda.' },
+  '/market': { key: 'home', title: 'Made in Nigeria: shop Nigerian brands, makers and services | Wanda', description: 'Products made in Nigeria and by Nigerians, and services near you. Message the shop and pay on Wanda.' },
   '/about': { key: 'about', title: 'About Wanda', description: "Wanda is Nigeria's city experience app, built by WhiteArts Technologies." },
   '/privacy': { key: 'about', title: 'Privacy policy | Wanda', description: 'What Wanda collects when you use it, why, who handles it, and how to get it changed or removed.' },
   '/guidelines': { key: 'about', title: 'Community guidelines | Wanda', description: 'What’s welcome on Wanda and what isn’t: be real, be honest in reviews, be kind, keep it safe, respect privacy, no spam.' },

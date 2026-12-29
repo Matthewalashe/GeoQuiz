@@ -7,6 +7,8 @@ import { GUIDES, guideBySlug } from '../src/data/guides.js'
 import { STORIES, storyBySlug } from '../src/data/stories.js'
 import { stateOf, stateInfo, STATES } from '../src/lib/states.js'
 import { allGetaways, rangeLabel } from '../src/lib/getaways.js'
+import { inGroup } from '../src/lib/categories.js'
+import { categorySeo } from '../src/lib/exploreSeo.js'
 
 const SITE = 'https://visitnaija.online'
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || ''
@@ -18,7 +20,7 @@ async function rest(path) {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } })
     if (r.ok) return await r.json()
     throw new Error(`${path.split('?')[0]} ${r.status}`)
-  } catch (e) { throw new Error(`data: ${e?.message}`) } // never mistaken for "this page doesn't exist"
+  } catch (e) { throw new Error(`data: ${e?.message}`, { cause: e }) } // never mistaken for "this page doesn't exist"
 }
 const one = async (path) => (await rest(path))?.[0] || null
 // kept ready: making one of these takes longer than everything else on a page
@@ -60,6 +62,15 @@ const breadcrumb = (items) => ({ '@context': 'https://schema.org', '@type': 'Bre
 
 const NAV = [['/', 'Wanda'], ['/explore', 'Places to visit in Nigeria'], ['/getaways', 'Getaways and festivals'], ['/pass', 'Events'], ['/experiences', 'Experiences'], ['/movies', 'Nollywood movies'], ['/guide', 'Guides'], ['/sports', 'Nigerian football'], ['/market', 'Nigerian-made shops']]
 
+// the same on every page, so made once
+const HEADER = `<header><nav>${NAV.map(([h, t]) => link(h, t)).join(' · ')}</nav></header>`
+const FOOTER = `<footer>
+<p>Wanda (VisitNaija) is the free app for things to do across Nigeria: places to visit in every state, festivals and getaways, events and tickets, Nollywood films, Nigerian-made shops, services and games. Made in Lagos by WhiteArts Technologies and Services Limited. ${link('/about', 'About Wanda')}.</p>
+<p>Things to do: ${STORIES.map((x) => link(`/things-to-do/${x.slug}`, x.title)).join(' · ')}</p>
+<p>Guides: ${GUIDES.map((g) => link(`/guide/${g.slug}`, g.title)).join(' · ')}</p>
+<p>By state: ${STATES.map((s) => link(`/explore?state=${encodeURIComponent(s.id.toLowerCase())}`, s.id === 'FCT' ? 'Abuja (FCT)' : s.label)).join(' · ')}</p>
+</footer>`
+
 function page({ path, title, description, body, jsonLd = [], image }) {
   const url = `${SITE}${path === '/' ? '' : path}`
   return `<!DOCTYPE html>
@@ -71,16 +82,11 @@ function page({ path, title, description, body, jsonLd = [], image }) {
 <meta property="og:site_name" content="Wanda"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(url)}">${image ? `<meta property="og:image" content="${esc(abs(image))}">` : ''}
 ${[].concat(jsonLd).filter(Boolean).map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head><body>
-<header><nav>${NAV.map(([h, t]) => link(h, t)).join(' · ')}</nav></header>
+${HEADER}
 <main>
 ${body}
 </main>
-<footer>
-<p>Wanda (VisitNaija) is the free app for things to do across Nigeria: places to visit in every state, festivals and getaways, events and tickets, Nollywood films, Nigerian-made shops, services and games. Made in Lagos by WhiteArts Technologies and Services Limited. ${link('/about', 'About Wanda')}.</p>
-<p>Things to do: ${STORIES.map((x) => link(`/things-to-do/${x.slug}`, x.title)).join(' · ')}</p>
-<p>Guides: ${GUIDES.map((g) => link(`/guide/${g.slug}`, g.title)).join(' · ')}</p>
-<p>By state: ${STATES.map((s) => link(`/explore?state=${encodeURIComponent(s.id.toLowerCase())}`, s.id === 'FCT' ? 'Abuja (FCT)' : s.label)).join(' · ')}</p>
-</footer>
+${FOOTER}
 </body></html>`
 }
 
@@ -91,13 +97,15 @@ const LEARN = /bootcamp|graduate|trainee|scholarship|internship|fellowship|maste
 const isLearn = (e) => LEARN.test(String(e?.category || '').toLowerCase())
 const upcomingEvents = async (limit = 60) => (await rest(`events?select=slug,title,category,start_date,end_date,start_time,venue_name,venue_address,price,is_free,description,image_url,links,curated,organizer_name&status=eq.published&visibility=eq.public&kind=eq.event&or=(end_date.gte.${today()},and(end_date.is.null,start_date.gte.${today()}))&order=start_date&limit=${limit}`)).filter((e) => !isLearn(e))
 const allPlaces = () => rest(`cms_listings?select=${PLACE_COLS}&status=eq.published&order=name&limit=2000`)
+// enough for a list of places, without every description
+const placeNames = () => rest('cms_listings?select=id,name,category,subcategory,area,state,address,photos,tags&status=eq.published&order=name&limit=2000')
 const allExperiences = () => rest('experiences?select=slug,title,summary,description,category,area,price,price_note,hours,photos,website,meeting_point,lat,lng&status=eq.published&order=title')
 const filmReady = (m) => (m.release_date || m.release_window) && m.poster && (m.trailer_url || m.watch_url)
 const allMovies = async () => { const r = await rest('movies?select=*&status=eq.published&order=release_date.desc&limit=300'); return Array.isArray(r) ? r.filter(filmReady) : r }
 
 // ── pages ──
 async function home() {
-  const [events, places] = await Promise.all([upcomingEvents(20), allPlaces()])
+  const [events, places] = await Promise.all([upcomingEvents(20), placeNames()])
   const outside = places.filter((l) => stateOf(l) !== 'Lagos' && arr(l.photos).length).slice(0, 20)
   return {
     title: 'Wanda | VisitNaija: Things to Do in Nigeria, Events, Movies, Getaways & Games',
@@ -112,8 +120,39 @@ async function home() {
   }
 }
 
+/** /explore?category=food, and in one state: the places and the shops and services listed on Wanda. */
+async function category(id, query) {
+  const sid = stateInfo(query.get('state'))?.id
+  const where = sid ? (sid === 'FCT' ? 'Abuja' : stateInfo(sid).label) : 'Nigeria'
+  const seo = categorySeo(id, where)
+  if (!seo) return undefined
+  const [places, shops] = await Promise.all([placeNames(), sid && sid !== 'Lagos' ? [] : rest('business_listings?select=id,name,category,subcategory,area,trade,listing_type&status=eq.approved&order=name&limit=500')])
+  const shown = places.filter((l) => (!sid || stateOf(l) === sid) && inGroup(l, id)), biz = shops.filter((l) => inGroup(l, id))
+  if (!shown.length && !biz.length) return undefined
+  const at = sid ? `?state=${encodeURIComponent(query.get('state').toLowerCase())}&category=${id}` : `?category=${id}`
+  return {
+    path: `/explore${at}`,
+    title: `${seo.title} | Wanda`,
+    description: seo.description,
+    jsonLd: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: seo.title, numberOfItems: shown.length + biz.length, itemListElement: shown.slice(0, 60).map((l, i) => ({ '@type': 'ListItem', position: i + 1, name: l.name, url: `${SITE}/explore/${l.id}` })) }],
+    body: `<h1>${esc(seo.title)}</h1><p>${esc(seo.description)}</p>${list(shown.slice(0, 300).map(placeLine))}
+${biz.length ? `<h2>On Wanda</h2>${list(biz.map((b) => `${link(`/business/${b.id}`, b.name)}${b.area ? `: ${esc([b.subcategory || b.trade, b.area].filter(Boolean).join(', '))}` : ''}`))}` : ''}`,
+  }
+}
+
+async function market() {
+  const shops = await rest('business_listings?select=id,name,subcategory,trade,area,description,brand_slug,verified_brand,made_in_nigeria,listing_type&status=eq.approved&order=name&limit=500')
+  const line = (b) => `${link(b.verified_brand && b.brand_slug ? `/brand/${b.brand_slug}` : `/business/${b.id}`, b.name)}: ${esc([b.subcategory || b.trade, b.area].filter(Boolean).join(', '))}. ${esc(String(b.description || '').split('\n')[0].slice(0, 160))}`
+  const made = shops.filter((b) => b.made_in_nigeria), rest_ = shops.filter((b) => !b.made_in_nigeria)
+  return {
+    title: 'Made in Nigeria: shop Nigerian brands, makers and services | Wanda',
+    description: 'Shop products made in Nigeria and by Nigerians: fashion, leather, food, gadgets, art and more, plus services near you. Message the shop and pay on Wanda.',
+    body: `<h1>Market: Nigerian-made shops and services</h1>${made.length ? `<h2>Made in Nigeria</h2>${list(made.map(line))}` : ''}${rest_.length ? `<h2>Shops and services</h2>${list(rest_.map(line))}` : ''}`,
+  }
+}
+
 async function explore(query) {
-  const places = await allPlaces()
+  const places = await placeNames()
   const sid = stateInfo(query.get('state'))?.id
   const shown = sid ? places.filter((l) => stateOf(l) === sid) : places
   const where = sid ? stateName(sid) : 'Nigeria'
@@ -402,7 +441,8 @@ const SCREEN = /^\/(explore\/(map|new)|pass\/(create|calendar)|experiences\/new|
 async function route(path, query) {
   if (SCREEN.test(path)) return undefined
   if (path === '/') return home()
-  if (path === '/explore') return query.get('category') || query.get('tab') ? undefined : explore(query)
+  if (path === '/explore') return query.get('tab') ? undefined : query.get('category') ? category(query.get('category'), query) : explore(query)
+  if (path === '/market') return query.get('tab') ? undefined : market()
   let m
   if ((m = path.match(/^\/explore\/([a-z0-9_-]+)$/i))) return place(m[1])
   if (path === '/pass') return events()
@@ -440,7 +480,7 @@ export async function readHandler(req, res) {
   const [rawPath, rawQuery = ''] = String(req.query.path || '/').split('?')
   const clean = /^\/[A-Za-z0-9\-._~%/]*$/.test(rawPath) && !rawPath.includes('//') ? rawPath : '/'
   const path = clean.replace(/\/+$/, '') || '/'
-  let out = null
+  let out
   try { out = await route(path, new URLSearchParams(rawQuery)) } catch (e) { console.error('read', path, e?.message); res.status(503).send('Try again'); return }
   if (!out) { res.status(404).send('Not found'); return }
   res.setHeader('Content-Type', 'text/html; charset=utf-8')

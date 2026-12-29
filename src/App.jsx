@@ -536,7 +536,7 @@ export default function App() {
             <Route path="/pass/create" element={<><SEO title="Create Event" description="Create and publish your event on Wanda." noIndex /><CreateEvent /></>} />
             <Route path="/book/:slug" element={<><SEO title="Book a time" description="Pick a free time and book it on Wanda." /><BookingPage /></>} />
             <Route path="/pass/:slug/team" element={<><SEO title="Join the team" description="Help run an event on Wanda." noIndex /><TeamJoin /></>} />
-            <Route path="/market" element={<><SEO title="Marketplace" description="Made in Nigeria, by Nigerians: products from makers on Wanda." /><Marketplace /></>} />
+            <Route path="/market" element={<><SEO title="Made in Nigeria: shop Nigerian brands, makers and services" description="Shop products made in Nigeria and by Nigerians: fashion, leather, food, gadgets, art and more, plus services near you. Message the shop and pay on Wanda." /><Marketplace /></>} />
             <Route path="/pass/:slug/responses" element={<ResponsesRedirect />} />
             <Route path="/pass/:slug/manage" element={<><SEO title="Manage event" description="Run your event on Wanda." noIndex /><EventManage /></>} />
             <Route path="/linkup/:code/dp" element={<><SEO title="Link-up picture" description="Show who's coming." noIndex /><LinkUpDP /></>} />

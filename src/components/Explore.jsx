@@ -12,6 +12,7 @@ import { STATES, stateInfo } from '../lib/states.js'
 import { allGetaways, untilLabel } from '../lib/getaways.js'
 import { img } from '../lib/imageOptimizer.js'
 import { trackFeature } from '../lib/analytics.js'
+import { categorySeo } from '../lib/exploreSeo.js'
 import { GROUPS as CATEGORY_GROUPS, groupOfCategory, matches } from '../lib/categories.js'
 import { EmptyState, Segmented } from './ui/index.jsx'
 import ThingsToDo from './ThingsToDo.jsx'
@@ -193,19 +194,20 @@ export default function Explore() {
     return { filtered: inside, near: { km, auto, widened: auto && km > 5, hood, total: withDist.length, closest: withDist[0]?.dist ?? null } }
   }, [listings, search, group, nearMe, userLoc, radius, state])
   const page = filtered.slice(0, shown)
+  const catSeo = categorySeo(group, state ? stateInfo(state).label : 'Nigeria')
 
   return (
     <section className="xp">
       {/* each state and category is a page of its own for search ("things to do in Oyo", "food in Abuja") */}
       <SEO
-        title={`${group !== 'all' && GROUPS.find((g) => g.id === group) ? `${GROUPS.find((g) => g.id === group).label} in ` : 'Things to do in '}${state ? stateInfo(state).label : 'Nigeria'}${state ? `: ${stateInfo(state).slogan}` : ''}`}
-        description={state
+        title={catSeo ? catSeo.title : `${group !== 'all' && GROUPS.find((g) => g.id === group) ? `${GROUPS.find((g) => g.id === group).label} in ` : 'Things to do in '}${state ? stateInfo(state).label : 'Nigeria'}${state ? `: ${stateInfo(state).slogan}` : ''}`}
+        description={catSeo ? catSeo.description : state
           ? `${stateInfo(state).intro} Places to visit in ${stateInfo(state).label}, with photos, prices, opening hours, stories and how to get there, on Wanda.`
           : 'Places to visit across Nigeria: sights, museums, waterfalls, parks, beaches, hotels, food and nightlife, from Lagos and Abuja to Calabar and Kano, with photos, prices and stories.'}
         image={state ? stateInfo(state).photo || undefined : undefined}
-        jsonLd={!search && filtered.length ? { '@context': 'https://schema.org', '@type': 'ItemList', name: `Places to visit in ${state ? stateInfo(state).label : 'Nigeria'}`, numberOfItems: filtered.length, itemListElement: filtered.slice(0, 30).map((l, i) => ({ '@type': 'ListItem', position: i + 1, name: l.name, url: `https://visitnaija.online${l.path}` })) } : undefined}
+        jsonLd={!search && filtered.length ? { '@context': 'https://schema.org', '@type': 'ItemList', name: catSeo?.title || `Places to visit in ${state ? stateInfo(state).label : 'Nigeria'}`, numberOfItems: filtered.length, itemListElement: filtered.slice(0, 30).map((l, i) => ({ '@type': 'ListItem', position: i + 1, name: l.name, url: `https://visitnaija.online${l.path}` })) } : undefined}
       />
-      <h1 className="sr-only">{state ? `Things to do in ${stateInfo(state).label}` : 'Things to do in Nigeria'}</h1>
+      <h1 className="sr-only">{catSeo ? catSeo.title : state ? `Things to do in ${stateInfo(state).label}` : 'Things to do in Nigeria'}</h1>
       {/* Explore holds the places, the map, and things to do: guides, experiences to book and getaways to plan */}
       <div className="xp-tabs">
         <Segmented value={tab} onChange={pickTab} label="Places, map or things to do" options={[['places', 'Places'], ['map', 'Map'], ['todo', 'Things to do']]} />

@@ -46,18 +46,21 @@ const TRADE_RE = Object.fromEntries(GROUPS.filter((g) => g.trades).map((g) => [g
 const text = (l) => [l.name, l.category, l.subcategory, l.description, l.trade, ...(l.tags || [])]
   .filter(Boolean).join(' ').toLowerCase().replace(/[_/-]+/g, ' ')
 
+/** Whether a listing belongs to one group, checking only that group. */
+export const inGroup = (l, id) => groupsOf(l, id === 'services' ? GROUPS : GROUPS.filter((g) => g.id === id), id !== 'services').includes(id)
+
 /** Every group a listing belongs to (at least one). */
-export function groupsOf(l) {
+export function groupsOf(l, among = GROUPS, onlyThese = false) {
   const cat = String(l.category || '').toLowerCase()
   // a place Wanda wrote up (no listing_type) is grouped by its name, kind and tags, not its long description,
   // where "wear good shoes" or "best-supported clubs" would put a hill under Fashion and a stadium under Nightlife
   const t = 'listing_type' in l ? text(l) : text({ ...l, description: '' })
-  const out = GROUPS.filter((g) => {
+  const out = among.filter((g) => {
     if (g.id === 'brands') return !!(l.verified_brand && l.brand_slug && l.verified_until && new Date(l.verified_until) > new Date())
     if (g.id === 'services' && l.listing_type === 'handyman') return true
     return g.cats.includes(cat) || WORD_RE[g.id].test(t) || (!!TRADE_RE[g.id] && 'listing_type' in l && TRADE_RE[g.id].test(t))
   }).map((g) => g.id)
-  return out.length ? out : ['services']
+  return out.length || onlyThese ? out : ['services']
 }
 
 /** The main group for a raw category (old ?category= links). */

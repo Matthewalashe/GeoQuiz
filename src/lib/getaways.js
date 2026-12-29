@@ -149,7 +149,8 @@ export function untilLabel(o, from = new Date()) {
   return `In ${Math.round(n / 30.4)} months`
 }
 
-const fmt = (d, o) => new Date(d).toLocaleDateString('en-NG', o)
+const kept = {} // date writers are slow to make, so each kind is made once
+const fmt = (d, o) => (kept[JSON.stringify(o)] ||= new Intl.DateTimeFormat('en-NG', o)).format(new Date(d))
 /** "27 Jul to 7 Aug 2026", "31 Dec 2026", "Dec to Apr". */
 export function rangeLabel(g, o) {
   if (!o) return ''
