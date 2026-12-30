@@ -103,14 +103,15 @@ update public.events
        ]'::jsonb else '[
          {"id": "regular", "name": "Regular", "about": "Register before you go", "price": 0, "url": "https://tix.africa/discover/lagoscountdown2027"}
        ]'::jsonb end,
-       past_photos = case when slug = 'greater-lagos-countdown-2026'
-         then '["/images/events/greater-lagos-countdown-2027-lineup.jpg", "/images/events/greater-lagos-countdown-2027-flyer.jpg"]'::jsonb
+       past_photos = case slug
+         when 'greater-lagos-countdown-2026' then '["/images/events/countdown-2027/burna-boy.jpg", "/images/events/countdown-2027/2baba.jpg", "/images/events/countdown-2027/dbanj.jpg", "/images/events/countdown-2027/adekunle-gold.jpg", "/images/events/countdown-2027/wande-coal.jpg", "/images/events/countdown-2027/phyno.jpg", "/images/events/countdown-2027/naira-marley.jpg", "/images/events/countdown-2027/tekno.jpg", "/images/events/countdown-2027/zlatan.jpg", "/images/events/countdown-2027/fola.jpg", "/images/events/countdown-2027/shoday.jpg", "/images/events/countdown-2027/lax.jpg", "/images/events/countdown-2027/solana.jpg"]'::jsonb
+         when 'greater-lagos-countdown-2027-ikeja' then '["/images/events/countdown-2027/adewale-ayuba.jpg", "/images/events/countdown-2027/joeboy.jpg", "/images/events/countdown-2027/mi-abaga.jpg", "/images/events/countdown-2027/sean-tizzle.jpg", "/images/events/countdown-2027/styl-plus.jpg", "/images/events/countdown-2027/terry-apala.jpg"]'::jsonb
          else '["/images/events/greater-lagos-countdown-2027-official.jpg", "/images/events/greater-lagos-countdown-2027-lineup.jpg"]'::jsonb end,
-       past_label = 'Posters',
+       past_label = case when slug in ('greater-lagos-countdown-2026', 'greater-lagos-countdown-2027-ikeja') then 'The line-up' else 'Posters' end,
        updated_at = now()
  where slug = 'greater-lagos-countdown-2026' or slug like 'greater-lagos-countdown-2027-%';
 
-select title, venue_name, start_time, image_url, jsonb_array_length(ticket_types) as tickets
+select title, venue_name, start_time, image_url, jsonb_array_length(ticket_types) as tickets, jsonb_array_length(past_photos) as pictures
   from public.events
  where slug like 'greater-lagos-countdown-%'
  order by slug;

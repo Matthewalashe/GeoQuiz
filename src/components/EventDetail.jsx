@@ -499,7 +499,7 @@ export default function EventDetail() {
 
         {/* photos from past editions: what the night looks like, to sell this one */}
         {Array.isArray(event.past_photos) && event.past_photos.length > 0 && (
-          <section className="ed-sec ed-past" aria-label={event.past_label || 'Past editions'}>
+          <section className={`ed-sec ed-past ${/poster|line-?up/i.test(event.past_label || '') ? 'ed-past--posters' : ''}`} aria-label={event.past_label || 'Past editions'}>
             <h2>{event.past_label || 'Past editions'}</h2>
             <div className="ed-past-row" data-no-swipe>
               {event.past_photos.map((src, i) => (
