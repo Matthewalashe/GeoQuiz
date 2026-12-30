@@ -720,12 +720,13 @@ async function sendGuestReminder(req, res, body) {
   else res.status(result.status || 500).json({ error: (result.data && result.data.message) || 'Failed' });
 }
 
-// ─── A Wanda notification, also by email (billing and plan notices, reminders, and likes and comments on your updates) ───
+// ─── A Wanda notification, also by email (billing and plan notices, reminders, and comments on your updates) ───
 // Only the notification id is sent (by the database): the text and the address come from the
 // database, each notification is emailed once, and only these types can be emailed.
-var EMAIL_TYPES = ['billing', 'brand', 'plan', 'like', 'comment', 'reminder'];
-// likes and comments: people can turn these off, and a busy update emails at most once every half hour
-var SOCIAL_TYPES = { like: true, comment: true };
+var EMAIL_TYPES = ['billing', 'brand', 'plan', 'comment', 'reminder'];
+// likes stay in the app and on the phone only: 100 emails a day is all we have, and tickets come first
+// comments: people can turn these off, and a busy update emails at most once every half hour
+var SOCIAL_TYPES = { comment: true };
 var SOCIAL_GAP_MIN = 30;
 async function sendNotificationEmail(req, res, body) {
   if (!supabaseConfigured()) { res.status(500).json({ error: 'Server not configured' }); return; }
@@ -739,7 +740,7 @@ async function sendNotificationEmail(req, res, body) {
   var social = !!SOCIAL_TYPES[n.type];
   if (social) {
     var since = new Date(Date.now() - SOCIAL_GAP_MIN * 60000).toISOString();
-    var recent = await serviceRest('notifications?user_id=eq.' + n.user_id + '&link=eq.' + encodeURIComponent(n.link || '') + '&type=in.(like,comment)&emailed_at=gt.' + since + '&id=neq.' + n.id + '&select=id&limit=1').catch(function() { return []; });
+    var recent = await serviceRest('notifications?user_id=eq.' + n.user_id + '&link=eq.' + encodeURIComponent(n.link || '') + '&type=eq.comment&emailed_at=gt.' + since + '&id=neq.' + n.id + '&select=id&limit=1').catch(function() { return []; });
     if (recent && recent.length) { res.status(200).json({ sent: 0, reason: 'emailed_recently' }); return; }
     var out = await serviceRest('email_optouts?email=eq.' + encodeURIComponent(String(to).toLowerCase()) + '&select=email').catch(function() { return []; });
     if (out && out.length) { res.status(200).json({ sent: 0, reason: 'opted_out' }); return; }

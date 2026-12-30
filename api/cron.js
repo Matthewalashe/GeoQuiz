@@ -103,6 +103,7 @@ export default async function handler(req, res) {
   }
   // the email service sends 100 a day on our plan: one shared budget, with room left for tickets and account emails
   let budget = 50 // the letter has 35 of its own (job=newsletter)
+  const INVITES_A_DAY = 10 // invitations to guests without an account: a few a day, the rest wait their turn
   try {
     // birthdays: an in-app note and an email on the day, once a year (see update-2026-11-04-birthdays.sql)
     const people = (await serviceRpc('birthdays_today', {})) || []
@@ -135,7 +136,7 @@ export default async function handler(req, res) {
     out.gifts = { error: e.message }
   }
   try {
-    const guests = process.env.RESEND_API_KEY && budget > 0 ? (await serviceRpc('signup_nudges', { p_limit: Math.max(0, budget) })) || [] : []
+    const guests = process.env.RESEND_API_KEY && budget > 0 ? (await serviceRpc('signup_nudges', { p_limit: Math.max(0, Math.min(INVITES_A_DAY, budget)) })) || [] : []
     const ok = guests.length ? await resendBatch(guests.map((g) => {
       const mail = buildJoinInvite(g)
       return { from: FROM, to: [g.email], subject: mail.subject, html: mail.html }
