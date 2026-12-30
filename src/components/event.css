@@ -573,6 +573,15 @@ div.ed-tix-card { padding-bottom: 18px; }
 .ed-tix-card.out { opacity: 0.5; filter: grayscale(0.6); }
 
 /* photos from past editions: a swipeable strip of big photos, tap for full screen */
+.ed-venues h2 { margin-bottom: 12px; }
+.ed-venues-row { display: flex; gap: 12px; margin: 0 -16px; padding: 2px 16px 4px; overflow-x: auto; scrollbar-width: none; }
+.ed-venues-row::-webkit-scrollbar { display: none; }
+.ed-venues-row a { flex: 0 0 148px; min-width: 0; color: inherit; text-decoration: none; }
+.ed-venues-row img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 14px; background: var(--bg-alt); margin-bottom: 8px; }
+.ed-venues-row a.on img { outline: 2px solid var(--text); outline-offset: -2px; }
+.ed-venues-row b, .ed-venues-row small { display: block; }
+.ed-venues-row small { color: var(--text-secondary); line-height: 1.35; margin-top: 2px; }
+@media (min-width: 769px) { .ed-venues-row { margin: 0; padding: 2px 0 4px; } .ed-venues-row a { flex: 1 1 0; } }
 .ed-past h2 { margin-bottom: 12px; }
 .ed-past-row { display: flex; gap: 10px; margin: 0 -16px; padding: 0 16px 4px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 16px; scrollbar-width: none; }
 .ed-past-row::-webkit-scrollbar { display: none; }

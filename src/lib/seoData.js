@@ -2,6 +2,7 @@
 // names, addresses, dates, prices and photos in results ("rich results"), and a page title and
 // description written the way people search ("Dupsil Catering, caterer in Magboro").
 import { stateOf, addressState } from './states.js'
+import { performerLd } from './performers.js'
 
 const SITE = 'https://visitnaija.online'
 const abs = (u) => (!u ? undefined : /^https?:/.test(u) ? u : `${SITE}${u.startsWith('/') ? '' : '/'}${u}`)
@@ -69,6 +70,7 @@ export function eventSeo(e, { start, end, organizer } = {}) {
       eventAttendanceMode: online ? 'https://schema.org/OnlineEventAttendanceMode' : 'https://schema.org/OfflineEventAttendanceMode',
       location: online ? { '@type': 'VirtualLocation', url: e.meeting_link || `${SITE}/pass/${e.slug}` } : { '@type': 'Place', name: e.venue_name || e.venue_address || 'Lagos', address: { '@type': 'PostalAddress', streetAddress: e.venue_address || undefined, addressLocality: 'Lagos', addressCountry: 'NG' } },
       organizer: { '@type': 'Organization', name: (e.curated ? e.organizer_name : organizer || e.organizer_name) || 'Wanda', url: e.curated ? (e.links?.website || undefined) : SITE },
+      performer: /comedy|movie|film/i.test(e.category || '') ? undefined : performerLd(e.description),
       offers: { '@type': 'Offer', url: `${SITE}/pass/${e.slug}`, price: e.is_free ? 0 : (Number(e.price) || undefined), priceCurrency: e.currency || 'NGN', availability: 'https://schema.org/InStock' },
     }, breadcrumb([['Wanda', '/'], ['Events', '/pass'], [e.title, `/pass/${e.slug}`]])],
   }

@@ -150,6 +150,7 @@ export default function EventDetail() {
     }
   }, [])
 
+  const [venues, setVenues] = useState([])
   useEffect(() => {
     if (!supabase) return
     let live = true
@@ -173,6 +174,11 @@ export default function EventDetail() {
       setNow(Date.now())
       if (!ev) return
       refresh(ev, uid)
+      // one event at several venues ("Greater Lagos Countdown 2027: Ikeja"): the others, to pick the nearest
+      const series = String(ev.title).split(': ')[0]
+      if (ev.curated && series.length > 11 && !/[%,()]/.test(series)) supabase.from('events').select('slug, title, venue_name, venue_address, image_url').eq('curated', true).eq('status', 'published').eq('visibility', 'public').eq('start_date', ev.start_date).ilike('title', `${series}%`).order('slug').limit(12)
+        .then(({ data }) => live && setVenues((data || []).filter((v) => v.title === series || v.title.startsWith(`${series}: `))))
+      else setVenues([])
       hasDraft(ev.id, !!uid).then((d) => live && setDraft(d)) // an unfinished form: "Continue your registration"
       ticketSales().then((s) => live && setSales(s))
       if (uid) supabase.from('profiles').select('full_name, username').eq('id', uid).maybeSingle().then(({ data }) => live && setMyName(data?.full_name || data?.username || ''))
@@ -222,7 +228,8 @@ export default function EventDetail() {
   const full = left === 0
   const status = eventStatus(event, now)
   const { start, end } = eventWindow(event)
-  const sameDay = start && end && start.toDateString() === end.toDateString()
+  // a night that runs past midnight is still one day
+  const sameDay = start && end && (start.toDateString() === end.toDateString() || end - start < 18 * 36e5)
   const physical = event.venue_type !== 'virtual' && (event.venue_name || event.venue_address)
   const online = (event.venue_type === 'virtual' || event.venue_type === 'both') && event.meeting_link
   const mapUrl = event.lat && event.lng
@@ -475,6 +482,21 @@ export default function EventDetail() {
         {/* once it has started: photos and reviews from the people who were there */}
         {(status.live || status.ongoing || status.ended) && <EventMoments event={event} me={me} onOpen={setMomentsOpen} />}
 
+        {venues.length > 1 && (
+          <section className="ed-sec ed-venues" aria-label="Venues">
+            <h2>{venues.length} venues</h2>
+            <div className="ed-venues-row" data-no-swipe>
+              {venues.map((v) => (
+                <Link key={v.slug} to={`/pass/${v.slug}`} className={v.slug === event.slug ? 'on' : ''} aria-current={v.slug === event.slug ? 'page' : undefined}>
+                  <img src={img(v.image_url, 240)} alt="" loading="lazy" decoding="async" />
+                  <b>{v.title.split(': ')[1] || String(v.venue_address || v.venue_name || '').split(',')[0]}</b>
+                  <small>{v.venue_name}</small>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* photos from past editions: what the night looks like, to sell this one */}
         {Array.isArray(event.past_photos) && event.past_photos.length > 0 && (
           <section className="ed-sec ed-past" aria-label={event.past_label || 'Past editions'}>
@@ -491,7 +513,7 @@ export default function EventDetail() {
 
         {/* good to know, like Eventbrite: the facts people scan for, as chips */}
         {(() => {
-          const nDays = start && end ? Math.round((new Date(end.getFullYear(), end.getMonth(), end.getDate()) - new Date(start.getFullYear(), start.getMonth(), start.getDate())) / 864e5) + 1 : 1
+          const nDays = start && end && !sameDay ? Math.round((new Date(end.getFullYear(), end.getMonth(), end.getDate()) - new Date(start.getFullYear(), start.getMonth(), start.getDate())) / 864e5) + 1 : 1
           const facts = [
             event.category && [<TicketDiagonalRegular key="i" />, event.category],
             nDays > 1 && [<CalendarRegular key="i" />, `${nDays} days`],

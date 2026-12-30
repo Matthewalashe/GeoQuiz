@@ -66,7 +66,7 @@ export const GETAWAYS = [
   {
     id: 'lagos-countdown', title: 'Lagos New Year Countdown', kind: 'countdown', places: ['lag-tbs'], where: 'Lagos',
     photo: '/images/places/lag-tbs-p5.jpg',
-    note: 'Lagos State’s free New Year’s Eve concert and fireworks. It was held at Tafawa Balewa Square in 2024; the venue is set each year.',
+    note: 'Lagos State’s free New Year’s Eve concert at Tafawa Balewa Square, with more stages in Ikeja, Ikorodu, Epe and Badagry.',
     rule: (y) => ({ date: new Date(y, 11, 31) }),
   },
   {

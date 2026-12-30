@@ -18,6 +18,7 @@ export default function Letters({ toast, ask }) {
   const [edit, setEdit] = useState(false)
   const [draft, setDraft] = useState(null)
   const [dirty, setDirty] = useState(false)
+  const [note, setNote] = useState('') // how sending a batch by hand went
   const [extra, setExtra] = useState([]) // pictures uploaded in this session
   const [uploading, setUploading] = useState(null)
   const heroFile = useRef(null)
@@ -64,6 +65,15 @@ export default function Letters({ toast, ask }) {
     } catch (e) { toast(e.message) }
     setBusy(false)
   }
+  async function batch() {
+    setBusy(true)
+    try {
+      const j = await call('batch')
+      setInfo((x) => ({ ...x, ...j }))
+      setNote(j.batch ? `${j.batch} sent just now` : j.waiting ? 'Today’s letters have already gone out' : 'Nothing left to send')
+    } catch (e) { setNote(e.message) }
+    setBusy(false)
+  }
   async function upload(e, use) {
     const f = e.target.files?.[0]
     e.target.value = ''
@@ -93,10 +103,12 @@ export default function Letters({ toast, ask }) {
           <small>{info.label}</small>
           <h2>{letter?.subject || info.subject}</h2>
           <p>{line(info)}{info.saved && !locked ? ` · Edited ${new Date(info.saved).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${info.savedBy ? ` by ${info.savedBy}` : ''}` : ''}</p>
+          {note && <p role="status"><b>{note}</b></p>}
         </div>
         <div className="wm-letter-act">
           {!locked && !edit && <button type="button" className="wm-pill" onClick={() => setEdit(true)}><EditRegular /> Edit letter</button>}
           <button type="button" className="wm-pill" disabled={busy} onClick={() => send('test')}>{busy ? 'Working…' : 'Send test to me'}</button>
+          {locked && !info.done && <button type="button" className="wm-send" disabled={busy} onClick={batch}>{busy ? 'Sending…' : 'Send today’s batch'}</button>}
           {!locked && <button type="button" className="wm-send" disabled={busy || !tested || dirty} title={tested ? '' : 'Send yourself a test first'} onClick={() => send('all')}>Send to everyone</button>}
         </div>
       </div>

@@ -3,6 +3,7 @@
 // (ChatGPT, Perplexity, Claude, Apple, Amazon…) that read the web without running the app. middleware.js sends
 // them here; Google and Bing render the app itself, and link previews still come from /api/og.
 // Same facts as the app: what each place, event, film and guide says on Wanda, with links between them.
+import { performerLd } from '../src/lib/performers.js'
 import { GUIDES, guideBySlug } from '../src/data/guides.js'
 import { STORIES, storyBySlug } from '../src/data/stories.js'
 import { stateOf, stateInfo, STATES } from '../src/lib/states.js'
@@ -207,9 +208,12 @@ async function event(slug) {
   if (!e) return null
   if (isLearn(e)) return undefined
   const over = String(e.end_date || e.start_date || '9999').slice(0, 10) < today()
-  const tickets = e.links?.tickets
-  const startIso = `${String(e.start_date).slice(0, 10)}${e.start_time ? `T${e.start_time}:00+01:00` : ''}`
-  const others = (await upcomingEvents(12)).filter((x) => x.slug !== e.slug).slice(0, 8)
+  const tickets = e.links?.tickets || e.links?.register
+  const startIso = `${String(e.start_date).slice(0, 10)}${e.start_time ? `T${String(e.start_time).slice(0, 5)}:00+01:00` : ''}`
+  const near = await upcomingEvents(60)
+  const series = String(e.title).split(': ')[0]
+  const venues = series.length > 11 ? near.filter((x) => x.slug !== e.slug && (x.title === series || x.title.startsWith(`${series}: `))) : []
+  const others = near.filter((x) => x.slug !== e.slug && !venues.includes(x)).slice(0, 8)
   return {
     title: `${e.title}: ${fmtDate(e.start_date)}${e.venue_name ? `, ${e.venue_name}` : ''} | Wanda`,
     description: String(e.description || '').split('\n')[0].slice(0, 300),
@@ -218,11 +222,13 @@ async function event(slug) {
       name: e.title, startDate: startIso, endDate: e.end_date ? String(e.end_date).slice(0, 10) : startIso, eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
       location: { '@type': 'Place', name: e.venue_name || e.venue_address || 'Lagos', address: { '@type': 'PostalAddress', streetAddress: e.venue_address || undefined, addressCountry: 'NG' } },
       image: e.image_url ? [abs(e.image_url)] : undefined, description: String(e.description || '').split('\n\n')[0], organizer: { '@type': 'Organization', name: e.organizer_name || 'Wanda', url: e.links?.website || undefined },
+      performer: /comedy|movie|film/i.test(e.category || '') ? undefined : performerLd(e.description),
       offers: over ? undefined : { '@type': 'Offer', url: tickets || `${SITE}/pass/${e.slug}`, price: e.is_free ? 0 : (Number(e.price) || undefined), priceCurrency: 'NGN', availability: 'https://schema.org/InStock' } },
     breadcrumb([['Events', '/pass'], [e.title, `/pass/${e.slug}`]])],
     body: `<h1>${esc(e.title)}</h1>
 ${facts([['When', esc(`${fmtDate(e.start_date)}${e.end_date && String(e.end_date).slice(0, 10) !== String(e.start_date).slice(0, 10) ? ` to ${fmtDate(e.end_date)}` : ''}${e.start_time ? `, from ${e.start_time}` : ''}`)], ['Where', esc([e.venue_name, e.venue_address].filter(Boolean).join(', '))], ['Price', e.is_free ? 'Free' : e.price ? `From ${esc(naira(e.price))}` : 'To be announced'], ['Organiser', esc(e.organizer_name)], ['Official tickets', tickets ? link(tickets, tickets.replace(/^https?:\/\//, '')) : '']])}
 ${prose(e.description)}
+${venues.length ? `<h2>Other venues</h2>${list(venues.map(eventLine))}` : ''}
 ${others.length ? `<h2>More events</h2>${list(others.map(eventLine))}` : ''}`,
   }
 }
