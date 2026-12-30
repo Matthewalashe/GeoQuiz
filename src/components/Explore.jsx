@@ -164,10 +164,10 @@ export default function Explore() {
   }, [listings, state])
 
   // the next dated getaway (in the chosen state when there is one)
-  const nextGetaway = useMemo(() => allGetaways()
+  const nextGetaways = useMemo(() => allGetaways()
     .filter((g) => (g.kind === 'festival' || g.kind === 'countdown') && g.next)
     .filter((g) => !state || !g.places.length || g.places.some((id) => (listings || []).find((l) => l.id === id)?.state === state))
-    .sort((a, b) => a.next.date - b.next.date)[0] || null, [state, listings])
+    .sort((a, b) => a.next.date - b.next.date).slice(0, 3), [state, listings])
 
   const { filtered, near } = useMemo(() => {
     let results = listings || []
@@ -217,7 +217,7 @@ export default function Explore() {
       <div className="xp-bar">
         <label className="xp-search">
           <SearchRegular />
-          <input type="search" placeholder="Search places" value={search} onChange={(e) => { setSearch(e.target.value); setShown(PAGE) }} aria-label="Search places" />
+          <input type="search" placeholder="Search" value={search} onChange={(e) => { setSearch(e.target.value); setShown(PAGE) }} aria-label="Search places" />
           {search && <button className="xp-clear" onClick={() => setSearch('')} aria-label="Clear search"><DismissRegular /></button>}
         </label>
         <button className={`xp-icon ${nearMe ? 'on' : ''}`} onClick={toggleNearMe} disabled={locating} aria-pressed={nearMe} title={nearMe ? 'Show every place' : 'Show places near me'} aria-label={nearMe ? 'Show every place' : 'Show places near me'}>
@@ -259,17 +259,22 @@ export default function Explore() {
       ) : (
         <>
           {/* getaways are things to do too: the next festival or countdown, leading to all of them */}
-          {(group === 'all' || group === 'see') && !search.trim() && !near && nextGetaway && (
+          {(group === 'all' || group === 'see') && !search.trim() && !near && nextGetaways.length > 0 && (
             <section className="xp-row" aria-label="Getaways">
               <div className="xp-row-head">
                 <h2>Getaways</h2>
                 <button type="button" onClick={() => pickTab('getaways')}>See all</button>
               </div>
-              <button type="button" onClick={() => pickTab('getaways')} className="xp-rcard xp-rcard--wide">
-                <span className="xp-rcard-img">{nextGetaway.photo && <img src={img(nextGetaway.photo, 720)} alt="" loading="lazy" decoding="async" />}</span>
-                <b>{nextGetaway.title}</b>
-                <small>{[untilLabel(nextGetaway.next), nextGetaway.where].filter(Boolean).join(' · ')}</small>
-              </button>
+              {/* one on a phone, a full row on a computer */}
+              <div className="xp-getaways">
+                {nextGetaways.map((g) => (
+                  <button key={g.id || g.slug || g.title} type="button" onClick={() => pickTab('getaways')} className="xp-rcard xp-rcard--wide">
+                    <span className="xp-rcard-img">{g.photo && <img src={img(g.photo, 720)} alt="" loading="lazy" decoding="async" />}</span>
+                    <b>{g.title}</b>
+                    <small>{[untilLabel(g.next), g.where].filter(Boolean).join(' · ')}</small>
+                  </button>
+                ))}
+              </div>
             </section>
           )}
           {group === 'all' && !search.trim() && !near && rows.map((r) => (

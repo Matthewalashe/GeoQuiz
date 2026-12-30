@@ -8,7 +8,7 @@ import { supabase } from '../lib/supabase.js'
 import { getListings } from '../lib/cms.js'
 import { img } from '../lib/imageOptimizer.js'
 import './searchDiscover.css'
-import { isLearning, eventStatus } from '../lib/events.js'
+import { isLearning, eventStatus, notOver, onePerSeries, soonFirst } from '../lib/events.js'
 
 // what people look for most; tapping one runs the search
 const TRENDING = ['Detty December', 'Beach', 'Brunch', 'Suya', 'Cinemas', 'Art galleries', 'Hotels in Lekki', 'Live music', 'Spa', 'Football']
@@ -31,11 +31,10 @@ export default function SearchDiscover({ onPick }) {
   const [places, setPlaces] = useState([])
   useEffect(() => {
     let live = true
-    const today = new Date().toISOString().slice(0, 10)
     supabase?.from('events').select('slug, title, category, image_url, start_date, end_date, start_time, end_time, venue_name')
-      .eq('visibility', 'public').eq('status', 'published').gte('start_date', today).not('image_url', 'is', null)
-      .order('start_date').limit(12)
-      .then(({ data }) => { if (live) setEvents((data || []).filter((e) => !isLearning(e) && !eventStatus(e, Date.now()).ended).slice(0, 6)) })
+      .eq('visibility', 'public').eq('status', 'published').or(notOver()).not('image_url', 'is', null)
+      .order('start_date').limit(40)
+      .then(({ data }) => { if (live) setEvents((data || []).filter((e) => !isLearning(e) && !eventStatus(e, Date.now()).ended).filter(onePerSeries).sort(soonFirst()).slice(0, 6).map((e) => ({ ...e, on: Date.now() - new Date(e.start_date) > 864e5 }))) })
     getListings().then((res) => {
       if (!live) return
       const rows = Array.isArray(res) ? res : res?.data
@@ -70,7 +69,7 @@ export default function SearchDiscover({ onPick }) {
               return (
                 <Link key={e.slug} to={`/pass/${e.slug}`} className="sd-ev">
                   <img src={img(e.image_url, 480)} alt="" loading="lazy" />
-                  <span className="sd-ev-date"><b>{d.getUTCDate()}</b>{d.toLocaleDateString('en-NG', { month: 'short', timeZone: 'UTC' })}</span>
+                  <span className="sd-ev-date">{e.on ? <><b>Now</b>on</> : <><b>{d.getUTCDate()}</b>{d.toLocaleDateString('en-NG', { month: 'short', timeZone: 'UTC' })}</>}</span>
                   <span className="sd-ev-text"><b>{e.title}</b><small>{(e.venue_name || '').split(',')[0]}</small></span>
                 </Link>
               )

@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { getListings, getConfig, parseStringArray } from '../lib/cms.js'
 import { supabase } from '../lib/supabase.js'
-import { eventStatus, isLearning } from '../lib/events.js'
+import { eventStatus, isLearning, notOver, onePerSeries, soonFirst } from '../lib/events.js'
 import StoriesRow from './StoriesRow.jsx'
 import { img, isImageUrl } from '../lib/imageOptimizer.js'
 import { isLive, isVerified } from '../lib/plans.js'
@@ -17,6 +17,8 @@ import {
 } from '@fluentui/react-icons'
 import { trackFeature } from '../lib/analytics.js'
 import PlaceTile from './PlaceTile.jsx'
+import YearCountdown from './YearCountdown.jsx'
+import { newYear } from '../lib/newYear.js'
 import { ExperienceCard } from './Experiences.jsx'
 import { listExperiences } from '../lib/experiences.js'
 import { listMovies } from '../lib/movies.js'
@@ -151,7 +153,6 @@ function ComposeFab({ session }) {
 // an event that started before today and is still running shows "On now", not its old start date
 const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d }
 const onNow = (e) => new Date(e.start_date) < today0()
-const soonest = (e) => Math.max(new Date(e.start_date).getTime(), today0().getTime())
 
 // the planner under the hero: pick what you're after, then when or where, then go
 const PLAN = [
@@ -178,7 +179,7 @@ const ASK = {
  * The top of Home, one hero only: the CMS slides (and the next events) as a slow photo slideshow
  * with its headline set on the photo like a magazine cover, and a planner card over its foot that takes you straight there.
  */
-function HomeHero({ slides }) {
+function HomeHero({ slides, onNewYear }) {
   const navigate = useNavigate()
   const [i, setI] = useState(0)
   const [pick, setPick] = useState('see')
@@ -190,9 +191,20 @@ function HomeHero({ slides }) {
 
   useEffect(() => {
     if (n < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
-    const t = setInterval(() => { if (document.visibilityState === 'visible') setI((x) => (x + 1) % n) }, 6500)
+    // the New Year clock stays up longer, and doesn't leave in the last ten minutes
+    const at = slides[i % n].countdown?.at
+    const t = setInterval(() => { if (document.visibilityState === 'visible' && !(at && at - Date.now() < 6e5)) setI((x) => (x + 1) % n) }, at ? 15000 : 6500)
     return () => clearInterval(t)
-  }, [n, i])
+  }, [n, i, slides])
+  // the last ten minutes: every phone on Home comes back to the clock
+  const clock = slides?.findIndex((x) => x.countdown) ?? -1
+  const clockAt = clock < 0 ? 0 : slides[clock].countdown.at
+  useEffect(() => {
+    const wait = clockAt - 6e5 - Date.now()
+    if (!clockAt || wait > 864e5) return undefined
+    const t = setTimeout(() => setI(clock), Math.max(0, wait))
+    return () => clearTimeout(t)
+  }, [clock, clockAt])
 
   const item = PLAN.find((p) => p.id === pick)
   const ask = item?.ask && ASK[item.ask]
@@ -229,6 +241,7 @@ function HomeHero({ slides }) {
           <div className="ho-glass" key={i % n}>
             <span className="ho-eyebrow">{s.eyebrow || 'Featured'}</span>
             <p className="ho-hero-line">{s.title}</p>
+            {s.countdown && <YearCountdown {...s.countdown} onDone={onNewYear} />}
             {s.subtitle && <p className="ho-hero-sub">{s.subtitle}</p>}
             {s.link && (external
               ? <a className="ho-glass-cta" href={s.link} target="_blank" rel="noopener noreferrer">{s.cta || 'Open'} <ArrowRightRegular /></a>
@@ -301,6 +314,8 @@ export default function Landing({ session, profile }) {
   const [slides, setSlides] = useState(null)
   // Christmas week leads with the Christmas story (20 Dec to 1 Jan)
   const [xmas] = useState(() => { const d = new Date(); return (d.getMonth() === 11 && d.getDate() >= 20) || (d.getMonth() === 0 && d.getDate() <= 1) })
+  // the New Year: a clock from 26 December, the welcome on 1 January
+  const [ny, setNy] = useState(() => newYear())
   const [events, setEvents] = useState(supabase ? null : [])
   const [shops, setShops] = useState(supabase ? null : [])
 
@@ -319,10 +334,12 @@ export default function Landing({ session, profile }) {
     supabase.from('events')
       .select('id, title, slug, start_date, end_date, start_time, end_time, image_url, venue_name, is_free, price, category, premium')
       .eq('visibility', 'public').eq('status', 'published')
-      .gte('start_date', new Date(Date.now() - 30 * DAY).toISOString())
-      .order('start_date').limit(30)
+      .or(notOver())
+      .order('start_date').limit(80)
       // only events that haven't finished (multi-day events that started earlier still count)
-      .then(({ data }) => setEvents((data || []).filter((e) => !isLearning(e) && !eventStatus(e, Date.now()).ended).sort((a, b) => Number(!!b.premium) - Number(!!a.premium) || soonest(a) - soonest(b)).slice(0, 8)), () => setEvents([]))
+      .then(({ data }) => setEvents((data || []).filter((e) => !isLearning(e) && !eventStatus(e, Date.now()).ended).sort((a, b) => Number(!!b.premium) - Number(!!a.premium) || soonFirst()(a, b))
+        // one event at several venues shows once here; its page has them all
+        .filter(onePerSeries)), () => setEvents([]))
 
   }, [])
 
@@ -367,9 +384,13 @@ export default function Landing({ session, profile }) {
       title: e.title, img: e.image_url, link: `/pass/${e.slug || e.id}`, cta: 'View event', eyebrow: 'Coming up',
       subtitle: (onNow(e) ? 'On now' : new Date(e.start_date).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' })) + (e.venue_name ? ` · ${e.venue_name.split(',')[0]}` : ''),
     }))
-    const christmas = xmas ? [{ title: 'Merry Christmas', subtitle: 'Surprising truths about Christmas in Nigeria', link: '/things-to-do/surprising-truths-christmas-nigeria', cta: 'Read the story', img: '/images/events/past/calabar-carnival-2.jpg', eyebrow: 'Wanda Magazine' }] : []
-    return [...christmas, welcome, ...cms, ...ev].slice(0, 6)
-  }, [slides, events, session, xmas])
+    const party = (events || []).find((e) => /countdown/i.test(e.title))
+    const year = ny ? [ny.done
+      ? { title: `Happy New Year, Nigeria`, subtitle: `Welcome to ${ny.year}. Where will you go first?`, link: '/explore', cta: 'Explore Nigeria', img: '/images/places/see-link-bridge.jpg', eyebrow: `Hello ${ny.year}` }
+      : { title: `Counting down to ${ny.year}`, countdown: { at: ny.at, year: ny.year }, link: party ? `/pass/${party.slug || party.id}` : '/pass', cta: party ? 'Where to count down in Lagos' : 'See what’s on', img: '/images/places/see-link-bridge.jpg', eyebrow: 'New Year' }] : []
+    const christmas = xmas && !ny ? [{ title: 'Merry Christmas', subtitle: 'Surprising truths about Christmas in Nigeria', link: '/things-to-do/surprising-truths-christmas-nigeria', cta: 'Read the story', img: '/images/events/past/calabar-carnival-2.jpg', eyebrow: 'Wanda Magazine' }] : []
+    return [...year, ...christmas, welcome, ...cms, ...ev].slice(0, 6)
+  }, [slides, events, session, xmas, ny])
 
   const name = firstName(profile)
 
@@ -378,7 +399,7 @@ export default function Landing({ session, profile }) {
     <Section title="Coming up" link="/pass">
       <Rail className="ho-row" label="Coming up">
         {events === null ? <Skeletons className="ho-card" />
-          : events.map((e) => {
+          : events.slice(0, 8).map((e) => {
             const d = new Date(e.start_date)
             return (
               <Card key={e.id} to={`/pass/${e.slug || e.id}`} image={e.image_url} title={e.title}
@@ -400,7 +421,7 @@ export default function Landing({ session, profile }) {
     <div className="ho">
       {/* no greeting: Home opens on what's on. The heading is for screen readers and search engines. */}
       <h1 className="sr-only">Wanda: places, events and Nigerian-made shops across Nigeria</h1>
-      <HomeHero slides={heroSlides} />
+      <HomeHero slides={heroSlides} onNewYear={() => setNy(newYear())} />
 
       {session?.user?.id && <BirthdayHome uid={session.user.id} name={name} />}
 

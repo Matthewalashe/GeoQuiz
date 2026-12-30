@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { ExperienceCard } from './Experiences.jsx'
 import Movies, { MovieCard } from './Movies.jsx'
@@ -8,6 +8,7 @@ import { listMovies, isOut } from '../lib/movies.js'
 import { listExperiences } from '../lib/experiences.js'
 import { supabase } from '../lib/supabase.js'
 import { img } from '../lib/imageOptimizer.js'
+import { edgeColour } from '../lib/edgeColour.js'
 import {
   ChevronLeftRegular, ChevronRightRegular, TicketDiagonalRegular,
   CalendarLtrRegular, CheckmarkStarburstFilled,
@@ -75,6 +76,14 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 function EventCard({ ev, status, going }) {
   const { start } = eventWindow(ev)
   const online = ev.venue_type === 'virtual'
+  // a wide poster is shown whole, on its own edge colour, so its words aren't cut off
+  const frame = useRef(null)
+  const fit = (e) => {
+    const el = e.currentTarget, box = frame.current
+    if (!box || !(el.naturalWidth / el.naturalHeight > 1.7 || (el.naturalWidth > el.naturalHeight && /-poster\.\w+$/.test(ev.image_url)))) return
+    box.classList.add('evt-img--wide')
+    box.style.background = edgeColour(el)
+  }
   const where = online ? 'Online' : ev.venue_name ? ev.venue_name.split(',')[0] : 'Lagos'
   const price = priceLabel(ev)
   const time = ev.start_time ? start.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' }) : ''
@@ -83,8 +92,8 @@ function EventCard({ ev, status, going }) {
   const when = status?.ended ? `Past · ${day}` : status?.live ? 'Happening now' : status?.label && !/^In /.test(status.label) ? status.label : day
   return (
     <Link to={`/pass/${ev.slug}`} className={`evt ${status?.ended ? 'is-past' : ''}`}>
-      <span className={`evt-img ${ev.image_url === `/images/events/${ev.slug}.jpg` ? 'evt-img--wide' : ''}`}>
-        {ev.image_url ? <img src={img(ev.image_url, 560)} alt="" loading="lazy" decoding="async" /> : <span className="evt-blank" aria-hidden="true"><TicketDiagonalRegular /></span>}
+      <span className={`evt-img ${ev.image_url === `/images/events/${ev.slug}.jpg` ? 'evt-img--wide' : ''}`} ref={frame}>
+        {ev.image_url ? <img src={img(ev.image_url, 560)} alt="" loading="lazy" decoding="async" onLoad={fit} /> : <span className="evt-blank" aria-hidden="true"><TicketDiagonalRegular /></span>}
       </span>
       <small className={`evt-when ${status?.live ? 'live' : ''}`}>{status?.live && <i aria-hidden="true" />}{[when, !status?.live && time].filter(Boolean).join(' · ')}</small>
       <b className="evt-title">{ev.title}{ev.premium && <CheckmarkStarburstFilled className="evt-vmark" aria-label="Verified event" />}</b>
@@ -132,7 +141,7 @@ export default function PassLanding() {
     let live = true
     if (!supabase) return
     supabase.from('events').select('id, slug, title, start_date, end_date, start_time, end_time, venue_name, venue_address, venue_type, image_url, is_free, price, price_change, currency, category, max_capacity, pay_in_app, premium')
-      .eq('visibility', 'public').eq('status', 'published').gte('start_date', new Date(Date.now() - 120 * 864e5).toISOString()).order('start_date').limit(200)
+      .eq('visibility', 'public').eq('status', 'published').gte('start_date', new Date(Date.now() - 120 * 864e5).toISOString()).order('start_date').limit(600)
       .then(({ data, error }) => {
         // scholarships and training have their own tab: they aren't events
         if (!error) { if (live) setEvents((data || []).filter((e) => !isLearning(e))); return }

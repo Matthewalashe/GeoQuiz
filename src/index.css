@@ -4486,3 +4486,7 @@ button:disabled, .btn:disabled, [role="button"]:disabled {
 @media (min-width: 1180px) {
   .up-rail { align-self: start; max-height: calc(100vh - 100px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 }
+
+/* a hint too long for its box ends in dots, never mid-letter */
+input::placeholder { text-overflow: ellipsis; }
+input:placeholder-shown { text-overflow: ellipsis; }

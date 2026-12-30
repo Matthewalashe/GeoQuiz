@@ -169,7 +169,7 @@
 .ev-more { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .ev .ev-films, .ev .ev-outings { padding-left: 0; padding-right: 0; scroll-padding: 0; }
 /* five tabs: on the narrowest phones they scroll sideways rather than squeeze */
-@media (max-width: 360px) { .ev .ui-seg { overflow-x: auto; } .ev .ui-seg button { flex: none; padding: 8px 10px; font-size: 0.82rem; } }
+@media (max-width: 360px) { .ev .ui-seg { overflow-x: auto; } .ev .ui-seg button { flex: 1 0 auto; padding: 8px 8px; font-size: 0.82rem; } }
 
 /* an event with no picture: a typographic poster in Wanda's style */
 .evc-blank.evc-poster { display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 6px; padding: 18px 18px 20px; place-items: initial; font-size: inherit; text-align: left;

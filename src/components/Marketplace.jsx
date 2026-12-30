@@ -79,7 +79,7 @@ function Businesses({ kind }) {
     <>
       <label className="mk-search">
         <SearchRegular />
-        <input type="search" placeholder={kind === 'services' ? 'Search services, e.g. plumber, photographer' : 'Search shops, e.g. fashion, bags'} value={q} onChange={(e) => setQ(e.target.value)} aria-label={`Search ${kind}`} />
+        <input type="search" placeholder={kind === 'services' ? 'Search services, e.g. plumber' : 'Search shops, e.g. fashion, bags'} value={q} onChange={(e) => setQ(e.target.value)} aria-label={`Search ${kind}`} />
         {q && <button type="button" aria-label="Clear" onClick={() => setQ('')}><DismissRegular /></button>}
       </label>
       {list === null ? (

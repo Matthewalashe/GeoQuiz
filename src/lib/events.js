@@ -49,6 +49,22 @@ export function eventStatus(e, now) {
 export const LEARNING = /bootcamp|graduate|trainee|scholarship|internship|fellowship|masterclass|course|academy|bursary/
 export const isLearning = (e) => LEARNING.test(String(e?.category || '').toLowerCase())
 
+/** For a query's .or(): events that aren't over, counting a long one until its last day (nights
+    that run past midnight get some slack; eventStatus then decides exactly). */
+export const notOver = (now = Date.now()) => {
+  const t = new Date(now - 36 * 36e5).toISOString()
+  return `end_date.gte.${t},and(end_date.is.null,start_date.gte.${t})`
+}
+
+/** An event at several venues ("X", "X: Ikeja", "X: Epe") is one card in a list; its page has them all. */
+export const onePerSeries = (e, _, all) => !all.some((x) => x !== e && String(e.title).startsWith(`${x.title}: `))
+
+/** Sort for "Coming up": what starts today or next leads, what has been running for days follows. */
+export const soonFirst = (now = Date.now()) => {
+  const running = (e) => new Date(e.start_date).getTime() < now - 2 * 864e5
+  return (a, b) => Number(running(a)) - Number(running(b)) || new Date(a.start_date) - new Date(b.start_date)
+}
+
 function rawStatus(e, now) {
   const { start, end } = eventWindow(e)
   if (!start) return { label: '', live: false, ended: false, ongoing: false }

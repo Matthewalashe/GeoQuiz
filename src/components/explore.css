@@ -139,7 +139,8 @@
 /* a wide card in the same style as the rows: photo, then title and one line under it */
 button.xp-rcard { border: 0; padding: 0; background: none; font: inherit; text-align: left; cursor: pointer; width: 100%; }
 .xp-rcard--wide .xp-rcard-img { aspect-ratio: 16 / 9; }
-@media (min-width: 769px) { .xp-rcard--wide { max-width: 520px; } }
+@media (max-width: 768px) { .xp-getaways > :nth-child(n + 2) { display: none; } }
+@media (min-width: 769px) { .xp-getaways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; } }
 .xp-chips { margin-bottom: 14px; }
 
 /* ── Explore on wide screens: the tabs and the search share one row (Places), more cards across,

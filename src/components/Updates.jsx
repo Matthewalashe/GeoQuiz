@@ -7,7 +7,7 @@ import { getPost, getLikedIds } from '../lib/sellerPosts.js'
 import { UpdatesFeed, PostCard } from './SellerPosts.jsx'
 import SEO from './SEO.jsx'
 import { supabase } from '../lib/supabase.js'
-import { eventStatus, isLearning } from '../lib/events.js'
+import { eventStatus, isLearning, notOver, onePerSeries, soonFirst } from '../lib/events.js'
 import { STORIES } from '../data/stories.js'
 
 // who an update is from: the shop it was posted as, or the person
@@ -15,7 +15,6 @@ const postAuthor = (post) => (post.business_listings?.name || post.profiles?.ful
 import { EmptyState } from './ui/index.jsx'
 import './updates.css'
 
-const DAY = 86400000
 const shortDate = (e) => ((eventStatus(e, Date.now()).live || eventStatus(e, Date.now()).ongoing) ? 'On now' : new Date(e.start_date).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' }))
 
 /** Wide screens: what's on and the latest stories beside the feed. */
@@ -27,9 +26,9 @@ function UpdatesRail({ session }) {
     supabase.from('events')
       .select('id, title, slug, start_date, end_date, start_time, end_time, image_url, venue_name, category')
       .eq('visibility', 'public').eq('status', 'published')
-      .gte('start_date', new Date(Date.now() - 30 * DAY).toISOString())
-      .order('start_date').limit(30)
-      .then(({ data }) => { if (live) setEvents((data || []).filter((e) => e.image_url && !isLearning(e) && !eventStatus(e, Date.now()).ended).slice(0, 4)) }, () => {})
+      .or(notOver())
+      .order('start_date').limit(40)
+      .then(({ data }) => { if (live) setEvents((data || []).filter((e) => e.image_url && !isLearning(e) && !eventStatus(e, Date.now()).ended).filter(onePerSeries).sort(soonFirst()).slice(0, 4)) }, () => {})
     return () => { live = false }
   }, [])
   return (

@@ -50,3 +50,6 @@ public/ads/wanda-december/
 public/ads/wanda-inspo/
 
 .wrangler/
+
+# code files of recent versions, kept for open pages (cloudflare/keep.mjs)
+cloudflare/.kept/

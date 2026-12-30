@@ -127,6 +127,7 @@ export default function MovieDetail() {
   const { slug } = useParams()
   const navigate = useNavigate()
   const [m, setM] = useState(undefined)
+  const [wide, setWide] = useState(null) // landscape artwork (free films use the maker's own), known once it loads
   const [me, setMe] = useState(undefined) // undefined while we check who's signed in
   const [people, setPeople] = useState({})
   const [cinemas, setCinemas] = useState([])
@@ -229,8 +230,8 @@ export default function MovieDetail() {
       <section className="mvd-top">
         <button className="mvd-round mvd-back" aria-label="Back" onClick={() => goBack(navigate, '/movies')}><ArrowLeftRegular /></button>
         <button className="mvd-round mvd-share" aria-label="Share" onClick={share}><ShareRegular /></button>
-        <div className="mvd-top-in">
-          <div className="mvd-poster">{m.poster ? <img src={img(m.poster, 900)} alt={`${m.title}`} fetchPriority="high" style={focus} /> : <span className="mv-poster-type"><small>First look soon</small><b>{m.title}</b></span>}</div>
+        <div className={`mvd-top-in ${(wide ?? !!m.watch_url) ? 'is-wide' : ''}`}>
+          <div className="mvd-poster">{m.poster ? <img src={img(m.poster, 900)} alt={`${m.title}`} fetchPriority="high" style={focus} onLoad={(e) => setWide(e.currentTarget.naturalWidth > e.currentTarget.naturalHeight * 1.2)} /> : <span className="mv-poster-type"><small>First look soon</small><b>{m.title}</b></span>}</div>
           <div className="mvd-head">
             <span className="mvd-status">{statusLabel(m)}</span>
             <h1>{m.title}</h1>

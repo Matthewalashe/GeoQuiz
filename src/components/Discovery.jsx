@@ -10,7 +10,7 @@ import {
 } from '@fluentui/react-icons'
 import { loadPlaces, haversineKm } from '../lib/places.js'
 import { supabase } from '../lib/supabase.js'
-import { eventStatus, isLearning } from '../lib/events.js'
+import { eventStatus, isLearning, notOver } from '../lib/events.js'
 import TransitLayers from './TransitLayers.jsx'
 import { areaPoint, areaName } from '../lib/areas.js'
 import { saveCheckIn, hasCheckedIn } from '../engine/exploration.js'
@@ -102,7 +102,7 @@ export default function Discovery({ embedded = false }) {
     if (!supabase) return undefined
     let live = true
     supabase.from('events').select('id,title,slug,venue_name,start_date,end_date,start_time,end_time,lat,lng')
-      .eq('visibility', 'public').eq('status', 'published').not('lat', 'is', null).order('start_date').limit(100)
+      .eq('visibility', 'public').eq('status', 'published').not('lat', 'is', null).or(notOver()).order('start_date').limit(200)
       .then(({ data }) => {
         if (!live) return
         const now = Date.now()

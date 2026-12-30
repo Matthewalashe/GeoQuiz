@@ -66,7 +66,7 @@ export default function Experiences({ embedded = false }) {
       </header>
       <label className="xq-search">
         <SearchRegular aria-hidden="true" />
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search beaches, tours, art, places…" aria-label="Search experiences" enterKeyHint="search" />
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search beaches, tours, art" aria-label="Search experiences" enterKeyHint="search" />
       </label>
 
       {used.length > 1 && (

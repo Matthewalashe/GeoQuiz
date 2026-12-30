@@ -12,14 +12,13 @@ import EventMoments from './EventMoments.jsx'
 import { haversineKm } from '../lib/places.js'
 import { img } from '../lib/imageOptimizer.js'
 import './place-extras.css'
-import { isLearning, eventStatus } from '../lib/events.js'
+import { isLearning, eventStatus, notOver } from '../lib/events.js'
 
 /** Upcoming Wanda events at this place: same venue name, or a pin within about 300 m. */
 async function eventsAt(place) {
   if (!supabase) return []
-  const today = new Date().toISOString().slice(0, 10)
   const { data } = await supabase.from('events').select('id, slug, title, category, start_date, end_date, start_time, end_time, image_url, venue_name, lat, lng, status, visibility')
-    .eq('status', 'published').gte('start_date', today).order('start_date').limit(300)
+    .eq('status', 'published').or(notOver()).order('start_date').limit(300)
   const name = String(place.name || '').toLowerCase().replace(/\s*\(.*?\)\s*/g, ' ').trim()
   const lat = Number(place.lat), lng = Number(place.lng)
   return (data || []).filter((e) => e.visibility !== 'private' && !isLearning(e) && !eventStatus(e, Date.now()).ended).filter((e) => {

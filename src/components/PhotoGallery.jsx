@@ -104,10 +104,10 @@ export default function PhotoGallery({ photos, name, onPhotoClick }) {
       </div>
       {images.length > 1 && (
         <>
-          {idx > 0 && <button className="ld-gallery-arrow ld-gallery-arrow-left" onClick={prev}><ChevronLeftRegular fontSize={20} /></button>}
-          {idx < images.length - 1 && <button className="ld-gallery-arrow ld-gallery-arrow-right" onClick={next}><ChevronRightRegular fontSize={20} /></button>}
+          {idx > 0 && <button className="ld-gallery-arrow ld-gallery-arrow-left" aria-label="Previous photo" onClick={prev}><ChevronLeftRegular fontSize={20} /></button>}
+          {idx < images.length - 1 && <button className="ld-gallery-arrow ld-gallery-arrow-right" aria-label="Next photo" onClick={next}><ChevronRightRegular fontSize={20} /></button>}
           <div className="ld-gallery-dots">
-            {images.map((_, i) => <button key={i} className={`ld-gallery-dot${i === idx ? ' active' : ''}`} onClick={() => goTo(i)} />)}
+            {images.map((_, i) => <button key={i} className={`ld-gallery-dot${i === idx ? ' active' : ''}`} aria-label={`Photo ${i + 1}`} onClick={() => goTo(i)} />)}
           </div>
           <span className="ld-gallery-counter">{idx + 1} / {images.length}</span>
         </>

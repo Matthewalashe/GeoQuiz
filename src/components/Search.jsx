@@ -663,7 +663,8 @@ export default function Search() {
 
         /* ── Responsive ── */
         @media (min-width: 768px) {
-          .srch-body { max-width: 680px; margin: 0 auto; width: 100%; }
+          .srch-body { max-width: 680px; margin: 0 auto; width: 100%; box-sizing: border-box; }
+          .srch-bar, .srch-tabs-scroll { max-width: 680px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
           .srch-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
         }
       `}</style>

@@ -197,6 +197,16 @@
 .ho-eyebrow { color: rgba(255, 255, 255, 0.78); font-size: 0.74rem !important; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
 .ho-hero-line { margin: 0; font-size: clamp(1.9rem, 8.6vw, 2.7rem); font-weight: 650; letter-spacing: -0.025em; line-height: 1.06; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .ho-hero-sub { margin: 0; color: rgba(255, 255, 255, 0.86); font-size: 0.98rem; font-weight: 400; line-height: 1.45; text-wrap: pretty; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* the New Year clock (YearCountdown.jsx) */
+.yc { display: flex; gap: 8px; margin: 8px 0 6px; }
+.yc > span { display: grid; justify-items: center; gap: 6px; }
+.yc b { display: flex; justify-content: center; min-width: 74px; padding: 12px 8px; border-radius: 14px; background: #11161a; color: #fff; font-size: 2.5rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow: hidden; }
+.yc > span:last-child b { background: var(--wanda-gold, #f5c518); color: #11161a; }
+.yc i { font-style: normal; animation: yc-in 0.28s ease-out both; }
+.yc small { color: rgba(255, 255, 255, 0.9); font-size: 0.8rem; font-weight: 600; }
+@keyframes yc-in { from { transform: translateY(-45%); opacity: 0; } }
+@media (min-width: 769px) { .yc { gap: 12px; } .yc b { min-width: 118px; padding: 18px 12px; border-radius: 18px; font-size: 4.2rem; } .yc small { font-size: 0.92rem; } }
+@media (prefers-reduced-motion: reduce) { .yc i { animation: none; } }
 .ho-glass-cta { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; color: #fff !important; font-weight: 600; font-size: 0.92rem; text-decoration: underline !important; text-underline-offset: 4px; text-decoration-color: var(--wanda-gold, #f5c518) !important; }
 .ho-dots { position: absolute; left: 20px; bottom: 88px; display: flex; gap: 6px; }
 .ho-dots button { position: relative; width: 7px; height: 7px; padding: 0; border: 0; border-radius: 99px; background: rgba(255, 255, 255, 0.5); cursor: pointer; transition: width 0.3s, background 0.3s; }
