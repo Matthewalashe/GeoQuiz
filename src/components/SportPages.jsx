@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeftRegular, ShareRegular, CalendarAddRegular, DirectionsRegular, SportSoccerRegular } from '@fluentui/react-icons'
+import { img } from '../lib/imageOptimizer.js'
 import { getLeague, listTeams, listFixtures, getTable, getFixture, upcomingOf, kickoffDay, kickoffTime, kickoffLong, matchIcs, mapsFor } from '../lib/sports.js'
 import { shareLink } from '../lib/share.js'
 import { goBack } from '../lib/nav.js'
@@ -52,7 +53,7 @@ export function SportMatch() {
       <SEO title={`${title}: ${played ? 'result' : `${kickoffDay(f.kickoff)}, ${kickoffTime(f.kickoff)}`} (${league?.short || 'NPFL'})`} description={`${title} in the ${league?.name || 'NPFL'}${f.venue ? ` at ${f.venue}` : ''}. ${played ? `Full time: ${f.home_score}-${f.away_score}.` : `Kick-off ${kickoffLong(f.kickoff)}, ${kickoffTime(f.kickoff)} Nigerian time.`}`} />
       <JsonLd data={matchLd(f, teams, league)} />
       <section className="spm-top">
-        {league?.photo && <img className="spm-bg" src={league.photo} alt="" aria-hidden="true" />}
+        {league?.photo && <img className="spm-bg" src={img(league.photo, 960)} alt="" aria-hidden="true" />}
         <button className="mvd-round mvd-back" aria-label="Back" onClick={() => goBack(navigate, '/sports')}><ArrowLeftRegular /></button>
         <button className="mvd-round mvd-share" aria-label="Share" onClick={share}><ShareRegular /></button>
         <div className="spm-in">
@@ -114,7 +115,7 @@ export function SportTeam() {
         memberOf: { '@type': 'SportsOrganization', name: league?.name || 'Nigeria Premier Football League' },
       }} />
       <section className="spm-top">
-        {league?.photo && <img className="spm-bg" src={league.photo} alt="" aria-hidden="true" />}
+        {league?.photo && <img className="spm-bg" src={img(league.photo, 960)} alt="" aria-hidden="true" />}
         <button className="mvd-round mvd-back" aria-label="Back" onClick={() => goBack(navigate, '/sports')}><ArrowLeftRegular /></button>
         <button className="mvd-round mvd-share" aria-label="Share" onClick={share}><ShareRegular /></button>
         <div className="spm-in spm-in--club">

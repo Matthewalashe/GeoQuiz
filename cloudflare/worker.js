@@ -102,6 +102,9 @@ async function handle(request, env, ctx) {
   const to = Object.hasOwn(REDIRECTS, path) ? REDIRECTS[path] : path.startsWith('/learn/') ? '/pass' : null
   if (to) return Response.redirect(url.origin + to, 308)
 
+  // a small copy of one of Wanda's own photos that wasn't made: its original
+  const own = /^\/pic\/\d+\/own(\/(?:images|events)\/[\w\-./]+)\.webp$/.exec(path)
+  if (own) return new Response(null, { status: 302, headers: { location: own[1], 'cache-control': 'no-store' } })
   if (path.startsWith('/pic/')) return upload(request, url, env, ctx)
   if (/\.(mp4|webm|mp3|m4a)$/i.test(path)) return media(request, url, env)
 

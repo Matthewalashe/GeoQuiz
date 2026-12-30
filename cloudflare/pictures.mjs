@@ -49,6 +49,33 @@ async function one(f) {
 const queue = [...jobs]
 await Promise.all(Array.from({ length: 6 }, async () => { while (queue.length) await one(queue.pop()) }))
 
+// Wanda's own photos: two smaller copies (the same folders and widths as OWN in src/lib/imageOptimizer.js)
+const PUB = path.join(root, 'public')
+const own = ['images/events', 'images/explore', 'images/home', 'images/places', 'images/postcards', 'images/shops', 'images/sites', 'images/stories', 'events']
+  .flatMap((d) => fs.readdirSync(path.join(PUB, d), { recursive: true }).map((f) => `${d}/${String(f).replaceAll("\\", "/")}`))
+  .filter((f) => /^[\w\-./]+\.(jpe?g|png|webp)$/i.test(f))
+let ownFiles = 0, ownBytes = 0, ownNew = 0, ownFailed = 0
+const ownQueue = own.flatMap((f) => [480, 960].map((w) => [f, w]))
+await Promise.all(Array.from({ length: 3 }, async () => {
+  while (ownQueue.length) {
+    const [f, w] = ownQueue.pop()
+    const from = path.join(PUB, f), p = `${w}/own/${f}.webp`, to = path.join(KEEP, p)
+    try {
+      if (!fs.existsSync(to) || fs.statSync(to).mtimeMs < fs.statSync(from).mtimeMs) {
+        fs.mkdirSync(path.dirname(to), { recursive: true })
+        fs.writeFileSync(`${to}.part`, await sharp(from, { failOn: 'none' }).rotate().resize({ width: w, withoutEnlargement: true }).webp({ quality: 76 }).toBuffer())
+        fs.renameSync(`${to}.part`, to)
+        ownNew++
+      }
+      fs.mkdirSync(path.dirname(path.join(OUT, p)), { recursive: true })
+      fs.copyFileSync(to, path.join(OUT, p))
+      ownFiles++
+      ownBytes += fs.statSync(to).size
+    } catch (e) { ownFailed++; console.log('not made:', p, String(e.message).slice(0, 80)) }
+  }
+}))
+console.log(`${own.length} own photos (${ownNew} new, ${ownFailed} failed): ${ownFiles} files, ${Math.round(ownBytes / 1e6)} MB`)
+
 let files = 0, bytes = 0
 for (const f of jobs) for (const p of [...WIDTHS.map((w) => `${w}/${f}.webp`), `og/${f}.jpg`]) {
   const from = path.join(KEEP, p)

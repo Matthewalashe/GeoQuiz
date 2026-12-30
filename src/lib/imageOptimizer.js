@@ -125,6 +125,7 @@ export function img(url, width = 640) {
     const w = COMMONS_WIDTHS.find((s) => s >= width * dpr) || 1280
     return url.replace(/([?&])width=\d+/, `$1width=${w}`).replace(/^([^?]+)$/, `$1?width=${w}`)
   }
+  if (OWN.test(url) && !import.meta.env.DEV) return ownCopy(url, width * dpr)
   if (!url.includes(STORAGE) || import.meta.env.DEV) return url
   return uploadCopy(url, width * dpr) || url
 }
@@ -134,6 +135,13 @@ const UPLOAD_WIDTHS = [160, 480, 960, 1600]
 function uploadCopy(url, w) {
   if (!url.startsWith(UPLOADS)) return ''
   return `/pic/${UPLOAD_WIDTHS.find((s) => s >= w * 0.85) || 1600}/${url.slice(UPLOADS.length).split(/[?#]/)[0]}.webp`
+}
+// Wanda's own photos (public/images, public/events) get two smaller copies the same way; anything bigger is the original.
+const OWN = /^\/(images\/(events|explore|home|places|postcards|shops|sites|stories)|events)\/[\w\-./]+\.(jpe?g|png|webp)$/i
+const OWN_WIDTHS = [480, 960]
+function ownCopy(url, w) {
+  const size = OWN_WIDTHS.find((s) => s >= w * 0.85)
+  return size ? `/pic/${size}/own${url}.webp` : url
 }
 const COMMONS_WIDTHS = [250, 330, 500, 960, 1280]
 
@@ -149,7 +157,8 @@ export function installImageFallback() {
     const src = el.getAttribute('src') || ''
     if (src.startsWith('/pic/') && !el.dataset.retried) {
       el.dataset.retried = '1'
-      el.src = UPLOADS + src.replace(/^\/pic\/\d+\//, '').replace(/\.webp$/, '')
+      const file = src.replace(/^\/pic\/\d+\//, '').replace(/\.webp$/, '')
+      el.src = file.startsWith('own/') ? file.slice(3) : UPLOADS + file
       return
     }
     el.dataset.broken = '1'

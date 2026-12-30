@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { img } from '../lib/imageOptimizer.js'
 import { goBack } from '../lib/nav.js'
 import { ArrowLeftRegular, ChatRegular, ComposeRegular } from '@fluentui/react-icons'
 import { getPost, getLikedIds } from '../lib/sellerPosts.js'
@@ -46,7 +47,7 @@ function UpdatesRail({ session }) {
           <div className="up-rail-head"><h2>Coming up</h2><Link to="/pass">See all</Link></div>
           {events.map((e) => (
             <Link key={e.id} to={`/pass/${e.slug || e.id}`} className="up-rail-row">
-              <img src={e.image_url} alt="" loading="lazy" />
+              <img src={img(e.image_url, 96)} alt="" loading="lazy" />
               <span><b>{e.title}</b><small>{shortDate(e)}{e.venue_name ? ` · ${e.venue_name.split(',')[0]}` : ''}</small></span>
             </Link>
           ))}
@@ -56,7 +57,7 @@ function UpdatesRail({ session }) {
         <div className="up-rail-head"><h2>Magazine</h2><Link to="/things-to-do">See all</Link></div>
         {STORIES.slice(0, 3).map((st) => (
           <Link key={st.slug} to={`/things-to-do/${st.slug}`} className="up-rail-row">
-            <img src={st.cover} alt="" loading="lazy" />
+            <img src={img(st.cover, 96)} alt="" loading="lazy" />
             <span><b>{st.title}</b><small>{st.kicker}</small></span>
           </Link>
         ))}

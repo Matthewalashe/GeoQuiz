@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarAddRegular, DirectionsRegular, ChevronRightRegular, SportSoccerRegular } from '@fluentui/react-icons'
+import { img } from '../lib/imageOptimizer.js'
 import { getLeague, listTeams, listFixtures, getTable, upcomingOf, resultsOf, kickoffDay, kickoffTime, clubMark, matchIcs, mapsFor } from '../lib/sports.js'
 import { EmptyState } from './ui/index.jsx'
 import SourceNote from './SourceNote.jsx'
@@ -89,7 +90,7 @@ export default function Sports({ embedded = false }) {
 
       {star && (
         <div className="sp-next">
-          {league.photo && <img className="sp-next-bg" src={league.photo} alt="" aria-hidden="true" />}
+          {league.photo && <img className="sp-next-bg" src={img(league.photo, 960)} alt="" aria-hidden="true" />}
           <span className="sp-next-label">Next match</span>
           <Link to={`/sports/match/${star.id}`} className="sp-vs">
             <span className="sp-side"><ClubMark team={teams[star.home]} size="lg" /><b>{teams[star.home]?.name}</b></span>
