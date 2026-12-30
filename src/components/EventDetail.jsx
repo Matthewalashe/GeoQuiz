@@ -234,7 +234,10 @@ export default function EventDetail() {
   const online = (event.venue_type === 'virtual' || event.venue_type === 'both') && event.meeting_link
   const mapUrl = event.lat && event.lng
     ? `https://www.google.com/maps/dir/?api=1&destination=${event.lat},${event.lng}`
-    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([event.venue_name, event.venue_address].filter(Boolean).join(', '))}`
+    : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([event.venue_name, event.venue_address].filter(Boolean).join(', '))}`
+  // the live map finds a venue by its name, or by the organiser's pin
+  const mapQuery = physical && !status.ended && !/announced|\btba\b|\bvarious\b/i.test(`${event.venue_name} ${event.venue_address}`)
+    ? (event.lat && event.lng ? `${event.lat},${event.lng}` : [event.venue_name, event.venue_address].filter(Boolean).join(', ')) : ''
   // events Wanda listed from public announcements show their real organiser, never the Wanda account that posted them
   const orgName = event.curated ? (event.organizer_name || 'To be announced') : (event.organizer_name || organizer?.full_name || organizer?.username || 'The organiser')
   // photo credits written into seeded descriptions stay in the CMS, not on the page
@@ -507,6 +510,20 @@ export default function EventDetail() {
                   <img src={img(src, 640)} alt="" loading="lazy" decoding="async" />
                 </button>
               ))}
+            </div>
+          </section>
+        )}
+
+        {mapQuery && (
+          <section className="ed-sec ed-way" aria-label="Getting there">
+            <h2>Getting there</h2>
+            <div className="ed-way-card">
+              <iframe title={`Map to ${event.venue_name || event.venue_address}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen
+                src={`https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=15&output=embed`} />
+              <div>
+                <p><b>{event.venue_name || event.venue_address}</b>{event.venue_name && event.venue_address && <small>{event.venue_address}</small>}</p>
+                <a className="ui-btn ui-btn--primary" href={mapUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackFeature('event.directions', { slug: event.slug })}><DirectionsRegular /> Get directions</a>
+              </div>
             </div>
           </section>
         )}

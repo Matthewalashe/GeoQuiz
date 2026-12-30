@@ -50,7 +50,7 @@ export default function Privacy() {
           <li><b>Vercel</b>: hosting for the website and app.</li>
           <li><b>Flutterwave</b>: payments and payouts.</li>
           <li><b>Resend</b>: sending email.</li>
-          <li><b>Google</b>: sign-in with Google, if you use it.</li>
+          <li><b>Google</b>: sign-in with Google, if you use it, and the map on event pages.</li>
           <li>Your browser’s push service (Google, Apple or Mozilla) delivers phone notifications.</li>
         </ul>
         <p>Some of these store data outside Nigeria. We may also share information when the law requires it.</p>
