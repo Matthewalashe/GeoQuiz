@@ -1,5 +1,5 @@
 /**
- * A Things to do story (/things-to-do/:slug), laid out like a news feature: kicker, headline and date,
+ * A Magazine story (/things-to-do/:slug), laid out like a news feature: kicker, headline and date,
  * then the photo, a bold opening line, short paragraphs with photos, each stop as a link to the place on
  * Wanda, and a short "Plan it" card at the end. Sources stay in the data, never on the page.
  */
@@ -22,6 +22,17 @@ export function StoryRow({ s }) {
     <Link to={`/things-to-do/${s.slug}`} className="st-row">
       <span className="st-row-text"><small>{s.kicker}</small><b>{s.title}</b></span>
       <span className="st-row-img"><img src={img(s.cover, 240)} alt="" loading="lazy" decoding="async" /></span>
+    </Link>
+  )
+}
+
+/** A story in a row of cards: Home and Things to do. */
+export function StoryCard({ s }) {
+  return (
+    <Link to={`/things-to-do/${s.slug}`} className="st-card">
+      <span className="st-card-img"><img src={img(s.cover, 480)} alt="" loading="lazy" decoding="async" /></span>
+      <small>{s.kicker}</small>
+      <b>{s.title}</b>
     </Link>
   )
 }
@@ -132,7 +143,7 @@ export default function Story() {
   const { slug } = useParams()
   const s = storyBySlug(slug)
   const thumbs = useThumbs(s?.body || NONE)
-  if (!s) return <Navigate to="/explore?tab=todo" replace />
+  if (!s) return <Navigate to="/magazine" replace />
   const more = STORIES.filter((x) => x.slug !== s.slug).slice(0, 3)
   const jsonLd = [
     {
@@ -142,7 +153,7 @@ export default function Story() {
       mainEntityOfPage: `${SITE}/things-to-do/${s.slug}`,
     },
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Things to do', item: `${SITE}/explore?tab=todo` },
+      { '@type': 'ListItem', position: 1, name: 'Magazine', item: `${SITE}/magazine` },
       { '@type': 'ListItem', position: 2, name: s.title, item: `${SITE}/things-to-do/${s.slug}` },
     ] },
   ]
@@ -150,7 +161,7 @@ export default function Story() {
     <article className="st">
       <SEO fullTitle={`${s.seo} | Wanda`} description={s.description} image={abs(s.cover)} type="article" jsonLd={jsonLd} />
       <header className="st-head">
-        <Link to="/explore?tab=todo" className="st-kicker">{s.kicker}</Link>
+        <Link to="/magazine" className="st-kicker">Magazine · {s.kicker}</Link>
         <h1>{s.title}</h1>
         <p className="st-meta">Wanda · {longDate(s.updated)}</p>
       </header>

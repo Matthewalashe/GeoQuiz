@@ -114,6 +114,7 @@ const PassLanding = lazy(() => import('./components/PassLanding.jsx'))
 const Experiences = lazy(() => import('./components/Experiences.jsx'))
 const Guide = lazy(() => import('./components/Guide.jsx'))
 const Story = lazy(() => import('./components/Story.jsx'))
+const Magazine = lazy(() => import('./components/Magazine.jsx'))
 const Movies = lazy(() => import('./components/Movies.jsx'))
 const MovieDetail = lazy(() => import('./components/MovieDetail.jsx'))
 const MoviePerson = lazy(() => import('./components/MoviePerson.jsx'))
@@ -434,9 +435,9 @@ export default function App() {
       )}
 
       {!isGamePage && !isStandalonePage && <Header theme={theme} toggleTheme={toggleTheme} session={session} profile={profile} unreadMsgs={unreadMsgs} />}
-      {/* today's question: 10 seconds after Wanda opens, on any page, held back during games, sign-in and payments */}
-      {!isAdminPage && <Suspense fallback={null}><LoginDrop signedIn={!!session?.user?.id} paused={isGamePage || /^\/(auth|onboarding|book\/|pass\/[^/]+\/ticket)/.test(location.pathname) || location.pathname.startsWith('/auth')} /></Suspense>}
-      {!isAdminPage && <Suspense fallback={null}><GetWanda signedIn={!!session?.user?.id} authReady={authReady} paused={isGamePage || /^\/(auth|onboarding|book\/|pass\/[^/]+\/ticket)/.test(location.pathname) || location.pathname.startsWith('/auth')} /></Suspense>}
+      {/* today's question: 10 seconds after Wanda opens, on any page, held back during games, sign-in, payments and while reading a story */}
+      {!isAdminPage && <Suspense fallback={null}><LoginDrop signedIn={!!session?.user?.id} paused={isGamePage || /^\/(auth|onboarding|things-to-do|book\/|pass\/[^/]+\/ticket)/.test(location.pathname) || location.pathname.startsWith('/auth')} /></Suspense>}
+      {!isAdminPage && <Suspense fallback={null}><GetWanda signedIn={!!session?.user?.id} authReady={authReady} paused={isGamePage || /^\/(auth|onboarding|things-to-do|book\/|pass\/[^/]+\/ticket)/.test(location.pathname) || location.pathname.startsWith('/auth')} /></Suspense>}
       {/* ═══ APP NAVIGATION, shows on ALL pages except games/admin ═══ */}
       {!isGamePage && !isStandalonePage && (
         <nav className="mobile-tab-bar" aria-label="Main navigation">
@@ -514,6 +515,7 @@ export default function App() {
             <Route path="/learn/*" element={<Navigate to="/pass" replace />} />
             <Route path="/guide" element={<Navigate to="/explore?tab=guides" replace />} />
             <Route path="/guide/:slug" element={<Guide />} />
+            <Route path="/magazine" element={<Magazine />} />
             <Route path="/things-to-do/:slug" element={<Story />} />
             <Route path="/things-to-do" element={<Navigate to="/explore?tab=todo" replace />} />
             <Route path="/movies" element={<Movies />} />
@@ -579,7 +581,7 @@ export default function App() {
         <footer className="app-footer">
           <div className="af-brand"><img src="/wanda-logo.png?v=2" alt="" width="28" height="28" /><b>Wanda</b><span>Discover Nigeria</span></div>
           <nav className="af-links" aria-label="Footer">
-            <Link to="/explore">Explore</Link><Link to="/pass">Events</Link><Link to="/market">Market</Link><Link to="/explore?tab=map">Map</Link>
+            <Link to="/explore">Explore</Link><Link to="/pass">Events</Link><Link to="/market">Market</Link><Link to="/magazine">Magazine</Link><Link to="/explore?tab=map">Map</Link>
             <Link to="/list-your-business">Sell on Wanda</Link><Link to="/invite">Invite &amp; win</Link><Link to="/about">About</Link><Link to="/guidelines">Guidelines</Link><Link to="/privacy">Privacy</Link>
           </nav>
           <p className="af-by">By <a href="https://wa.me/2348184495633" target="_blank" rel="noopener noreferrer">WhiteArts Technologies</a> &middot; <a href="mailto:donghinny91@gmail.com">Contact</a></p>

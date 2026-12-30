@@ -18,6 +18,7 @@ const STATIC_ROUTES = {
   '/': { key: 'home', title: 'Wanda (VisitNaija): Discover Nigeria', description: 'Places to visit in every state, festivals and getaways, events, Nigerian-made shops and games, in one free app.' },
   '/explore': { key: 'explore', title: 'Explore Nigeria | Wanda', description: 'Places to visit across Nigeria: sights, museums, waterfalls, parks, beaches, hotels, food and nightlife, from Lagos and Abuja to Calabar and Kano.' },
   '/getaways': { key: 'explore', title: 'Getaways in Nigeria: festivals, seasons and trips | Wanda', description: 'Plan a family trip, a getaway with friends or a private tour, around festivals like Osun-Osogbo, Ojude Oba, Argungu and the Calabar Carnival. Wanda works out the cost and each person’s share.' },
+  '/magazine': { key: 'explore', title: 'Wanda Magazine: Stories on Travel, Culture and Leisure in Nigeria', description: 'Day trips, city walks, waterfalls, festivals, history and how to enjoy your time off in Nigeria.' },
   '/play': { key: 'play', title: 'Play on Wanda | Games about Nigeria', description: 'Quizzes, trivia and map games about real Lagos and Nigeria.' },
   '/guide': { key: 'pass', title: 'Guides to Nigeria | Wanda', description: 'Things to do and places to visit across Nigeria: Lagos, Abuja, Ibadan, waterfalls, beaches, history, concerts, Nollywood and Detty December.' },
   '/guide/detty-december-lagos': { key: 'pass', title: 'Detty December in Lagos | Wanda', description: 'Concerts, festivals, films and things to do in Lagos this December, with dates and where to get tickets.' },

@@ -61,13 +61,13 @@ const placeLine = (l) => `${link(`/explore/${l.id}`, l.name)}${[l.subcategory, l
 const eventLine = (e) => `${link(`/pass/${e.slug}`, e.title)}: ${esc([fmtDate(e.start_date), e.venue_name].filter(Boolean).join(', '))}`
 const breadcrumb = (items) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: abs(path) })) })
 
-const NAV = [['/', 'Wanda'], ['/explore', 'Places to visit in Nigeria'], ['/getaways', 'Getaways and festivals'], ['/pass', 'Events'], ['/experiences', 'Experiences'], ['/movies', 'Nollywood movies'], ['/guide', 'Guides'], ['/sports', 'Nigerian football'], ['/market', 'Nigerian-made shops']]
+const NAV = [['/', 'Wanda'], ['/explore', 'Places to visit in Nigeria'], ['/getaways', 'Getaways and festivals'], ['/pass', 'Events'], ['/experiences', 'Experiences'], ['/movies', 'Nollywood movies'], ['/magazine', 'Magazine'], ['/guide', 'Guides'], ['/sports', 'Nigerian football'], ['/market', 'Nigerian-made shops']]
 
 // the same on every page, so made once
 const HEADER = `<header><nav>${NAV.map(([h, t]) => link(h, t)).join(' · ')}</nav></header>`
 const FOOTER = `<footer>
 <p>Wanda (VisitNaija) is the free app for things to do across Nigeria: places to visit in every state, festivals and getaways, events and tickets, Nollywood films, Nigerian-made shops, services and games. Made in Lagos by WhiteArts Technologies and Services Limited. ${link('/about', 'About Wanda')}.</p>
-<p>Things to do: ${STORIES.map((x) => link(`/things-to-do/${x.slug}`, x.title)).join(' · ')}</p>
+<p>Magazine: ${STORIES.map((x) => link(`/things-to-do/${x.slug}`, x.title)).join(' · ')}</p>
 <p>Guides: ${GUIDES.map((g) => link(`/guide/${g.slug}`, g.title)).join(' · ')}</p>
 <p>By state: ${STATES.map((s) => link(`/explore?state=${encodeURIComponent(s.id.toLowerCase())}`, s.id === 'FCT' ? 'Abuja (FCT)' : s.label)).join(' · ')}</p>
 </footer>`
@@ -315,6 +315,16 @@ async function getaways() {
   }
 }
 
+async function magazine() {
+  return {
+    title: 'Wanda Magazine: Stories on Travel, Culture and Leisure in Nigeria',
+    description: 'Stories on travel, culture and leisure in Nigeria: day trips, city walks, waterfalls, festivals, history and how to enjoy your time off.',
+    image: STORIES[0].cover,
+    jsonLd: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: 'Wanda Magazine', itemListElement: STORIES.map((s, i) => ({ '@type': 'ListItem', position: i + 1, name: s.title, url: abs(`/things-to-do/${s.slug}`) })) }],
+    body: `<h1>Wanda Magazine</h1><p>Travel, culture and leisure in Nigeria.</p>${list(STORIES.map((s) => `${link(`/things-to-do/${s.slug}`, s.title)}: ${esc(s.dek)}`))}`,
+  }
+}
+
 async function guidesIndex() {
   return {
     title: 'Guides to Nigeria: Things to Do, Places to Visit, Events and Films | Wanda',
@@ -364,7 +374,7 @@ async function story(slug) {
     title: `${s.seo} | Wanda`,
     description: s.description,
     image: s.cover,
-    jsonLd: [breadcrumb([['Things to do', '/explore?tab=todo'], [s.title, `/things-to-do/${s.slug}`]]),
+    jsonLd: [breadcrumb([['Magazine', '/magazine'], [s.title, `/things-to-do/${s.slug}`]]),
       { '@context': 'https://schema.org', '@type': 'Article', headline: s.title, description: s.description, image: [abs(s.cover)], datePublished: s.updated, dateModified: s.updated, author: { '@type': 'Organization', name: 'Wanda', url: SITE } }],
     body: `<article><p>${esc(s.kicker)}</p><h1>${esc(s.title)}</h1><p>${esc(s.dek)}</p>${body}</article>
 <h2>More to read</h2>${list(STORIES.filter((x) => x.slug !== s.slug).map((x) => link(`/things-to-do/${x.slug}`, x.title)))}`,
@@ -459,6 +469,7 @@ async function route(path, query) {
   if ((m = path.match(/^\/movies\/people\/([a-z0-9-]{2,80})$/))) return person(m[1])
   if ((m = path.match(/^\/movies\/([a-z0-9-]{2,80})$/))) return movie(m[1])
   if (path === '/getaways') return getaways()
+  if (path === '/magazine') return magazine()
   if ((m = path.match(/^\/things-to-do\/([a-z0-9-]{3,80})$/))) return story(m[1])
   if (path === '/guide') return guidesIndex()
   if ((m = path.match(/^\/guide\/([a-z0-9-]{3,80})$/))) return guide(m[1])

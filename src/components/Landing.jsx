@@ -316,6 +316,12 @@ export default function Landing({ session, profile }) {
   const [xmas] = useState(() => { const d = new Date(); return (d.getMonth() === 11 && d.getDate() >= 20) || (d.getMonth() === 0 && d.getDate() <= 1) })
   // the New Year: a clock from 26 December, the welcome on 1 January
   const [ny, setNy] = useState(() => newYear())
+  const [mag, setMag] = useState(null) // { stories, Card }: the Magazine loads after the page itself
+  useEffect(() => {
+    let live = true
+    Promise.all([import('../data/stories.js'), import('./Story.jsx')]).then(([d, v]) => { if (live) setMag({ stories: d.STORIES.slice(0, 6), Card: v.StoryCard }) }, () => {})
+    return () => { live = false }
+  }, [])
   const [events, setEvents] = useState(supabase ? null : [])
   const [shops, setShops] = useState(supabase ? null : [])
 
@@ -439,6 +445,12 @@ export default function Landing({ session, profile }) {
             ))}
         </Rail>
       </Section>
+
+      {mag && (
+        <Section title="Magazine" link="/magazine">
+          <div className="st-cards">{mag.stories.map((s) => <mag.Card key={s.slug} s={s} />)}</div>
+        </Section>
+      )}
 
       {!session && updates}
 

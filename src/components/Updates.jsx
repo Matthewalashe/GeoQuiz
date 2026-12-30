@@ -53,7 +53,7 @@ function UpdatesRail({ session }) {
         </div>
       )}
       <div className="up-rail-card">
-        <div className="up-rail-head"><h2>Magazine</h2><Link to="/things-to-do">See all</Link></div>
+        <div className="up-rail-head"><h2>Magazine</h2><Link to="/magazine">See all</Link></div>
         {STORIES.slice(0, 3).map((st) => (
           <Link key={st.slug} to={`/things-to-do/${st.slug}`} className="up-rail-row">
             <img src={img(st.cover, 96)} alt="" loading="lazy" />
