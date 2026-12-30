@@ -122,7 +122,9 @@ export default async function handler(req, res) {
   }
   try {
     // inaugural members' thank you gift: 40 emails a day until all are sent (see update-2026-12-16c-inaugural-gift.sql)
-    const due = process.env.RESEND_API_KEY && budget > 0 ? (await serviceRpc('gift_emails_due', { p_limit: Math.max(0, Math.min(40, budget)) })) || [] : []
+    // none on New Year's Eve 2026: that day's emails are kept for tickets; they carry on the next morning
+    const paused = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' }) === '2026-12-31'
+    const due = !paused && process.env.RESEND_API_KEY && budget > 0 ? (await serviceRpc('gift_emails_due', { p_limit: Math.max(0, Math.min(40, budget)) })) || [] : []
     // one batch call (the email service takes up to 100 at a go)
     const ok = due.length ? await resendBatch(due.map((g) => {
       const m = giftEmail(g.name, g.naira)
@@ -130,7 +132,7 @@ export default async function handler(req, res) {
     })) : false
     if (ok) await serviceRpc('gift_emails_sent', { p_users: due.map((g) => g.user_id) })
     budget -= due.length
-    out.gifts = { due: due.length, emailed: ok ? due.length : 0 }
+    out.gifts = { due: due.length, emailed: ok ? due.length : 0, paused }
   } catch (e) {
     console.error('cron gifts', e.message)
     out.gifts = { error: e.message }
