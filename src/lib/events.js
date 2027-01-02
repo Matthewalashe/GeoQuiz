@@ -47,6 +47,9 @@ export function eventStatus(e, now) {
 
 /** Bootcamps, graduate trainings, fellowships and scholarships: things you apply for by a date. */
 export const LEARNING = /bootcamp|graduate|trainee|scholarship|internship|fellowship|masterclass|course|academy|bursary/
+/** An election day: nobody books it, so there is no price, RSVP or pass. People find their polling unit instead. */
+export const isVote = (e) => String(e?.category || '').toLowerCase() === 'election'
+export const POLLING_UNIT = 'https://cvr.inecnigeria.org/pu'
 export const isLearning = (e) => LEARNING.test(String(e?.category || '').toLowerCase())
 
 /** For a query's .or(): events that aren't over, counting a long one until its last day (nights
@@ -96,6 +99,7 @@ export function priceNote(e) {
   return `${SYMBOL[e.currency] || '₦'}${Number(c.price).toLocaleString('en-NG')} from ${when}`
 }
 export function money(event) {
+  if (isVote(event)) return ''
   const p = currentPrice(event)
   if (event?.is_free) return 'Free'
   const tiers = tiersLabel(event)

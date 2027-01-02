@@ -15,7 +15,7 @@ import {
 } from '@fluentui/react-icons'
 import { PageHeader, EmptyState, Segmented } from './ui/index.jsx'
 import Bubbles from './ui/Bubbles.jsx'
-import { eventWindow, eventStatus, currentPrice, isLearning } from '../lib/events.js'
+import { eventWindow, eventStatus, currentPrice, isLearning, isVote } from '../lib/events.js'
 import { seedsOn, upcomingSeeds } from '../lib/calendarSeeds.js'
 import './events.css'
 import JsonLd from './JsonLd.jsx'
@@ -63,13 +63,14 @@ const areaOf = (e) => {
 }
 const PRICES = [['any', 'Any price'], ['free', 'Free'], ['u10', 'Under ₦10k'], ['u50', '₦10k to ₦50k'], ['o50', '₦50k and up']]
 const priceBand = (e) => {
+  if (isVote(e)) return null
   if (e.is_free) return 'free'
   const p = currentPrice(e)
   if (!(p > 0)) return null
   return p < 10000 ? 'u10' : p <= 50000 ? 'u50' : 'o50'
 }
 
-const priceLabel = (ev) => (ev.is_free ? 'Free' : currentPrice(ev) > 0 ? `${{ USD: '$', GBP: '£', EUR: '€' }[ev.currency] || '₦'}${currentPrice(ev).toLocaleString('en-NG')}` : 'Paid')
+const priceLabel = (ev) => (isVote(ev) ? '' : ev.is_free ? 'Free' : currentPrice(ev) > 0 ? `${{ USD: '$', GBP: '£', EUR: '€' }[ev.currency] || '₦'}${currentPrice(ev).toLocaleString('en-NG')}` : 'Paid')
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 /** An event in the same card as places: the poster, then when, the title, and where and how much under it. */
@@ -92,7 +93,7 @@ function EventCard({ ev, status, going }) {
   const when = status?.ended ? `Past · ${day}` : status?.live ? 'Happening now' : status?.label && !/^In /.test(status.label) ? status.label : day
   return (
     <Link to={`/pass/${ev.slug}`} className={`evt ${status?.ended ? 'is-past' : ''}`}>
-      <span className={`evt-img ${ev.image_url === `/images/events/${ev.slug}.jpg` ? 'evt-img--wide' : ''}`} ref={frame}>
+      <span className={`evt-img ${ev.image_url === `/images/events/${ev.slug}.jpg` ? 'evt-img--wide' : ''}`} style={isVote(ev) ? { background: '#1f6b47' } : undefined} ref={frame}>
         {ev.image_url ? <img src={img(ev.image_url, 560)} alt="" loading="lazy" decoding="async" onLoad={fit} /> : <span className="evt-blank" aria-hidden="true"><TicketDiagonalRegular /></span>}
       </span>
       <small className={`evt-when ${status?.live ? 'live' : ''}`}>{status?.live && <i aria-hidden="true" />}{[when, !status?.live && time].filter(Boolean).join(' · ')}</small>
@@ -166,7 +167,7 @@ export default function PassLanding() {
       today: (x) => x.status.live || inDays(x.ev, t0, add(t0, 1)),
       weekend: (x) => ((dow === 0 || dow >= 5) && x.status.live) || inDays(x.ev, add(sat, -1), add(sat, 2)),
       week: (x) => x.status.live || inDays(x.ev, t0, add(t0, 7)),
-      free: (x) => x.ev.is_free,
+      free: (x) => x.ev.is_free && !isVote(x.ev),
     }
     const whens = pickedIn('when'); const types = pickedIn('type'); const areas = pickedIn('area'); const prices = pickedIn('price')
     const keep = (x) => !whens.length || whens.some((w) => keepWhen[w](x))

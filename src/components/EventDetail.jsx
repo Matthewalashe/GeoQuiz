@@ -28,7 +28,7 @@ import { WhatsAppIcon } from './PlaceParts.jsx'
 import {
   eventWindow, eventStatus, money, naira, paysInApp, downloadIcs, shortLink, passPath, answerText,
   rsvpEvent, eventStats, getTicket, checkInGuest, savedPass, ticketSales,
-  reviewRsvp, currentPrice, priceNote, ticketTypes, typesLeft, isLearning,
+  reviewRsvp, currentPrice, priceNote, ticketTypes, typesLeft, isLearning, isVote, POLLING_UNIT,
 } from '../lib/events.js'
 import { LinkUpPanel } from './LinkUp.jsx'
 import { faceColour, faceInk } from '../lib/faceColour.js'
@@ -232,11 +232,12 @@ export default function EventDetail() {
   const sameDay = start && end && (start.toDateString() === end.toDateString() || end - start < 18 * 36e5)
   const physical = event.venue_type !== 'virtual' && (event.venue_name || event.venue_address)
   const online = (event.venue_type === 'virtual' || event.venue_type === 'both') && event.meeting_link
-  const mapUrl = event.lat && event.lng
+  const vote = isVote(event)
+  const mapUrl = vote ? POLLING_UNIT : event.lat && event.lng
     ? `https://www.google.com/maps/dir/?api=1&destination=${event.lat},${event.lng}`
     : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([event.venue_name, event.venue_address].filter(Boolean).join(', '))}`
   // the live map finds a venue by its name, or by the organiser's pin
-  const mapQuery = physical && !status.ended && !/announced|\btba\b|\bvarious\b/i.test(`${event.venue_name} ${event.venue_address}`)
+  const mapQuery = physical && !vote && !status.ended && !/announced|\btba\b|\bvarious\b/i.test(`${event.venue_name} ${event.venue_address}`)
     ? (event.lat && event.lng ? `${event.lat},${event.lng}` : [event.venue_name, event.venue_address].filter(Boolean).join(', ')) : ''
   // events Wanda listed from public announcements show their real organiser, never the Wanda account that posted them
   const orgName = event.curated ? (event.organizer_name || 'To be announced') : (event.organizer_name || organizer?.full_name || organizer?.username || 'The organiser')
@@ -331,7 +332,10 @@ export default function EventDetail() {
 
   // the main button at the bottom
   let cta
-  if (isOrganizer) cta = <Link className="ui-btn ui-btn--primary ed-cta" to={`/pass/${slug}/manage`}>Manage event</Link>
+  if (vote) cta = status.ended
+    ? <button className="ui-btn ed-cta" disabled>Voting has closed</button>
+    : <a className="ui-btn ui-btn--primary ed-cta" href={POLLING_UNIT} target="_blank" rel="noopener noreferrer" onClick={() => trackFeature('event.polling_unit', { slug: event.slug })}><LocationRegular /> Find my polling unit</a>
+  else if (isOrganizer) cta = <Link className="ui-btn ui-btn--primary ed-cta" to={`/pass/${slug}/manage`}>Manage event</Link>
   else if (status.ended && momentsOpen) cta = (
     <button className="ui-btn ui-btn--primary ed-cta" onClick={() => document.getElementById('moments')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
       Add photos and reviews
@@ -368,7 +372,7 @@ export default function EventDetail() {
       ) : status.ended && momentsOpen ? (
         <span className="ed-bar-state"><span>How was it?</span></span>
       ) : (
-        <span className="ed-bar-price"><b>{money(event)}</b>{going > 0 ? <small>{going} going</small> : left !== null && left > 0 ? <small>{left} places</small> : null}</span>
+        <span className="ed-bar-price"><b>{vote ? 'Every vote counts' : money(event)}</b>{going > 0 ? <small>{going} going</small> : left !== null && left > 0 ? <small>{left} places</small> : null}</span>
       )}
       {cta}
     </>
@@ -448,7 +452,7 @@ export default function EventDetail() {
                 <small className="ed-tile-k">Where</small>
                 <b>{event.venue_name || event.venue_address}</b>
                 {event.venue_name && event.venue_address && <small>{event.venue_address}</small>}
-                <span className="ed-link"><DirectionsRegular /> Directions</span>
+                <span className="ed-link"><DirectionsRegular /> {vote ? 'Find yours' : 'Directions'}</span>
               </div>
             </a>
           )}
@@ -462,7 +466,7 @@ export default function EventDetail() {
               </div>
             </div>
           )}
-          <div className="ed-tile ed-tile--price">
+          {!vote && <div className="ed-tile ed-tile--price">
             <span className="ed-tile-ico"><MoneyRegular /></span>
             <div>
               <small className="ed-tile-k">Tickets</small>
@@ -471,7 +475,7 @@ export default function EventDetail() {
               {inApp && <small>Pay on Wanda. Your pass arrives instantly.</small>}
               {left !== null && <small>{left > 0 ? `${left} of ${event.max_capacity} ${left === 1 ? 'place' : 'places'} left` : 'No places left'}</small>}
             </div>
-          </div>
+          </div>}
           {going > 0 && (
             <div className="ed-tile ed-tile--going">
               <span className="ed-stack">{(stats?.faces || []).slice(0, 4).map((f, i) => <Avatar key={i} src={f.avatar_url} name={f.name} size={30} />)}</span>
@@ -483,7 +487,7 @@ export default function EventDetail() {
         </div>
 
         {/* once it has started: photos and reviews from the people who were there */}
-        {(status.live || status.ongoing || status.ended) && <EventMoments event={event} me={me} onOpen={setMomentsOpen} />}
+        {!vote && (status.live || status.ongoing || status.ended) && <EventMoments event={event} me={me} onOpen={setMomentsOpen} />}
 
         {venues.length > 1 && (
           <section className="ed-sec ed-venues" aria-label="Venues">
@@ -536,7 +540,7 @@ export default function EventDetail() {
             nDays > 1 && [<CalendarRegular key="i" />, `${nDays} days`],
             event.start_time && [<CalendarAddRegular key="i" />, `Starts ${time(start)}`],
             inApp && [<CheckmarkCircleFilled key="i" />, 'Instant pass on Wanda'],
-            event.is_free && [<MoneyRegular key="i" />, 'Free entry'],
+            event.is_free && !vote && [<MoneyRegular key="i" />, 'Free entry'],
             online && [<VideoRegular key="i" />, 'Watch online'],
           ].filter(Boolean)
           return facts.length > 1 && (

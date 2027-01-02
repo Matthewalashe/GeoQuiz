@@ -223,10 +223,10 @@ async function event(slug) {
       location: { '@type': 'Place', name: e.venue_name || e.venue_address || 'Lagos', address: { '@type': 'PostalAddress', streetAddress: e.venue_address || undefined, addressCountry: 'NG' } },
       image: e.image_url ? [abs(e.image_url)] : undefined, description: String(e.description || '').split('\n\n')[0], organizer: { '@type': 'Organization', name: e.organizer_name || 'Wanda', url: e.links?.website || undefined },
       performer: /comedy|movie|film/i.test(e.category || '') ? undefined : performerLd(e.description),
-      offers: over ? undefined : { '@type': 'Offer', url: tickets || `${SITE}/pass/${e.slug}`, price: e.is_free ? 0 : (Number(e.price) || undefined), priceCurrency: 'NGN', availability: 'https://schema.org/InStock' } },
+      offers: over || /^election$/i.test(e.category || '') ? undefined : { '@type': 'Offer', url: tickets || `${SITE}/pass/${e.slug}`, price: e.is_free ? 0 : (Number(e.price) || undefined), priceCurrency: 'NGN', availability: 'https://schema.org/InStock' } },
     breadcrumb([['Events', '/pass'], [e.title, `/pass/${e.slug}`]])],
     body: `<h1>${esc(e.title)}</h1>
-${facts([['When', esc(`${fmtDate(e.start_date)}${e.end_date && String(e.end_date).slice(0, 10) !== String(e.start_date).slice(0, 10) ? ` to ${fmtDate(e.end_date)}` : ''}${e.start_time ? `, from ${e.start_time}` : ''}`)], ['Where', esc([e.venue_name, e.venue_address].filter(Boolean).join(', '))], ['Price', e.is_free ? 'Free' : e.price ? `From ${esc(naira(e.price))}` : 'To be announced'], ['Organiser', esc(e.organizer_name)], ['Official tickets', tickets ? link(tickets, tickets.replace(/^https?:\/\//, '')) : '']])}
+${facts([['When', esc(`${fmtDate(e.start_date)}${e.end_date && String(e.end_date).slice(0, 10) !== String(e.start_date).slice(0, 10) ? ` to ${fmtDate(e.end_date)}` : ''}${e.start_time ? `, from ${e.start_time}` : ''}`)], ['Where', esc([e.venue_name, e.venue_address].filter(Boolean).join(', '))], ['Price', /^election$/i.test(e.category || '') ? '' : e.is_free ? 'Free' : e.price ? `From ${esc(naira(e.price))}` : 'To be announced'], ['Organiser', esc(e.organizer_name)], ['Official tickets', tickets ? link(tickets, tickets.replace(/^https?:\/\//, '')) : '']])}
 ${prose(e.description)}
 ${venues.length ? `<h2>Other venues</h2>${list(venues.map(eventLine))}` : ''}
 ${others.length ? `<h2>More events</h2>${list(others.map(eventLine))}` : ''}`,

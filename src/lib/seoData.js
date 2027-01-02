@@ -59,7 +59,7 @@ export function eventSeo(e, { start, end, organizer } = {}) {
   const where = online ? (e.venue_name || 'Online') : [e.venue_name, e.venue_address].filter(Boolean).join(', ')
   return {
     title: `${e.title}${when ? `, ${when}` : ''}${where && !online && e.venue_name ? ` at ${e.venue_name}` : ''}`,
-    description: clip(`${[when, where].filter(Boolean).join(' · ')}. ${e.description || ''} RSVP and get your pass on Wanda.`),
+    description: clip(`${[when, where].filter(Boolean).join(' · ')}. ${e.description || ''}${/^election$/i.test(e.category || '') ? '' : ' RSVP and get your pass on Wanda.'}`),
     image: abs(e.image_url),
     type: 'article',
     jsonLd: [{
@@ -71,7 +71,7 @@ export function eventSeo(e, { start, end, organizer } = {}) {
       location: online ? { '@type': 'VirtualLocation', url: e.meeting_link || `${SITE}/pass/${e.slug}` } : { '@type': 'Place', name: e.venue_name || e.venue_address || 'Lagos', address: { '@type': 'PostalAddress', streetAddress: e.venue_address || undefined, addressLocality: 'Lagos', addressCountry: 'NG' } },
       organizer: { '@type': 'Organization', name: (e.curated ? e.organizer_name : organizer || e.organizer_name) || 'Wanda', url: e.curated ? (e.links?.website || undefined) : SITE },
       performer: /comedy|movie|film/i.test(e.category || '') ? undefined : performerLd(e.description),
-      offers: { '@type': 'Offer', url: `${SITE}/pass/${e.slug}`, price: e.is_free ? 0 : (Number(e.price) || undefined), priceCurrency: e.currency || 'NGN', availability: 'https://schema.org/InStock' },
+      offers: /^election$/i.test(e.category || '') ? undefined : { '@type': 'Offer', url: `${SITE}/pass/${e.slug}`, price: e.is_free ? 0 : (Number(e.price) || undefined), priceCurrency: e.currency || 'NGN', availability: 'https://schema.org/InStock' },
     }, breadcrumb([['Wanda', '/'], ['Events', '/pass'], [e.title, `/pass/${e.slug}`]])],
   }
 }
