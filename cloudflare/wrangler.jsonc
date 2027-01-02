@@ -28,6 +28,6 @@
     "SUPABASE_URL": "https://xyfqpnveymkpizltwsdo.supabase.co",
     "SUPABASE_ANON_KEY": "sb_publishable_ZUVjfpO9kPvpzjng_XUwYw_Ov6lcoSA"
   },
-  "triggers": { "crons": ["30 4 * * *", "0 6 * * *", "20 6 * * *"] },
+  "triggers": { "crons": ["30 4 * * *", "0 6 * * *", "20 6 * * *", "10,30,50 20 * * *"] },
   "observability": { "enabled": true }
 }

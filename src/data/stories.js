@@ -9,6 +9,87 @@ const S = 'https://xyfqpnveymkpizltwsdo.supabase.co/storage/v1/object/public/med
 
 export const STORIES = [
   {
+    slug: 'lagos-city-marathon-guide',
+    kicker: 'Running · Lagos',
+    title: 'You don’t have to be fast: how to run the Lagos City Marathon',
+    dek: 'Free entry, two distances and six hours to get round. What first-timers should know about the course, the training and the day.',
+    seo: 'Lagos City Marathon 2027 Guide: Registration, Route, Training Plan and Where to Stay',
+    description: 'How to run the Access Bank Lagos City Marathon 2027: free registration, the 42km and 10km routes, start times, a 12-week beginner plan, what to eat, bib collection and hotels near the finish at Eko Atlantic.',
+    cover: '/images/events/past/lagos-marathon-finish-medals.jpg',
+    coverAlt: 'Two smiling runners holding up their medals in front of the finish arch at the Lagos City Marathon',
+    updated: '2027-01-02',
+    body: [
+      { p: 'On 6 February 2016, Abiola Oshodi-Adeniyibada stood on the start line of the first Lagos City Marathon. She was 68 and retired from the civil service. She told a reporter she might rest if she got tired, but she would get there. She got there.' },
+      { p: 'That is the spirit to borrow. The winners cover the 42km in a little over two hours. Everyone else is there for something quieter: to find out whether they can.' },
+      { event: 'lagos-city-marathon-2027', name: 'Access Bank Lagos City Marathon 2027', meta: 'Sat 24 April 2027 · Eko Atlantic City · Free' },
+
+      { h: 'Choose the distance that fits your life' },
+      { p: 'There are two races, and both end at Eko Atlantic City. The 42km starts at 6:30am and the 10km at 9:30am. Both close at 12:30pm.' },
+      { p: 'Those closing times are kinder than they sound. Six hours for the marathon works out at about eight and a half minutes for each kilometre, an easy jog. Three hours for the 10km means a brisk walker can finish with time to spare.' },
+      { p: 'If you have never run, the 10km is a proud first goal. If you already run most weeks and can give up your Sunday mornings, look at the 42km.' },
+      { img: '/images/events/past/lagos-marathon-runners-feet.jpg', alt: 'Runners’ legs and shoes from behind on a paved road', cap: 'Everyone starts with one foot.' },
+
+      { h: 'Know the road' },
+      { p: 'The marathon sets off from Orca Shopping Mall in Eko Atlantic City. You go out for about 20km, turn, and come back along the same road. It helps to know this: every landmark you pass on the way out is one you will meet again on the way home.' },
+      { p: 'The 10km runs one way. It leaves Grace Garden Event Center in Lekki Phase 1, follows Admiralty Way, passes the Oriental Hotel and Law School, then turns down Akin Adesola Street to the finish.' },
+      { p: 'There is water every 2.5km, and fruit, refreshments and toilets about every 5km. It is usually 22 to 27°C at the start, and it gets hotter.' },
+      { img: '/images/events/past/lagos-marathon-coastal-road-2026.jpg', alt: 'The lead pack of the marathon running together on the coastal road in Lagos', cap: 'The leaders on the coastal road in 2026.' },
+
+      { h: 'Start with thirty minutes' },
+      { p: 'The race’s own beginners’ plan takes twelve weeks, from 25 January. It opens with a 30-minute easy run on Monday and an hour of running and walking on Sunday. That is all week one asks of your long day.' },
+      { p: 'The Sundays then grow: two hours by week six, up to three in week eight, a half marathon in week eleven. After that you do less, so you reach the start rested.' },
+      { p: 'The training may be the real prize. Researchers in London followed 138 people preparing for their first marathon. After about six months, their main arteries had become more flexible, a change equal to roughly four years off their age. Older and slower runners gained the most.' },
+
+      { h: 'Walking is allowed' },
+      { p: 'Many beginners think a walk break is a small defeat. A German study suggests otherwise. It gave 42 people a marathon to finish. Some ran throughout. The others walked for a minute about every two and a half kilometres.' },
+      { p: 'The two groups finished in similar times, and the walkers had less muscle pain and tiredness afterwards. It did not make the race easier on the heart, so it is no substitute for training. But it is a good plan for a hot morning: walk through each water stop, drink, then go again.' },
+      { img: '/images/events/past/lagos-marathon-helped-2025.jpg', alt: 'A runner sitting on the ground after the finish, reaching up for a helping hand', cap: 'After the finish in 2025.' },
+
+      { h: 'Eat what you know' },
+      { p: 'You do not need special food. Rice, beans, bread, pasta, potatoes and fruit will carry you. Try out your breakfast on the long Sunday runs, so race morning holds no surprises.' },
+      { p: 'The same goes for shoes. New ones in the last two weeks are a common cause of blisters. Sip a little at most water stops, above all in the first half, and do not gulp down large amounts.' },
+
+      { h: 'See a doctor, and mean it' },
+      { p: 'The race rules ask every runner for a medical certificate saying they are fit to take part. See a doctor early if you have a health condition, if heart disease or sudden death runs in your family, or if you get chest pain or sudden breathlessness when you exercise.' },
+      { p: 'And if you wake up on race day with a fever, vomiting or chest pain, do not start. There will be other marathons.' },
+
+      { h: 'Collect your bib before race day' },
+      { p: 'Race kits are given out in the main car park of Teslim Balogun Stadium in Surulere, from Monday 19 to Friday 23 April, 9am to 6pm. Take your ID. A friend can collect for you with their own ID and a printed copy of your form or confirmation email.' },
+      { p: 'Your bib matters twice. You need it to run, and you need it on at the finish to get your medal.' },
+      { place: 'spt-teslim', name: 'Teslim Balogun Stadium', meta: 'Bib collection · Surulere' },
+
+      { h: 'Sleep near the finish' },
+      { p: 'Most roads around both starts are closed on the day, so you cannot drive up to the line. A bed on Victoria Island or in Ikoyi saves you a long journey in the dark, and a longer one on tired legs.' },
+      { place: 'eko-hotel', name: 'Eko Hotels and Suites', meta: 'Victoria Island' },
+      { place: 'radisson-blu', name: 'Radisson Blu Anchorage', meta: 'Victoria Island' },
+      { place: 'wheatbaker', name: 'The Wheatbaker', meta: 'Ikoyi' },
+
+      { h: 'Not running? Come anyway' },
+      { p: 'Someone has to cheer. In 2020, a 13-year-old student from Jos, Vera Yohanna Davou, won the women’s 10km in Lagos, her first big race, and took home a new car. You never know whose name you are shouting.' },
+      { p: 'Find a shaded spot along the route, bring water and a loud voice, then walk down to Eko Atlantic for the live concert at the finish.' },
+      { img: '/images/events/past/lagos-marathon-drummers-2020.jpg', alt: 'A supporters’ band in green and white drumming by the roadside', cap: 'Drummers by the road in 2020.' },
+      { place: 'fun-eko-atlantic', name: 'Eko Atlantic City', meta: 'The finish and the concert · Victoria Island' },
+
+      { h: 'Your plan' },
+      { plan: [
+        ['Enter', 'Free, 2 January to 2 February 2027. Choose 42km or 10km.'],
+        ['Train', 'Twelve weeks from 25 January. Start with 30 easy minutes.'],
+        ['Collect', 'Teslim Balogun Stadium, 19 to 23 April, 9am to 6pm. Bring ID.'],
+        ['Race', 'Saturday 24 April. 42km at 6:30am, 10km at 9:30am.'],
+        ['Finish', 'By 12:30pm with your bib on, and the medal is yours.'],
+      ] },
+    ],
+    sources: [
+      ['Access Bank Lagos City Marathon: race day, course, rules, medical advice, nutrition and beginners’ plan (read 2 January 2027)', 'https://accessbanklagoscitymarathon.com/race'],
+      ['Access Bank Lagos City Marathon: registration for the 12th edition', 'https://accessbanklagoscitymarathon.com/news/registration-2027'],
+      ['Access Bank Lagos City Marathon: Abiola Oshodi-Adeniyibada, 68, finishes the first race', 'https://accessbanklagoscitymarathon.com/news/68-year-old-finisher'],
+      ['Access Bank Lagos City Marathon: Vera Yohanna Davou wins the 10km', 'https://accessbanklagoscitymarathon.com/news/vera-wins-a-car'],
+      ['Bhuva et al. (2020), Journal of the American College of Cardiology: Training for a first-time marathon reverses age-related aortic stiffening', 'https://discovery-pp.ucl.ac.uk/id/eprint/10090709'],
+      ['Hottenrott et al. (2016), Journal of Science and Medicine in Sport: run/walk strategy in non-elite marathon runners', 'https://pubmed.ncbi.nlm.nih.gov/25467199/'],
+      ['Photos: Access Bank Lagos City Marathon', 'https://accessbanklagoscitymarathon.com/gallery'],
+    ],
+  },
+  {
     slug: 'how-to-get-out-more-nigeria',
     kicker: 'Wellbeing · Nigeria',
     title: 'You don’t need a longer holiday: how to get out more, and enjoy it, without leaving Nigeria',

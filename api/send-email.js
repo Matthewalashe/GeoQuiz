@@ -24,8 +24,11 @@ export async function postResend(payload) {
     headers: { 'Authorization': 'Bearer ' + RESEND_API_KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
+  // how many of the day's 100 are used so far, as the email service counts them (null if it doesn't say)
+  var used = parseInt(r.headers.get('x-resend-daily-quota'), 10);
+  if (isNaN(used)) used = null;
   var raw = await r.text();
-  try { return { ok: r.status < 300, status: r.status, data: JSON.parse(raw) }; } catch { return { ok: false, status: r.status, data: { raw: raw } }; }
+  try { return { ok: r.status < 300, status: r.status, used: used, data: JSON.parse(raw) }; } catch { return { ok: false, status: r.status, data: { raw: raw } }; }
 }
 
 function buildWelcome(data) {
@@ -561,10 +564,10 @@ async function sendNewsletter(req, res, body) {
     res.status(200).json(await letterStatus());
     return;
   }
-  // today's batch by hand, when the morning job didn't send it
+  // another batch by hand, while the day still has room
   if (body.mode === 'batch') {
     try {
-      var step = await newsletterStep(35, true);
+      var step = await newsletterStep(30, LETTER_CAP, true);
       if (step.failed) { res.status(502).json({ error: 'Not sent: ' + step.why }); return; }
       res.status(200).json(Object.assign(await newsletterProgress(), { batch: step.sent, waiting: !!step.waiting }));
     } catch (e) { console.error('letter batch', e.message); res.status(500).json({ error: 'Not sent: ' + e.message }); }
@@ -588,21 +591,28 @@ async function newsletterProgress() {
   var r = rows && rows[0];
   return { key: NEWSLETTER.key, label: NEWSLETTER.label, started: !!r, sent: r ? r.sent : 0, total: r ? r.total : 0, last: r ? r.last_batch_at : null, done: !!(r && r.finished_at) };
 }
-// The morning job: the next batch of the current issue, at most `budget` emails, never the same person twice.
-export async function newsletterStep(budget, byHand) {
+// The next batch of the current issue, at most `budget` emails, never the same person twice. The morning job sends the
+// first; the evening job and the CMS button use whatever is left of the day's 100, and stop once `cap` are used in all.
+export var LETTER_CAP = 92; // the last 8 of the day stay free for tickets
+export async function newsletterStep(budget, cap, byHand) {
+  // 2 January 2027 only: every slot the day has left goes to the letter (the service itself says when it is full)
+  if (new Date().toISOString().slice(0, 10) === '2027-01-02') cap = 101;
   var rows = await serviceRest('newsletter_sends?key=eq.' + NEWSLETTER.key + '&active=eq.true&select=sent,last_batch_at');
   var r = rows && rows[0];
   if (!r || budget < 1) return { sent: 0 };
   // a morning that sent nothing doesn't count, so the batch can be sent by hand the same day
-  // one batch a day, counted the way the email service counts its daily limit (UTC)
-  if (!(byHand && !r.sent) && r.last_batch_at && new Date(r.last_batch_at).toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10)) return { sent: 0, waiting: true };
+  // a second batch on the same day (UTC, as the email service counts) only goes while the service says how many are used
+  var again = !(byHand && !r.sent) && !!r.last_batch_at && new Date(r.last_batch_at).toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10);
+  // claim the run: two at once would send the same people the letter twice
+  var claim = await serviceRest('newsletter_sends?key=eq.' + NEWSLETTER.key + '&active=eq.true&or=(last_batch_at.is.null,last_batch_at.lt.' + new Date(Date.now() - 120000).toISOString() + ')', { method: 'PATCH', body: { last_batch_at: new Date().toISOString() } });
+  if (!claim || !claim.length) return { sent: 0, waiting: true };
   var had = await serviceRest('newsletter_recipients?key=eq.' + NEWSLETTER.key + '&select=email&limit=100000');
   var got = {};
   (had || []).forEach(function(h) { got[h.email] = true; });
   var audience = await newsletterAudience();
   var left = audience.filter(function(e) { return !got[e]; });
   var part = left.slice(0, Math.min(budget, 100));
-  var done = [], saved = 0, why = '';
+  var done = [], saved = 0, why = '', used = null, full = false;
   var L = (await currentLetter()).letter;
   // recorded as they go, so a run that is cut short never sends anyone the letter twice
   var record = async function() {
@@ -616,22 +626,25 @@ export async function newsletterStep(budget, byHand) {
     var t0 = Date.now();
     for (var i = 0; i < part.length && Date.now() - t0 < 30000; i += 2) {
       var pair = part.slice(i, i + 2);
-      var res2 = await Promise.all(pair.map(function(e) { return postResend(newsletterEmail(e, L)).then(function(x) { if (!x.ok) why = (x.data && x.data.message) || 'Email service answered ' + x.status; return x.ok; }, function(er) { why = er.message; return false; }); }));
+      var res2 = await Promise.all(pair.map(function(e) { return postResend(newsletterEmail(e, L)).then(function(x) { if (x.used !== null) used = Math.max(used || 0, x.used); if (x.status === 429 && /quota/.test(JSON.stringify(x.data || ''))) full = true; if (!x.ok) why = (x.data && x.data.message) || 'Email service answered ' + x.status; return x.ok; }, function(er) { why = er.message; return false; }); }));
       pair.forEach(function(e, j) { if (res2[j]) done.push(e); });
+      if (full || (used === null ? again : used + 2 > cap)) { full = true; break; }
       if (!done.length && i >= 2) break; // nothing is going through: stop and say why
       if (done.length - saved >= 12) await record();
       if (i + 2 < part.length) await new Promise(function(r) { setTimeout(r, 1050); });
     }
+  } else if (again) {
+    full = true;
   } else if (part.length && await resendBatch(part.map(function(e) { return newsletterEmail(e, L); }))) {
     done = part;
   }
-  var ok = !part.length || done.length > 0;
+  var ok = !part.length || done.length > 0 || full;
   await record();
   if (!ok) { console.error('letter not sent', why); return { sent: 0, left: left.length, failed: true, why: why || 'The email service refused it' }; }
   var sent = (had || []).length + done.length;
   var finished = left.length <= done.length;
   await serviceRest('newsletter_sends?key=eq.' + NEWSLETTER.key, { method: 'PATCH', body: Object.assign({ sent: sent, total: Math.max(sent, sent + left.length - done.length), last_batch_at: new Date().toISOString() }, finished ? { active: false, finished_at: new Date().toISOString() } : {}) });
-  return { sent: done.length, left: left.length - done.length, failed: false, why: why };
+  return { sent: done.length, left: left.length - done.length, used: used, waiting: full && !done.length, failed: false, why: why };
 }
 async function unsubscribe(req, res) {
   var email = String(req.query.unsub || '').toLowerCase();

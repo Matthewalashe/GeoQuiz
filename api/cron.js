@@ -3,7 +3,7 @@
 // Scheduled in cloudflare/wrangler.jsonc; cloudflare/worker.js sends Authorization: Bearer <CRON_SECRET>.
 import { supabaseConfigured, serviceRpc, anonRpc } from './_supabase.js'
 import { harvest } from './_wikidata.js'
-import { postResend, resendBatch, buildJoinInvite, newsletterStep } from './send-email.js'
+import { postResend, resendBatch, buildJoinInvite, newsletterStep, LETTER_CAP } from './send-email.js'
 import { birthdayEmail } from './_birthday.js'
 import { giftEmail } from './_gift.js'
 import { pingIndexNow } from './_sitemap.js'
@@ -76,8 +76,8 @@ export default async function handler(req, res) {
   if (!supabaseConfigured()) { res.status(503).json({ error: 'not configured' }); return }
   if (job === 'newsletter') {
     // the current letter, on its own run: Cloudflare allows 50 outgoing calls a run and every copy is one
-    // (its last_batch_at check keeps it to one batch a day)
-    try { res.status(200).json(process.env.RESEND_API_KEY ? await newsletterStep(35) : { sent: 0 }) } catch (e) { console.error('cron newsletter', e.message); res.status(500).json({ error: e.message }) }
+    // (mornings 35; evenings up to 35 a run out of what the day has left, before it resets at 1am in Lagos)
+    try { res.status(200).json(process.env.RESEND_API_KEY ? await newsletterStep(35, LETTER_CAP) : { sent: 0 }) } catch (e) { console.error('cron newsletter', e.message); res.status(500).json({ error: e.message }) }
     return
   }
   const out = {}

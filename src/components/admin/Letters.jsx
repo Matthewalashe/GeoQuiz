@@ -39,7 +39,7 @@ export default function Letters({ toast, ask }) {
   const library = useMemo(() => [...new Set([...(info?.library || []), ...extra])], [info?.library, extra])
   const locked = !!info?.started
 
-  const line = (j) => (j.done ? `Sent to all ${j.total}` : j.started ? `Sending: ${j.sent} of ${j.total}. 35 go out each morning.` : 'Not sent yet')
+  const line = (j) => (j.done ? `Sent to all ${j.total}` : j.started ? `Sending: ${j.sent} of ${j.total}. More go out every morning and evening.` : 'Not sent yet')
   const change = (patch) => { setDraft((d) => ({ ...d, ...patch })); setDirty(true) }
   const setSection = (i, patch) => change({ sections: letter.sections.map((s, j) => (j === i ? { ...s, ...patch } : s)) })
   const setItem = (i, k, patch) => setSection(i, { items: letter.sections[i].items.map((it, j) => (j === k ? { ...it, ...patch } : it)) })
@@ -57,7 +57,7 @@ export default function Letters({ toast, ask }) {
   }
   async function send(mode) {
     if (dirty) { toast('Save your changes first'); return }
-    if (mode === 'all' && !(await ask({ title: `Send the ${info?.label || 'letter'} to every member?`, body: 'It goes out 35 a day from tomorrow morning. It can’t be changed or stopped after this.', ok: 'Send to everyone' }))) return
+    if (mode === 'all' && !(await ask({ title: `Send the ${info?.label || 'letter'} to every member?`, body: 'It goes out a batch at a time, mornings and evenings. It can’t be changed or stopped after this.', ok: 'Send to everyone' }))) return
     setBusy(true)
     try {
       const j = await call(mode)
@@ -70,7 +70,7 @@ export default function Letters({ toast, ask }) {
     try {
       const j = await call('batch')
       setInfo((x) => ({ ...x, ...j }))
-      setNote(j.batch ? `${j.batch} sent just now` : j.waiting ? 'Today’s letters have already gone out' : 'Nothing left to send')
+      setNote(j.batch ? `${j.batch} sent just now` : j.waiting ? 'No room left today. More go out tomorrow morning' : 'Nothing left to send')
     } catch (e) { setNote(e.message) }
     setBusy(false)
   }
@@ -108,7 +108,7 @@ export default function Letters({ toast, ask }) {
         <div className="wm-letter-act">
           {!locked && !edit && <button type="button" className="wm-pill" onClick={() => setEdit(true)}><EditRegular /> Edit letter</button>}
           <button type="button" className="wm-pill" disabled={busy} onClick={() => send('test')}>{busy ? 'Working…' : 'Send test to me'}</button>
-          {locked && !info.done && <button type="button" className="wm-send" disabled={busy} onClick={batch}>{busy ? 'Sending…' : 'Send today’s batch'}</button>}
+          {locked && !info.done && <button type="button" className="wm-send" disabled={busy} onClick={batch}>{busy ? 'Sending…' : 'Send a batch now'}</button>}
           {!locked && <button type="button" className="wm-send" disabled={busy || !tested || dirty} title={tested ? '' : 'Send yourself a test first'} onClick={() => send('all')}>Send to everyone</button>}
         </div>
       </div>

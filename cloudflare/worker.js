@@ -129,7 +129,7 @@ async function handle(request, env, ctx) {
 }
 
 // the daily jobs (UTC times in wrangler.jsonc), each its own run
-const JOBS = { '30 4 * * *': '?job=questions', '0 6 * * *': '', '20 6 * * *': '?job=newsletter' }
+const JOBS = { '30 4 * * *': '?job=questions', '0 6 * * *': '', '20 6 * * *': '?job=newsletter', '10,30,50 20 * * *': '?job=newsletter' }
 
 export default {
   async scheduled(event, env, ctx) {
