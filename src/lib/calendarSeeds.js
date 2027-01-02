@@ -43,7 +43,8 @@ export function seedsForYear(y) {
   push(new Date(y, 11, 24), 'Christmas Eve', 'day', 'Carol services, last-minute shopping and family dinners.')
   push(new Date(y, 11, 31), 'New Year’s Eve', 'day', 'Crossover services, parties and fireworks.')
 
-  push(nth(y, 1, 6, 2), 'Lagos City Marathon', 'festival', 'Thousands run from the National Stadium to Eko Atlantic. Usually in February.', { place: 'Surulere to Eko Atlantic' })
+  // 2027 moved to April (organiser's site); other years keep the usual February Saturday
+  push(y === 2027 ? new Date(2027, 3, 24) : nth(y, 1, 6, 2), 'Lagos City Marathon', 'festival', y === 2027 ? '42km and 10km, finishing at Eko Atlantic City.' : 'Thousands run through Lagos to Eko Atlantic. Usually in February.', { place: 'Eko Atlantic' })
   push(nth(y, 9, 3, -1), 'Lagos Fashion Week', 'festival', 'Runway shows and pop-ups. Usually late October.', { place: 'Lagos' })
   push(nth(y, 10, 5, 1), 'ART X Lagos', 'festival', 'West Africa’s leading art fair. Usually early November.', { place: 'Victoria Island' })
   push(new Date(y, 11, 15), 'Detty December', 'festival', 'Concerts, beach parties and homecomings through the end of the year.', { end: new Date(y, 11, 31), place: 'Lagos' })
